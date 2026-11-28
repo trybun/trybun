@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from '@trybun/ui/components/select';
 import { toast } from '@trybun/ui/components/toast';
+import { Identifier } from '@trybun/ui/components/identifier';
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -78,8 +79,8 @@ export function OrganizationProjects({ organization }: { organization: Organizat
             >
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="truncate font-medium">{project.name}</span>
-                <Badge variant="outline" className="font-mono">
-                  {project.key}
+                <Badge variant="outline">
+                  <Identifier>{project.key}</Identifier>
                 </Badge>
                 {project.state === 'archived' && <Badge variant="outline">{t('archived')}</Badge>}
               </span>

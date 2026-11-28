@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ResolutionAnswer } from '@trybun/contracts/tickets';
 import { Button, buttonVariants } from '@trybun/ui/components/button';
 import { cn } from '@trybun/ui/lib/utils';
+import { Identifier } from '@trybun/ui/components/identifier';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -50,7 +51,9 @@ export function ResolutionConfirmation({
   return (
     <div className="flex max-w-prose flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <p className="font-mono text-sm text-muted-foreground">{ticket.data.identifier}</p>
+        <p className="text-sm text-muted-foreground">
+          <Identifier>{ticket.data.identifier}</Identifier>
+        </p>
         <h1 className="text-2xl font-bold break-words">{ticket.data.title}</h1>
       </div>
       {message === undefined ? (

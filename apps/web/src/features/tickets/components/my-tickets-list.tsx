@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import type { TicketListItemResponse } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
 import { cn } from '@trybun/ui/lib/utils';
+import { Identifier } from '@trybun/ui/components/identifier';
 import { ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -140,9 +141,9 @@ function TicketGroup({
             >
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-sm text-muted-foreground">
+                  <Identifier className="text-sm text-muted-foreground">
                     {ticket.identifier}
-                  </span>
+                  </Identifier>
                   <PublicStatusBadge status={ticket.publicStatus} />
                 </span>
                 <span className="font-medium break-words">{ticket.title}</span>

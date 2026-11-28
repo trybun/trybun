@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
 import { Badge } from '@trybun/ui/components/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
+import { Identifier } from '@trybun/ui/components/identifier';
 import { ArchiveIcon, ChevronLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation.js';
@@ -68,8 +69,8 @@ export function ProjectSettings({
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold break-words">{project.name}</h1>
-          <Badge variant="outline" className="font-mono">
-            {project.key}
+          <Badge variant="outline">
+            <Identifier>{project.key}</Identifier>
           </Badge>
         </div>
         <p className="text-sm text-muted-foreground">{t('settings.title')}</p>

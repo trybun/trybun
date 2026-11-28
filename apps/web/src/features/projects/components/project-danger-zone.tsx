@@ -137,7 +137,7 @@ export function ProjectDangerZone({ project }: { project: Project }) {
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
-              className="font-mono"
+              className="tabular-nums"
               onChange={(event) => setTypedKey(event.target.value)}
             />
           </Field>

@@ -9,6 +9,7 @@ import {
   ticketPublicStatusSchema,
 } from '@trybun/contracts/tickets';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
+import { Identifier } from '@trybun/ui/components/identifier';
 import { ArchiveIcon, ChevronLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -88,8 +89,8 @@ export function TicketView({
           <ChevronLeftIcon aria-hidden className="size-4" />
           {t('back')}
         </Link>
-        <p className="font-mono text-sm text-muted-foreground">
-          {data.identifier} · {data.project.name}
+        <p className="text-sm text-muted-foreground">
+          <Identifier>{data.identifier}</Identifier> · {data.project.name}
         </p>
         <TicketTitle ticket={data} />
         <div className="flex flex-wrap items-center gap-2">

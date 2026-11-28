@@ -114,7 +114,7 @@ export function ProjectGeneralForm({ project }: { project: Project }) {
                 autoCapitalize="characters"
                 spellCheck={false}
                 maxLength={10}
-                className="font-mono"
+                className="tabular-nums"
                 onChange={(event) => field.onChange(normalizeKeyInput(event.target.value))}
               />
               {(canUpdate || project.state === 'active') && (

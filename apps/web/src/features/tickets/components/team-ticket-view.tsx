@@ -5,6 +5,7 @@ import type { Ticket, TicketResponse } from '@trybun/contracts/tickets';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
 import { Button } from '@trybun/ui/components/button';
 import { toast } from '@trybun/ui/components/toast';
+import { Identifier } from '@trybun/ui/components/identifier';
 import { ArchiveIcon, CopyIcon } from 'lucide-react';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -113,7 +114,9 @@ function TicketHeader({ ticket }: { ticket: Ticket }) {
   return (
     <header className="flex flex-col gap-2 lg:col-start-1">
       <div className="flex items-center gap-1">
-        <p className="font-mono text-sm text-muted-foreground">{ticket.identifier}</p>
+        <p className="text-sm text-muted-foreground">
+          <Identifier>{ticket.identifier}</Identifier>
+        </p>
         <Button
           type="button"
           variant="ghost"
