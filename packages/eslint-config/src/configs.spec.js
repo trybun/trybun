@@ -440,6 +440,13 @@ describe('lint rules', () => {
       "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('bg-primary fill-brand-accent hover:stroke-brand-accent/50 h-(--drawer-height) rounded-[inherit] [--bleed:3rem]');\n",
     ],
     [
+      'the configuration entry of cn, used by lib/utils.ts',
+      ui,
+      'ui',
+      'src/components/banner.tsx',
+      "import { createCn } from 'cn/config';\nexport const cn = createCn();\n",
+    ],
+    [
       'a radius of the theme roles and a fixed radius',
       ui,
       'ui',

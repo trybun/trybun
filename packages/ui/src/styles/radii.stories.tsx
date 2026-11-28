@@ -37,7 +37,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Each role resolves to its value; a container is never less rounded than what it holds. */
+/** Each role resolves to its value, and the roles grow from inner to dialog. */
 export const Roles: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -47,5 +47,7 @@ export const Roles: Story = {
         radius.className,
       ).toBe(`${radius.pixels}px`);
     }
+    const values = ROLES.map((radius) => radius.pixels);
+    await expect(values).toEqual([...values].sort((a, b) => a - b));
   },
 };
