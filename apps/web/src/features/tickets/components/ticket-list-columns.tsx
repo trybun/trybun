@@ -10,8 +10,8 @@ import {
 import type { TicketListItem, TicketListSort } from '@trybun/contracts/tickets';
 import { Badge } from '@trybun/ui/components/badge';
 import { Checkbox } from '@trybun/ui/components/checkbox';
-import { TableCellLabel } from '@trybun/ui/components/table';
 import { Identifier } from '@trybun/ui/components/identifier';
+import { TableCellLabel } from '@trybun/ui/components/table';
 import Link from 'next/link';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { useMemo } from 'react';

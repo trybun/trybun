@@ -1,8 +1,8 @@
 'use client';
 
 import type { TicketListItem } from '@trybun/contracts/tickets';
-import { cn } from '@trybun/ui/lib/utils';
 import { Identifier } from '@trybun/ui/components/identifier';
+import { cn } from '@trybun/ui/lib/utils';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {

@@ -2,9 +2,7 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ProjectState } from '@trybun/contracts/projects';
-import { Badge } from '@trybun/ui/components/badge';
 import { Button } from '@trybun/ui/components/button';
-import { Identifier } from '@trybun/ui/components/identifier';
 import { ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -14,6 +12,7 @@ import { LoadingStatus } from '../../app-shell/components/loading-status.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
 import { projectsQueryOptions } from '../queries.js';
 import { projectSettingsHref } from '../search-params.js';
+import { ProjectKeyBadge } from './project-key-badge.js';
 
 /**
  * The projects of one state the person can see, sorted by name (§7.3): one row per project with
@@ -60,9 +59,7 @@ export function ProjectList({ state }: { state: ProjectState }) {
               <span className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-center md:gap-3">
                 <span className="truncate font-medium">{project.name}</span>
                 <span className="flex items-center gap-2">
-                  <Badge variant="outline">
-                    <Identifier>{project.key}</Identifier>
-                  </Badge>
+                  <ProjectKeyBadge projectKey={project.key} />
                   <span className="text-sm text-muted-foreground">
                     {!('role' in project) || project.role === null
                       ? t('list.noRole')

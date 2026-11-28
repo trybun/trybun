@@ -44,6 +44,11 @@ describe('cn', () => {
       ['type-body', 'md:type-body-reading'],
       'type-body md:type-body-reading',
     ],
+    [
+      'a text size and a text style at one breakpoint',
+      ['md:text-sm', 'md:type-body'],
+      'md:type-body',
+    ],
   ])('merges %s', (_case, classes, expected) => {
     expect(cn(...classes)).toBe(expected);
   });

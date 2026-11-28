@@ -58,3 +58,7 @@ export const ClassNameWins: Story = {
 };
 
 export const Phone: Story = { globals: viewport('phone') };
+
+export const Tablet: Story = { globals: viewport('tablet') };
+
+export const Desktop: Story = { globals: viewport('desktop') };

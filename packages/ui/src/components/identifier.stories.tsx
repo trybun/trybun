@@ -24,11 +24,15 @@ export const Default: Story = {
   },
 };
 
-/** Tabular figures give every digit one width, so identifiers in a column line up. */
+/**
+ * Tabular figures give every digit one width, so identifiers in a column line up. The pair differs
+ * most in proportional Manrope (1 is narrow, 0 wide); the fonts are awaited, because the fallback
+ * font has tabular digits of its own.
+ */
 export const InAColumn: Story = {
   render: () => (
     <ul className="flex flex-col text-sm">
-      {['SUP-1', 'SUP-111', 'SUP-1408', 'SUP-1999'].map((id) => (
+      {['SUP-1111', 'SUP-0000'].map((id) => (
         <li key={id}>
           <Identifier data-testid={id}>{id}</Identifier>
         </li>
@@ -36,11 +40,16 @@ export const InAColumn: Story = {
     </ul>
   ),
   play: async ({ canvas }) => {
-    const [first, second] = ['SUP-1408', 'SUP-1999'].map(
+    await document.fonts.ready;
+    const [ones, zeros] = ['SUP-1111', 'SUP-0000'].map(
       (id) => canvas.getByTestId(id).getBoundingClientRect().width,
     );
-    await expect(first).toBeCloseTo(second ?? 0, 1);
+    await expect(ones).toBeCloseTo(zeros ?? 0, 1);
   },
 };
 
 export const Phone: Story = { globals: viewport('phone') };
+
+export const Tablet: Story = { globals: viewport('tablet') };
+
+export const Desktop: Story = { globals: viewport('desktop') };

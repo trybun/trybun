@@ -50,4 +50,22 @@ export const AsSpan: Story = {
   },
 };
 
+/**
+ * A weight passed after the variant wins: `cn` keeps both, and the CSS lists the `type-*` utilities
+ * before Tailwind's own.
+ */
+export const LaterWeightWins: Story = {
+  args: { className: 'font-semibold leading-none' },
+  play: async ({ canvas }) => {
+    const text = canvas.getByText('The customer replied two hours ago.');
+    await expect(text).toHaveClass('type-body', 'font-semibold', 'leading-none');
+    await expect(getComputedStyle(text).fontWeight).toBe('600');
+    await expect(getComputedStyle(text).lineHeight).toBe('14px');
+  },
+};
+
 export const Phone: Story = { globals: viewport('phone') };
+
+export const Tablet: Story = { globals: viewport('tablet') };
+
+export const Desktop: Story = { globals: viewport('desktop') };

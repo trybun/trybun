@@ -3,8 +3,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { TicketListItemResponse } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
-import { cn } from '@trybun/ui/lib/utils';
 import { Identifier } from '@trybun/ui/components/identifier';
+import { cn } from '@trybun/ui/lib/utils';
 import { ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';

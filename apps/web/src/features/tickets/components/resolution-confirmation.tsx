@@ -3,8 +3,8 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ResolutionAnswer } from '@trybun/contracts/tickets';
 import { Button, buttonVariants } from '@trybun/ui/components/button';
-import { cn } from '@trybun/ui/lib/utils';
 import { Identifier } from '@trybun/ui/components/identifier';
+import { cn } from '@trybun/ui/lib/utils';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
