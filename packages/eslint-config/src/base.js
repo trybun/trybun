@@ -7,11 +7,21 @@ import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescrip
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
-/** Imports forbidden everywhere: Radix UI and vaul are not used (§14.5, §18.9). */
+/**
+ * Imports forbidden everywhere: Radix UI and vaul are not used (§14.5, §18.9), and the plain `cn`
+ * does not merge the role names of the theme (`rounded-control`, `shadow-overlay`), so components
+ * take the configured one of `@trybun/ui/lib/utils` (§18.6). The shadcn CLI writes
+ * `import { cn } from 'cn'` into new registry components.
+ */
 export const FORBIDDEN_IMPORT_PATTERNS = [
   {
     group: ['radix-ui', '@radix-ui/*', 'vaul'],
     message: 'Use the Base UI primitives of @trybun/ui (§14.5).',
+  },
+  {
+    regex: '^cn$',
+    message:
+      "Import cn from '@trybun/ui/lib/utils', which merges the role names of the theme (§18.6).",
   },
 ];
 

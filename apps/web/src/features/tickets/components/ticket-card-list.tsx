@@ -39,7 +39,7 @@ export function TicketCardList({
             key={row.id}
             data-state={isSelected ? 'selected' : undefined}
             className={cn(
-              'flex gap-1 rounded-lg border border-border bg-card p-2 text-card-foreground',
+              'flex gap-1 rounded-container border border-border bg-card p-2 text-card-foreground',
               // The same selected background as a table row; the checkbox is the second cue.
               isSelected && 'bg-selected',
             )}

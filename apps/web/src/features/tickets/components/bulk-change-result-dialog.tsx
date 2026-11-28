@@ -82,7 +82,10 @@ export function BulkChangeResultDialog({
       {left > 0 && <p className="text-sm">{t('left', { count: left })}</p>}
       <ul className="flex flex-col gap-2">
         {unchanged.map(({ ticket, result }) => (
-          <li key={ticket.id} className="flex flex-col rounded-md border border-border p-2 text-sm">
+          <li
+            key={ticket.id}
+            className="flex flex-col rounded-container border border-border p-2 text-sm"
+          >
             <span>
               <span className="font-mono">{ticket.identifier}</span> {ticket.title}
             </span>

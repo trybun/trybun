@@ -127,7 +127,6 @@
   --shadow-modal: 0 2px 4px rgb(21 33 32 / 0.06), 0 16px 40px -8px rgb(21 33 32 / 0.2);
   /* Gold: a brand accent for the mark and illustrations only, never text, buttons or statuses. */
   --brand-accent: var(--gold);
-  --radius: 0.625rem;
 }
 
 .dark {
@@ -293,13 +292,17 @@
   --font-sans: var(--font-manrope, system-ui), system-ui, sans-serif;
   --font-heading: var(--font-sans);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /*
+   * Radii by role, never by size: Tailwind's scale is removed, so `rounded-lg` is an unknown class
+   * to the lint. A container is never less rounded than what it holds; an item at a small padding
+   * inside a container takes its radius minus the padding (menu 8 - padding 4 = item 4).
+   * Components that use these names take `cn` from `@trybun/ui/lib/utils`, which merges them.
+   */
+  --radius-*: initial;
+  --radius-inner: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-container: 0.5rem;
+  --radius-dialog: 0.75rem;
 }
 
 /*
@@ -370,7 +373,7 @@
  */
 @layer components {
   [data-tour-highlighted] {
-    @apply scroll-mt-18 scroll-mb-safe-offset-19 rounded-lg md:scroll-mb-4;
+    @apply scroll-mt-18 scroll-mb-safe-offset-19 rounded-control md:scroll-mb-4;
   }
 }
 

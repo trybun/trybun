@@ -27,7 +27,7 @@ export async function GettingStartedChecklist({ items }: { items: GettingStarted
         {items.map((item) => (
           <li
             key={item.id}
-            className="flex gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground"
+            className="flex gap-3 rounded-container border border-border bg-card p-4 text-card-foreground"
           >
             {item.isDone ? (
               <CheckCircle2Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />

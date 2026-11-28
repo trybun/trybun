@@ -305,6 +305,7 @@ Every question has an answer. Questions 1–14 name the options and the recommen
      - (c) custom `text-*` names with a `createCn` instance, which means changing the `cn` import in every registry component.
    - **Recommendation: (a).** It gives role names that lint can enforce, keeps merging correct in Trybun's components, and leaves the registry imports untouched.
    - **Answer:** (a), role names with a `cn` configured through `cn/config` in Trybun's own components (maintainer, 2026-11-28, on the recommendation).
+   - **Clarification (step 2, maintainer, 2026-11-28):** removing Tailwind's radius scale leaves no registry component on its old classes, because every one of them used `rounded-sm` … `rounded-4xl`. So every component of `@trybun/ui` and of the web application moves to the role radii and imports the configured `cn` from `@trybun/ui/lib/utils`, where `components.json` points the CLI; a lint rule rejects `import { cn } from 'cn'`. "The registry imports untouched" above no longer holds.
 9. **Border strength.**
    - **Options:**
      - (a) two kinds, an identifying border at ≥ 3:1 (`--input`) and a decorative border (`--border`, 1.35:1) that is never the only cue;
@@ -383,3 +384,4 @@ Every question has an answer. Questions 1–14 name the options and the recommen
 - 2026-11-28 – Implementation, step 1 of 7: neutral scale, surfaces, status quartets and shadows in `globals.css`, with the contrast story test in both themes.
 - 2026-11-28 – Implementation, step 1b: every `/NN` colour mix and `dark:` class replaced by tokens; the maintainer added `--{status}-hover` (darker in light, lighter in dark) for hovered status fills, as `--primary-hover` does for Teal.
 - 2026-11-28 – Step 1b review: a checked choice card has a Teal border at rest, so its focus uses the 2 px ring after a 2 px gap; §13.4 says so (maintainer, 2026-11-28).
+- 2026-11-28 – Implementation, step 2: role radii replace the `--radius` multiplier and Tailwind's radius scale; `cn` of `@trybun/ui/lib/utils` is configured with the role radii and shadows, and every component imports it (clarification of question 8).

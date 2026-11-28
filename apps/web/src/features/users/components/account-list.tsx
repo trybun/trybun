@@ -147,7 +147,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
             {rows.map(({ user, pageAccounts }) => (
               <li
                 key={user.id}
-                className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground"
+                className="flex flex-col gap-3 rounded-container border border-border bg-card p-3 text-card-foreground"
               >
                 <div className="flex items-start gap-3">
                   <div className="flex min-w-0 flex-1 flex-col gap-1">

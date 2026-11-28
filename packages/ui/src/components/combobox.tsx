@@ -1,7 +1,7 @@
 'use client';
 
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
-import { cn } from 'cn';
+import { cn } from '@trybun/ui/lib/utils';
 import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -26,12 +26,12 @@ function ComboboxInput({ className, ...props }: ComboboxPrimitive.Input.Props) {
     <div data-slot="combobox-input-group" className={cn('relative w-full', className)}>
       <ComboboxPrimitive.Input
         data-slot="combobox-input"
-        className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent py-1 pr-11 pl-3 text-base transition-colors outline-none placeholder:text-muted-foreground hover:border-input-hover focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive xl:pointer-fine:h-8 xl:pointer-fine:pr-8 xl:pointer-fine:pl-2.5 xl:pointer-fine:text-sm"
+        className="h-11 w-full min-w-0 rounded-control border border-input bg-transparent py-1 pr-11 pl-3 text-base transition-colors outline-none placeholder:text-muted-foreground hover:border-input-hover focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive xl:pointer-fine:h-8 xl:pointer-fine:pr-8 xl:pointer-fine:pl-2.5 xl:pointer-fine:text-sm"
         {...props}
       />
       <ComboboxPrimitive.Trigger
         data-slot="combobox-trigger"
-        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 xl:pointer-fine:w-8"
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-control text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 xl:pointer-fine:w-8"
       >
         <ChevronDownIcon aria-hidden className="pointer-events-none size-4" />
         <span className="sr-only">{t('combobox.show')}</span>
@@ -70,7 +70,7 @@ function ComboboxContent({
         <ComboboxPrimitive.Popup
           data-slot="combobox-content"
           className={cn(
-            'group/combobox-content relative max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) origin-(--transform-origin) overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-overlay duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+            'group/combobox-content relative max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) origin-(--transform-origin) overflow-hidden rounded-container border border-border bg-popover text-popover-foreground shadow-overlay duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
             className,
           )}
           {...props}
@@ -99,7 +99,7 @@ function ComboboxItem({ className, children, ...props }: ComboboxPrimitive.Item.
     <ComboboxPrimitive.Item
       data-slot="combobox-item"
       className={cn(
-        'relative flex min-h-11 w-full cursor-default items-center gap-2 rounded-md py-1 pr-8 pl-2 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground xl:pointer-fine:min-h-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+        'relative flex min-h-11 w-full cursor-default items-center gap-2 rounded-inner py-1 pr-8 pl-2 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground xl:pointer-fine:min-h-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
         className,
       )}
       {...props}
@@ -133,7 +133,7 @@ function ComboboxPopupInput({ className, ...props }: ComboboxPrimitive.Input.Pro
       <ComboboxPrimitive.Input
         data-slot="combobox-popup-input"
         className={cn(
-          'h-11 w-full min-w-0 rounded-md border border-input bg-transparent py-1 pr-3 pl-9 text-base transition-colors outline-none placeholder:text-muted-foreground hover:border-input-hover focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 xl:pointer-fine:h-8 xl:pointer-fine:pl-8 xl:pointer-fine:text-sm',
+          'h-11 w-full min-w-0 rounded-inner border border-input bg-transparent py-1 pr-3 pl-9 text-base transition-colors outline-none placeholder:text-muted-foreground hover:border-input-hover focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 xl:pointer-fine:h-8 xl:pointer-fine:pl-8 xl:pointer-fine:text-sm',
           className,
         )}
         {...props}
@@ -154,7 +154,7 @@ function ComboboxCheckboxItem({ className, children, ...props }: ComboboxPrimiti
     <ComboboxPrimitive.Item
       data-slot="combobox-checkbox-item"
       className={cn(
-        'group/combobox-checkbox-item relative flex min-h-11 w-full cursor-default items-center gap-2 rounded-md px-2 py-1 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground xl:pointer-fine:min-h-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+        'group/combobox-checkbox-item relative flex min-h-11 w-full cursor-default items-center gap-2 rounded-inner px-2 py-1 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground xl:pointer-fine:min-h-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
         className,
       )}
       {...props}
@@ -162,7 +162,7 @@ function ComboboxCheckboxItem({ className, children, ...props }: ComboboxPrimiti
       <span
         aria-hidden
         data-slot="combobox-checkbox-item-box"
-        className="flex size-4 shrink-0 items-center justify-center rounded-sm border border-input text-primary-foreground transition-colors group-aria-selected/combobox-checkbox-item:border-primary group-aria-selected/combobox-checkbox-item:bg-primary"
+        className="flex size-4 shrink-0 items-center justify-center rounded-inner border border-input text-primary-foreground transition-colors group-aria-selected/combobox-checkbox-item:border-primary group-aria-selected/combobox-checkbox-item:bg-primary"
       >
         <ComboboxPrimitive.ItemIndicator>
           <CheckIcon className="size-3.5" />

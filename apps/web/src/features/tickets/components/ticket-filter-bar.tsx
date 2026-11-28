@@ -264,7 +264,7 @@ export function TicketFilterBar({
             <div
               key={key}
               data-slot="button-group"
-              className="flex max-w-full items-center rounded-lg bg-secondary"
+              className="flex max-w-full items-center rounded-control bg-secondary"
             >
               <Trigger
                 id={triggerId(key)}

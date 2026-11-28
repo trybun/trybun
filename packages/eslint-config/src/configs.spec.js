@@ -269,7 +269,7 @@ describe('lint rules', () => {
       ui,
       'ui',
       'src/components/banner.tsx',
-      "import { cn } from 'cn';\nexport const banner = cn('bg-[#E0482C]');\n",
+      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('bg-[#E0482C]');\n",
       'better-tailwindcss/no-restricted-classes',
     ],
     [
@@ -293,7 +293,7 @@ describe('lint rules', () => {
       ui,
       'ui',
       'src/components/banner.tsx',
-      "import { cn } from 'cn';\nexport const banner = cn('hover:text-brand-accent');\n",
+      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('hover:text-brand-accent');\n",
       'better-tailwindcss/no-restricted-classes',
     ],
     [
@@ -301,7 +301,7 @@ describe('lint rules', () => {
       ui,
       'ui',
       'src/components/banner.tsx',
-      "import { cn } from 'cn';\nexport const banner = cn('text-brand-accent!');\n",
+      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('text-brand-accent!');\n",
       'better-tailwindcss/no-restricted-classes',
     ],
     [
@@ -309,7 +309,7 @@ describe('lint rules', () => {
       ui,
       'ui',
       'src/components/banner.tsx',
-      "import { cn } from 'cn';\nexport const banner = cn('text-(--color-brand-accent)');\n",
+      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('text-(--color-brand-accent)');\n",
       'better-tailwindcss/no-restricted-classes',
     ],
     [
@@ -325,7 +325,7 @@ describe('lint rules', () => {
       ui,
       'ui',
       'src/components/banner.tsx',
-      "import { cn } from 'cn';\nexport const banner = cn('bg-red-500');\n",
+      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('bg-red-500');\n",
       'better-tailwindcss/no-unknown-classes',
     ],
     [
@@ -342,6 +342,22 @@ describe('lint rules', () => {
       'ui',
       'src/components/dialog.tsx',
       "import { Dialog } from 'radix-ui';\nexport const x = Dialog;\n",
+      'no-restricted-imports',
+    ],
+    [
+      'a radius outside the roles of the theme (rounded-lg)',
+      ui,
+      'ui',
+      'src/components/banner.tsx',
+      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('rounded-lg');\n",
+      'better-tailwindcss/no-unknown-classes',
+    ],
+    [
+      'the plain cn, which does not merge the role names of the theme',
+      ui,
+      'ui',
+      'src/components/banner.tsx',
+      "import { cn } from 'cn';\nexport const banner = cn('p-2');\n",
       'no-restricted-imports',
     ],
     [
@@ -421,7 +437,14 @@ describe('lint rules', () => {
       ui,
       'ui',
       'src/components/banner.tsx',
-      "import { cn } from 'cn';\nexport const banner = cn('bg-primary fill-brand-accent hover:stroke-brand-accent/50 h-(--drawer-height) rounded-[inherit] [--bleed:3rem]');\n",
+      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('bg-primary fill-brand-accent hover:stroke-brand-accent/50 h-(--drawer-height) rounded-[inherit] [--bleed:3rem]');\n",
+    ],
+    [
+      'a radius of the theme roles and a fixed radius',
+      ui,
+      'ui',
+      'src/components/banner.tsx',
+      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('rounded-control md:rounded-full');\n",
     ],
     [
       'the default export of a story file',

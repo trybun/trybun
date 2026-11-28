@@ -1,7 +1,7 @@
 'use client';
 
 import { cva } from 'class-variance-authority';
-import { cn } from 'cn';
+import { cn } from '@trybun/ui/lib/utils';
 import {
   FileArchiveIcon,
   FileCodeIcon,
@@ -208,7 +208,7 @@ function AttachmentItem({
       data-slot="attachment-item"
       data-state={state}
       className={cn(
-        'relative flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card p-2 text-sm text-card-foreground',
+        'relative flex min-w-0 items-center gap-3 rounded-container border border-border bg-card p-2 text-sm text-card-foreground',
         className,
       )}
       {...props}
@@ -217,12 +217,12 @@ function AttachmentItem({
         <img
           src={thumbnailUrl}
           alt=""
-          className="size-11 shrink-0 rounded-md bg-muted object-cover"
+          className="size-11 shrink-0 rounded-inner bg-muted object-cover"
         />
       ) : (
         <span
           aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+          className="flex size-11 shrink-0 items-center justify-center rounded-inner bg-muted text-muted-foreground"
         >
           <TypeIcon className="size-5" />
         </span>
@@ -235,7 +235,7 @@ function AttachmentItem({
             href={href}
             target={isInlineImage ? '_blank' : undefined}
             rel={isInlineImage ? 'noopener noreferrer' : undefined}
-            className="truncate font-medium text-link underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-lg hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            className="truncate font-medium text-link underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-container hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
             {fileName}
             {/* The space stays outside the hidden text: some name computations trim a child's text. */}

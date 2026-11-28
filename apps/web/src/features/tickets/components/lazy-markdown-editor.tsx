@@ -14,7 +14,9 @@ const MarkdownEditor = lazy(() =>
 export function LazyMarkdownEditor(props: MarkdownEditorProps) {
   return (
     <Suspense
-      fallback={<div aria-hidden className="min-h-48 rounded-lg border border-input bg-sunken" />}
+      fallback={
+        <div aria-hidden className="min-h-48 rounded-control border border-input bg-sunken" />
+      }
     >
       <MarkdownEditor {...props} />
     </Suspense>

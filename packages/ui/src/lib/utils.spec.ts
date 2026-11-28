@@ -17,6 +17,16 @@ describe('cn', () => {
     ['two text colours', ['text-foreground', 'text-brand-accent'], 'text-brand-accent'],
     ['two background tokens', ['bg-primary', 'bg-success'], 'bg-success'],
     ['a class name passed last', ['h-11 px-3', 'px-4'], 'h-11 px-4'],
+    ['two role radii', ['rounded-control', 'rounded-container'], 'rounded-container'],
+    ['a role radius and a fixed radius', ['rounded-control', 'rounded-full'], 'rounded-full'],
+    ['role radii of one side', ['rounded-t-dialog', 'rounded-t-none'], 'rounded-t-none'],
+    [
+      'a role radius and a side',
+      ['rounded-dialog', 'rounded-b-none'],
+      'rounded-dialog rounded-b-none',
+    ],
+    ['two role shadows', ['shadow-overlay', 'shadow-modal'], 'shadow-modal'],
+    ['a role shadow and none', ['shadow-overlay', 'shadow-none'], 'shadow-none'],
   ])('merges %s', (_case, classes, expected) => {
     expect(cn(...classes)).toBe(expected);
   });

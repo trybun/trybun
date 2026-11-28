@@ -2,7 +2,7 @@
 
 import { Field as FieldPrimitive } from '@base-ui/react/field';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { cn } from 'cn';
+import { cn } from '@trybun/ui/lib/utils';
 import { createContext, use } from 'react';
 import type * as React from 'react';
 
@@ -107,7 +107,7 @@ function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>)
   const labelProps = {
     'data-slot': 'field-label',
     className: cn(
-      'group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-invalid/field:text-destructive group-data-disabled/field:opacity-50 has-data-checked:border-primary has-data-checked:bg-selected has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:not-has-data-checked:hover:bg-accent has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-1 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring has-[>[data-slot=field]]:has-data-checked:has-[:focus-visible]:ring-2 has-[>[data-slot=field]]:has-data-checked:has-[:focus-visible]:ring-offset-2 has-[>[data-slot=field]]:has-data-checked:has-[:focus-visible]:ring-offset-background *:data-[slot=field]:p-2.5',
+      'group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-invalid/field:text-destructive group-data-disabled/field:opacity-50 has-data-checked:border-primary has-data-checked:bg-selected has-[>[data-slot=field]]:rounded-container has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:not-has-data-checked:hover:bg-accent has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-1 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring has-[>[data-slot=field]]:has-data-checked:has-[:focus-visible]:ring-2 has-[>[data-slot=field]]:has-data-checked:has-[:focus-visible]:ring-offset-2 has-[>[data-slot=field]]:has-data-checked:has-[:focus-visible]:ring-offset-background *:data-[slot=field]:p-2.5',
       'has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col',
       className,
     ),

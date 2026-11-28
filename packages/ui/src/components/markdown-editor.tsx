@@ -2,7 +2,7 @@
 
 import { Toolbar as ToolbarPrimitive } from '@base-ui/react/toolbar';
 import { attachmentContentPath, type MentionedPerson } from '@trybun/markdown';
-import { cn } from 'cn';
+import { cn } from '@trybun/ui/lib/utils';
 import {
   BoldIcon,
   CodeIcon,

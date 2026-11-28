@@ -23,7 +23,7 @@ function DangerAction({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border p-4 md:flex-row md:items-center">
+    <div className="flex flex-col gap-3 rounded-container border border-border p-4 md:flex-row md:items-center">
       <div className="flex flex-1 flex-col gap-1">
         <h4 className="font-medium">{title}</h4>
         <p className="text-sm text-muted-foreground">{description}</p>

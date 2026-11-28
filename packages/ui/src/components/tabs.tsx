@@ -1,7 +1,7 @@
 'use client';
 
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
-import { cn } from 'cn';
+import { cn } from '@trybun/ui/lib/utils';
 import { useState } from 'react';
 import { ScrollFade } from './scroll-fade.js';
 
