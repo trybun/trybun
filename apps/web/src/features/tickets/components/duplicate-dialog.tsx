@@ -123,7 +123,7 @@ export function DuplicateDialog({
               autoCapitalize="characters"
               spellCheck={false}
               placeholder={`${ticket.project.key}-7`}
-              className="font-mono"
+              className="tabular-nums"
               onChange={(event) => {
                 setText(event.target.value);
                 setError(null);

@@ -130,7 +130,7 @@ export function NewProjectDialog() {
                     autoCapitalize="characters"
                     spellCheck={false}
                     maxLength={10}
-                    className="font-mono"
+                    className="tabular-nums"
                     onChange={(event) => {
                       setIsKeyEdited(true);
                       field.onChange(normalizeKeyInput(event.target.value));

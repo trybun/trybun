@@ -291,6 +291,8 @@
   /* Manrope comes from next/font in the web application and from Fontsource in Storybook. */
   --font-sans: var(--font-manrope, system-ui), system-ui, sans-serif;
   --font-heading: var(--font-sans);
+  /* Code only; identifiers use the UI font with tabular figures (`Identifier`). Same stack as e-mails. */
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /*
    * Radii by role, never by size: Tailwind's scale is removed, so `rounded-lg` is an unknown class
@@ -303,6 +305,55 @@
   --radius-control: 0.375rem;
   --radius-container: 0.5rem;
   --radius-dialog: 0.75rem;
+}
+
+/*
+ * Text styles by role (design-system foundations, Typography): size, line height and weight in one
+ * class, applied through `Heading` and `Text`. Form fields stay outside them (16 px on touch, 14 px
+ * when compact, Rule 9). `cn` of `@trybun/ui/lib/utils` knows the names, so a later `type-*`
+ * replaces an earlier one and `text-sm`, `leading-*`, `font-medium` or `tracking-*`.
+ */
+@utility type-title-page {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+@utility type-title-section {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+
+@utility type-title-group {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+
+@utility type-body-reading {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 400;
+}
+
+@utility type-body {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+
+@utility type-body-strong {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+@utility type-caption {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
 }
 
 /*

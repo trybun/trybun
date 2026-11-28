@@ -5,6 +5,7 @@ import { ORGANIZATION_MAX_PROJECTS, type Organization } from '@trybun/contracts/
 import { Badge } from '@trybun/ui/components/badge';
 import { Button } from '@trybun/ui/components/button';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
+import { Identifier } from '@trybun/ui/components/identifier';
 import {
   Select,
   SelectContent,
@@ -20,6 +21,7 @@ import { browserApiClient } from '../../../lib/api-client/browser-api-client.js'
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { LoadingStatus } from '../../app-shell/components/loading-status.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { ProjectKeyBadge } from '../../projects/components/project-key-badge.js';
 import { projectsQueryOptions } from '../../projects/queries.js';
 import { useUpdateOrganization } from '../mutations.js';
 import { OrganizationSection } from './organization-section.js';
@@ -78,9 +80,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
             >
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="truncate font-medium">{project.name}</span>
-                <Badge variant="outline" className="font-mono">
-                  {project.key}
-                </Badge>
+                <ProjectKeyBadge projectKey={project.key} />
                 {project.state === 'archived' && <Badge variant="outline">{t('archived')}</Badge>}
               </span>
               {/* The access to an archived project can be neither granted nor removed (§7.3). */}
@@ -130,7 +130,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
                   <SelectContent>
                     {candidates.map((project) => (
                       <SelectItem key={project.id} value={project.id}>
-                        {project.name} ({project.key})
+                        {project.name} (<Identifier>{project.key}</Identifier>)
                       </SelectItem>
                     ))}
                   </SelectContent>

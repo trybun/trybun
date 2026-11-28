@@ -1,6 +1,7 @@
 'use client';
 
 import type { TicketListItem } from '@trybun/contracts/tickets';
+import { Identifier } from '@trybun/ui/components/identifier';
 import { cn } from '@trybun/ui/lib/utils';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -50,8 +51,8 @@ export function TicketCardList({
             <div className="flex min-w-0 flex-1 flex-col gap-2 py-1">
               <Link href={ticketHref(ticket)} className="flex min-h-11 flex-col gap-0.5">
                 <span className="text-xs text-muted-foreground">
-                  <span className="font-mono">{ticket.identifier}</span>{' '}
-                  <span aria-hidden="true">·</span> <span>{labels.type(ticket)}</span>
+                  <Identifier>{ticket.identifier}</Identifier> <span aria-hidden="true">·</span>{' '}
+                  <span>{labels.type(ticket)}</span>
                 </span>{' '}
                 {/* The space separates the type and the title in the link's name; a flex
                     container does not render it. */}

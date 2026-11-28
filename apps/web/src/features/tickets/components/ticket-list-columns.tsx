@@ -10,6 +10,7 @@ import {
 import type { TicketListItem, TicketListSort } from '@trybun/contracts/tickets';
 import { Badge } from '@trybun/ui/components/badge';
 import { Checkbox } from '@trybun/ui/components/checkbox';
+import { Identifier } from '@trybun/ui/components/identifier';
 import { TableCellLabel } from '@trybun/ui/components/table';
 import Link from 'next/link';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
@@ -152,7 +153,7 @@ export function useTicketColumns(organizationsExist: boolean) {
         helper.accessor('identifier', {
           id: 'identifier',
           header: () => t('columns.identifier'),
-          cell: ({ row }) => <span className="font-mono text-sm">{row.original.identifier}</span>,
+          cell: ({ row }) => <Identifier className="text-sm">{row.original.identifier}</Identifier>,
         }),
         helper.accessor('title', {
           id: 'title',

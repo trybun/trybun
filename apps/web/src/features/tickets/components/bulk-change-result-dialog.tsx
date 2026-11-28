@@ -18,6 +18,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@trybun/ui/components/drawer';
+import { Identifier } from '@trybun/ui/components/identifier';
 import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-query';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -87,7 +88,7 @@ export function BulkChangeResultDialog({
             className="flex flex-col rounded-container border border-border p-2 text-sm"
           >
             <span>
-              <span className="font-mono">{ticket.identifier}</span> {ticket.title}
+              <Identifier>{ticket.identifier}</Identifier> {ticket.title}
             </span>
             <span className="text-muted-foreground">{reasonOf(result)}</span>
           </li>

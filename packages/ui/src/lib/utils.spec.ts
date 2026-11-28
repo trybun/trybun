@@ -27,6 +27,28 @@ describe('cn', () => {
     ],
     ['two role shadows', ['shadow-overlay', 'shadow-modal'], 'shadow-modal'],
     ['a role shadow and none', ['shadow-overlay', 'shadow-none'], 'shadow-none'],
+    ['two text styles', ['type-body', 'type-caption'], 'type-caption'],
+    [
+      'a text size and a text style',
+      ['text-sm leading-none font-medium', 'type-title-group'],
+      'type-title-group',
+    ],
+    [
+      'a text style and a colour',
+      ['type-body', 'text-muted-foreground'],
+      'type-body text-muted-foreground',
+    ],
+    ['a text style and a later weight', ['type-body', 'font-semibold'], 'type-body font-semibold'],
+    [
+      'a text style and a later variant',
+      ['type-body', 'md:type-body-reading'],
+      'type-body md:type-body-reading',
+    ],
+    [
+      'a text size and a text style at one breakpoint',
+      ['md:text-sm', 'md:type-body'],
+      'md:type-body',
+    ],
   ])('merges %s', (_case, classes, expected) => {
     expect(cn(...classes)).toBe(expected);
   });
