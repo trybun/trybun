@@ -70,7 +70,33 @@ const PAIRS: readonly Pair[] = [
     { foreground: '--link', background: surface, minimum: 4.5, use: `Link on ${surface}` },
     { foreground: '--ring', background: surface, minimum: 3, use: `Focus ring on ${surface}` },
   ]),
-  // Error messages sit on the page, cards and popovers, never on a hovered or pressed row.
+  // The internal note is a warning subtle surface with text, links, fields, the focus ring and
+  // error messages on it.
+  ...(
+    [
+      ['--foreground', 4.5],
+      ['--muted-foreground', 4.5],
+      ['--link', 4.5],
+      ['--destructive', 4.5],
+      ['--input', 3],
+      ['--input-hover', 3],
+      ['--ring', 3],
+    ] as const
+  ).map(([foreground, minimum]) => ({
+    foreground,
+    background: '--warning-subtle',
+    minimum,
+    use: `${foreground} in an internal note`,
+  })),
+  // A focused destructive menu item.
+  {
+    foreground: '--destructive',
+    background: '--destructive-subtle',
+    minimum: 4.5,
+    use: 'Destructive menu item in focus',
+  },
+  // Error messages sit on the page, cards, popovers and internal notes, never on a hovered or
+  // pressed row.
   ...(['--background', '--card', '--popover'] as const).map((surface) => ({
     foreground: '--destructive',
     background: surface,
@@ -83,6 +109,12 @@ const PAIRS: readonly Pair[] = [
       background: status,
       minimum: 4.5,
       use: `Label on the ${status} fill`,
+    },
+    {
+      foreground: `${status}-foreground`,
+      background: `${status}-hover`,
+      minimum: 4.5,
+      use: `Label on the hovered ${status} fill`,
     },
     {
       foreground: `${status}-text`,

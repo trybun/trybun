@@ -57,7 +57,7 @@ export const WithIcon: Story = {
 };
 
 // An action on a coloured alert, e.g. Unarchive on a warning: an opaque secondary button keeps its
-// contrast in both themes (an outline one is translucent in the dark theme).
+// contrast in both themes (an outline one is transparent and takes the alert's colour).
 export const WithAction: Story = {
   args: { variant: 'warning' },
   render: (args) => (

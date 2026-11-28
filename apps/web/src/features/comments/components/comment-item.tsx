@@ -66,7 +66,7 @@ export function CommentItem({
     <li
       className={cn(
         'flex flex-col gap-2 rounded-lg border p-3',
-        isNote ? 'border-warning/50 bg-warning/10' : 'border-border bg-card',
+        isNote ? 'border-warning-border bg-warning-subtle' : 'border-border bg-card',
       )}
     >
       <div className="flex items-start justify-between gap-2">

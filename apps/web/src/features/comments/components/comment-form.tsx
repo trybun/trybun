@@ -149,7 +149,7 @@ function NewCommentForm({
       onSubmit={(event) => void submit(event)}
       className={cn(
         'flex flex-col gap-3 rounded-lg border p-3',
-        isNote ? 'border-warning/50 bg-warning/10' : 'border-border',
+        isNote ? 'border-warning-border bg-warning-subtle' : 'border-border',
       )}
     >
       {canAddNote && (

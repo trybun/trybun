@@ -12,13 +12,14 @@ const badgeVariants = cva(
         // The ring has the colour of the fill; the offset keeps a gap between them.
         default:
           'bg-primary text-primary-foreground focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background [a]:hover:bg-primary-hover',
-        secondary: 'bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80',
-        destructive: 'bg-destructive text-destructive-foreground [a]:hover:bg-destructive/90',
-        success: 'bg-success text-success-foreground [a]:hover:bg-success/90',
-        warning: 'bg-warning text-warning-foreground [a]:hover:bg-warning/90',
-        info: 'bg-info text-info-foreground [a]:hover:bg-info/90',
-        outline: 'border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
-        ghost: 'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
+        secondary: 'bg-secondary text-secondary-foreground [a]:hover:bg-accent',
+        destructive: 'bg-destructive text-destructive-foreground [a]:hover:bg-destructive-hover',
+        success: 'bg-success text-success-foreground [a]:hover:bg-success-hover',
+        warning: 'bg-warning text-warning-foreground [a]:hover:bg-warning-hover',
+        info: 'bg-info text-info-foreground [a]:hover:bg-info-hover',
+        outline:
+          'border-border text-foreground [a]:hover:bg-accent [a]:hover:text-muted-foreground',
+        ghost: 'hover:bg-accent hover:text-muted-foreground',
         link: 'text-link underline-offset-4 hover:underline',
       },
     },
