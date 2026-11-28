@@ -79,6 +79,7 @@ const PAIRS: readonly Pair[] = [
       ['--link', 4.5],
       ['--destructive', 4.5],
       ['--input', 3],
+      ['--input-hover', 3],
       ['--ring', 3],
     ] as const
   ).map(([foreground, minimum]) => ({

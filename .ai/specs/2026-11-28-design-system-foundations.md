@@ -382,3 +382,4 @@ Every question has an answer. Questions 1–14 name the options and the recommen
 - 2026-11-28 – Third review: the status-label criterion per theme, the dark surface sentence, the easing names and the swipe duration, #532 stated as decided, question 15 described, dark status border contrasts.
 - 2026-11-28 – Implementation, step 1 of 7: neutral scale, surfaces, status quartets and shadows in `globals.css`, with the contrast story test in both themes.
 - 2026-11-28 – Implementation, step 1b: every `/NN` colour mix and `dark:` class replaced by tokens; the maintainer added `--{status}-hover` (darker in light, lighter in dark) for hovered status fills, as `--primary-hover` does for Teal.
+- 2026-11-28 – Step 1b review: a checked choice card has a Teal border at rest, so its focus uses the 2 px ring after a 2 px gap; §13.4 says so (maintainer, 2026-11-28).
