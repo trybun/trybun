@@ -1,7 +1,7 @@
 'use client';
 
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
-import { cn } from 'cn';
+import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
 import {
   useEffect,
@@ -316,7 +316,7 @@ export function MentionSuggestionList({
               initialFocus={false}
               finalFocus={false}
               onPointerDown={keepFocus}
-              className="max-h-(--available-height) w-72 max-w-(--available-width) overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground shadow-overlay outline-hidden"
+              className="max-h-(--available-height) w-72 max-w-(--available-width) overflow-y-auto overscroll-contain rounded-container border border-border bg-popover p-1 text-sm text-popover-foreground shadow-overlay outline-hidden"
             >
               <div id={listId} role="listbox" aria-label={t('mentionList')}>
                 {people.map((person, index) => (
@@ -327,7 +327,7 @@ export function MentionSuggestionList({
                     aria-selected={index === suggestions?.activeIndex}
                     data-highlighted={index === suggestions?.activeIndex ? '' : undefined}
                     onClick={() => choose(person)}
-                    className="flex min-h-11 cursor-default items-center justify-between gap-2 rounded-md px-2 py-1 select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+                    className="flex min-h-11 cursor-default items-center justify-between gap-2 rounded-inner px-2 py-1 select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
                   >
                     <span className="truncate">{person.displayName}</span>
                     <span

@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from 'cn';
+import { cn } from '@trybun/ui/lib/utils';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { type ComponentProps, useEffect, useSyncExternalStore } from 'react';
 import { Button } from './button.js';

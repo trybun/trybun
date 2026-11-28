@@ -1,7 +1,7 @@
 'use client';
 
 import { Switch as SwitchPrimitive } from '@base-ui/react/switch';
-import { cn } from 'cn';
+import { cn } from '@trybun/ui/lib/utils';
 
 // The track is 24 px high; the `after` element extends the hit area to 44 px on phones and
 // tablets (§2.9). On desktop with a precise pointer the track is the hit area.

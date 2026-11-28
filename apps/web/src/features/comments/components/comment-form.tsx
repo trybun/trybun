@@ -69,7 +69,7 @@ export function CommentForm({
     // ticket can be created there either.
     // Only in an active project the requester reads: otherwise no new ticket can be created there.
     return isTeam || project.data?.state !== 'active' ? null : (
-      <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
+      <div className="flex flex-col gap-2 rounded-container border border-border p-3">
         <p className="text-sm text-muted-foreground">{t('closed')}</p>
         <Button
           render={<Link href={newTicketHref(ticket.projectId)} />}
@@ -148,7 +148,7 @@ function NewCommentForm({
       noValidate
       onSubmit={(event) => void submit(event)}
       className={cn(
-        'flex flex-col gap-3 rounded-lg border p-3',
+        'flex flex-col gap-3 rounded-container border p-3',
         isNote ? 'border-warning-border bg-warning-subtle' : 'border-border',
       )}
     >

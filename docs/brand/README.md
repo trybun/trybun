@@ -88,9 +88,9 @@ The brand colours above are not a complete UI palette. The UI uses the token set
 | `--overlay` | step 12 at 40 % | Black 60 % | backdrop of dialogs and sheets |
 | `--shadow-raised`, `-overlay`, `-modal` | two layers in step 12 at low alpha | two layers of black | only what floats or moves (menus, popovers, dialogs, toasts, a dragged card) |
 | `--brand-accent` | Gold `#DCA81C` | Gold `#DCA81C` | fill and stroke of shapes only |
-| `--radius` | `0.625rem` | | |
+| `--radius-inner`, `-control`, `-container`, `-dialog` | 4 / 6 / 8 / 12 px | same | by role, never by size: items in menus and checkboxes, buttons and fields, cards, menus and toasts, dialogs and bottom sheets; avatars and status pills are `rounded-full` |
 
-The type scale, spacing, radii (derived from `--radius`) and breakpoints are those of Tailwind CSS until the next steps of the design-system foundations; shadows are the three tokens above; the breakpoints `md` (768 px) and `xl` (1280 px) are the tablet and desktop widths of [§2.9](../spec/02-agent-rules.md).
+The type scale, spacing and breakpoints are those of Tailwind CSS until the next steps of the design-system foundations; radii and shadows are the tokens above; the breakpoints `md` (768 px) and `xl` (1280 px) are the tablet and desktop widths of [§2.9](../spec/02-agent-rules.md).
 
 **UI typeface:** Manrope (variable font, self-hosted with `next/font` in the web application, Fontsource in Storybook) through the CSS variable `--font-manrope`, fallback `system-ui, sans-serif`. Code blocks use the system monospace stack.
 

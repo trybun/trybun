@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from 'cn';
+import { cn } from '@trybun/ui/lib/utils';
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createContext, use, useMemo, useRef, type ReactNode, type RefObject } from 'react';

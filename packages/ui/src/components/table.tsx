@@ -1,6 +1,6 @@
 'use client';
 
-import { cn } from 'cn';
+import { cn } from '@trybun/ui/lib/utils';
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react';
 import { createContext, use, type ComponentProps } from 'react';
 import { Button } from '@trybun/ui/components/button';

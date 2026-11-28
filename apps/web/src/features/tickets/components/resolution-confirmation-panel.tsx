@@ -29,7 +29,7 @@ export function ResolutionConfirmationPanel({ ticketId }: { ticketId: string }) 
   return (
     <section
       aria-labelledby="resolution-question"
-      className="flex flex-col gap-3 rounded-lg border-l-4 border-warning bg-card p-4"
+      className="flex flex-col gap-3 rounded-container border-l-4 border-warning bg-card p-4"
     >
       <h2 id="resolution-question" className="text-lg font-semibold">
         {t('question')}

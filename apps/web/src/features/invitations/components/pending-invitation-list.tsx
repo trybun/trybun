@@ -125,7 +125,7 @@ export function PendingInvitationList({
         {invitations.map((invitation) => (
           <li
             key={invitation.id}
-            className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground md:flex-row md:items-center"
+            className="flex flex-col gap-3 rounded-container border border-border bg-card p-3 text-card-foreground md:flex-row md:items-center"
           >
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate font-medium">{titleOf(invitation)}</span>

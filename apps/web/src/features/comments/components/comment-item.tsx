@@ -65,7 +65,7 @@ export function CommentItem({
   return (
     <li
       className={cn(
-        'flex flex-col gap-2 rounded-lg border p-3',
+        'flex flex-col gap-2 rounded-container border p-3',
         isNote ? 'border-warning-border bg-warning-subtle' : 'border-border bg-card',
       )}
     >

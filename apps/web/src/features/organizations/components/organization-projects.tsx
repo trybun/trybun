@@ -74,7 +74,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
           {organization.projects.map((project) => (
             <li
               key={project.id}
-              className="flex min-h-11 items-center gap-3 rounded-lg border border-border bg-card px-3 py-1.5 text-card-foreground"
+              className="flex min-h-11 items-center gap-3 rounded-container border border-border bg-card px-3 py-1.5 text-card-foreground"
             >
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="truncate font-medium">{project.name}</span>

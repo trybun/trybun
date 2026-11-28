@@ -1,10 +1,10 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { cn } from 'cn';
+import { cn } from '@trybun/ui/lib/utils';
 
 // Touch targets are 44 px (§2.9); the compact sizes apply only on desktop with a precise pointer.
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-control border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -24,14 +24,12 @@ const buttonVariants = cva(
       size: {
         default:
           'h-11 gap-1.5 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 xl:pointer-fine:h-8 xl:pointer-fine:px-2.5 xl:pointer-fine:has-data-[icon=inline-end]:pr-2 xl:pointer-fine:has-data-[icon=inline-start]:pl-2',
-        xs: "h-11 gap-1 px-2.5 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 xl:pointer-fine:h-6 xl:pointer-fine:rounded-md xl:pointer-fine:px-2 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-11 gap-1 px-2.5 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 xl:pointer-fine:h-7 xl:pointer-fine:rounded-md [&_svg:not([class*='size-'])]:size-3.5",
+        xs: "h-11 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 xl:pointer-fine:h-6 xl:pointer-fine:px-2 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-11 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 xl:pointer-fine:h-7 [&_svg:not([class*='size-'])]:size-3.5",
         lg: 'h-11 gap-1.5 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 xl:pointer-fine:h-9',
         icon: 'size-11 xl:pointer-fine:size-8',
-        'icon-xs':
-          "size-11 in-data-[slot=button-group]:rounded-lg xl:pointer-fine:size-6 xl:pointer-fine:rounded-md [&_svg:not([class*='size-'])]:size-3",
-        'icon-sm':
-          'size-11 in-data-[slot=button-group]:rounded-lg xl:pointer-fine:size-7 xl:pointer-fine:rounded-md',
+        'icon-xs': "size-11 xl:pointer-fine:size-6 [&_svg:not([class*='size-'])]:size-3",
+        'icon-sm': 'size-11 xl:pointer-fine:size-7',
         'icon-lg': 'size-11 xl:pointer-fine:size-9',
       },
     },
