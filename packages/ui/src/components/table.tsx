@@ -56,7 +56,7 @@ function TableRow({ className, ...props }: ComponentProps<'tr'>) {
     <tr
       data-slot="table-row"
       className={cn(
-        'border-b transition-colors hover:bg-accent has-aria-expanded:bg-accent data-[state=selected]:bg-selected',
+        'border-b transition-colors hover:bg-accent has-aria-expanded:bg-accent-active data-[state=selected]:bg-selected',
         className,
       )}
       {...props}

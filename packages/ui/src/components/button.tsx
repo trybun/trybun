@@ -12,11 +12,11 @@ const buttonVariants = cva(
         default:
           'bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         outline:
-          'border-border bg-background text-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground',
+          'border-border bg-transparent text-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent-active aria-expanded:text-foreground',
         secondary:
           'bg-secondary text-secondary-foreground hover:bg-accent aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
         ghost:
-          'hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground',
+          'hover:bg-accent hover:text-foreground aria-expanded:bg-accent-active aria-expanded:text-foreground',
         destructive:
           'bg-destructive text-destructive-foreground hover:bg-destructive-hover focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         link: 'text-link underline-offset-4 hover:underline',
