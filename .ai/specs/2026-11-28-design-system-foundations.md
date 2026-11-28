@@ -209,6 +209,8 @@ Dark (the fill keeps today's dark value; its label is dark step 1):
 
 The dark status borders are decorative too (2.09–2.23:1 on their subtle fill, 2.65–2.92:1 on the page).
 
+Hover of a status fill (`--{status}-hover`, added in step 1b): light `#A20306`, `#036E2D`, `#A04102`, `#124FD6` (6.42–8.23:1 with White); dark `#FF8B88`, `#3AF385`, `#FFD386`, `#82B9FE` (8.46–13.57:1 with step 1).
+
 The borders are decorative (1.6–1.9:1 in light): a status always has text or an icon (§13.4). How the nine internal and five public statuses map to these colours, and the shared badge, belong to the layout specification.
 
 ### Motion
@@ -379,3 +381,4 @@ Every question has an answer. Questions 1–14 name the options and the recommen
 - 2026-11-28 – Questions 1–14 answered by the maintainer on the recommendations; approved.
 - 2026-11-28 – Third review: the status-label criterion per theme, the dark surface sentence, the easing names and the swipe duration, #532 stated as decided, question 15 described, dark status border contrasts.
 - 2026-11-28 – Implementation, step 1 of 7: neutral scale, surfaces, status quartets and shadows in `globals.css`, with the contrast story test in both themes.
+- 2026-11-28 – Implementation, step 1b: every `/NN` colour mix and `dark:` class replaced by tokens; the maintainer added `--{status}-hover` (darker in light, lighter in dark) for hovered status fills, as `--primary-hover` does for Teal.

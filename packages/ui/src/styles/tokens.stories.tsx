@@ -85,6 +85,12 @@ const PAIRS: readonly Pair[] = [
       use: `Label on the ${status} fill`,
     },
     {
+      foreground: `${status}-foreground`,
+      background: `${status}-hover`,
+      minimum: 4.5,
+      use: `Label on the hovered ${status} fill`,
+    },
+    {
       foreground: `${status}-text`,
       background: `${status}-subtle`,
       minimum: 4.5,

@@ -79,6 +79,7 @@ The brand colours above are not a complete UI palette. The UI uses the token set
 | `--success` / `-foreground` | green-700 `#008236` / White | green-400 `#05DF72` / `#0D1010` | 4.95:1 / 10.74:1 |
 | `--warning` / `-foreground` | amber-700 `#BB4D00` / White | amber-400 `#FFB900` / `#0D1010` | 5.03:1 / 11.10:1 |
 | `--info` / `-foreground` | `#2563EB` / White | `#60A5FA` / `#0D1010` | 5.17:1 / 7.52:1 |
+| `--{status}-hover` | darker fill, e.g. `#A20306` for destructive | lighter fill, e.g. `#FF8B88` | label 6.42–8.23:1 / 8.46–13.57:1 |
 | `--{status}-subtle`, `-text`, `-border` | e.g. success `#E6FAE9`, `#03642B`, `#94CF9F` | e.g. success `#17321E`, `#8FE1A1`, `#346C42` | text on its subtle fill 6.71–7.50:1 / 8.51–8.90:1; borders decorative (values in [`globals.css`](../../packages/ui/src/styles/globals.css)) |
 | `--border` / `--border-hover` | `#D8DFDF` / `#BBC4C3` (steps 6, 8) | `#383F3F` / `#495252` (steps 7, 8) | decorative, never the only cue |
 | `--input` / `--input-hover` | `#778181` / `#717B7B` (steps 9, 10) | `#788382` / `#848F8E` (steps 9, 10) | boundary of form fields (WCAG 1.4.11): 4.01:1 / 4.65:1 on the page, at least 3.17:1 / 3.25:1 on every surface |
