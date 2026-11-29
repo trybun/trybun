@@ -15,7 +15,6 @@
   "appShell": {
     "skipToContent": "Skip to main content",
     "waitingForConnection": "You're offline – loading resumes when the connection returns.",
-    "tryAgain": "Try again",
     "mainNavigation": "Main navigation",
     "expandNavigation": "Expand navigation",
     "collapseNavigation": "Collapse navigation",
@@ -35,6 +34,9 @@
     "text": "You have sent more requests than Trybun allows in a short time. Wait a moment and try again.",
     "textWithWait": "You have sent more requests than Trybun allows in a short time. Try again {wait}.",
     "reload": "Reload page"
+  },
+  "queryError": {
+    "tryAgain": "Try again"
   },
   "errorPage": {
     "title": "Something went wrong",

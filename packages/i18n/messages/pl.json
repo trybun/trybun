@@ -15,7 +15,6 @@
   "appShell": {
     "skipToContent": "Przejdź do treści",
     "waitingForConnection": "Brak połączenia z siecią – wczytywanie wznowi się po jego powrocie.",
-    "tryAgain": "Spróbuj ponownie",
     "mainNavigation": "Nawigacja główna",
     "expandNavigation": "Rozwiń nawigację",
     "collapseNavigation": "Zwiń nawigację",
@@ -35,6 +34,9 @@
     "text": "Wysłano więcej żądań, niż Trybun pozwala w krótkim czasie. Odczekaj chwilę i spróbuj ponownie.",
     "textWithWait": "Wysłano więcej żądań, niż Trybun pozwala w krótkim czasie. Spróbuj ponownie {wait}.",
     "reload": "Odśwież stronę"
+  },
+  "queryError": {
+    "tryAgain": "Spróbuj ponownie"
   },
   "errorPage": {
     "title": "Coś poszło nie tak",

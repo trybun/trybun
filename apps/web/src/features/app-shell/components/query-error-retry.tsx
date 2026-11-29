@@ -3,7 +3,6 @@
 import { Button } from '@trybun/ui/components/button';
 import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
-import type { ComponentProps } from 'react';
 import { QueryErrorAlert } from './query-error-alert.js';
 import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
 
@@ -14,8 +13,8 @@ import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
  * gone while the read runs again (`isFetching`), so a second failure is announced again; the
  * button stays, keeping the focus. The column starts at the left; `className` changes the
  * alignment and the spacing of the place. The feature passes `message`, as the texts of `errors`
- * are provided by the layouts of the features; **Try again** is a text of the shell, so the
- * component is for the routes inside `AccountShell`.
+ * are provided by the layouts of the features; **Try again** is the component's own text, provided
+ * on every route that provides the texts of `QueryErrorAlert` (`lib/i18n/messages.ts`).
  */
 export function QueryErrorRetry({
   error,
@@ -32,10 +31,10 @@ export function QueryErrorRetry({
   /** The text of a failure other than a refusal. */
   message: string;
   headingLevel: RateLimitedHeadingLevel;
-  size?: ComponentProps<typeof Button>['size'];
+  size?: 'default' | 'sm';
   className?: string;
 }) {
-  const t = useTranslations('appShell');
+  const t = useTranslations('queryError');
   return (
     <div className={cn('flex flex-col items-start gap-2', className)}>
       {!isFetching && (

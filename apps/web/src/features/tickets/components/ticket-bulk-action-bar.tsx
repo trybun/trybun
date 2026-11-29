@@ -157,7 +157,7 @@ export function TicketBulkActionBar({
             groups={assigneeGroups}
             disabled={isPending}
             // `h3` under the `h2` title of the sheet.
-            alert={readError(3, 'flex items-center px-2 py-3')}
+            alert={readError(3, 'items-center px-2 py-3')}
             onValueChange={(value) =>
               onChange({
                 field: 'assignee',
@@ -169,7 +169,7 @@ export function TicketBulkActionBar({
       </div>
       {/* From the tablet breakpoint on, where the bar is not fixed; on phones the bar keeps its
           height over the list and the error shows in the sheet of **Assignee** instead. */}
-      {readError(2, 'hidden items-start md:order-last md:flex md:basis-full')}
+      {readError(2, 'hidden md:order-last md:flex md:basis-full')}
       <Button type="button" variant="ghost" onClick={onClear} className="md:ml-auto">
         {t('list.selection.clear')}
       </Button>

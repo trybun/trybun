@@ -172,7 +172,7 @@ export function AssigneePicker({
   // A refusal says when to try again; **Try again** reads the people again, so it offers no
   // **Reload page**, which would close the picker (§18.5). The alert is gone while they are read
   // again, so a second failure is announced again; the button stays, keeping the focus.
-  const readError = (level: 2 | 3, className: string) =>
+  const readError = (level: 2 | 3, className?: string) =>
     members.isError && (
       <QueryErrorRetry
         error={members.error}
@@ -284,7 +284,7 @@ export function AssigneePicker({
           <ComboboxStatus>{members.isError ? t('view.peopleLoadFailed') : ''}</ComboboxStatus>
         </ComboboxContent>
       </Combobox>
-      {readError(headingLevel, 'items-start')}
+      {readError(headingLevel)}
     </div>
   );
 }
