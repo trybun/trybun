@@ -1,8 +1,8 @@
+import { PageHeader } from '@trybun/ui/components/page-header';
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
 import { requireSession } from '../../../lib/auth/session.js';
 import { getEnv } from '../../../lib/env/env.js';
-import { PageHeader } from '../../app-shell/components/page-header.js';
 import { AccountSettingsForm } from './account-settings-form.js';
 
 /**

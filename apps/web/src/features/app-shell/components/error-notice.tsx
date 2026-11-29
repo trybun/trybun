@@ -1,8 +1,8 @@
 'use client';
 
 import { Button } from '@trybun/ui/components/button';
+import { Notice } from '@trybun/ui/components/notice';
 import { useTranslations } from 'next-intl';
-import { Notice } from './notice.js';
 
 /**
  * The page of an unexpected error, shown by the `error.tsx` of a route group instead of the

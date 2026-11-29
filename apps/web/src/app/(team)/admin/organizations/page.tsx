@@ -1,8 +1,8 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { PageHeader } from '@trybun/ui/components/page-header';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { getAdministrator } from '../../../../features/administration/administrator.js';
-import { PageHeader } from '../../../../features/app-shell/components/page-header.js';
 import { RateLimitedNotice } from '../../../../features/app-shell/components/rate-limited-notice.js';
 import { pageTitle } from '../../../../features/app-shell/page-title.js';
 import { LazyNewOrganizationDialog } from '../../../../features/organizations/components/lazy-new-organization-dialog.js';

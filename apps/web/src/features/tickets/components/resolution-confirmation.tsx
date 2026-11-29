@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ResolutionAnswer } from '@trybun/contracts/tickets';
 import { Button, buttonVariants } from '@trybun/ui/components/button';
 import { Heading } from '@trybun/ui/components/heading';
+import { Section } from '@trybun/ui/components/section';
 import { Text } from '@trybun/ui/components/text';
 import { cn } from '@trybun/ui/lib/utils';
 import Link from 'next/link';
@@ -16,7 +17,6 @@ import { useConfirmResolution } from '../mutations.js';
 import { ticketQueryOptions } from '../queries.js';
 import { TicketIdentifierLine } from './ticket-identifier-line.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
-import { Section } from '../../app-shell/components/section.js';
 
 /**
  * The confirmation page that the signed links of the e-mail open (§4.3, Q14): the question with the

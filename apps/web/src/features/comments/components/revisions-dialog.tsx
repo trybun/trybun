@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@trybun/ui/components/dialog';
 import type { CommentMention } from '@trybun/contracts/comments';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Markdown, type MarkdownProps } from '@trybun/ui/components/markdown';
 import { Text } from '@trybun/ui/components/text';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -18,7 +19,6 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
 import { useMentionedPeople } from '../use-mentioned-people.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
 import { DATE_TIME } from '../../app-shell/components/timestamp.js';
 
 /** The text whose history is shown: a comment or a ticket's description. */

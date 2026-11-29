@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@trybun/ui/components/dialog';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import {
   Field,
   FieldContent,
@@ -55,7 +56,6 @@ import {
 import { InvitationIssued } from '../../invitations/components/invitation-issued.js';
 import { useAddProjectMember } from '../mutations.js';
 import { memberCandidatesQueryOptions } from '../queries.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 /** How a member is added (§7.4, spec Q3): a team account picked from the list or an address. */
 const addModeSchema = z.enum(['account', 'email']);

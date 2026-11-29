@@ -7,6 +7,7 @@ import {
   ticketTypeSchema,
 } from '@trybun/contracts/tickets';
 import { DescriptionItem, DescriptionList } from '@trybun/ui/components/description-list';
+import { Section } from '@trybun/ui/components/section';
 import { useTranslations } from 'next-intl';
 import { useIsTicketChanging } from '../mutations.js';
 import { AssigneeControl } from './assignee-control.js';
@@ -15,7 +16,6 @@ import { StatusControl } from './status-control.js';
 import { useFieldChange } from './use-field-change.js';
 import { VisibilityControl } from './visibility-control.js';
 import { Timestamp } from '../../app-shell/components/timestamp.js';
-import { Section } from '../../app-shell/components/section.js';
 
 /**
  * The fields of a ticket in the team ticket view (§3.2): status with its waiting reason, assignee,

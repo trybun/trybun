@@ -1,7 +1,7 @@
 import { CATALOGUES } from '@trybun/i18n/catalogues';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EmptyText } from '../../../../features/app-shell/components/empty-text.js';
 
 vi.mock('server-only', () => ({}));
 

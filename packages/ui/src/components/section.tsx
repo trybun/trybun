@@ -4,13 +4,13 @@ import { cn } from '@trybun/ui/lib/utils';
 import type { ComponentProps, ReactNode } from 'react';
 
 /**
- * A named region of a page (Rule 6): a heading, an optional description, optional actions and
+ * A named region of a page: a heading, an optional description, optional actions and
  * the content, as the card header of shadcn (title, description, action) and the annotated
  * section of Polaris. The heading names the region (`aria-labelledby`), so `id` is required;
  * `headingLevel` continues the outline of the page. Actions sit beside the heading and wrap
  * below it when the row is too narrow.
  */
-export function Section({
+function Section({
   id,
   title,
   headingLevel = 2,
@@ -35,8 +35,13 @@ export function Section({
     </Heading>
   );
   return (
-    <section aria-labelledby={id} className={cn('flex flex-col gap-4', className)} {...props}>
-      <div className="flex flex-col gap-1">
+    <section
+      data-slot="section"
+      aria-labelledby={id}
+      className={cn('flex flex-col gap-4', className)}
+      {...props}
+    >
+      <div data-slot="section-header" className="flex flex-col gap-1">
         {actions ? (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             {heading}
@@ -51,3 +56,5 @@ export function Section({
     </section>
   );
 }
+
+export { Section };

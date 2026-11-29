@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button } from '@trybun/ui/components/button';
+import { Notice } from '@trybun/ui/components/notice';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -10,7 +11,6 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { projectsQueryOptions } from '../../projects/queries.js';
 import { portalProjectHref } from '../hrefs.js';
 import { ListRow, RowContent, RowList, RowTitle } from '../../app-shell/components/list-row.js';
-import { Notice } from '../../app-shell/components/notice.js';
 
 /**
  * The active projects of an end user on the portal root (§5.7): one large card per project,

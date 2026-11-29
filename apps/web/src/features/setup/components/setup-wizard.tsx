@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { StatusText } from '@trybun/ui/components/status-text';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -13,7 +14,6 @@ import { setupQueryOptions, setupTokenVerificationQueryOptions } from '../querie
 import { setupTokenOf } from '../setup-link.js';
 import { AdministratorForm } from './administrator-form.js';
 import { SetupMessage } from './setup-message.js';
-import { StatusText } from '../../app-shell/components/status-text.js';
 
 /** The token of the setup link, in the fragment of the address; `undefined` on the server. */
 function useSetupToken(): string | undefined {

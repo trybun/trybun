@@ -11,6 +11,7 @@ import {
   type TicketListItemResponse,
 } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import {
   Select,
   SelectContent,
@@ -54,7 +55,6 @@ import {
   useTicketColumns,
 } from './ticket-list-columns.js';
 import { TicketTable } from './ticket-table.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 const VIEWS: readonly TicketListView[] = [...predefinedViewSchema.options, 'custom'];
 

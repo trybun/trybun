@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Ticket } from '@trybun/contracts/tickets';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
+import { Section } from '@trybun/ui/components/section';
 import { Switch } from '@trybun/ui/components/switch';
 import { Text } from '@trybun/ui/components/text';
 import { toast } from '@trybun/ui/components/toast';
@@ -14,7 +15,6 @@ import { currentUserQueryOptions } from '../../users/queries.js';
 import { TimelineList } from '../../comments/components/timeline-list.js';
 import { timelineQueryOptions } from '../../comments/queries.js';
 import { ActivityEventItem } from './activity-event-item.js';
-import { Section } from '../../app-shell/components/section.js';
 import { TimelineEvent } from '../../comments/components/timeline-event.js';
 
 /**

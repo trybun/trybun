@@ -3,6 +3,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ProjectState } from '@trybun/contracts/projects';
 import { Button } from '@trybun/ui/components/button';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -11,7 +12,6 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { projectsQueryOptions } from '../queries.js';
 import { projectSettingsHref } from '../search-params.js';
 import { ProjectKeyBadge } from './project-key-badge.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
 import {
   ListRow,
   RowContent,

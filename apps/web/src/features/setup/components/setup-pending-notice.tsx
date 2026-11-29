@@ -1,5 +1,5 @@
+import { Notice } from '@trybun/ui/components/notice';
 import { getTranslations } from 'next-intl/server';
-import { Notice } from '../../app-shell/components/notice.js';
 
 /**
  * Shown by the sign-in page while no Administrator exists (§15.6): no account could pass the

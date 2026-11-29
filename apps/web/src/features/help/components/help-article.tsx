@@ -1,6 +1,6 @@
 import { Markdown } from '@trybun/ui/components/markdown';
+import { PageHeader } from '@trybun/ui/components/page-header';
 import { useTranslations } from 'next-intl';
-import { PageHeader } from '../../app-shell/components/page-header.js';
 import type { HelpPage } from '../help-content.js';
 import { HELP_PATH, resolveHelpLink } from '../help-routes.js';
 import { BackLink } from '../../app-shell/components/back-link.js';

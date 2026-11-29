@@ -1,13 +1,13 @@
 import type { GettingStartedItem } from '@trybun/contracts/administration';
 import { Badge } from '@trybun/ui/components/badge';
 import { Heading } from '@trybun/ui/components/heading';
+import { Section } from '@trybun/ui/components/section';
 import { Text } from '@trybun/ui/components/text';
 import { CheckCircle2Icon, CircleIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { helpHref } from '../../help/help-routes.js';
 import { GETTING_STARTED_HELP } from '../help-pages.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
-import { Section } from '../../app-shell/components/section.js';
 
 /**
  * The getting-started checklist of the Administrator panel (§15.6): one card per item with its

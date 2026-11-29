@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { type User, userKindSchema, userStateSchema } from '@trybun/contracts/users';
 import { Badge } from '@trybun/ui/components/badge';
 import { Button } from '@trybun/ui/components/button';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import {
@@ -34,7 +35,6 @@ import { AccountInvitations } from '../../invitations/components/account-invitat
 import { usersQueryOptions } from '../queries.js';
 import { type AccountsSearchParams, accountsHref } from '../search-params.js';
 import { AccountActions } from './account-actions.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
 import {
   ListRow,
   RowContent,

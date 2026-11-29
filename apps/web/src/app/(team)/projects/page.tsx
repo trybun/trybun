@@ -1,7 +1,7 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { PageHeader } from '@trybun/ui/components/page-header';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { PageHeader } from '../../../features/app-shell/components/page-header.js';
 import { pageTitle } from '../../../features/app-shell/page-title.js';
 import { LazyNewProjectDialog } from '../../../features/projects/components/lazy-new-project-dialog.js';
 import { ProjectStateTabs } from '../../../features/projects/components/project-state-tabs.js';

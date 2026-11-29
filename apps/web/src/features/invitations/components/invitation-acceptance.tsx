@@ -1,6 +1,7 @@
 'use client';
 
 import { languageSchema } from '@trybun/contracts/users';
+import { StatusText } from '@trybun/ui/components/status-text';
 import { useLocale, useTranslations } from 'next-intl';
 import { useLocationHash } from '../../../lib/browser/use-location-hash.js';
 import type { IdentityProvider } from '../../sessions/keycloak-sign-in.js';
@@ -8,7 +9,6 @@ import { invitationTokenOf, readPendingAcceptance } from '../acceptance-state.js
 import { ContinueAcceptance } from './continue-acceptance.js';
 import { InvitationMessage } from './invitation-message.js';
 import { InvitationOffer } from './invitation-offer.js';
-import { StatusText } from '../../app-shell/components/status-text.js';
 
 /**
  * The acceptance page of an invitation (ADR 0009): a link opened with its token in the fragment

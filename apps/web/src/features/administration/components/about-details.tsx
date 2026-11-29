@@ -1,8 +1,8 @@
 import type { About } from '@trybun/contracts/administration';
 import { DescriptionItem, DescriptionList } from '@trybun/ui/components/description-list';
+import { Section } from '@trybun/ui/components/section';
 import { getTranslations } from 'next-intl/server';
 import { TextLink } from '../../app-shell/components/text-link.js';
-import { Section } from '../../app-shell/components/section.js';
 
 /** The license text in the repository of the release that is installed. */
 function licenseHref(version: string): string {
