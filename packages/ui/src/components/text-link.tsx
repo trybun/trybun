@@ -12,7 +12,8 @@ import { cn } from '@trybun/ui/lib/utils';
  *   links of `Markdown`.
  *
  * It renders an `a`; `render` gives the link of a router (`render={<Link href="/help" />}`), which
- * an application binds once in a wrapper of its own.
+ * an application binds once in a wrapper of its own. It needs `href` or `render` to be a link.
+ * `render` is an empty element: its own children would replace the content.
  */
 function TextLink({
   inline = false,
@@ -26,7 +27,7 @@ function TextLink({
     props: mergeProps<'a'>(
       {
         className: cn(
-          'rounded-inner font-medium text-link underline-offset-4 outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+          'rounded-inner font-medium text-link underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden',
           inline
             ? 'underline'
             : 'flex min-h-11 w-fit items-center type-body-strong hover:underline xl:pointer-fine:min-h-0',

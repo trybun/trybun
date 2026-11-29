@@ -32,6 +32,18 @@ export const Default: Story = {
     await expect(style.fontSize).toBe('14px');
     await expect(style.fontWeight).toBe('500');
     await expect(Math.round(link.getBoundingClientRect().height)).toBe(20);
+    // As wide as its content, so the click target does not run across the page; muted until
+    // the pointer is on it.
+    await expect(link.getBoundingClientRect().width).toBeLessThan(
+      link.parentElement!.getBoundingClientRect().width,
+    );
+    await expect(style.borderRadius).not.toBe('0px');
+    await expect(style.columnGap).toBe('4px');
+    const probe = document.createElement('span');
+    probe.className = 'text-muted-foreground';
+    link.parentElement!.append(probe);
+    await expect(style.color).toBe(getComputedStyle(probe).color);
+    probe.remove();
     await userEvent.tab();
     await expect(link).toHaveFocus();
     await expect(getComputedStyle(link).boxShadow).not.toBe('none');

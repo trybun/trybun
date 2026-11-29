@@ -27,6 +27,8 @@ export const Default: Story = {
     await expect(style.fontSize).toBe('14px');
     await expect(style.fontWeight).toBe('500');
     await expect(Math.round(link.getBoundingClientRect().height)).toBe(20);
+    await expect(style.borderRadius).not.toBe('0px');
+    await expect(style.textUnderlineOffset).toBe('4px');
     // As wide as its text, so the click target does not run across the page.
     await expect(link.getBoundingClientRect().width).toBeLessThan(
       link.parentElement!.getBoundingClientRect().width,
@@ -50,6 +52,8 @@ export const Inline: Story = {
     await expect(style.fontSize).toBe('16px');
     await expect(style.textDecorationLine).toBe('underline');
     await expect(style.display).toBe('inline');
+    await expect(style.fontWeight).toBe('500');
+    await expect(link).toHaveAttribute('data-inline');
     await expect(style.fontStyle).toBe('italic');
     await expect(link).toHaveAttribute('lang', 'en');
     await expect(style.color).not.toBe(getComputedStyle(link.parentElement!).color);

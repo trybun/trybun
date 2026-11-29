@@ -14,11 +14,7 @@ export function TextLink({
   ...link
 }: { inline?: boolean } & ComponentProps<typeof Link>) {
   return (
-    <UiTextLink
-      {...(inline === undefined ? {} : { inline })}
-      className={className}
-      render={<Link {...link} />}
-    >
+    <UiTextLink inline={inline} className={className} render={<Link {...link} />}>
       {children}
     </UiTextLink>
   );

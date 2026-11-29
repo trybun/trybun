@@ -10,7 +10,8 @@ import { ChevronLeftIcon } from 'lucide-react';
  * with a fine pointer on wide screens (§2.9).
  *
  * It renders an `a`; `render` gives the link of a router (`render={<Link href="/projects" />}`),
- * which an application binds once in a wrapper of its own.
+ * which an application binds once in a wrapper of its own. It needs `href` or `render` to be a link.
+ * `render` is an empty element: its own children would replace the content.
  */
 function BackLink({ className, children, render, ...props }: useRender.ComponentProps<'a'>) {
   return useRender({
@@ -19,7 +20,7 @@ function BackLink({ className, children, render, ...props }: useRender.Component
     props: mergeProps<'a'>(
       {
         className: cn(
-          'flex min-h-11 w-fit items-center gap-1 rounded-inner type-body-strong text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring xl:pointer-fine:min-h-0',
+          'flex min-h-11 w-fit items-center gap-1 rounded-inner type-body-strong text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden xl:pointer-fine:min-h-0',
           className,
         ),
         children: (

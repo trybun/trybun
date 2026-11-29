@@ -21,10 +21,11 @@ function RowList({ className, ...props }: ComponentProps<'ul'>) {
   );
 }
 
+/** The size of a row: UI text, or reading text in a roomier card. */
 type RowSize = 'default' | 'reading';
 
 const CARD_CLASS_NAME = cn(
-  'group/list-row flex gap-3 rounded-container border border-border bg-card p-3 text-card-foreground data-[size=reading]:p-4',
+  'group/list-row flex gap-3 rounded-container border border-border bg-card text-card-foreground',
 );
 
 /** The link of a row, around the content and a chevron. */
@@ -45,7 +46,8 @@ function RowLink({
     props: {
       className: cn(
         CARD_CLASS_NAME,
-        'min-h-11 items-center outline-hidden hover:bg-accent focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring data-[size=reading]:min-h-20',
+        size === 'reading' ? 'min-h-20 p-4' : 'min-h-11 p-3',
+        'items-center hover:bg-accent focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden',
         className,
       ),
       children: (
@@ -53,7 +55,10 @@ function RowLink({
           {children}
           <ChevronRightIcon
             aria-hidden
-            className="size-4 shrink-0 text-muted-foreground group-data-[size=reading]/list-row:size-5"
+            className={cn(
+              'shrink-0 text-muted-foreground',
+              size === 'reading' ? 'size-5' : 'size-4',
+            )}
           />
         </>
       ),
@@ -74,8 +79,9 @@ function RowLink({
  *   action (a domain, a project of an organization).
  * - `size="reading"` is a row of reading text: a 16 px title in a roomier card (§2.9).
  *
- * The size reaches the parts of the row through `data-size`, not a context, so the row works in a
- * Server Component.
+ * The classes of the place win over those of the size (`className` is merged last). The size
+ * reaches the title through `data-size`, not a context, so the row works in a Server Component.
+ * `render` is an empty link element: its own children would replace the content and the chevron.
  */
 function ListRow({
   render,
@@ -101,6 +107,7 @@ function ListRow({
       data-size={size}
       className={cn(
         CARD_CLASS_NAME,
+        size === 'reading' ? 'p-4' : 'p-3',
         compact ? 'min-h-11 items-center py-1.5' : 'flex-col md:flex-row md:items-center',
         className,
       )}
@@ -123,7 +130,9 @@ function RowContent({ className, ...props }: ComponentProps<'span'>) {
 
 /**
  * The name of the record: UI text, or reading text in a row of `size="reading"`. It is cut to one
- * line; `wrap` shows a long title in full, e.g. the title of a ticket.
+ * line; `wrap` shows a long title in full, e.g. the title of a ticket. The text style follows the
+ * size of the row and is not for the place to change: a `type-*` class in `className` does not
+ * win over the one of a reading row.
  */
 function RowTitle({
   wrap = false,
@@ -159,4 +168,4 @@ function RowActions({ className, ...props }: ComponentProps<'div'>) {
   return <div data-slot="row-actions" className={cn('flex gap-2', className)} {...props} />;
 }
 
-export { RowList, ListRow, RowContent, RowTitle, RowDescription, RowActions };
+export { RowList, ListRow, RowContent, RowTitle, RowDescription, RowActions, type RowSize };

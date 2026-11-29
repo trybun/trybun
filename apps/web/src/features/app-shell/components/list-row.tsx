@@ -1,4 +1,4 @@
-import { ListRow as UiListRow } from '@trybun/ui/components/list-row';
+import { ListRow as UiListRow, type RowSize } from '@trybun/ui/components/list-row';
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -20,20 +20,16 @@ export function ListRow({
   compact,
   className,
   children,
-}: { size?: 'default' | 'reading'; className?: string; children: ReactNode } & (
+}: { size?: RowSize; className?: string; children: ReactNode } & (
   | { href: ComponentProps<typeof Link>['href']; compact?: never }
   | { href?: undefined; compact?: boolean }
 )) {
-  const shared = {
-    ...(size === undefined ? {} : { size }),
-    ...(className === undefined ? {} : { className }),
-  };
   return href === undefined ? (
-    <UiListRow {...shared} {...(compact === undefined ? {} : { compact })}>
+    <UiListRow size={size} compact={compact} className={className}>
       {children}
     </UiListRow>
   ) : (
-    <UiListRow {...shared} render={<Link href={href} />}>
+    <UiListRow size={size} className={className} render={<Link href={href} />}>
       {children}
     </UiListRow>
   );
