@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useRef } from 'react';
 import { expect, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import { TabNav, TabNavLink } from './tab-nav.js';
@@ -49,6 +50,9 @@ function lookOf(element: Element) {
     color: style.color,
     borderBottom: `${style.borderBottomWidth} ${style.borderBottomColor}`,
     marginBottom: style.marginBottom,
+    gap: style.columnGap,
+    transition: style.transitionProperty,
+    outline: `${style.outlineStyle} ${style.outlineWidth}`,
   };
 }
 
@@ -68,13 +72,22 @@ export const Default: Story = {
     await expect(lookOf(current).borderBottom).not.toBe(lookOf(other).borderBottom);
     await expect(lookOf(current).color).not.toBe(lookOf(other).color);
 
+    // The component marks the current link for the style from the same input as `aria-current`.
+    await expect(current).toHaveAttribute('data-active');
+    await expect(other).not.toHaveAttribute('data-active');
+    await expect(current).toHaveAttribute('data-slot', 'tab-nav-link');
+    // The text of a link can be selected, as that of any link.
+    await expect(getComputedStyle(current).userSelect).not.toBe('none');
+
     // Every link is a stop of the Tab key, in order; the arrow keys do not move the focus.
-    await userEvent.tab();
-    await expect(canvas.getByRole('link', { name: 'Getting started' })).toHaveFocus();
-    await userEvent.tab();
-    await expect(current).toHaveFocus();
-    await userEvent.keyboard('{ArrowRight}');
-    await expect(current).toHaveFocus();
+    for (const section of SECTIONS) {
+      await userEvent.tab();
+      await expect(canvas.getByRole('link', { name: section })).toHaveFocus();
+    }
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(other).toHaveFocus();
+    // The focus ring is inside the link, where the scrolling bar cannot cut it off.
+    await expect(getComputedStyle(other).boxShadow).toContain('inset');
   },
 };
 
@@ -84,7 +97,11 @@ export const NestedPage: Story = {
   play: async ({ canvas }) => {
     const section = canvas.getByRole('link', { name: 'Organizations' });
     await expect(section).toHaveAttribute('aria-current', 'true');
-    // It carries the same mark as the link of the current page.
+    // It carries the mark of the current item: the line and the colour of text.
+    await expect(section).toHaveAttribute('data-active');
+    await expect(lookOf(section).borderBottom).not.toBe(
+      lookOf(canvas.getByRole('link', { name: 'About' })).borderBottom,
+    );
     await expect(lookOf(section).color).not.toBe(
       lookOf(canvas.getByRole('link', { name: 'About' })).color,
     );
@@ -120,6 +137,46 @@ export const SameLookAsTabs: Story = {
   },
 };
 
+// The link of a router through `render`, a `ref` and classes of the place: the bar still knows
+// its scrolling element, so the fades and the scrolling to the current link keep working.
+export const Composed: Story = {
+  globals: viewport('phone'),
+  render: () => {
+    function Bar() {
+      const ref = useRef<HTMLElement>(null);
+      return (
+        <TabNav aria-label="Sections" ref={ref} className="px-4" data-testid="bar">
+          {SECTIONS.map((section) => (
+            <TabNavLink
+              key={section}
+              render={<a href={`#${section}`} data-router-link="" />}
+              current={section === 'About' ? 'page' : undefined}
+            >
+              {section}
+            </TabNavLink>
+          ))}
+        </TabNav>
+      );
+    }
+    return <Bar />;
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const nav = canvas.getByRole('navigation', { name: 'Sections' });
+    await expect(nav).toHaveAttribute('data-testid', 'bar');
+    await expect(getComputedStyle(nav).paddingLeft).toBe('16px');
+    const current = canvas.getByRole('link', { name: 'About' });
+    await expect(current).toHaveAttribute('data-router-link');
+    await expect(current).toHaveAttribute('href', '#About');
+    await expect(current).toHaveAttribute('aria-current', 'page');
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[data-slot="overflow-start"]')).not.toBeNull(),
+    );
+    await expect(current.getBoundingClientRect().right).toBeLessThanOrEqual(
+      nav.getBoundingClientRect().right + 1,
+    );
+  },
+};
+
 // On a phone the bar scrolls sideways, a fade says that more links are there and the current
 // link is in view (Rule 9).
 export const Phone: Story = {
@@ -139,6 +196,57 @@ export const Phone: Story = {
     // The page itself does not scroll sideways.
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
+    );
+  },
+};
+
+// A link reached with the Tab key comes out from under the fade, so its focus ring is in view.
+export const PhoneKeyboard: Story = {
+  globals: viewport('phone'),
+  render: () => <Sections current="Getting started" />,
+  play: async ({ canvas, userEvent }) => {
+    const nav = canvas.getByRole('navigation');
+    const bar = nav.getBoundingClientRect();
+    for (const section of SECTIONS) {
+      await userEvent.tab();
+      const link = canvas.getByRole('link', { name: section });
+      await expect(link).toHaveFocus();
+      await waitFor(() => {
+        const box = link.getBoundingClientRect();
+        return Promise.all([
+          expect(box.left).toBeGreaterThanOrEqual(bar.left),
+          expect(box.right).toBeLessThanOrEqual(bar.right + 1),
+        ]);
+      });
+    }
+    // The last link ends before the bar does; the first ones are behind the start fade now.
+    await expect(nav.scrollLeft).toBeGreaterThan(0);
+  },
+};
+
+// Touch targets of 44 px on a tablet (§2.9).
+export const Tablet: Story = {
+  globals: viewport('tablet'),
+  play: async ({ canvas }) => {
+    for (const link of canvas.getAllByRole('link')) {
+      await expect(Math.round(link.getBoundingClientRect().height)).toBe(44);
+    }
+  },
+};
+
+// Compact on a desktop with a precise pointer, as tabs are.
+export const Desktop: Story = {
+  ...SameLookAsTabs,
+  globals: viewport('desktop'),
+  play: async (context) => {
+    await SameLookAsTabs.play?.(context);
+    const { canvas } = context;
+    for (const item of [...canvas.getAllByRole('link'), ...canvas.getAllByRole('tab')]) {
+      await expect(Math.round(item.getBoundingClientRect().height)).toBe(32);
+    }
+    // The rows are equally high, so the content below starts at the same place.
+    await expect(canvas.getByRole('navigation').getBoundingClientRect().height).toBe(
+      canvas.getByRole('tablist').getBoundingClientRect().height,
     );
   },
 };

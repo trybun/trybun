@@ -20,6 +20,7 @@ import { ScrollFade } from './scroll-fade.js';
 function TabNav({
   className,
   children,
+  ref,
   'aria-label': label,
   ...props
 }: ComponentProps<'nav'> & { 'aria-label': string }) {
@@ -27,11 +28,18 @@ function TabNav({
   return (
     <ScrollFade scroller={nav}>
       <nav
-        ref={setNav}
+        {...props}
+        ref={(element) => {
+          setNav(element);
+          if (typeof ref === 'function') {
+            ref(element);
+          } else if (ref) {
+            ref.current = element;
+          }
+        }}
         data-slot="tab-nav"
         aria-label={label}
         className={cn('overflow-x-auto', className)}
-        {...props}
       >
         {/* As wide as its links, so the line runs under all of them while the bar scrolls. */}
         <ul data-slot="tab-nav-list" className={cn('flex w-max min-w-full', TAB_ROW_CLASS_NAME)}>
@@ -45,14 +53,17 @@ function TabNav({
 /**
  * A link of `TabNav`; `render` gives the link of the router (`render={<Link href="/admin" />}`).
  * `current` marks it: `"page"` on the page itself (`aria-current="page"`), `"section"` on a page
- * inside it (`aria-current="true"`, as the service navigation of GOV.UK does).
+ * inside it (`aria-current="true"`, as the service navigation of GOV.UK does). It is the only
+ * way to mark a link, so the mark on the screen and the one for assistive technologies agree.
  */
 function TabNavLink({
   className,
   current,
   render,
   ...props
-}: useRender.ComponentProps<'a'> & { current?: 'page' | 'section' | undefined }) {
+}: Omit<useRender.ComponentProps<'a'>, 'aria-current'> & {
+  current?: 'page' | 'section' | undefined;
+}) {
   const link = useRender({
     defaultTagName: 'a',
     props: mergeProps<'a'>(

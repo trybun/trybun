@@ -48,7 +48,11 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
-      className={cn(TAB_CLASS_NAME, className)}
+      className={cn(
+        TAB_CLASS_NAME,
+        'shrink-0 justify-center select-none disabled:pointer-events-none disabled:opacity-50',
+        className,
+      )}
       {...props}
     />
   );
