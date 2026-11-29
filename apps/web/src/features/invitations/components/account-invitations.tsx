@@ -3,13 +3,12 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Invitation } from '@trybun/contracts/invitations';
 import type { User } from '@trybun/contracts/users';
-import { Button } from '@trybun/ui/components/button';
 import { Text } from '@trybun/ui/components/text';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
 import { accountsInvitationsQueryOptions, hasPendingInvitations } from '../queries.js';
 import { LazyInviteDialog } from './lazy-invite-dialog.js';
 import { PendingInvitationList } from './pending-invitation-list.js';
@@ -67,19 +66,14 @@ export function AccountInvitations({
     hasInvitations &&
     invitations.isError &&
     (isFirstOfPage ? (
-      <div className="flex flex-col items-start gap-2">
-        {!invitations.isFetching && (
-          <QueryErrorAlert
-            error={invitations.error}
-            message={errorMessage(invitations.error)}
-            headingLevel={3}
-            offersReload={false}
-          />
-        )}
-        <Button type="button" variant="outline" onClick={() => void invitations.refetch()}>
-          {t('pending.retry')}
-        </Button>
-      </div>
+      <QueryErrorRetry
+        error={invitations.error}
+        isFetching={invitations.isFetching}
+        onRetry={() => void invitations.refetch()}
+        message={errorMessage(invitations.error)}
+        retryLabel={t('pending.retry')}
+        headingLevel={3}
+      />
     ) : (
       // Not below invitations that are still shown: they are there, only not read again.
       invitations.data === undefined && (
