@@ -17,7 +17,7 @@ import { Text } from '@trybun/ui/components/text';
 import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
 import {
   OPEN_TICKET_STATUSES,
   type TicketListFilterKey,
@@ -224,23 +224,19 @@ export function TicketFilterPicker({
           </Text>
         )}
         {page?.isError === true && (
-          <div className="flex flex-col items-center gap-2 px-2 py-3">
-            {/* A refusal says when to try again (#433), `h3` under the `h2` title of the popover or
-                drawer; **Try again** below reads the options again, so it offers no **Reload
-                page**, which would close the picker. The alert is gone while they are read again,
-                so a second failure is announced again (#471). */}
-            {!page.isFetching && (
-              <QueryErrorAlert
-                error={page.error}
-                message={tf('loadFailed')}
-                headingLevel={3}
-                offersReload={false}
-              />
-            )}
-            <Button type="button" variant="outline" size="sm" onClick={() => void page.refetch()}>
-              {tf('retry')}
-            </Button>
-          </div>
+          // A refusal says when to try again (#433), `h3` under the `h2` title of the popover or
+          // drawer; **Try again** reads the options again, so it offers no **Reload page**, which
+          // would close the picker. The alert is gone while they are read again, so a second
+          // failure is announced again (#471).
+          <QueryErrorRetry
+            error={page.error}
+            isFetching={page.isFetching}
+            onRetry={() => void page.refetch()}
+            message={tf('loadFailed')}
+            headingLevel={3}
+            size="sm"
+            className="items-center px-2 py-3"
+          />
         )}
         <ComboboxStatus>{status}</ComboboxStatus>
       </div>

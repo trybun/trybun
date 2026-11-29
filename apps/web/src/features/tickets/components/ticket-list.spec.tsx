@@ -406,6 +406,7 @@ describe('TicketList', () => {
       // breakpoint (jsdom applies no CSS, so the class says it).
       const inBar = within(bar).getByRole('button', { name: 'Try again' }).parentElement!;
       expect(inBar.className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'md:flex']));
+      expect(inBar.className.split(' ')).not.toContain('flex');
       await events.click(within(bar).getByRole('button', { name: /^Assignee/ }));
       const sheet = await screen.findByRole('dialog', { name: 'Assignee' });
       const alert = await within(sheet).findByRole('alert');

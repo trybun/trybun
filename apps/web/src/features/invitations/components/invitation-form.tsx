@@ -48,7 +48,7 @@ import { browserApiClient } from '../../../lib/api-client/browser-api-client.js'
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
 import { useCreateInvitation } from '../mutations.js';
 import {
   invitationPreviewQueryOptions,
@@ -457,19 +457,13 @@ function Picker({
         // A refusal says when to try again, `h3` under the `h2` title of the dialog; **Try again**
         // reads the search again, so it offers no **Reload page**, which would close the dialog
         // (§18.5). The alert is gone while it reads, so that a second failure is announced again.
-        <div className="flex flex-col items-start gap-2">
-          {!page.isFetching && (
-            <QueryErrorAlert
-              error={page.error}
-              message={errorMessage(page.error)}
-              headingLevel={3}
-              offersReload={false}
-            />
-          )}
-          <Button type="button" variant="outline" onClick={() => void page.refetch()}>
-            {t('retry')}
-          </Button>
-        </div>
+        <QueryErrorRetry
+          error={page.error}
+          isFetching={page.isFetching}
+          onRetry={() => void page.refetch()}
+          message={errorMessage(page.error)}
+          headingLevel={3}
+        />
       )}
     </Field>
   );

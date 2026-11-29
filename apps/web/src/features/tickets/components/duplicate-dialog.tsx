@@ -25,7 +25,7 @@ import { useDeferredValue, useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
 import { useChangeTicketStatus } from '../mutations.js';
 import { projectTicketQueryOptions } from '../queries.js';
 
@@ -154,19 +154,13 @@ export function DuplicateDialog({
             // again** looks the original up again, so it offers no **Reload page**, which would
             // close the dialog (§18.5). The alert is gone while it is read again, so a second
             // failure is announced again.
-            <div className="flex flex-col items-start gap-2">
-              {!original.isFetching && (
-                <QueryErrorAlert
-                  error={original.error}
-                  message={errorMessage(original.error)}
-                  headingLevel={3}
-                  offersReload={false}
-                />
-              )}
-              <Button type="button" variant="outline" onClick={() => void original.refetch()}>
-                {t('retry')}
-              </Button>
-            </div>
+            <QueryErrorRetry
+              error={original.error}
+              isFetching={original.isFetching}
+              onRetry={() => void original.refetch()}
+              message={errorMessage(original.error)}
+              headingLevel={3}
+            />
           )}
           {error !== null && !error.isField && <FormError>{errorMessage(error.code)}</FormError>}
           <DialogFooter>

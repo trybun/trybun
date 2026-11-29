@@ -114,6 +114,14 @@ describe('CLIENT_NAMESPACES', () => {
     expect(routes.tickets).toEqual(expect.arrayContaining([...shell]));
   });
 
+  it('provide the text of Try again wherever the error of a query is shown', () => {
+    // `QueryErrorRetry` shows `QueryErrorAlert` (`rateLimited`) with its button (`queryError`).
+    for (const [route, namespaces] of Object.entries(CLIENT_NAMESPACES)) {
+      const provided: readonly string[] = namespaces;
+      expect(provided.includes('queryError'), route).toBe(provided.includes('rateLimited'));
+    }
+  });
+
   it('provide the namespaces of the components of @trybun/ui on every route', () => {
     expect([...CLIENT_NAMESPACES.root]).toEqual(
       expect.arrayContaining([...namespacesOf(sourcesOf(UI_COMPONENTS))]),

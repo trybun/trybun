@@ -16,7 +16,9 @@ export function getWebMessages(locale: RequestLocale): WebMessages {
 }
 
 const ROOT = ['app', 'errorPage', 'ui'] as const satisfies (keyof WebMessages)[];
-const SHELL = [...ROOT, 'appShell', 'help', 'languages', 'productTours', 'rateLimited'] as const;
+/** `QueryErrorAlert` and `QueryErrorRetry`: wherever a client query may fail. */
+const QUERY_ERROR = ['queryError', 'rateLimited'] as const satisfies (keyof WebMessages)[];
+const SHELL = [...ROOT, 'appShell', 'help', 'languages', 'productTours', ...QUERY_ERROR] as const;
 const PORTAL = [...SHELL, 'attachments', 'comments', 'errors', 'portal', 'tickets'] as const;
 
 /**
@@ -35,18 +37,18 @@ export const CLIENT_NAMESPACES = {
   /** `app/sign-in/layout.tsx` */
   signIn: [...ROOT, 'signIn'],
   /**
-   * `app/setup/layout.tsx`, with the notice of a query refused with `429` (`RateLimitedAlert`).
+   * `app/setup/layout.tsx`, with the error of a failed query (`QueryErrorAlert`, `QueryErrorRetry`).
    */
-  setup: [...ROOT, 'errors', 'languages', 'rateLimited', 'setup'],
+  setup: [...ROOT, 'errors', 'languages', ...QUERY_ERROR, 'setup'],
   /**
-   * `app/invitations/layout.tsx`, with the notice of a query refused with `429`
-   * (`RateLimitedAlert`).
+   * `app/invitations/layout.tsx`, with the error of a failed query (`QueryErrorAlert`,
+   * `QueryErrorRetry`).
    */
-  invitations: [...ROOT, 'errors', 'invitations', 'rateLimited'],
+  invitations: [...ROOT, 'errors', 'invitations', ...QUERY_ERROR],
   /**
    * `AccountShell` of `app/(team)/layout.tsx`, `app/(portal)/layout.tsx` and `app/help/layout.tsx`:
-   * the application shell, its menus, the product tours and the notice of a query refused with
-   * `429` (`RateLimitedAlert`).
+   * the application shell, its menus, the product tours and the error of a failed query
+   * (`QueryErrorAlert`, `QueryErrorRetry`).
    */
   shell: SHELL,
   /** `app/(portal)/portal/layout.tsx`: the portal views and their toasts. */
