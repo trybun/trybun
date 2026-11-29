@@ -9,6 +9,7 @@ import { browserApiClient } from '../../../lib/api-client/browser-api-client.js'
 import { ApiError, isRateLimited } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { RateLimitedAlert } from '../../app-shell/components/rate-limited-alert.js';
+import { StatusText } from '../../app-shell/components/status-text.js';
 import { signOutInPlace } from '../../sessions/keycloak-sign-in.js';
 import { currentUserQueryOptions } from '../../users/queries.js';
 import { signInToContinue } from '../acceptance-sign-in.js';
@@ -24,7 +25,6 @@ import {
 } from '../acceptance-state.js';
 import { useAcceptInvitation } from '../mutations.js';
 import { InvitationMessage } from './invitation-message.js';
-import { StatusText } from '../../app-shell/components/status-text.js';
 
 /** Leaves the page for the landing path once the acceptance has ended. */
 function land(landingPath: string) {

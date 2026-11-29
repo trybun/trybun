@@ -2,8 +2,8 @@
 
 import type { TicketListItem } from '@trybun/contracts/tickets';
 import { Identifier } from '@trybun/ui/components/identifier';
-import { cn } from '@trybun/ui/lib/utils';
 import { Text } from '@trybun/ui/components/text';
+import { cn } from '@trybun/ui/lib/utils';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {

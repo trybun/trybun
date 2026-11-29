@@ -1,6 +1,6 @@
+import { Text } from '@trybun/ui/components/text';
 import Link from 'next/link';
 import { helpHref } from '../help-routes.js';
-import { Text } from '@trybun/ui/components/text';
 
 /** A link to a help page with its title and description. */
 export function HelpTopicLink({

@@ -33,14 +33,15 @@ describe('StatusText', () => {
     const html = renderToStaticMarkup(<StatusText>Checking the link…</StatusText>);
 
     expect(html).toMatch(/^<p [^>]*role="status"/);
-    expect(html).toMatch(/class="type-body text-muted-foreground"/);
+    expect(html).toContain('data-variant="body"');
+    expect(html).toContain('text-muted-foreground');
     expect(html).toContain('Checking the link…</p>');
   });
 
   it('is reading text on a page of reading text', () => {
     const html = renderToStaticMarkup(<StatusText reading>Redirecting…</StatusText>);
 
-    expect(html).toMatch(/class="type-body-reading text-muted-foreground"/);
+    expect(html).toContain('data-variant="body-reading"');
   });
 });
 

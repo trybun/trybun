@@ -19,8 +19,8 @@ import {
   DrawerTitle,
 } from '@trybun/ui/components/drawer';
 import { Identifier } from '@trybun/ui/components/identifier';
-import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-query';
 import { Text } from '@trybun/ui/components/text';
+import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-query';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';

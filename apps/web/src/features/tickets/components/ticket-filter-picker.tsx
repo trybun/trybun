@@ -13,8 +13,8 @@ import {
   ComboboxPopupInput,
   ComboboxStatus,
 } from '@trybun/ui/components/combobox';
-import { cn } from '@trybun/ui/lib/utils';
 import { Text } from '@trybun/ui/components/text';
+import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';

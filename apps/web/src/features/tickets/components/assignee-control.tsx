@@ -13,9 +13,9 @@ import {
   ComboboxList,
   ComboboxStatus,
 } from '@trybun/ui/components/combobox';
+import { Text } from '@trybun/ui/components/text';
 import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-query';
 import { cn } from '@trybun/ui/lib/utils';
-import { Text } from '@trybun/ui/components/text';
 import { ChevronDownIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useState, type Ref } from 'react';

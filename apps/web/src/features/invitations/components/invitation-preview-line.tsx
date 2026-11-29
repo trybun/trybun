@@ -1,10 +1,10 @@
 'use client';
 
 import type { InvitationPreview } from '@trybun/contracts/invitations';
+import { Text } from '@trybun/ui/components/text';
 import { useTranslations } from 'next-intl';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
-import { Text } from '@trybun/ui/components/text';
 import { StatusText } from '../../app-shell/components/status-text.js';
 
 /**

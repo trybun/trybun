@@ -3,8 +3,8 @@
 import { useQuery } from '@tanstack/react-query';
 import type { BulkTicketChange, TicketListItem } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
-import { cn } from '@trybun/ui/lib/utils';
 import { Text } from '@trybun/ui/components/text';
+import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';

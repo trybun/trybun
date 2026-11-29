@@ -1,8 +1,8 @@
 'use client';
 
 import type { TicketResponse, TicketVisibility } from '@trybun/contracts/tickets';
-import { toast } from '@trybun/ui/components/toast';
 import { Text } from '@trybun/ui/components/text';
+import { toast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { useIsTicketChanging, useSetTicketVisibility } from '../mutations.js';

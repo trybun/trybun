@@ -11,10 +11,10 @@ import {
   DropdownMenuTrigger,
 } from '@trybun/ui/components/dropdown-menu';
 import { Markdown } from '@trybun/ui/components/markdown';
+import { Text } from '@trybun/ui/components/text';
 import { toast } from '@trybun/ui/components/toast';
 import { attachmentContentPath } from '@trybun/ui/lib/attachment-path';
 import { cn } from '@trybun/ui/lib/utils';
-import { Text } from '@trybun/ui/components/text';
 import { EllipsisIcon, LockIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
