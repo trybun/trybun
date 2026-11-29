@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
+import { expectFocusedFieldError, findFocusedFormError } from '../../../../test/dom/form-error.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 const signInToContinue = vi.hoisted(() => vi.fn());
@@ -126,7 +127,7 @@ describe('InviteDialog', () => {
 
     await events.click(await screen.findByRole('button', { name: 'Invite' }));
 
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(await findFocusedFormError()).toBeTruthy();
   });
 
   it('picks an organization of the list for an end user', async () => {
@@ -438,7 +439,7 @@ describe('AddMemberDialog', () => {
     await events.click(await screen.findByRole('radio', { name: /Dev Eloper/ }));
     await events.click(screen.getByRole('button', { name: 'Add' }));
 
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(await findFocusedFormError()).toBeTruthy();
   });
 
   it('invites by e-mail address and shows the link', async () => {

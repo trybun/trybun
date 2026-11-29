@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type Organization, organizationNameSchema } from '@trybun/contracts/organizations';
 import { Button } from '@trybun/ui/components/button';
-import { Field, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { toast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
@@ -39,7 +39,7 @@ export function OrganizationGeneralForm({ organization }: { organization: Organi
       // The messages of the form hold error codes, translated where they are shown.
       const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
       for (const { code } of fieldErrors) {
-        form.setError('name', { message: code });
+        form.setError('name', { message: code }, { shouldFocus: true });
       }
       if (fieldErrors.length === 0) {
         form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
@@ -84,7 +84,7 @@ export function OrganizationGeneralForm({ organization }: { organization: Organi
         </Button>
       )}
       {form.formState.errors.root !== undefined && (
-        <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
+        <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
       )}
     </form>
   );

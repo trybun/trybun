@@ -3,7 +3,7 @@
 import { Field as FieldPrimitive } from '@base-ui/react/field';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@trybun/ui/lib/utils';
-import { createContext, use } from 'react';
+import { createContext, use, useEffect, useRef } from 'react';
 import type * as React from 'react';
 
 import { Label } from '@trybun/ui/components/label';
@@ -204,7 +204,12 @@ type FieldErrorProps = React.ComponentProps<'div'> & {
   errors?: Array<{ message?: string } | undefined>;
 };
 
-// Shown whenever it has content, so the form library decides when (`match` of Base UI).
+// Shown whenever it has content, so the form library decides when (`match` of Base UI). It is no
+// live region (#591): inside a `Field`, Base UI links it to the control (`aria-describedby`), and
+// the form moves focus to the first invalid control, so a screen reader reads the error with the
+// name of the field once, as in GOV.UK, Primer, Polaris and Base UI. Outside a `Field` (a
+// `FieldSet`), the caller links it with `id` and `aria-describedby`. The error of the whole form
+// is `FormError`.
 function FieldError({ className, children, errors, ...props }: FieldErrorProps) {
   const isInField = use(InFieldContext);
   const content = errorContent(children, errors);
@@ -213,7 +218,6 @@ function FieldError({ className, children, errors, ...props }: FieldErrorProps) 
   }
 
   const errorProps = {
-    role: 'alert',
     'data-slot': 'field-error',
     className: cn('text-sm font-normal text-destructive', className),
     ...props,
@@ -227,8 +231,35 @@ function FieldError({ className, children, errors, ...props }: FieldErrorProps) 
   );
 }
 
+/**
+ * The error of a whole form, e.g. a refusal of the server after a submit (#591). It takes focus when
+ * it appears or its text changes, so a screen reader reads it and the keyboard continues from it,
+ * as Primer ("always use focus management") and Deque advise; it is no live region, which would
+ * read it twice with the focus. The form renders it only while it has an error, so a new submit
+ * that fails again shows it, and focuses it, anew.
+ */
+function FormError({ className, children, ...props }: React.ComponentProps<'div'>) {
+  const ref = useRef<HTMLDivElement>(null);
+  const text = typeof children === 'string' ? children : undefined;
+  useEffect(() => {
+    ref.current?.focus();
+  }, [text]);
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      data-slot="form-error"
+      className={cn('text-sm text-destructive outline-none', className)}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
+
 export {
   Field,
+  FormError,
   FieldLabel,
   FieldDescription,
   FieldError,

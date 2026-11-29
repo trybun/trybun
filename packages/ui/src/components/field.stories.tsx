@@ -8,6 +8,7 @@ import {
   FieldContent,
   FieldDescription,
   FieldError,
+  FormError,
   FieldGroup,
   FieldLabel,
   FieldLegend,
@@ -64,7 +65,8 @@ export const Invalid: Story = {
     await expect(input).toHaveAccessibleDescription(
       'Used for signing in and notifications. Enter a valid e-mail address.',
     );
-    await expect(canvas.getByRole('alert')).toHaveTextContent('Enter a valid e-mail address.');
+    // No live region (#591): the error is read with the field, through its description.
+    await expect(canvas.queryByRole('alert')).not.toBeInTheDocument();
   },
 };
 
@@ -99,7 +101,27 @@ export const NoErrors: Story = {
       <FieldError errors={[undefined]} />
     </Field>
   ),
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-slot="field-error"]')).toBeNull();
+  },
+};
+
+// The error of a whole form after a refused submit takes focus, so a screen reader reads it and
+// the keyboard continues from it; it is no live region, which would read it twice (#591).
+export const FormRefused: Story = {
+  render: () => (
+    <form className="flex flex-col gap-3">
+      <Field>
+        <FieldLabel>Project name</FieldLabel>
+        <Input defaultValue="Support" />
+      </Field>
+      <FormError>The project was changed by someone else. Reload it and try again.</FormError>
+    </form>
+  ),
   play: async ({ canvas }) => {
+    const error = canvas.getByText(/changed by someone else/);
+    await expect(error).toHaveFocus();
+    await expect(error).toHaveAttribute('tabindex', '-1');
     await expect(canvas.queryByRole('alert')).not.toBeInTheDocument();
   },
 };
@@ -127,20 +149,25 @@ export const Responsive: Story = {
 };
 
 // Outside a `Field`, the description and the error of a fieldset are plain elements.
+// Outside a `Field`, the caller links the error to its group with `id` and `aria-describedby`, as
+// GOV.UK does for radios (#591).
 export const FieldSetError: Story = {
   render: (args) => (
-    <FieldSet>
+    <FieldSet aria-describedby="language-error">
       <FieldLegend variant="label">Language</FieldLegend>
       <FieldDescription>Used for the texts and e-mails of your account.</FieldDescription>
       <Field {...args}>
         <FieldLabel>Language code</FieldLabel>
         <Input defaultValue="xx" />
       </Field>
-      <FieldError>Choose a supported language.</FieldError>
+      <FieldError id="language-error">Choose a supported language.</FieldError>
     </FieldSet>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('alert')).toHaveTextContent('Choose a supported language.');
+    await expect(canvas.getByRole('group', { name: 'Language' })).toHaveAccessibleDescription(
+      'Choose a supported language.',
+    );
+    await expect(canvas.queryByRole('alert')).not.toBeInTheDocument();
   },
 };
 

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { problem, ticketResponse } from '../../../../test/factories/ticket.factory.js';
+import { expectFocusedFieldError, findFocusedFormError } from '../../../../test/dom/form-error.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -298,7 +299,7 @@ describe('the reject dialog', () => {
     await user.type(reason, 'Works as designed.');
     await user.click(within(dialog).getByRole('button', { name: 'Reject ticket' }));
 
-    expect(await within(dialog).findByRole('alert')).toHaveProperty('textContent', CONFLICT);
+    expect(await findFocusedFormError(dialog)).toHaveProperty('textContent', CONFLICT);
     expect(within(dialog).getByRole('textbox', { name: 'Reason' })).toHaveProperty(
       'value',
       'Works as designed.',
@@ -414,13 +415,9 @@ describe('the duplicate dialog', () => {
     await within(dialog).findByText('ERP-7 · Totals are rounded twice');
     await user.click(within(dialog).getByRole('button', { name: 'Mark as duplicate' }));
 
-    expect(await within(dialog).findByText(message)).toBeDefined();
+    await expectFocusedFieldError(field, message);
     await waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'));
     // The field's error is the only one: none below the form.
-    expect(
-      within(dialog)
-        .getAllByRole('alert')
-        .map((alert) => alert.textContent),
-    ).toEqual([message]);
+    expect(dialog.querySelector('[data-slot="form-error"]')).toBeNull();
   });
 });

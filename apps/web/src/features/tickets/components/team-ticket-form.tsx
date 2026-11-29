@@ -21,6 +21,7 @@ import {
   FieldLegend,
   FieldSet,
   FieldTitle,
+  FormError,
 } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { RadioGroup, RadioGroupItem } from '@trybun/ui/components/radio-group';
@@ -162,7 +163,7 @@ export function TeamTicketForm({
         // The messages of the form hold error codes, translated where they are shown.
         const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
         for (const { field, code } of fieldErrors) {
-          form.setError(field as keyof CreateTicketDto, { message: code });
+          form.setError(field as keyof CreateTicketDto, { message: code }, { shouldFocus: true });
         }
         if (fieldErrors.length === 0) {
           form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
@@ -323,7 +324,7 @@ export function TeamTicketForm({
         />
         {project !== undefined && <AssigneeField form={form} project={project} />}
       </FieldGroup>
-      {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
+      {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
       <div className="flex flex-col-reverse gap-3 pb-safe-offset-0 md:flex-row md:justify-end">
         <Link href="/" className={cn(buttonVariants({ variant: 'outline' }), 'w-full md:w-fit')}>
           {t('form.cancel')}

@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type TicketResponse, ticketTitleSchema } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
-import { Field, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Heading } from '@trybun/ui/components/heading';
 import { Input } from '@trybun/ui/components/input';
 import { PencilIcon } from 'lucide-react';
@@ -105,7 +105,7 @@ function TitleForm({ ticket, onClose }: { ticket: TicketResponse; onClose: () =>
       if (titleError === undefined) {
         form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
       } else {
-        form.setError('title', { message: titleError.code });
+        form.setError('title', { message: titleError.code }, { shouldFocus: true });
       }
     }
   });
@@ -147,7 +147,7 @@ function TitleForm({ ticket, onClose }: { ticket: TicketResponse; onClose: () =>
                 },
               ]}
             />
-            {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
+            {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
           </Field>
         )}
       />

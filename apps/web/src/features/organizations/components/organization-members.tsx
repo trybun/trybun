@@ -9,7 +9,7 @@ import {
 } from '@trybun/contracts/organizations';
 import { Badge } from '@trybun/ui/components/badge';
 import { Button } from '@trybun/ui/components/button';
-import { Field, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { toast } from '@trybun/ui/components/toast';
 import { UserPlusIcon } from 'lucide-react';
@@ -89,7 +89,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
       // The messages of the form hold error codes, translated where they are shown.
       const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
       for (const { code } of fieldErrors) {
-        form.setError('email', { message: code });
+        form.setError('email', { message: code }, { shouldFocus: true });
       }
       if (fieldErrors.length === 0) {
         form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
@@ -155,7 +155,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
             {form.formState.isSubmitting ? t('adding') : t('add')}
           </Button>
           {form.formState.errors.root !== undefined && (
-            <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
+            <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
           )}
         </form>
       )}

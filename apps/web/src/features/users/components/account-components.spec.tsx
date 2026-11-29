@@ -12,6 +12,7 @@ import {
 } from '../../../lib/query-client/query-client-config.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { expectFocusedFieldError, findFocusedFormError } from '../../../../test/dom/form-error.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 const replace = vi.hoisted(() => vi.fn());
@@ -495,6 +496,6 @@ describe('AccountSettingsForm', () => {
 
     await events.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(await findFocusedFormError()).toBeTruthy();
   });
 });

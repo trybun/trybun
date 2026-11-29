@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type TicketResponse, ticketDescriptionSchema } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
-import { Field, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Heading } from '@trybun/ui/components/heading';
 import { Markdown } from '@trybun/ui/components/markdown';
 import { PencilIcon } from 'lucide-react';
@@ -206,7 +206,7 @@ function DescriptionForm({
       {canAttach && (
         <LazyAttachmentDrafts drafts={attachments.drafts} onRemove={attachments.removeDraft} />
       )}
-      {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
+      {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
       <div className="flex flex-col-reverse gap-3 md:flex-row md:justify-end">
         <Button
           type="button"

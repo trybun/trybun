@@ -14,6 +14,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FormError,
 } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { PasswordInput } from '@trybun/ui/components/password-input';
@@ -86,7 +87,11 @@ export function AdministratorForm({
       // The messages of the form hold error codes, translated where they are shown.
       const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
       for (const { field, code } of fieldErrors) {
-        form.setError(field as keyof CreateAdministratorDto, { message: code });
+        form.setError(
+          field as keyof CreateAdministratorDto,
+          { message: code },
+          { shouldFocus: true },
+        );
       }
       if (fieldErrors.length === 0) {
         form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
@@ -203,7 +208,7 @@ export function AdministratorForm({
         </p>
       </FieldGroup>
       {form.formState.errors.root !== undefined && (
-        <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
+        <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
       )}
       <Button type="submit" className="w-full md:w-fit" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? t('submitting') : t('submit')}

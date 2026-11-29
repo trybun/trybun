@@ -13,7 +13,13 @@ import {
   ComboboxItem,
   ComboboxList,
 } from '@trybun/ui/components/combobox';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FormError,
+} from '@trybun/ui/components/field';
 import {
   Select,
   SelectContent,
@@ -113,7 +119,7 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
       const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
       for (const { field, code } of fieldErrors) {
         if (field === 'language' || field === 'timeZone') {
-          form.setError(field, { message: code });
+          form.setError(field, { message: code }, { shouldFocus: true });
         }
       }
       if (fieldErrors.length === 0) {
@@ -204,7 +210,7 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
         {form.formState.isSubmitting ? t('saving') : t('save')}
       </Button>
       {form.formState.errors.root !== undefined && (
-        <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
+        <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
       )}
     </form>
   );
