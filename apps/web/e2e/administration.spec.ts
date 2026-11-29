@@ -55,6 +55,63 @@ test.describe('Administrator panel', () => {
     await expect(page).toHaveURL('/admin');
   });
 
+  // Forced colours (Windows High Contrast) remove the focus ring, a box shadow: the outline is
+  // the indicator then. It is on the focused item only and inside it, as the bar that scrolls
+  // sideways cuts off anything drawn around an item (§13.4, #610).
+  test('shows the keyboard focus of a section and of a tab in forced colours', async ({ page }) => {
+    test.skip(
+      test.info().project.name !== 'desktop',
+      'Forced colours are emulated in Chromium; the check does not depend on the device.',
+    );
+    await page.emulateMedia({ forcedColors: 'active' });
+    const outlineOf = (locator: ReturnType<typeof page.locator>) =>
+      locator.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const box = element.getBoundingClientRect();
+        // The outline box: the border box moved out by the offset and the width of the outline.
+        const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+        const scroller = element.closest('nav, [role="tablist"]')!.getBoundingClientRect();
+        return {
+          style: style.outlineStyle,
+          width: style.outlineWidth,
+          isInsideBar:
+            box.left - reach >= scroller.left &&
+            box.right + reach <= scroller.right &&
+            box.top - reach >= scroller.top &&
+            box.bottom + reach <= scroller.bottom,
+        };
+      });
+
+    await page.goto('/admin');
+    const sections = page
+      .getByRole('navigation', { name: 'Sections of the Administrator panel' })
+      .getByRole('link');
+    await sections.nth(0).focus();
+    await page.keyboard.press('Tab');
+    await expect(sections.nth(1)).toBeFocused();
+    expect(await outlineOf(sections.nth(1))).toEqual({
+      style: 'solid',
+      width: '2px',
+      isInsideBar: true,
+    });
+    // The other sections have none: the focused one is told apart.
+    expect((await outlineOf(sections.nth(0))).style).toBe('none');
+    expect((await outlineOf(sections.nth(2))).style).toBe('none');
+
+    await page.goto('/projects');
+    const tabs = page.getByRole('tab');
+    await tabs.nth(0).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
+    await expect(tabs.nth(0)).toBeFocused();
+    expect(await outlineOf(tabs.nth(0))).toEqual({
+      style: 'solid',
+      width: '2px',
+      isInsideBar: true,
+    });
+    expect((await outlineOf(tabs.nth(1))).style).toBe('none');
+  });
+
   test('passes axe and fits the viewport', async ({ page }) => {
     const panel = new AdministrationPage(page);
     const shell = new AppShellPage(page);
