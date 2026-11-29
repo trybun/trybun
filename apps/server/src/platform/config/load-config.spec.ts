@@ -8,6 +8,7 @@ describe('loadConfig', () => {
   it('returns the typed configuration with defaults', () => {
     expect(loadConfig(TEST_ENV)).toEqual({
       domain: 'trybun.example.com',
+      apiHost: '127.0.0.1',
       apiPort: 3001,
       databaseUrl: 'postgresql://trybun@localhost:5432/trybun',
       valkeyUrl: 'redis://localhost:6379',
@@ -111,6 +112,13 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...TEST_ENV, ...env }).isBackupStorageConfigured).toBe(isConfigured);
   });
 
+  it.each(['0.0.0.0', '::', '127.0.0.1', '::1'])(
+    'listens on the address %s when it is set, as the image does',
+    (address) => {
+      expect(loadConfig({ ...TEST_ENV, TRYBUN_API_HOST: address }).apiHost).toBe(address);
+    },
+  );
+
   it('takes the issuer from the public URL of Keycloak when it is set', () => {
     const config = loadConfig({
       ...TEST_ENV,
@@ -124,6 +132,8 @@ describe('loadConfig', () => {
     [{}, 'TRYBUN_DOMAIN'],
     [{ ...TEST_ENV, TRYBUN_DOMAIN: 'not a host name' }, 'TRYBUN_DOMAIN'],
     [{ ...TEST_ENV, TRYBUN_API_PORT: '70000' }, 'TRYBUN_API_PORT'],
+    [{ ...TEST_ENV, TRYBUN_API_HOST: 'localhost' }, 'TRYBUN_API_HOST'],
+    [{ ...TEST_ENV, TRYBUN_API_HOST: '' }, 'TRYBUN_API_HOST'],
     [{ ...TEST_ENV, DATABASE_URL: undefined }, 'DATABASE_URL'],
     [{ ...TEST_ENV, DATABASE_URL: 'mysql://localhost/trybun' }, 'DATABASE_URL'],
     [{ ...TEST_ENV, TRYBUN_VALKEY_URL: 'http://localhost:6379' }, 'TRYBUN_VALKEY_URL'],

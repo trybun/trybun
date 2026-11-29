@@ -23,8 +23,8 @@ async function bootstrap(): Promise<void> {
   // A large upload on a slow link takes longer than Node's default request timeout (§13.3).
   applyRequestTimeout(app.getHttpServer());
   app.enableShutdownHooks();
-  await app.listen(config.apiPort);
-  app.get(Logger).log({ port: config.apiPort }, 'API listening');
+  await app.listen(config.apiPort, config.apiHost);
+  app.get(Logger).log({ host: config.apiHost, port: config.apiPort }, 'API listening');
 }
 
 bootstrap().catch((error: unknown) => {

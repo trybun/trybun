@@ -57,6 +57,9 @@ export const configSchema = z
   .object({
     TRYBUN_DOMAIN: z.hostname(),
     TRYBUN_API_PORT: z.coerce.number().int().min(1).max(65_535).default(3001),
+    // The loopback unless the place needs more: a process on a host must not be reachable from
+    // the network (CWE-1327); the image sets `::`, as other containers call the API (§15.3).
+    TRYBUN_API_HOST: z.union([z.ipv4(), z.ipv6()]).default('127.0.0.1'),
     // Name defined by Prisma (§15.3).
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     TRYBUN_VALKEY_URL: z.url({ protocol: /^rediss?$/ }),
@@ -104,6 +107,7 @@ export const configSchema = z
   })
   .transform((env) => ({
     domain: env.TRYBUN_DOMAIN,
+    apiHost: env.TRYBUN_API_HOST,
     apiPort: env.TRYBUN_API_PORT,
     databaseUrl: env.DATABASE_URL,
     valkeyUrl: env.TRYBUN_VALKEY_URL,

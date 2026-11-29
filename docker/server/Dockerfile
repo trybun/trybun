@@ -16,7 +16,9 @@ RUN pnpm --filter @trybun/server build \
   && pnpm --filter @trybun/server deploy --prod --legacy /out
 
 FROM node:24.22.3-trixie-slim@sha256:af02d57b57719b9657a45199a79264a9437940cd55b3c7b3fc99615654f124a0
-ENV NODE_ENV=production
+# The API listens on all interfaces of its container, IPv4 and IPv6: the web application and the
+# proxy call it over the internal network (§14.4). Outside a container its default is the loopback.
+ENV NODE_ENV=production TRYBUN_API_HOST=::
 WORKDIR /app
 COPY --from=build /out/package.json ./
 COPY --from=build /out/node_modules ./node_modules
