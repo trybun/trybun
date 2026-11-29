@@ -13,10 +13,11 @@ import {
 import type { ReactNode, RefObject } from 'react';
 
 /**
- * A confirmation of a change that cannot be undone with Undo – removing a member, demoting the last
- * Project manager (§7.4) or deleting a project – open while it is rendered.
+ * A confirmation of a change that cannot be undone with Undo, open while it is rendered: the
+ * question, an optional explanation and content, and the two answers. Closing it any way but
+ * with the confirming button calls `onClose`. The texts come from the caller.
  */
-export function ConfirmDialog({
+function ConfirmDialog({
   title,
   description,
   confirmLabel,
@@ -75,3 +76,5 @@ export function ConfirmDialog({
     </Dialog>
   );
 }
+
+export { ConfirmDialog };

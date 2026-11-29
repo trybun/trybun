@@ -2,14 +2,14 @@
 
 import type { Organization } from '@trybun/contracts/organizations';
 import { Button } from '@trybun/ui/components/button';
+import { DangerAction } from '@trybun/ui/components/danger-action';
 import { Section } from '@trybun/ui/components/section';
 import { toast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { DangerAction } from '../../projects/components/danger-action.js';
-import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
+import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useArchiveOrganization, useDeleteOrganization } from '../mutations.js';
 import { ORGANIZATIONS_HREF } from '../search-params.js';
 import { useUnarchive } from './use-unarchive.js';
@@ -47,7 +47,7 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
     });
 
   return (
-    <Section headingLevel={3} id="organization-danger-title" title={t('title')}>
+    <Section headingLevel={3} headingId="organization-danger-title" title={t('title')}>
       {can('archive') && (
         <DangerAction headingLevel={4} title={t('archive')} description={t('archiveDescription')}>
           <Button variant="outline" disabled={archive.isPending} onClick={archiveOrganization}>

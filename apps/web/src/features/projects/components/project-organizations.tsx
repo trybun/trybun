@@ -35,7 +35,11 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
   );
 
   return (
-    <Section id="project-organizations-title" title={t('title')} description={t('description')}>
+    <Section
+      headingId="project-organizations-title"
+      title={t('title')}
+      description={t('description')}
+    >
       {loadError !== null ? (
         // `h3` under the `h2` of the section.
         <QueryErrorAlert error={loadError} message={errorMessage(loadError)} headingLevel={3} />

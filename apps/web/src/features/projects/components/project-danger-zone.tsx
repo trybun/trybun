@@ -2,6 +2,7 @@
 
 import type { Project } from '@trybun/contracts/projects';
 import { Button } from '@trybun/ui/components/button';
+import { DangerAction } from '@trybun/ui/components/danger-action';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
@@ -10,9 +11,8 @@ import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
+import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useArchiveProject, useDeleteProject, useUnarchiveProject } from '../mutations.js';
-import { DangerAction } from './danger-action.js';
-import { LazyConfirmDialog } from './lazy-confirm-dialog.js';
 
 /**
  * The Danger zone of the project settings (§7.3), for the Administrator: archive – with Undo
@@ -55,7 +55,7 @@ export function ProjectDangerZone({ project }: { project: Project }) {
     });
 
   return (
-    <Section id="project-danger-title" title={tTabs('danger')}>
+    <Section headingId="project-danger-title" title={tTabs('danger')}>
       {can('archive') && (
         <DangerAction headingLevel={3} title={t('archive')} description={t('archiveDescription')}>
           <Button variant="outline" disabled={archive.isPending} onClick={archiveProject}>

@@ -20,8 +20,7 @@ export function SetupMessage({
   const t = useTranslations('setup');
   return (
     <Notice
-      as="section"
-      aria-labelledby="setup-message-title"
+      render={<section />}
       headingId="setup-message-title"
       headingLevel={2}
       title={title}

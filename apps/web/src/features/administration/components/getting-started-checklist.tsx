@@ -18,7 +18,7 @@ export async function GettingStartedChecklist({ items }: { items: GettingStarted
   const done = items.filter((item) => item.isDone).length;
   return (
     <Section
-      id="getting-started-title"
+      headingId="getting-started-title"
       title={t('gettingStarted')}
       description={
         done === items.length ? t('allDone') : t('progress', { done, total: items.length })

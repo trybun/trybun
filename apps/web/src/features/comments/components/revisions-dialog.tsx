@@ -13,13 +13,13 @@ import type { CommentMention } from '@trybun/contracts/comments';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Markdown, type MarkdownProps } from '@trybun/ui/components/markdown';
 import { Text } from '@trybun/ui/components/text';
+import { DATE_TIME } from '@trybun/ui/components/timestamp';
 import { useFormatter, useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
 import { useMentionedPeople } from '../use-mentioned-people.js';
-import { DATE_TIME } from '../../app-shell/components/timestamp.js';
 
 /** The text whose history is shown: a comment or a ticket's description. */
 export type RevisedText = { commentId: string } | { ticketId: string };

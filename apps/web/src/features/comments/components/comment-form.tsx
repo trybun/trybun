@@ -31,7 +31,7 @@ import { useAttachmentDrafts } from '../../attachments/use-attachment-drafts.js'
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { newTicketHref } from '../../portal/hrefs.js';
 import { projectQueryOptions } from '../../projects/queries.js';
-import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
+import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { useAddComment } from '../mutations.js';
 import { useMentionSearch } from '../use-mention-search.js';

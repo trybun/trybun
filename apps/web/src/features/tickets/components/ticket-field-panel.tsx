@@ -8,6 +8,7 @@ import {
 } from '@trybun/contracts/tickets';
 import { DescriptionItem, DescriptionList } from '@trybun/ui/components/description-list';
 import { Section } from '@trybun/ui/components/section';
+import { Timestamp } from '@trybun/ui/components/timestamp';
 import { useTranslations } from 'next-intl';
 import { useIsTicketChanging } from '../mutations.js';
 import { AssigneeControl } from './assignee-control.js';
@@ -15,7 +16,6 @@ import { FieldPicker } from './field-picker.js';
 import { StatusControl } from './status-control.js';
 import { useFieldChange } from './use-field-change.js';
 import { VisibilityControl } from './visibility-control.js';
-import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /**
  * The fields of a ticket in the team ticket view (§3.2): status with its waiting reason, assignee,
@@ -43,7 +43,7 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
   const type = pending?.type ?? ticket.type;
   const priority = pending?.priority ?? ticket.priority;
   return (
-    <Section id="ticket-details" title={t('view.details')} className="gap-3">
+    <Section headingId="ticket-details" title={t('view.details')} className="gap-3">
       <DescriptionList>
         <DescriptionItem term={t('view.fields.status')}>
           <StatusControl ticket={ticket} />

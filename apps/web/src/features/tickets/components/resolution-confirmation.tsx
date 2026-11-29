@@ -61,7 +61,7 @@ export function ResolutionConfirmation({
         </Heading>
       </div>
       {message === undefined ? (
-        <Section id="confirmation-question" title={tQuestion('question')}>
+        <Section headingId="confirmation-question" title={tQuestion('question')}>
           <Button
             size="lg"
             className="w-full md:w-fit"

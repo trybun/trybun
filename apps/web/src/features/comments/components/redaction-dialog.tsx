@@ -17,6 +17,7 @@ import {
 } from '@trybun/ui/components/dialog';
 import { Field, FieldLabel, FieldLegend, FieldSet, FormError } from '@trybun/ui/components/field';
 import { Text } from '@trybun/ui/components/text';
+import { DATE_TIME } from '@trybun/ui/components/timestamp';
 import { TriangleAlertIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -27,7 +28,6 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { useRedactComment, useRedactDescription } from '../mutations.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
-import { DATE_TIME } from '../../app-shell/components/timestamp.js';
 
 /** The text to redact: a comment or a ticket's description. */
 export type RedactedText = { comment: CommentResponse } | { ticket: TicketResponse };

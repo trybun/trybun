@@ -6,12 +6,12 @@ import type { ComponentProps, ReactNode } from 'react';
 /**
  * A named region of a page: a heading, an optional description, optional actions and
  * the content, as the card header of shadcn (title, description, action) and the annotated
- * section of Polaris. The heading names the region (`aria-labelledby`), so `id` is required;
- * `headingLevel` continues the outline of the page. Actions sit beside the heading and wrap
+ * section of Polaris. The heading names the region (`aria-labelledby`), so `headingId` is required;
+ * `headingLevel` continues the outline of the page. An `id` goes to the `section` itself, like its other props. Actions sit beside the heading and wrap
  * below it when the row is too narrow.
  */
 function Section({
-  id,
+  headingId,
   title,
   headingLevel = 2,
   description,
@@ -20,24 +20,24 @@ function Section({
   className,
   ...props
 }: {
-  /** The id of the heading, unique on the page. */
-  id: string;
+  /** The id of the heading, unique on the page; it names the region. */
+  headingId: string;
   title: ReactNode;
   headingLevel?: Exclude<HeadingLevel, 1>;
   description?: ReactNode;
   /** Controls for the whole section, e.g. a button that adds to its list. */
   actions?: ReactNode;
   children: ReactNode;
-} & Omit<ComponentProps<'section'>, 'id' | 'title' | 'children'>) {
+} & Omit<ComponentProps<'section'>, 'title' | 'children'>) {
   const heading = (
-    <Heading level={headingLevel} id={id}>
+    <Heading level={headingLevel} id={headingId}>
       {title}
     </Heading>
   );
   return (
     <section
       data-slot="section"
-      aria-labelledby={id}
+      aria-labelledby={headingId}
       className={cn('flex flex-col gap-4', className)}
       {...props}
     >

@@ -5,6 +5,7 @@ import type { Ticket, TicketResponse } from '@trybun/contracts/tickets';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
 import { Button } from '@trybun/ui/components/button';
 import { Text } from '@trybun/ui/components/text';
+import { Timestamp } from '@trybun/ui/components/timestamp';
 import { toast } from '@trybun/ui/components/toast';
 import { ArchiveIcon, CopyIcon } from 'lucide-react';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
@@ -21,7 +22,6 @@ import { TicketDescription } from './ticket-description.js';
 import { TicketFieldPanel } from './ticket-field-panel.js';
 import { TicketIdentifierLine } from './ticket-identifier-line.js';
 import { TicketTitle } from './ticket-title.js';
-import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /** The team's shape of a ticket response (§3.2); the API sends it to every team account. */
 function isTeamTicket(ticket: TicketResponse): ticket is Ticket {

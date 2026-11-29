@@ -2,12 +2,12 @@ import { useFormatter, useNow } from 'next-intl';
 import type { ComponentProps, ReactNode } from 'react';
 
 /** The date and time of a moment, also for one inside a translated sentence (`format.dateTime`). */
-export const DATE_TIME = { dateStyle: 'medium', timeStyle: 'short' } as const;
+const DATE_TIME = { dateStyle: 'medium', timeStyle: 'short' } as const;
 /** The day alone, for a moment whose time does not matter (a join date, an expiry). */
-export const DATE = { dateStyle: 'medium' } as const;
+const DATE = { dateStyle: 'medium' } as const;
 
 /**
- * A moment shown to a person (Rule 6): a `time` element with the machine-readable value and the
+ * A moment shown to a person: a `time` element with the machine-readable value and the
  * date and time in the person's language and time zone.
  *
  * - By default it shows the date and the time ("29 Nov 2026, 07:30").
@@ -17,7 +17,7 @@ export const DATE = { dateStyle: 'medium' } as const;
  *
  * It has no look of its own: it takes the style of the text around it or `className`.
  */
-export function Timestamp({
+function Timestamp({
   value,
   relative = false,
   children,
@@ -49,3 +49,5 @@ export function Timestamp({
     </time>
   );
 }
+
+export { Timestamp, DATE_TIME, DATE };

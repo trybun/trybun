@@ -6,6 +6,7 @@ import { Button } from '@trybun/ui/components/button';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Heading } from '@trybun/ui/components/heading';
 import { Identifier } from '@trybun/ui/components/identifier';
+import { DATE_TIME } from '@trybun/ui/components/timestamp';
 import { cn } from '@trybun/ui/lib/utils';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -16,7 +17,6 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { portalTicketHref } from '../../portal/hrefs.js';
 import { myTicketsQueryOptions } from '../queries.js';
 import { PublicStatusBadge } from './public-status-badge.js';
-import { DATE_TIME } from '../../app-shell/components/timestamp.js';
 import {
   ListRow,
   RowContent,

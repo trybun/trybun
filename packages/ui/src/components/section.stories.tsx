@@ -8,7 +8,7 @@ const meta = {
   title: 'Components/Section',
   component: Section,
   args: {
-    id: 'members-title',
+    headingId: 'members-title',
     title: 'Members',
     children: <p className="type-body">Ada Admin, Max Manager</p>,
   },

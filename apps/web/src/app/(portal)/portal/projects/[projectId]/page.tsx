@@ -88,7 +88,7 @@ export default async function PortalProjectPage({
         </Link>
       )}
       <Section
-        id="project-tickets"
+        headingId="project-tickets"
         title={t('myTickets')}
         className="gap-3"
         actions={

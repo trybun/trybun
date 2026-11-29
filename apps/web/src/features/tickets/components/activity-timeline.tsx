@@ -42,7 +42,7 @@ export function ActivityTimeline({
   const isHidden = user.data?.hideTimelineEvents === true;
   return (
     <Section
-      id="ticket-activity"
+      headingId="ticket-activity"
       title={t('timeline.title')}
       className="gap-3"
       actions={

@@ -44,6 +44,7 @@ export const InsideAPage: Story = {
   args: {
     title: 'Invitation expired',
     headingLevel: 2,
+    headingId: 'expired-title',
     children: undefined,
     action: undefined,
     role: 'alert',
@@ -58,6 +59,9 @@ export const InsideAPage: Story = {
     ).toBeVisible();
     await expect(alert.querySelector('p')).toBeNull();
     await expect(alert.querySelector('button')).toBeNull();
+    await expect(canvas.getByRole('heading', { level: 2 })).toHaveAttribute('id', 'expired-title');
+    // A `div` takes no name from its heading.
+    await expect(alert).not.toHaveAttribute('aria-labelledby');
     await expect(getComputedStyle(alert).maxWidth).toBe('none');
   },
 };
@@ -65,11 +69,10 @@ export const InsideAPage: Story = {
 // A named region with rich text.
 export const NamedRegion: Story = {
   args: {
-    as: 'section',
+    render: <section />,
     title: 'Trybun is set up',
     headingLevel: 3,
     headingId: 'setup-title',
-    'aria-labelledby': 'setup-title',
     children: (
       <>
         Run <code>pnpm setup</code> again.
@@ -80,6 +83,9 @@ export const NamedRegion: Story = {
   play: async ({ canvas }) => {
     const region = canvas.getByRole('region', { name: 'Trybun is set up' });
     await expect(region.tagName).toBe('SECTION');
+    // The heading names the region; the component sets it from `headingId`.
+    await expect(region).toHaveAttribute('aria-labelledby', 'setup-title');
+    await expect(region).toHaveAttribute('data-slot', 'notice');
     await expect(canvas.getByRole('heading', { level: 3 })).toHaveAttribute('id', 'setup-title');
     await expect(region.querySelector('code')).toHaveTextContent('pnpm setup');
     await expect(region.lastElementChild?.tagName).toBe('P');

@@ -35,7 +35,7 @@ const { TeamTicketForm } = await import('./team-ticket-form.js');
 // first import of the editor takes ~0.7 s alone and longer under the whole suite, past the
 // 1 s of `findBy*`, so a wait would measure the module load instead of the component.
 await import('@trybun/ui/components/markdown-editor');
-await import('../../projects/components/confirm-dialog.js');
+await import('@trybun/ui/components/confirm-dialog');
 
 const fake = createFakeApiClient();
 api.current = fake.client;

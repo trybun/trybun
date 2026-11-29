@@ -1,6 +1,6 @@
 import { Text } from '@trybun/ui/components/text';
+import { Timestamp } from '@trybun/ui/components/timestamp';
 import type { ReactNode } from 'react';
-import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /**
  * An event in the timeline of a ticket (Rule 6): what happened and, below it in muted UI text,
