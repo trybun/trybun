@@ -1,8 +1,8 @@
 # 0016 – Form errors read through focus, not live regions
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-11-29
-- Deciders: the maintainer (`@dtk7c2`) accepted the recommendation of [#591](https://github.com/trybun/trybun/issues/591) in the session on 2026-11-29; this ADR becomes `accepted` when the pull request merges
+- Deciders: the maintainer (`@dtk7c2`), who accepted the recommendation of [#591](https://github.com/trybun/trybun/issues/591) on 2026-11-29 and confirmed it with VoiceOver on a tablet the same day (the QA of [#593](https://github.com/trybun/trybun/pull/593))
 - Specification: [§13.4](../spec/13-non-functional.md), [§18.5](../spec/18-code-patterns.md#185-web-application) (forms)
 - Pull request: [#593](https://github.com/trybun/trybun/pull/593)
 
@@ -46,7 +46,7 @@ Option 1. It is the one practice that never reads an error twice, and it leaves 
 
 - Each form error is read once, with the name of its field, and the keyboard continues from where the error is.
 - A control that takes focus away from an editor must keep the editor's keys working: the inline title editor handles Escape on its form, not on its input.
-- The maintainer checks the behaviour with a real screen reader (NVDA or VoiceOver). The QA steps of #593 list the cases. Headless Linux offers only Orca with Firefox, which is not representative.
+- A change of this pattern is checked with a real screen reader. Headless Linux offers only Orca with Firefox, which is not representative. The QA of #593 passed with VoiceOver on a tablet: a field error from the browser and from the server, the error of a whole form (also repeated), the inline title and a select.
 
 ## Pros and cons of the other options
 

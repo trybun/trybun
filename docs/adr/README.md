@@ -25,4 +25,4 @@ Significant technical decisions of Trybun, in the [MADR](https://adr.github.io/m
 | [0013](0013-current-time-in-abilities.md) | The current time in the abilities | accepted |
 | [0014](0014-not-found-title-through-metadata.md) | The tab title of the not-found page through the metadata of the page | accepted |
 | [0015](0015-page-titles-through-absolute-metadata.md) | The tab title of every page through `title.absolute` of one helper | accepted |
-| [0016](0016-form-errors-through-focus.md) | Form errors read through focus, not live regions | proposed |
+| [0016](0016-form-errors-through-focus.md) | Form errors read through focus, not live regions | accepted |
