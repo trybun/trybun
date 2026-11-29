@@ -7,7 +7,7 @@ import {
   ticketTypeSchema,
 } from '@trybun/contracts/tickets';
 import { Heading } from '@trybun/ui/components/heading';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useIsTicketChanging } from '../mutations.js';
 import { AssigneeControl } from './assignee-control.js';
@@ -15,6 +15,7 @@ import { FieldPicker } from './field-picker.js';
 import { StatusControl } from './status-control.js';
 import { useFieldChange } from './use-field-change.js';
 import { VisibilityControl } from './visibility-control.js';
+import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /**
  * The fields of a ticket in the team ticket view (§3.2): status with its waiting reason, assignee,
@@ -34,13 +35,10 @@ import { VisibilityControl } from './visibility-control.js';
  */
 export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
   const t = useTranslations('tickets');
-  const format = useFormatter();
   const change = useFieldChange(ticket);
   // Any change of the ticket – also of the status or the assignee – holds every field (412).
   const isChanging = useIsTicketChanging(ticket.id);
   const can = (action: TicketAction) => ticket.allowedActions.includes(action);
-  const time = (value: string) =>
-    format.dateTime(new Date(value), { dateStyle: 'medium', timeStyle: 'short' });
   const pending = change.isPending ? change.variables?.input : undefined;
   const type = pending?.type ?? ticket.type;
   const priority = pending?.priority ?? ticket.priority;
@@ -129,10 +127,10 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
           </Field>
         )}
         <Field label={t('view.fields.created')}>
-          <time dateTime={ticket.createdAt}>{time(ticket.createdAt)}</time>
+          <Timestamp value={ticket.createdAt} />
         </Field>
         <Field label={t('view.fields.updated')}>
-          <time dateTime={ticket.updatedAt}>{time(ticket.updatedAt)}</time>
+          <Timestamp value={ticket.updatedAt} />
         </Field>
       </dl>
     </section>

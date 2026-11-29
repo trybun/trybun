@@ -3,7 +3,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Badge } from '@trybun/ui/components/badge';
 import { Button } from '@trybun/ui/components/button';
-import { Heading } from '@trybun/ui/components/heading';
 import { ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -12,6 +11,8 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
 import { organizationsQueryOptions } from '../../organizations/queries.js';
 import { organizationHref } from '../../organizations/search-params.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { Section } from '../../app-shell/components/section.js';
 
 /**
  * The organizations that may access a project, for the Administrator (§7.3): read-only, each
@@ -35,20 +36,14 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
   );
 
   return (
-    <section aria-labelledby="project-organizations-title" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <Heading level={2} id="project-organizations-title">
-          {t('title')}
-        </Heading>
-        <p className="text-sm text-muted-foreground">{t('description')}</p>
-      </div>
+    <Section id="project-organizations-title" title={t('title')} description={t('description')}>
       {loadError !== null ? (
         // `h3` under the `h2` of the section.
         <QueryErrorAlert error={loadError} message={errorMessage(loadError)} headingLevel={3} />
       ) : (
         active.isSuccess &&
         archived.isSuccess &&
-        items.length === 0 && <p className="text-sm text-muted-foreground">{t('empty')}</p>
+        items.length === 0 && <EmptyText>{t('empty')}</EmptyText>
       )}
       <ul className="flex flex-col gap-2">
         {items.map((organization) => (
@@ -86,6 +81,6 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
           {t('loadMore')}
         </Button>
       )}
-    </section>
+    </Section>
   );
 }

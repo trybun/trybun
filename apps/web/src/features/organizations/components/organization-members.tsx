@@ -26,7 +26,8 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
 import { useAddOrganizationMember, useRemoveOrganizationMember } from '../mutations.js';
 import { organizationMembersQueryOptions } from '../queries.js';
-import { OrganizationSection } from './organization-section.js';
+import { Section } from '../../app-shell/components/section.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 const addMemberSchema = addOrganizationMemberSchema.pick({ email: true });
 type AddMemberValues = z.infer<typeof addMemberSchema>;
@@ -118,7 +119,8 @@ export function OrganizationMembers({ organization }: { organization: Organizati
     });
 
   return (
-    <OrganizationSection
+    <Section
+      headingLevel={3}
       id="organization-members-title"
       title={t('title')}
       description={t('description')}
@@ -152,9 +154,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
             {form.formState.isSubmitting ? t('adding') : t('add')}
           </Button>
           {form.formState.errors.root !== undefined && (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage(form.formState.errors.root.message)}
-            </p>
+            <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
           )}
         </form>
       )}
@@ -170,7 +170,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
         // Never the empty state, which looks like "no members" (#428).
         <LoadingStatus fetchStatus={members.fetchStatus}>{t('loading')}</LoadingStatus>
       ) : (
-        items.length === 0 && <p className="text-sm text-muted-foreground">{t('empty')}</p>
+        items.length === 0 && <EmptyText>{t('empty')}</EmptyText>
       )}
       <ul className="flex flex-col gap-2">
         {items.map((member) => (
@@ -240,6 +240,6 @@ export function OrganizationMembers({ organization }: { organization: Organizati
           onClose={() => setPendingMove(null)}
         />
       )}
-    </OrganizationSection>
+    </Section>
   );
 }

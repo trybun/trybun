@@ -10,9 +10,8 @@ import {
 } from '@trybun/contracts/tickets';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
 import { Heading } from '@trybun/ui/components/heading';
-import { ArchiveIcon, ChevronLeftIcon } from 'lucide-react';
-import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { ArchiveIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
@@ -30,6 +29,9 @@ import { TicketTitle } from './ticket-title.js';
 import { PortalVisibility } from './portal-visibility.js';
 import { PublicStatusBadge } from './public-status-badge.js';
 import { ResolutionConfirmationPanel } from './resolution-confirmation-panel.js';
+import { BackLink } from '../../app-shell/components/back-link.js';
+import { TextLink } from '../../app-shell/components/text-link.js';
+import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /**
  * A ticket in the portal (§3.2, §4.2, §4.5): what an end user may see – the identifier, title,
@@ -83,13 +85,7 @@ export function TicketView({
   return (
     <article className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <Link
-          href={MY_TICKETS_HREF}
-          className="flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:pointer-fine:min-h-0"
-        >
-          <ChevronLeftIcon aria-hidden className="size-4" />
-          {t('back')}
-        </Link>
+        <BackLink href={MY_TICKETS_HREF}>{t('back')}</BackLink>
         <TicketIdentifierLine identifier={data.identifier} projectName={data.project.name} />
         <TicketTitle ticket={data} />
         <div className="flex flex-wrap items-center gap-2">
@@ -102,12 +98,9 @@ export function TicketView({
           <p className="text-sm">
             {t.rich('duplicateOf', {
               link: (chunks) => (
-                <Link
-                  href={portalTicketHref(original)}
-                  className="font-medium text-link underline-offset-4 hover:underline"
-                >
+                <TextLink href={portalTicketHref(original)} inline>
                   {chunks}
-                </Link>
+                </TextLink>
               ),
               identifier: original,
             })}
@@ -150,9 +143,6 @@ function Timeline({
 }) {
   const t = useTranslations('portal.ticket');
   const tStatuses = useTranslations('tickets.publicStatuses');
-  const format = useFormatter();
-  const time = (value: string) =>
-    format.dateTime(new Date(value), { dateStyle: 'medium', timeStyle: 'short' });
   const renderEvent = (event: ActivityEventResponse) => {
     // No actor: the system, or a customer the identity rule hides (§5.4, S1-11 Q9).
     const actor =
@@ -165,9 +155,7 @@ function Timeline({
       return (
         <li key={event.id} className="flex flex-col">
           <span>{t('sharedWithEveryone')}</span>
-          <time dateTime={event.createdAt} className="text-sm text-muted-foreground">
-            {time(event.createdAt)}
-          </time>
+          <Timestamp value={event.createdAt} className="type-body text-muted-foreground" />
         </li>
       );
     }
@@ -178,7 +166,7 @@ function Timeline({
           <span className="text-sm text-muted-foreground">
             {actor}
             {' · '}
-            <time dateTime={event.createdAt}>{time(event.createdAt)}</time>
+            <Timestamp value={event.createdAt} />
           </span>
         </li>
       );
@@ -195,9 +183,7 @@ function Timeline({
             file,
           })}
         </span>
-        <time dateTime={event.createdAt} className="text-sm text-muted-foreground">
-          {time(event.createdAt)}
-        </time>
+        <Timestamp value={event.createdAt} className="type-body text-muted-foreground" />
       </li>
     );
   };
@@ -223,9 +209,7 @@ function Timeline({
                     : (ticket.requester.displayName ?? t('unknownPerson')),
               })}
             </span>
-            <time dateTime={ticket.createdAt} className="text-sm text-muted-foreground">
-              {time(ticket.createdAt)}
-            </time>
+            <Timestamp value={ticket.createdAt} className="type-body text-muted-foreground" />
           </li>
         }
       />

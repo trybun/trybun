@@ -24,6 +24,7 @@ import { AccountInvitations } from '../../invitations/components/account-invitat
 import { usersQueryOptions } from '../queries.js';
 import { type AccountsSearchParams, accountsHref } from '../search-params.js';
 import { AccountActions } from './account-actions.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 /** The value of the "all" choice of a filter; the filters are URL state (§18.5). */
 const ALL = 'all';
@@ -140,7 +141,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
         // table, which looks like "no accounts" (#427).
         <LoadingStatus fetchStatus={accounts.fetchStatus}>{t('loading')}</LoadingStatus>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('empty')}</p>
+        <EmptyText>{t('empty')}</EmptyText>
       ) : (
         <>
           <ul aria-label={t('title')} className="flex flex-col gap-2 md:hidden">

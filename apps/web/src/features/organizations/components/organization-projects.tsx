@@ -24,7 +24,8 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { ProjectKeyBadge } from '../../projects/components/project-key-badge.js';
 import { projectsQueryOptions } from '../../projects/queries.js';
 import { useUpdateOrganization } from '../mutations.js';
-import { OrganizationSection } from './organization-section.js';
+import { Section } from '../../app-shell/components/section.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 /**
  * The projects an organization may access (§7.3): each with Remove, and a picker of the active
@@ -63,14 +64,15 @@ export function OrganizationProjects({ organization }: { organization: Organizat
     );
 
   return (
-    <OrganizationSection
+    <Section
+      headingLevel={3}
       id="organization-projects-title"
       title={t('title')}
       description={t('description')}
-      tourTarget="organization-detail-projects"
+      data-tour="organization-detail-projects"
     >
       {organization.projects.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('empty')}</p>
+        <EmptyText>{t('empty')}</EmptyText>
       ) : (
         <ul className="flex flex-col gap-2">
           {organization.projects.map((project) => (
@@ -111,7 +113,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
           ) : activeProjects.isLoadingError ? null : activeProjects.isSuccess &&
             candidates.length === 0 &&
             !activeProjects.hasNextPage ? (
-            <p className="text-sm text-muted-foreground">{t('noCandidates')}</p>
+            <EmptyText>{t('noCandidates')}</EmptyText>
           ) : (
             <div className="flex flex-col gap-3 md:flex-row md:items-end">
               <Field className="md:flex-1">
@@ -172,6 +174,6 @@ export function OrganizationProjects({ organization }: { organization: Organizat
           )}
         </div>
       )}
-    </OrganizationSection>
+    </Section>
   );
 }

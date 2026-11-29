@@ -137,9 +137,7 @@ export function NewOrganizationDialog() {
             />
           </FieldGroup>
           {form.formState.errors.root !== undefined && (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage(form.formState.errors.root.message)}
-            </p>
+            <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
           )}
           <DialogFooter>
             <DialogClose render={<Button variant="outline" type="button" />}>

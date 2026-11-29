@@ -323,11 +323,7 @@ export function TeamTicketForm({
         />
         {project !== undefined && <AssigneeField form={form} project={project} />}
       </FieldGroup>
-      {rootError !== undefined && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(rootError.message)}
-        </p>
-      )}
+      {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
       <div className="flex flex-col-reverse gap-3 pb-safe-offset-0 md:flex-row md:justify-end">
         <Link href="/" className={cn(buttonVariants({ variant: 'outline' }), 'w-full md:w-fit')}>
           {t('form.cancel')}

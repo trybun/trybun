@@ -151,9 +151,7 @@ export function ProjectGeneralForm({ project }: { project: Project }) {
         />
       </FieldGroup>
       {form.formState.errors.root !== undefined && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(form.formState.errors.root.message)}
-        </p>
+        <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
       )}
       {(canUpdate || canUpdateSettings) && (
         <Button type="submit" className="w-full md:w-fit" disabled={form.formState.isSubmitting}>

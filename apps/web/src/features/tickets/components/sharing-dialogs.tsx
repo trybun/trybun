@@ -87,11 +87,7 @@ export function ShareDialog({
             {t('openTicketToCheck', { identifier: ticket.identifier })}
           </Link>
         )}
-        {error !== null && (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(error)}
-          </p>
-        )}
+        {error !== null && <FieldError>{errorMessage(error)}</FieldError>}
         <DialogFooter>
           <DialogClose render={<Button type="button" variant="outline" />}>
             {t('cancel')}
@@ -174,11 +170,7 @@ export function RefuseSharingDialog({
               </Field>
             )}
           />
-          {rootError !== undefined && (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage(rootError.message)}
-            </p>
-          )}
+          {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>
               {t('cancel')}

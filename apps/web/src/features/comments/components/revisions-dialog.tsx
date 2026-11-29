@@ -17,6 +17,7 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
 import { useMentionedPeople } from '../use-mentioned-people.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 /** The text whose history is shown: a comment or a ticket's description. */
 export type RevisedText = { commentId: string } | { ticketId: string };
@@ -76,9 +77,7 @@ export function RevisionsDialog({
             </li>
           ))}
         </ol>
-        {revisions.isSuccess && items.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t('history.empty')}</p>
-        )}
+        {revisions.isSuccess && items.length === 0 && <EmptyText>{t('history.empty')}</EmptyText>}
         {revisions.isError && !revisions.isFetchingNextPage && (
           <QueryErrorAlert
             error={revisions.error}

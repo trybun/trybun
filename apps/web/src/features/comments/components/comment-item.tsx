@@ -15,7 +15,7 @@ import { toast } from '@trybun/ui/components/toast';
 import { attachmentContentPath } from '@trybun/ui/lib/attachment-path';
 import { cn } from '@trybun/ui/lib/utils';
 import { EllipsisIcon, LockIcon } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { attachmentStateOf } from '../../attachments/attachment-state.js';
@@ -25,6 +25,7 @@ import { useMentionedPeople } from '../use-mentioned-people.js';
 import { CommentEditForm } from './comment-edit-form.js';
 import { LazyRedactionDialog } from './lazy-redaction-dialog.js';
 import { LazyRevisionsDialog } from './lazy-revisions-dialog.js';
+import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /** Whether the team's shape of a comment is an internal note (§6.1). */
 function isInternalNote(comment: CommentResponse): boolean {
@@ -51,7 +52,6 @@ export function CommentItem({
   attachmentMaxSizeMb: number;
 }) {
   const t = useTranslations('comments');
-  const format = useFormatter();
   const errorMessage = useErrorMessage();
   const mentions = useMentionedPeople(comment.mentions);
   const deleteComment = useDeleteComment();
@@ -72,12 +72,7 @@ export function CommentItem({
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <span className="font-medium break-words">{author}</span>
-          <time dateTime={comment.createdAt} className="text-muted-foreground">
-            {format.dateTime(new Date(comment.createdAt), {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            })}
-          </time>
+          <Timestamp value={comment.createdAt} className="text-muted-foreground" />
           {isNote && (
             <Badge variant="outline">
               <LockIcon aria-hidden />

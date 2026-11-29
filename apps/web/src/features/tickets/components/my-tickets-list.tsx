@@ -17,6 +17,7 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { portalTicketHref } from '../../portal/hrefs.js';
 import { myTicketsQueryOptions } from '../queries.js';
 import { PublicStatusBadge } from './public-status-badge.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 /**
  * "My tickets" (§5.7, Q10): the tickets the person requested, those awaiting their reply first
@@ -59,7 +60,7 @@ export function MyTicketsList({
   if (items.length === 0) {
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">{t('empty')}</p>
+        <EmptyText>{t('empty')}</EmptyText>
         {emptyAction}
       </div>
     );

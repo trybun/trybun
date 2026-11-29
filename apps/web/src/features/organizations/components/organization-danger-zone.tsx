@@ -11,7 +11,7 @@ import { DangerAction } from '../../projects/components/danger-action.js';
 import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
 import { useArchiveOrganization, useDeleteOrganization } from '../mutations.js';
 import { ORGANIZATIONS_HREF } from '../search-params.js';
-import { OrganizationSection } from './organization-section.js';
+import { Section } from '../../app-shell/components/section.js';
 import { useUnarchive } from './use-unarchive.js';
 
 /**
@@ -47,7 +47,7 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
     });
 
   return (
-    <OrganizationSection id="organization-danger-title" title={t('title')}>
+    <Section headingLevel={3} id="organization-danger-title" title={t('title')}>
       {can('archive') && (
         <DangerAction headingLevel={4} title={t('archive')} description={t('archiveDescription')}>
           <Button variant="outline" disabled={archive.isPending} onClick={archiveOrganization}>
@@ -90,6 +90,6 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
           onClose={() => setIsDeleting(false)}
         />
       )}
-    </OrganizationSection>
+    </Section>
   );
 }

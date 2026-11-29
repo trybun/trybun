@@ -13,9 +13,10 @@ import { Checkbox } from '@trybun/ui/components/checkbox';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { TableCellLabel } from '@trybun/ui/components/table';
 import Link from 'next/link';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { MAX_BULK_CHANGE_TICKETS } from '../ticket-list.js';
+import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /** The features of the list's table (§18.5): the selection of the bulk actions. */
 export const TICKET_TABLE_FEATURES = tableFeatures({ rowSelectionFeature });
@@ -106,13 +107,7 @@ export function useTicketFieldLabels() {
 }
 
 function UpdatedTime({ ticket }: { ticket: TicketListItem }) {
-  const format = useFormatter();
-  const now = useNow();
-  return (
-    <time dateTime={ticket.updatedAt} className="text-muted-foreground">
-      {format.relativeTime(new Date(ticket.updatedAt), now)}
-    </time>
-  );
+  return <Timestamp value={ticket.updatedAt} relative className="text-muted-foreground" />;
 }
 
 function PriorityBadge({ ticket }: { ticket: TicketListItem }) {

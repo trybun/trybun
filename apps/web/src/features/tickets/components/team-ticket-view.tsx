@@ -20,6 +20,7 @@ import { TicketDescription } from './ticket-description.js';
 import { TicketFieldPanel } from './ticket-field-panel.js';
 import { TicketIdentifierLine } from './ticket-identifier-line.js';
 import { TicketTitle } from './ticket-title.js';
+import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /** The team's shape of a ticket response (§3.2); the API sends it to every team account. */
 function isTeamTicket(ticket: TicketResponse): ticket is Ticket {
@@ -131,16 +132,9 @@ function TicketHeader({ ticket }: { ticket: Ticket }) {
           requester: ticket.requester.displayName ?? t('deletedUser'),
           relativeTime: format.relativeTime(new Date(ticket.createdAt), now),
           time: (chunks) => (
-            <time
-              dateTime={ticket.createdAt}
-              title={format.dateTime(new Date(ticket.createdAt), {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
-              suppressHydrationWarning
-            >
+            <Timestamp value={ticket.createdAt} relative>
               {chunks}
-            </time>
+            </Timestamp>
           ),
         })}
         {' · '}

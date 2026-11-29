@@ -13,6 +13,7 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { projectsQueryOptions } from '../queries.js';
 import { projectSettingsHref } from '../search-params.js';
 import { ProjectKeyBadge } from './project-key-badge.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 /**
  * The projects of one state the person can see, sorted by name (§7.3): one row per project with
@@ -42,9 +43,7 @@ export function ProjectList({ state }: { state: ProjectState }) {
   const items = projects.data.pages.flatMap((page) => page.items);
   if (items.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        {state === 'active' ? t('list.emptyActive') : t('list.emptyArchived')}
-      </p>
+      <EmptyText>{state === 'active' ? t('list.emptyActive') : t('list.emptyArchived')}</EmptyText>
     );
   }
   return (

@@ -525,11 +525,7 @@ export function FormFooter({
   const errorMessage = useErrorMessage();
   return (
     <>
-      {rootError !== undefined && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(rootError.message)}
-        </p>
-      )}
+      {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
       <DialogFooter>
         <DialogClose render={<Button variant="outline" type="button" />}>{cancelLabel}</DialogClose>
         <Button type="submit" disabled={isDisabled}>

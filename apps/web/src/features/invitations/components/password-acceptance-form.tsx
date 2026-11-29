@@ -137,9 +137,7 @@ export function PasswordAcceptanceForm({
         />
       </FieldGroup>
       {form.formState.errors.root !== undefined && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(form.formState.errors.root.message)}
-        </p>
+        <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
       )}
       <Button
         type="submit"

@@ -147,11 +147,7 @@ function TitleForm({ ticket, onClose }: { ticket: TicketResponse; onClose: () =>
                 },
               ]}
             />
-            {rootError !== undefined && (
-              <p role="alert" className="text-sm text-destructive">
-                {errorMessage(rootError.message)}
-              </p>
-            )}
+            {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
           </Field>
         )}
       />

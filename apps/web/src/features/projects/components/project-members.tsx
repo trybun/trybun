@@ -28,6 +28,7 @@ import { projectMembersQueryOptions, projectRoleCountQueryOptions } from '../que
 import { LazyAddMemberDialog } from './lazy-add-member-dialog.js';
 import { LazyConfirmDialog } from './lazy-confirm-dialog.js';
 import { ProjectInvitations } from './project-invitations.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 /** A change of a member that needs a confirmation first. */
 type PendingChange = { kind: 'remove' | 'demote'; member: ProjectMember };
@@ -114,7 +115,7 @@ export function ProjectMembers({ project }: { project: Project }) {
         // Never the empty state, which looks like "no members" (#428).
         <LoadingStatus fetchStatus={members.fetchStatus}>{t('members.loading')}</LoadingStatus>
       ) : (
-        items.length === 0 && <p className="text-sm text-muted-foreground">{t('members.empty')}</p>
+        items.length === 0 && <EmptyText>{t('members.empty')}</EmptyText>
       )}
       <ul className="flex flex-col gap-2">
         {items.map((member) => (

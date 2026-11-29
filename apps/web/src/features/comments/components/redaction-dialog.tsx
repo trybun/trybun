@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@trybun/ui/components/dialog';
-import { Field, FieldLabel } from '@trybun/ui/components/field';
+import { Field, FieldError, FieldLabel } from '@trybun/ui/components/field';
 import { TriangleAlertIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -179,11 +179,7 @@ export function RedactionDialog({
               </Button>
             </div>
           )}
-          {error !== undefined && (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage(error)}
-            </p>
-          )}
+          {error !== undefined && <FieldError>{errorMessage(error)}</FieldError>}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>
               {t('cancel')}

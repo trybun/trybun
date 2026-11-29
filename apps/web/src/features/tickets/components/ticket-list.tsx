@@ -52,6 +52,7 @@ import {
   useTicketColumns,
 } from './ticket-list-columns.js';
 import { TicketTable } from './ticket-table.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 const VIEWS: readonly TicketListView[] = [...predefinedViewSchema.options, 'custom'];
 
@@ -389,7 +390,7 @@ function TicketResults({
         <LoadingStatus fetchStatus={tickets.fetchStatus}>{t('loading')}</LoadingStatus>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-start gap-2">
-          <p className="text-muted-foreground">{t(`empty.${state.view}`)}</p>
+          <EmptyText>{t(`empty.${state.view}`)}</EmptyText>
           {state.view === 'custom' && Object.keys(state.filters).length > 0 && (
             <Button type="button" variant="link" onClick={() => go(withFilters(state, {}))}>
               {t('filters.clear')}

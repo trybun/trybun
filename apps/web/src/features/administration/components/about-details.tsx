@@ -1,6 +1,7 @@
 import type { About } from '@trybun/contracts/administration';
 import { Heading } from '@trybun/ui/components/heading';
 import { getTranslations } from 'next-intl/server';
+import { TextLink } from '../../app-shell/components/text-link.js';
 
 /** The license text in the repository of the release that is installed. */
 function licenseHref(version: string): string {
@@ -22,12 +23,9 @@ export async function AboutDetails({ about }: { about: About }) {
         </dd>
         <dt className="text-muted-foreground">{t('license')}</dt>
         <dd>
-          <a
-            href={licenseHref(about.version)}
-            className="font-medium text-link underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
+          <TextLink href={licenseHref(about.version)} inline>
             {t('licenseName')}
-          </a>
+          </TextLink>
         </dd>
       </dl>
     </section>

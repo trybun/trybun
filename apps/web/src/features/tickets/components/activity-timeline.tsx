@@ -6,7 +6,7 @@ import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Heading } from '@trybun/ui/components/heading';
 import { Switch } from '@trybun/ui/components/switch';
 import { toast } from '@trybun/ui/components/toast';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { useUpdateCurrentUser } from '../../users/mutations.js';
@@ -14,6 +14,7 @@ import { currentUserQueryOptions } from '../../users/queries.js';
 import { TimelineList } from '../../comments/components/timeline-list.js';
 import { timelineQueryOptions } from '../../comments/queries.js';
 import { ActivityEventItem } from './activity-event-item.js';
+import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /**
  * The team's timeline of a ticket (§4.5, Q13, S1-12 Q11): "{requester} opened the ticket" from its
@@ -33,7 +34,6 @@ export function ActivityTimeline({
   attachmentMaxSizeMb: number;
 }) {
   const t = useTranslations('tickets');
-  const format = useFormatter();
   const errorMessage = useErrorMessage();
   const user = useQuery(currentUserQueryOptions(browserApiClient));
   const updateCurrentUser = useUpdateCurrentUser();
@@ -84,12 +84,7 @@ export function ActivityTimeline({
                   person: ticket.requester.displayName ?? t('deletedUser'),
                 })}
               </span>
-              <time dateTime={ticket.createdAt} className="text-sm text-muted-foreground">
-                {format.dateTime(new Date(ticket.createdAt), {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })}
-              </time>
+              <Timestamp value={ticket.createdAt} className="type-body text-muted-foreground" />
             </li>
           }
           // The events leave at once; the timeline is read again once the setting is stored.
