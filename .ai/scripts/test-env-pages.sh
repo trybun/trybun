@@ -1,7 +1,7 @@
 #!/bin/sh
 # The QA page records of the QA test environment (#440), an opt-in step after test-env-up.sh:
 #   add     – adds more accounts, organizations, projects, members and tickets than one page of a
-#             list holds, so the lists show Load more; running it again restores them;
+#             list holds, so the lists show Show more; running it again restores them;
 #   remove  – removes exactly those records again (and what was added to them during the QA).
 # The records: apps/server/prisma/qa-pages-dataset.ts. A boot with --reset removes them too; a boot
 # without it keeps them. Not part of the om-prepare-test-env generator: regenerating

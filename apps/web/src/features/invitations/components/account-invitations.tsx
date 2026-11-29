@@ -59,7 +59,7 @@ export function AccountInvitations({
   // and **Try again**, the others say only that theirs are missing, so one failure is announced
   // once. A refusal says when to try again, `h3` under the `h2` of the page like the errors of the
   // list; **Try again** reads the invitations of the page again, so it offers no **Reload page**,
-  // which would drop the accounts loaded with **Load more** (§18.5). The alert is gone while they
+  // which would drop the accounts loaded with **Show more** (§18.5). The alert is gone while they
   // are read again, so a second failure is announced again.
   const isFirstOfPage = pageAccounts.find(hasPendingInvitations)?.id === user.id;
   const readError =

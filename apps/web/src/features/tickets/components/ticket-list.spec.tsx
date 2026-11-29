@@ -514,7 +514,9 @@ describe('TicketList', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe('The tickets could not be loaded.');
     expect(within(screen.getByRole('table')).getByRole('link', { name: 'Ticket 1' })).toBeDefined();
-    expect(alert.nextElementSibling).toBe(screen.getByRole('button', { name: 'Show more' }));
+    expect(
+      alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more' })),
+    ).toBe(true);
   });
 
   it('shows the wait and Reload page with the filters of the address for a refused read (#433)', async () => {

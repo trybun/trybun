@@ -138,7 +138,7 @@ describe('usersQueryOptions', () => {
     expect(queryClient.getQueryData(invitationsKey(first))).toHaveLength(5);
   });
 
-  it('brings the pending invitations of every page, Load more too (#310)', async () => {
+  it('brings the pending invitations of every page, Show more too (#310)', async () => {
     const first = [
       account(),
       account({ id: 'none', pendingInvitationCount: 0 }),
@@ -156,7 +156,7 @@ describe('usersQueryOptions', () => {
     expect(queryClient.getQueryData(invitationsKey(first))).toBeDefined();
     expect(queryClient.getQueryData(invitationsKey(second))).toBeUndefined();
 
-    // Load more resolves only with the next page's invitations in the cache, so a row it adds is
+    // Show more resolves only with the next page's invitations in the cache, so a row it adds is
     // shown with them and does not grow under the rows after it.
     await observer.fetchNextPage();
     expect(queryClient.getQueryData(invitationsKey(second))).toEqual(invitationsOf([LATER_ID]));

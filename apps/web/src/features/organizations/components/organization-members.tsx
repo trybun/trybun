@@ -17,7 +17,7 @@ import { DATE } from '@trybun/ui/components/timestamp';
 import { toast } from '@trybun/ui/components/toast';
 import { UserPlusIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -26,6 +26,7 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
 import { LoadingStatus } from '../../app-shell/components/loading-status.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useAddOrganizationMember, useRemoveOrganizationMember } from '../mutations.js';
 import { organizationMembersQueryOptions } from '../queries.js';
@@ -55,7 +56,7 @@ function isOfOtherOrganization(error: unknown): boolean {
  */
 export function OrganizationMembers({ organization }: { organization: Organization }) {
   const t = useTranslations('organizations.members');
-  const tList = useTranslations('organizations.list');
+  const list = useRef<HTMLUListElement>(null);
   const format = useFormatter();
   const errorMessage = useErrorMessage();
   const canManage = organization.allowedActions.includes('manage_members');
@@ -167,7 +168,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
           )}
         </form>
       )}
-      {/* Only a failure of the first read stands in for the rows; a failed **Load more** is shown
+      {/* Only a failure of the first read stands in for the rows; a failed **Show more** is shown
           above its button (#434). */}
       {members.isLoadingError ? (
         <QueryErrorAlert
@@ -181,7 +182,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
       ) : (
         items.length === 0 && <EmptyText>{t('empty')}</EmptyText>
       )}
-      <RowList>
+      <RowList ref={list}>
         {items.map((member) => (
           <ListRow key={member.user.id}>
             <RowContent>
@@ -215,24 +216,17 @@ export function OrganizationMembers({ organization }: { organization: Organizati
           </ListRow>
         ))}
       </RowList>
-      {members.isError && !members.isLoadingError && !members.isFetchingNextPage && (
-        <QueryErrorAlert
-          error={members.error}
-          message={errorMessage(members.error)}
-          headingLevel={4}
-          offersReload={false}
-        />
-      )}
-      {members.hasNextPage && (
-        <Button
-          variant="outline"
-          className="w-full md:w-fit"
-          disabled={members.isFetchingNextPage}
-          onClick={() => void members.fetchNextPage()}
-        >
-          {members.isFetchingNextPage ? tList('loadingMore') : tList('loadMore')}
-        </Button>
-      )}
+      <QueryLoadMore
+        error={members.isError && !members.isLoadingError ? members.error : null}
+        errorMessage={errorMessage(members.error)}
+        headingLevel={4}
+        isFetching={members.isFetching}
+        isFetchingNextPage={members.isFetchingNextPage}
+        hasNextPage={members.hasNextPage}
+        onLoadMore={() => void members.fetchNextPage()}
+        itemCount={items.length}
+        list={list}
+      />
       {pendingMove !== null && (
         <LazyConfirmDialog
           title={t('moveTitle', { email: pendingMove })}

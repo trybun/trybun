@@ -275,10 +275,10 @@ test.describe('accounts of the Administrator', () => {
     expect(reads.accountsPerRead().at(-1)).toBe(DEFAULT_PAGE_LIMIT);
     reads.reset();
 
-    // Load more reads the invitations of the next page of accounts in one request.
-    await page.getByRole('button', { name: 'Load more' }).click();
+    // Show more reads the invitations of the next page of accounts in one request.
+    await page.getByRole('button', { name: 'Show more' }).click();
     await expect(accounts.entries).toHaveCount(emails.length);
-    await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0);
     await reads.settle();
     expect(reads.accountsPerRead()).toEqual([1]);
 

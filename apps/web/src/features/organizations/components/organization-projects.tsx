@@ -22,7 +22,7 @@ import { useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { LoadingStatus } from '../../app-shell/components/loading-status.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { ProjectKeyBadge } from '../../projects/components/project-key-badge.js';
 import { projectsQueryOptions } from '../../projects/queries.js';
 import { useUpdateOrganization } from '../mutations.js';
@@ -47,9 +47,8 @@ export function OrganizationProjects({ organization }: { organization: Organizat
   const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
 
   const projectIds = organization.projects.map((project) => project.id);
-  const candidates = (activeProjects.data?.pages.flatMap((page) => page.items) ?? []).filter(
-    (project) => !projectIds.includes(project.id),
-  );
+  const activeItems = activeProjects.data?.pages.flatMap((page) => page.items) ?? [];
+  const candidates = activeItems.filter((project) => !projectIds.includes(project.id));
   const chosen = candidates.find((project) => project.id === projectId);
 
   const change = (ids: string[], message: string, onSuccess?: () => void) =>
@@ -152,24 +151,20 @@ export function OrganizationProjects({ organization }: { organization: Organizat
               </Button>
             </div>
           )}
-          {activeProjects.isError && !activeProjects.isFetchingNextPage && (
-            <QueryErrorAlert
-              error={activeProjects.error}
-              message={errorMessage(activeProjects.error)}
-              headingLevel={4}
-              offersReload={activeProjects.isLoadingError}
-            />
-          )}
-          {activeProjects.hasNextPage && (
-            <Button
-              variant="outline"
-              className="w-full md:w-fit"
-              disabled={activeProjects.isFetchingNextPage}
-              onClick={() => void activeProjects.fetchNextPage()}
-            >
-              {t('loadMore')}
-            </Button>
-          )}
+          {/* No `list`: the pages fill the options of the picker above, which is closed; the
+              focus stays on the button and the status says how many came. */}
+          <QueryLoadMore
+            error={activeProjects.isError ? activeProjects.error : null}
+            errorMessage={errorMessage(activeProjects.error)}
+            headingLevel={4}
+            offersReload={activeProjects.isLoadingError}
+            isFetching={activeProjects.isFetching}
+            isFetchingNextPage={activeProjects.isFetchingNextPage}
+            hasNextPage={activeProjects.hasNextPage}
+            onLoadMore={() => void activeProjects.fetchNextPage()}
+            itemCount={activeItems.length}
+            label={t('loadMore')}
+          />
         </div>
       )}
     </Section>

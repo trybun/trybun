@@ -12,7 +12,7 @@ export type RateLimitedHeadingLevel = HeadingLevel;
  * again as a document request – an installed app has no reload button of the browser (Rule 9).
  * An address with a fragment cannot be opened again by a link – the browser only scrolls to the
  * fragment – so there **Reload page** is a button that calls `onReload` (`RateLimitedAlert`).
- * Without either it offers no action: the area it is shown in has its own, e.g. **Load more**
+ * Without either it offers no action: the area it is shown in has its own, e.g. **Show more**
  * below a failed later page, which keeps the pages loaded (#434).
  * It has no `'use client'` and reads its texts with the hooks of `next-intl`, so the page's notice
  * of the server (`RateLimitedNotice`) and the notice of a refused query in the browser

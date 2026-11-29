@@ -312,7 +312,7 @@ describe('AccountList', () => {
     const events = userEvent.setup();
     renderInApp(<AccountList kind="end_user" state="active" />);
 
-    await events.click(await screen.findByRole('button', { name: 'Load more' }));
+    await events.click(await screen.findByRole('button', { name: 'Show more' }));
     expect((await screen.findAllByText('s@acme.com')).length).toBeGreaterThan(0);
 
     await events.type(screen.getByRole('searchbox'), 'ann');
@@ -325,16 +325,16 @@ describe('AccountList', () => {
     );
   });
 
-  describe('when Load more fails (#434)', () => {
+  describe('when Show more fails (#434)', () => {
     beforeEach(() => fake.on('GET /api/v1/users', laterPagesFail([user()])));
     // Back to the route table after a test that answers by its own implementation.
     afterEach(() => fake.client.GET.mockReset());
 
-    it('keeps the loaded accounts and shows the error above Load more', async () => {
+    it('keeps the loaded accounts and shows the error above Show more', async () => {
       const events = userEvent.setup();
       renderInApp(<AccountList />);
 
-      await events.click(await screen.findByRole('button', { name: 'Load more' }));
+      await events.click(await screen.findByRole('button', { name: 'Show more' }));
 
       const alert = await screen.findByRole('alert');
       expect(alert.textContent).toBe('Something went wrong. Try again later.');
@@ -342,20 +342,22 @@ describe('AccountList', () => {
       expect(within(screen.getByRole('list', { name: 'Accounts' })).getByText('anna@acme.com'));
       expect(within(screen.getByRole('table')).getByText('anna@acme.com'));
       // Next to the button, which tries the same page again.
-      expect(alert.nextElementSibling).toBe(screen.getByRole('button', { name: 'Load more' }));
+      expect(
+        alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more' })),
+      ).toBe(true);
     });
 
-    it('takes the error away while Load more reads the page again, so a new failure is announced', async () => {
+    it('takes the error away while Show more reads the page again, so a new failure is announced', async () => {
       let fail: (reply: unknown) => void = () => undefined;
       const events = userEvent.setup();
       renderInApp(<AccountList />);
-      await events.click(await screen.findByRole('button', { name: 'Load more' }));
+      await events.click(await screen.findByRole('button', { name: 'Show more' }));
       await screen.findByRole('alert');
 
       fake.client.GET.mockImplementationOnce(
         () => new Promise((resolve) => (fail = resolve)) as never,
       );
-      await events.click(screen.getByRole('button', { name: 'Load more' }));
+      await events.click(screen.getByRole('button', { name: 'Show more' }));
       expect(screen.queryByRole('alert')).toBeNull();
       expect(screen.getByRole('button', { name: 'Loading…' })).toBeDefined();
 
@@ -379,13 +381,15 @@ describe('AccountList', () => {
       const events = userEvent.setup();
       renderInApp(<AccountList />, { client: new QueryClient(BROWSER_QUERY_CLIENT_CONFIG) });
 
-      await events.click(await screen.findByRole('button', { name: 'Load more' }));
+      await events.click(await screen.findByRole('button', { name: 'Show more' }));
 
       const alert = await screen.findByRole('alert');
       expect(alert.textContent).toContain('Try again in 45 seconds.');
       expect(within(alert).queryByRole('link', { name: 'Reload page' })).toBeNull();
       expect(within(screen.getByRole('table')).getByText('anna@acme.com'));
-      expect(alert.nextElementSibling).toBe(screen.getByRole('button', { name: 'Load more' }));
+      expect(
+        alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more' })),
+      ).toBe(true);
     });
   });
 

@@ -23,7 +23,7 @@ export interface AccountFilters {
  * with the pending invitations of its accounts (`hasPendingInvitations`): the query function loads
  * them into the cache before it returns the page, so an account is shown with its invitations and
  * never grows under the rows after it – in the first paint, where the server prefetches the first
- * page, and for the pages of **Load more** and of a search alike (#310, Rule 9). They are one query
+ * page, and for the pages of **Show more** and of a search alike (#310, Rule 9). They are one query
  * per page of accounts (`accountsInvitationsQueryOptions`), so a page costs one read of them however
  * many accounts are invited (#357). A failed read does not fail the page: the rows of the page then
  * read it themselves, once.

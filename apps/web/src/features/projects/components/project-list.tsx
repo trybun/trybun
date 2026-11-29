@@ -2,13 +2,14 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ProjectState } from '@trybun/contracts/projects';
-import { Button } from '@trybun/ui/components/button';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { useTranslations } from 'next-intl';
+import { useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { LoadingStatus } from '../../app-shell/components/loading-status.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { projectsQueryOptions } from '../queries.js';
 import { projectSettingsHref } from '../search-params.js';
 import { ProjectKeyBadge } from './project-key-badge.js';
@@ -28,10 +29,11 @@ import {
  */
 export function ProjectList({ state }: { state: ProjectState }) {
   const t = useTranslations('projects');
+  const list = useRef<HTMLUListElement>(null);
   const errorMessage = useErrorMessage();
   const projects = useInfiniteQuery(projectsQueryOptions(browserApiClient, state));
 
-  // Only a failure of the first read replaces the rows; a failed **Load more** keeps them (#434).
+  // Only a failure of the first read replaces the rows; a failed **Show more** keeps them (#434).
   if (projects.isLoadingError) {
     return (
       <QueryErrorAlert
@@ -53,7 +55,7 @@ export function ProjectList({ state }: { state: ProjectState }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <RowList>
+      <RowList ref={list}>
         {items.map((project) => (
           <ListRow key={project.id} href={projectSettingsHref(project.id)}>
             <RowContent className="md:flex-row md:items-center md:gap-3">
@@ -70,24 +72,17 @@ export function ProjectList({ state }: { state: ProjectState }) {
           </ListRow>
         ))}
       </RowList>
-      {projects.isError && !projects.isFetchingNextPage && (
-        <QueryErrorAlert
-          error={projects.error}
-          message={errorMessage(projects.error)}
-          headingLevel={2}
-          offersReload={false}
-        />
-      )}
-      {projects.hasNextPage && (
-        <Button
-          variant="outline"
-          className="w-full md:w-fit"
-          disabled={projects.isFetchingNextPage}
-          onClick={() => void projects.fetchNextPage()}
-        >
-          {projects.isFetchingNextPage ? t('list.loadingMore') : t('list.loadMore')}
-        </Button>
-      )}
+      <QueryLoadMore
+        error={projects.isError ? projects.error : null}
+        errorMessage={errorMessage(projects.error)}
+        headingLevel={2}
+        isFetching={projects.isFetching}
+        isFetchingNextPage={projects.isFetchingNextPage}
+        hasNextPage={projects.hasNextPage}
+        onLoadMore={() => void projects.fetchNextPage()}
+        itemCount={items.length}
+        list={list}
+      />
     </div>
   );
 }

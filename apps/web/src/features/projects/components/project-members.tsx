@@ -19,12 +19,13 @@ import {
 } from '@trybun/ui/components/select';
 import { toast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { LoadingStatus } from '../../app-shell/components/loading-status.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { useChangeProjectMemberRole, useRemoveProjectMember } from '../mutations.js';
 import { projectMembersQueryOptions, projectRoleCountQueryOptions } from '../queries.js';
 import { LazyAddMemberDialog } from './lazy-add-member-dialog.js';
@@ -50,6 +51,7 @@ type PendingChange = { kind: 'remove' | 'demote'; member: ProjectMember };
  */
 export function ProjectMembers({ project }: { project: Project }) {
   const t = useTranslations('projects');
+  const list = useRef<HTMLUListElement>(null);
   const errorMessage = useErrorMessage();
   const canManage = project.allowedActions.includes('manage_members');
   const members = useInfiniteQuery(projectMembersQueryOptions(browserApiClient, project.id));
@@ -100,7 +102,7 @@ export function ProjectMembers({ project }: { project: Project }) {
     });
   };
 
-  // Only a failure of the first read replaces the rows; a failed **Load more** keeps them (#434).
+  // Only a failure of the first read replaces the rows; a failed **Show more** keeps them (#434).
   if (members.isLoadingError) {
     return (
       <QueryErrorAlert
@@ -123,7 +125,7 @@ export function ProjectMembers({ project }: { project: Project }) {
       ) : (
         items.length === 0 && <EmptyText>{t('members.empty')}</EmptyText>
       )}
-      <RowList>
+      <RowList ref={list}>
         {items.map((member) => (
           <ListRow key={member.user.id}>
             <RowContent>
@@ -180,24 +182,17 @@ export function ProjectMembers({ project }: { project: Project }) {
           </ListRow>
         ))}
       </RowList>
-      {members.isError && !members.isFetchingNextPage && (
-        <QueryErrorAlert
-          error={members.error}
-          message={errorMessage(members.error)}
-          headingLevel={3}
-          offersReload={false}
-        />
-      )}
-      {members.hasNextPage && (
-        <Button
-          variant="outline"
-          className="w-full md:w-fit"
-          disabled={members.isFetchingNextPage}
-          onClick={() => void members.fetchNextPage()}
-        >
-          {members.isFetchingNextPage ? t('list.loadingMore') : t('list.loadMore')}
-        </Button>
-      )}
+      <QueryLoadMore
+        error={members.isError ? members.error : null}
+        errorMessage={errorMessage(members.error)}
+        headingLevel={3}
+        isFetching={members.isFetching}
+        isFetchingNextPage={members.isFetchingNextPage}
+        hasNextPage={members.hasNextPage}
+        onLoadMore={() => void members.fetchNextPage()}
+        itemCount={items.length}
+        list={list}
+      />
       {/* After the error and **Show more** of the members: before them, the member list's **Show
           more** and its refusal stood under the pending invitations, as if they were theirs (#433). */}
       {canManage && <ProjectInvitations projectId={project.id} />}

@@ -126,7 +126,9 @@ describe('TicketAttachments', () => {
     expect(alert.textContent).toBe('Something went wrong. Try again later.');
     const section = screen.getByRole('region', { name: 'Attachments' });
     expect(within(section).getByText('screenshot.png')).toBeDefined();
-    expect(alert.nextElementSibling).toBe(screen.getByRole('button', { name: 'Show more files' }));
+    expect(
+      alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more files' })),
+    ).toBe(true);
   });
 
   it('shows the wait and Reload page in place of the list when its read is refused (#433)', async () => {

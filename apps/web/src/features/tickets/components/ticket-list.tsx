@@ -25,11 +25,12 @@ import { toast } from '@trybun/ui/components/toast';
 import { cn } from '@trybun/ui/lib/utils';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
-import { useMemo, useOptimistic, useState, useTransition } from 'react';
+import { useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { LoadingStatus } from '../../app-shell/components/loading-status.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { type TicketVersion, useBulkChangeTickets } from '../mutations.js';
 import { ticketListInfiniteQueryOptions } from '../queries.js';
 import {
@@ -280,6 +281,7 @@ function TicketResults({
 }) {
   const t = useTranslations('tickets.list');
   const errorMessage = useErrorMessage();
+  const list = useRef<HTMLDivElement>(null);
   const items = useMemo(
     () => tickets.data?.pages.flatMap((page) => page.items).filter(isTeamItem) ?? NO_ITEMS,
     [tickets.data],
@@ -401,35 +403,29 @@ function TicketResults({
           )}
         </div>
       ) : (
-        <>
+        // One element around the cards and the table, where **Show more** finds the new tickets.
+        <div ref={list} className="contents">
           <div className="md:hidden">
             <TicketCardList table={table} rowActions={rowActions} />
           </div>
           <div className="hidden md:block">
             <TicketTable table={table} sorting={sorting} onSort={onSort} rowActions={rowActions} />
           </div>
-        </>
+        </div>
       )}
-      {tickets.isError && !tickets.isLoadingError && !tickets.isFetchingNextPage && (
-        // **Show more** tries a refused page again and keeps the loaded pages (#434).
-        <QueryErrorAlert
-          error={tickets.error}
-          headingLevel={2}
-          offersReload={false}
-          message={t('loadFailed')}
-        />
-      )}
-      {tickets.hasNextPage && (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-center"
-          disabled={tickets.isFetchingNextPage}
-          onClick={() => void tickets.fetchNextPage()}
-        >
-          {tickets.isFetchingNextPage ? t('loadingMore') : t('showMore')}
-        </Button>
-      )}
+      {/* **Show more** tries a refused page again and keeps the loaded pages (#434). */}
+      <QueryLoadMore
+        error={tickets.isError && !tickets.isLoadingError ? tickets.error : null}
+        errorMessage={t('loadFailed')}
+        headingLevel={2}
+        isFetching={tickets.isFetching}
+        isFetchingNextPage={tickets.isFetchingNextPage}
+        hasNextPage={tickets.hasNextPage}
+        onLoadMore={() => void tickets.fetchNextPage()}
+        itemCount={items.length}
+        list={list}
+        itemSelector="ul > li, tbody > tr"
+      />
       {outcome !== null && (
         <LazyBulkChangeResultDialog
           changed={outcome.changed}

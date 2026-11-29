@@ -110,8 +110,6 @@
       "emptyActive": "No projects yet.",
       "emptyArchived": "No archived projects.",
       "noRole": "Administrator",
-      "loadMore": "Show more",
-      "loadingMore": "Loading…",
       "loading": "Loading projects…"
     },
     "roles": {
@@ -203,8 +201,7 @@
       "title": "Organizations with access",
       "description": "The members of these organizations may access the project. Change the access in the organization.",
       "empty": "No organization may access the project.",
-      "archived": "Archived",
-      "loadMore": "Show more"
+      "archived": "Archived"
     }
   },
   "organizations": {
@@ -220,8 +217,6 @@
       "emptyArchived": "No archived organizations.",
       "noDomains": "No e-mail domains",
       "memberCount": "{count, plural, one {# member} other {# members}}",
-      "loadMore": "Show more",
-      "loadingMore": "Loading…",
       "loading": "Loading organizations…"
     },
     "create": {
@@ -497,7 +492,6 @@
     "timeline": {
       "title": "Activity",
       "system": "System",
-      "showMore": "Show more",
       "hideEvents": "Hide events",
       "eventsHidden": "Events are hidden. Comments appear here.",
       "opened": "{person} opened the ticket",
@@ -574,8 +568,6 @@
         "custom": "No tickets match these filters."
       },
       "loadFailed": "The tickets could not be loaded.",
-      "showMore": "Show more",
-      "loadingMore": "Loading…",
       "loading": "Loading tickets…",
       "columns": {
         "select": "Select",
@@ -761,8 +753,7 @@
       "title": "Edit history",
       "description": "The earlier versions, newest first.",
       "writtenBy": "{person}, {time}",
-      "empty": "There are no earlier versions.",
-      "showMore": "Show more"
+      "empty": "There are no earlier versions."
     },
     "redaction": {
       "commentTitle": "Redact the comment",
@@ -807,8 +798,6 @@
       "actionsOf": "Actions for {name}",
       "empty": "No accounts match these filters.",
       "loading": "Loading accounts…",
-      "loadMore": "Load more",
-      "loadingMore": "Loading…",
       "deactivate": "Deactivate",
       "reactivate": "Reactivate",
       "grantAdmin": "Grant Administrator role",
@@ -923,8 +912,6 @@
       "newLinkDescription": "Copy the link and send it to {email}.",
       "close": "Close",
       "cancel": "Cancel",
-      "loadMore": "Show more",
-      "loadingMore": "Loading…",
       "listOf": "Pending invitations of {name}",
       "loadFailed": "The invitations could not be loaded."
     },
@@ -1016,7 +1003,6 @@
       "emptyDescription": "Ask the person who invited you to add you to one.",
       "myTickets": "Go to my tickets",
       "loadMore": "Show more projects",
-      "loadingMore": "Loading…",
       "loading": "Loading your projects…"
     },
     "projectHome": {
@@ -1044,7 +1030,6 @@
       "empty": "You haven't created any tickets yet.",
       "updated": "Updated {time}",
       "loadMore": "Show more tickets",
-      "loadingMore": "Loading…",
       "loading": "Loading your tickets…"
     },
     "ticket": {
@@ -1135,6 +1120,11 @@
     },
     "combobox": {
       "show": "Show options"
+    },
+    "loadMore": {
+      "show": "Show more",
+      "loading": "Loading…",
+      "loaded": "{count, plural, one {# more item loaded} other {# more items loaded}}"
     },
     "markdownEditor": {
       "write": "Write",

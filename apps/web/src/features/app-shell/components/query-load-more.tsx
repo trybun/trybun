@@ -1,0 +1,61 @@
+'use client';
+
+import { LoadMore } from '@trybun/ui/components/load-more';
+import type { ComponentProps, ReactNode } from 'react';
+import { QueryErrorAlert } from './query-error-alert.js';
+import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
+
+/**
+ * The end of a list that a query reads page by page (§18.5): the error of a later page and, below
+ * it, `LoadMore` of `@trybun/ui`, which reads the page again – so the error offers no **Reload
+ * page**, which would drop the pages already read (#434). The error is gone while the page is
+ * read again, so a second failure is announced again.
+ *
+ * It takes plain values, not the query: `error` is the error to show here or `null` – a list that
+ * shows the failure of its first page elsewhere passes `null` for it – and `isFetching` keeps the
+ * button from cancelling a read of the list in the background. `children` stand between the error
+ * and the button, e.g. a sentence on why every page is needed.
+ */
+export function QueryLoadMore({
+  error,
+  errorMessage,
+  headingLevel,
+  offersReload = false,
+  isFetching,
+  isFetchingNextPage,
+  children,
+  ...loadMore
+}: {
+  error: Error | null;
+  /** The text of a failure other than a refusal. */
+  errorMessage: string;
+  headingLevel: RateLimitedHeadingLevel;
+  offersReload?: boolean;
+  isFetching: boolean;
+  isFetchingNextPage: boolean;
+  children?: ReactNode;
+} & Omit<ComponentProps<typeof LoadMore>, 'isLoading' | 'isBusy'>) {
+  const hasText = loadMore.hasNextPage && children !== undefined;
+  return (
+    <>
+      {error !== null && !isFetchingNextPage && (
+        <QueryErrorAlert
+          error={error}
+          message={errorMessage}
+          headingLevel={headingLevel}
+          offersReload={offersReload}
+        />
+      )}
+      {/* One element in both cases, so `LoadMore` keeps its state when the last page comes: it
+          groups the children with the button, and is no box of its own without them. */}
+      <div className={hasText ? 'flex flex-col gap-2' : 'contents'}>
+        {hasText && children}
+        <LoadMore
+          {...loadMore}
+          isLoading={isFetchingNextPage}
+          isBusy={isFetching && !isFetchingNextPage}
+        />
+      </div>
+    </>
+  );
+}
