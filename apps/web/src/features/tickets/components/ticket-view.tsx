@@ -178,7 +178,7 @@ function Timeline({
     );
   };
   return (
-    <Section id="ticket-history" title={t('history')} className="gap-3">
+    <Section headingId="ticket-history" title={t('history')} className="gap-3">
       <TimelineList
         ticket={ticket}
         isTeam={false}

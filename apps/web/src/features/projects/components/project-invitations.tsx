@@ -29,7 +29,7 @@ export function ProjectInvitations({ projectId }: { projectId: string }) {
     return null;
   }
   return (
-    <Section id="project-invitations-title" title={t('pending.title')} headingLevel={3}>
+    <Section headingId="project-invitations-title" title={t('pending.title')} headingLevel={3}>
       {hasFailedWithNothingLoaded ? (
         <QueryErrorAlert
           error={invitations.error}

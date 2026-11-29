@@ -13,12 +13,12 @@ import { Checkbox } from '@trybun/ui/components/checkbox';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { TableCellLabel } from '@trybun/ui/components/table';
 import { Text } from '@trybun/ui/components/text';
+import { Timestamp } from '@trybun/ui/components/timestamp';
 import { cn } from '@trybun/ui/lib/utils';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { MAX_BULK_CHANGE_TICKETS } from '../ticket-list.js';
-import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /** The features of the list's table (§18.5): the selection of the bulk actions. */
 export const TICKET_TABLE_FEATURES = tableFeatures({ rowSelectionFeature });

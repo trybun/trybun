@@ -27,7 +27,7 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { useChangeProjectMemberRole, useRemoveProjectMember } from '../mutations.js';
 import { projectMembersQueryOptions, projectRoleCountQueryOptions } from '../queries.js';
 import { LazyAddMemberDialog } from './lazy-add-member-dialog.js';
-import { LazyConfirmDialog } from './lazy-confirm-dialog.js';
+import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { ProjectInvitations } from './project-invitations.js';
 import {
   ListRow,
@@ -113,7 +113,7 @@ export function ProjectMembers({ project }: { project: Project }) {
   const items = members.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <Section
-      id="project-members-title"
+      headingId="project-members-title"
       title={t('members.title')}
       actions={canManage && <LazyAddMemberDialog projectId={project.id} />}
     >

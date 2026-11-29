@@ -3,10 +3,10 @@
 import { Button } from '@trybun/ui/components/button';
 import { Field, FieldDescription, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
+import { DATE_TIME } from '@trybun/ui/components/timestamp';
 import { toast } from '@trybun/ui/components/toast';
 import { CopyIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { DATE_TIME } from '../../app-shell/components/timestamp.js';
 
 /**
  * The link of a new or resent invitation with **Copy link** (§7.4). Only the hash of its token is

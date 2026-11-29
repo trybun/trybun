@@ -4,8 +4,8 @@ import type { InvitationToAccept } from '@trybun/contracts/invitations';
 import { Field, FieldDescription, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { DescriptionItem, DescriptionList } from '@trybun/ui/components/description-list';
+import { Timestamp } from '@trybun/ui/components/timestamp';
 import { useTranslations } from 'next-intl';
-import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /**
  * What the acceptance page shows of a valid link (ADR 0009): the invited address read-only – the

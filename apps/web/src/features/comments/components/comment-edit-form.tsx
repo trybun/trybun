@@ -15,7 +15,7 @@ import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.j
 import { useUnsavedChanges } from '../../../lib/forms/use-unsaved-changes.js';
 import { LazyAttachmentDrafts } from '../../attachments/components/lazy-attachment-drafts.js';
 import { useAttachmentDrafts } from '../../attachments/use-attachment-drafts.js';
-import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
+import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { useUpdateComment } from '../mutations.js';
 import { useMentionSearch } from '../use-mention-search.js';

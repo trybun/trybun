@@ -12,6 +12,7 @@ import {
 } from '@trybun/ui/components/dropdown-menu';
 import { Markdown } from '@trybun/ui/components/markdown';
 import { Text } from '@trybun/ui/components/text';
+import { Timestamp } from '@trybun/ui/components/timestamp';
 import { toast } from '@trybun/ui/components/toast';
 import { attachmentContentPath } from '@trybun/ui/lib/attachment-path';
 import { cn } from '@trybun/ui/lib/utils';
@@ -20,13 +21,12 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { attachmentStateOf } from '../../attachments/attachment-state.js';
-import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
+import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useDeleteComment } from '../mutations.js';
 import { useMentionedPeople } from '../use-mentioned-people.js';
 import { CommentEditForm } from './comment-edit-form.js';
 import { LazyRedactionDialog } from './lazy-redaction-dialog.js';
 import { LazyRevisionsDialog } from './lazy-revisions-dialog.js';
-import { Timestamp } from '../../app-shell/components/timestamp.js';
 import { EditedMark } from './edited-mark.js';
 
 /** Whether the team's shape of a comment is an internal note (§6.1). */

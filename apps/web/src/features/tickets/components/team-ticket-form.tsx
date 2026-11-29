@@ -44,7 +44,7 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
 import { LazyAttachmentDrafts } from '../../attachments/components/lazy-attachment-drafts.js';
 import { useAttachmentDrafts } from '../../attachments/use-attachment-drafts.js';
-import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
+import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { currentUserQueryOptions } from '../../users/queries.js';
 import { ticketHref } from '../hrefs.js';
 import { useCreateTicket } from '../mutations.js';

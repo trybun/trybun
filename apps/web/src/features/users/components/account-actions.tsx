@@ -13,7 +13,7 @@ import { EllipsisVerticalIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
+import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { type AccountChange, useChangeAccount } from '../mutations.js';
 
 /** The label of each change in the menu and the message after it. */

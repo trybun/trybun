@@ -67,7 +67,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
   return (
     <Section
       headingLevel={3}
-      id="organization-projects-title"
+      headingId="organization-projects-title"
       title={t('title')}
       description={t('description')}
       data-tour="organization-detail-projects"

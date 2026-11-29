@@ -13,7 +13,7 @@ function licenseHref(version: string): string {
 export async function AboutDetails({ about }: { about: About }) {
   const t = await getTranslations('administration');
   return (
-    <Section id="about-title" title={t('about')} className="max-w-3xl">
+    <Section headingId="about-title" title={t('about')} className="max-w-3xl">
       <DescriptionList>
         <DescriptionItem term={t('version')} data-testid="installed-version">
           {about.version}
