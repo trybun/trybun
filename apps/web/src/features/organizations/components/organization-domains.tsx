@@ -18,7 +18,8 @@ import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
 import { useUpdateOrganization } from '../mutations.js';
-import { OrganizationSection } from './organization-section.js';
+import { Section } from '../../app-shell/components/section.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 const addDomainSchema = z.object({ domain: organizationDomainInputSchema });
 type AddDomainValues = z.infer<typeof addDomainSchema>;
@@ -72,14 +73,15 @@ export function OrganizationDomains({ organization }: { organization: Organizati
     );
 
   return (
-    <OrganizationSection
+    <Section
+      headingLevel={3}
       id="organization-domains-title"
       title={t('title')}
       description={t('description')}
-      tourTarget="organization-detail-domains"
+      data-tour="organization-detail-domains"
     >
       {organization.domains.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('empty')}</p>
+        <EmptyText>{t('empty')}</EmptyText>
       ) : (
         <ul className="flex flex-col gap-2">
           {organization.domains.map((domain) => (
@@ -142,12 +144,10 @@ export function OrganizationDomains({ organization }: { organization: Organizati
             {form.formState.isSubmitting ? t('adding') : t('add')}
           </Button>
           {form.formState.errors.root !== undefined && (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage(form.formState.errors.root.message)}
-            </p>
+            <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
           )}
         </form>
       )}
-    </OrganizationSection>
+    </Section>
   );
 }

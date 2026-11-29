@@ -3,7 +3,8 @@
 import type { InvitationToAccept } from '@trybun/contracts/invitations';
 import { Field, FieldDescription, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /**
  * What the acceptance page shows of a valid link (ADR 0009): the invited address read-only – the
@@ -12,7 +13,6 @@ import { useFormatter, useTranslations } from 'next-intl';
 export function InvitationSummary({ invitation }: { invitation: InvitationToAccept }) {
   const t = useTranslations('invitations.acceptance');
   const roles = useTranslations('invitations.roles');
-  const format = useFormatter();
   const { target } = invitation;
   return (
     <div className="flex flex-col gap-4">
@@ -36,10 +36,7 @@ export function InvitationSummary({ invitation }: { invitation: InvitationToAcce
         </dd>
         <dt className="text-muted-foreground">{t('expires')}</dt>
         <dd className="font-medium">
-          {format.dateTime(new Date(invitation.expiresAt), {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-          })}
+          <Timestamp value={invitation.expiresAt} />
         </dd>
       </dl>
     </div>

@@ -155,11 +155,7 @@ export function DuplicateDialog({
               </Button>
             </div>
           )}
-          {error !== null && !error.isField && (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage(error.code)}
-            </p>
-          )}
+          {error !== null && !error.isField && <FieldError>{errorMessage(error.code)}</FieldError>}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>
               {t('cancel')}

@@ -140,11 +140,7 @@ export function NewTicketForm({
           />
         )}
       </FieldGroup>
-      {rootError !== undefined && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(rootError.message)}
-        </p>
-      )}
+      {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
       <div className="flex flex-col-reverse gap-3 pb-safe-offset-0 md:flex-row md:justify-end">
         <Link
           href={portalProjectHref(projectId)}

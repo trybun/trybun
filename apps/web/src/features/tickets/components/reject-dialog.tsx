@@ -100,11 +100,7 @@ export function RejectDialog({
               </Field>
             )}
           />
-          {rootError !== undefined && (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage(rootError.message)}
-            </p>
-          )}
+          {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>
               {t('cancel')}

@@ -12,6 +12,7 @@ import type { RateLimitedHeadingLevel } from '../../app-shell/components/rate-li
 import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
 import { useResendInvitation, useRevokeInvitation } from '../mutations.js';
 import type { IssuedInvitation } from './invitation-form.js';
+import { DATE } from '../../app-shell/components/timestamp.js';
 
 // The new link opens only after a resending, so its dialog code loads then (§18.5).
 const InvitationLinkDialog = lazy(() =>
@@ -136,7 +137,7 @@ export function PendingInvitationList({
               </span>
               <span className="text-sm text-muted-foreground">
                 {t('expires', {
-                  date: format.dateTime(new Date(invitation.expiresAt), { dateStyle: 'medium' }),
+                  date: format.dateTime(new Date(invitation.expiresAt), DATE),
                 })}
               </span>
             </div>

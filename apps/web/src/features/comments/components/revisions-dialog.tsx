@@ -17,6 +17,8 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
 import { useMentionedPeople } from '../use-mentioned-people.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { DATE_TIME } from '../../app-shell/components/timestamp.js';
 
 /** The text whose history is shown: a comment or a ticket's description. */
 export type RevisedText = { commentId: string } | { ticketId: string };
@@ -66,19 +68,14 @@ export function RevisionsDialog({
                     revision.author === null
                       ? t('customer')
                       : (revision.author.displayName ?? t('unknownPerson')),
-                  time: format.dateTime(new Date(revision.writtenAt), {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  }),
+                  time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
                 })}
               </span>
               <RevisionBody body={revision.body} mentions={revision.mentions} imageIds={imageIds} />
             </li>
           ))}
         </ol>
-        {revisions.isSuccess && items.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t('history.empty')}</p>
-        )}
+        {revisions.isSuccess && items.length === 0 && <EmptyText>{t('history.empty')}</EmptyText>}
         {revisions.isError && !revisions.isFetchingNextPage && (
           <QueryErrorAlert
             error={revisions.error}

@@ -55,6 +55,7 @@ import {
 import { InvitationIssued } from '../../invitations/components/invitation-issued.js';
 import { useAddProjectMember } from '../mutations.js';
 import { memberCandidatesQueryOptions } from '../queries.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 /** How a member is added (§7.4, spec Q3): a team account picked from the list or an address. */
 const addModeSchema = z.enum(['account', 'email']);
@@ -224,7 +225,7 @@ export function AccountForm({
                   them. */}
               {candidates.isLoadingError ? null : candidates.data !== undefined &&
                 items.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t('members.noCandidates')}</p>
+                <EmptyText>{t('members.noCandidates')}</EmptyText>
               ) : (
                 // The padding keeps the focus ring of the cards inside the scrolling list, which
                 // clips everything outside it; the negative margin (with `w-auto`) keeps the cards aligned.

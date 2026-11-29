@@ -1,6 +1,7 @@
 import type { About } from '@trybun/contracts/administration';
-import { Heading } from '@trybun/ui/components/heading';
 import { getTranslations } from 'next-intl/server';
+import { TextLink } from '../../app-shell/components/text-link.js';
+import { Section } from '../../app-shell/components/section.js';
 
 /** The license text in the repository of the release that is installed. */
 function licenseHref(version: string): string {
@@ -11,10 +12,7 @@ function licenseHref(version: string): string {
 export async function AboutDetails({ about }: { about: About }) {
   const t = await getTranslations('administration');
   return (
-    <section aria-labelledby="about-title" className="flex max-w-3xl flex-col gap-4">
-      <Heading level={2} id="about-title">
-        {t('about')}
-      </Heading>
+    <Section id="about-title" title={t('about')} className="max-w-3xl">
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
         <dt className="text-muted-foreground">{t('version')}</dt>
         <dd className="font-medium" data-testid="installed-version">
@@ -22,14 +20,11 @@ export async function AboutDetails({ about }: { about: About }) {
         </dd>
         <dt className="text-muted-foreground">{t('license')}</dt>
         <dd>
-          <a
-            href={licenseHref(about.version)}
-            className="font-medium text-link underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
+          <TextLink href={licenseHref(about.version)} inline>
             {t('licenseName')}
-          </a>
+          </TextLink>
         </dd>
       </dl>
-    </section>
+    </Section>
   );
 }

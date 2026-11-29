@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@trybun/ui/components/dialog';
-import { Field, FieldLabel } from '@trybun/ui/components/field';
+import { Field, FieldError, FieldLabel } from '@trybun/ui/components/field';
 import { TriangleAlertIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -26,6 +26,7 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { useRedactComment, useRedactDescription } from '../mutations.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
+import { DATE_TIME } from '../../app-shell/components/timestamp.js';
 
 /** The text to redact: a comment or a ticket's description. */
 export type RedactedText = { comment: CommentResponse } | { ticket: TicketResponse };
@@ -145,10 +146,7 @@ export function RedactionDialog({
                         revision.author === null
                           ? t('customer')
                           : (revision.author.displayName ?? t('unknownPerson')),
-                      time: format.dateTime(new Date(revision.writtenAt), {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      }),
+                      time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
                     })}
                   </FieldLabel>
                 </Field>
@@ -179,11 +177,7 @@ export function RedactionDialog({
               </Button>
             </div>
           )}
-          {error !== undefined && (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage(error)}
-            </p>
-          )}
+          {error !== undefined && <FieldError>{errorMessage(error)}</FieldError>}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>
               {t('cancel')}

@@ -204,9 +204,7 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
         {form.formState.isSubmitting ? t('saving') : t('save')}
       </Button>
       {form.formState.errors.root !== undefined && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(form.formState.errors.root.message)}
-        </p>
+        <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
       )}
     </form>
   );

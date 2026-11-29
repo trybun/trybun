@@ -61,6 +61,12 @@ This chapter defines **one pattern for every recurring problem in the code** (Ru
 | A UI element | `@trybun/ui` component from shadcn/ui: presentational, composable, variants with cva | [§18.6](#186-ui-components) |
 | The top of a page: heading, description, actions | `PageHeader` of `features/app-shell` (`headingLevel` 2 below a layout with the `h1`; `badge` beside the heading; `reading` on a help page) | [§18.5](#185-web-application) |
 | A page or area that only informs and offers a next step (not found, error, `429`, empty portal) | `Notice` of `features/app-shell`: heading, explanation as reading text, one action | [§18.5](#185-web-application) |
+| A named region of a page: heading, optional description and actions, content | `Section` of `features/app-shell` (`id` names it; `headingLevel` continues the outline; `actions` beside the heading) | [§18.5](#185-web-application) |
+| An empty list, or a list with no candidates | `EmptyText` of `features/app-shell`: muted UI text; `Notice` when the area needs a heading and an action | [§18.5](#185-web-application) |
+| The submit or server error of a form | `FieldError` of `@trybun/ui` below the form's controls (#591 decides how it is announced) | [§18.5](#185-web-application) |
+| The way back from a detail page | `BackLink` of `features/app-shell`: a link to the parent page named by it, never a history step | [§18.5](#185-web-application) |
+| A link that reads as text | `TextLink` of `features/app-shell`; `inline` inside a sentence, always underlined | [§18.5](#185-web-application) |
+| A date and time shown to a person | `Timestamp` of `features/app-shell` (`relative` shows the distance from now, the date and time as its title); inside a translated sentence `format.dateTime` with its `DATE_TIME` or `DATE` | [§18.5](#185-web-application) |
 | Filters of a list (faceted filter) | **Add filter** with a field list, one picker per field, chips that reopen it; a popover from the tablet width on, one bottom sheet with two steps on phones | [§18.6](#186-ui-components) |
 | Rendering or writing GFM | `Markdown` / `MarkdownEditor` of `@trybun/ui`, e-mails with `renderEmailMarkdown` of `platform/markdown`; the rules of `@trybun/markdown` | [§6.2](06-comments-notifications.md), [§18.5](#185-web-application) |
 | Help for a view | A page in `docs/user/` naming the view's route in `views`; **Help for this view** in the help menu of the application shell opens it | [§2.3](02-agent-rules.md), [§18.5](#185-web-application) |

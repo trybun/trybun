@@ -4,8 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, AlertDescription, AlertTitle } from '@trybun/ui/components/alert';
 import { Button } from '@trybun/ui/components/button';
 import { Heading } from '@trybun/ui/components/heading';
-import { ArchiveIcon, ChevronLeftIcon } from 'lucide-react';
-import Link from 'next/link';
+import { ArchiveIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useNotFoundOnServer } from '../../app-shell/use-not-found-on-server.js';
@@ -17,6 +16,7 @@ import { OrganizationGeneralForm } from './organization-general-form.js';
 import { OrganizationMembers } from './organization-members.js';
 import { OrganizationProjects } from './organization-projects.js';
 import { useUnarchive } from './use-unarchive.js';
+import { BackLink } from '../../app-shell/components/back-link.js';
 
 /**
  * An organization in the Administrator panel (§7.3): its name, e-mail domains, projects and
@@ -38,13 +38,7 @@ export function OrganizationDetail({ organizationId }: { organizationId: string 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <Link
-          href={ORGANIZATIONS_HREF}
-          className="flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:pointer-fine:min-h-0"
-        >
-          <ChevronLeftIcon aria-hidden className="size-4" />
-          {t('detail.back')}
-        </Link>
+        <BackLink href={ORGANIZATIONS_HREF}>{t('detail.back')}</BackLink>
         <Heading level={2} className="break-words">
           {organization.name}
         </Heading>

@@ -123,7 +123,8 @@ Dark:
   - Monospace is kept for code. It uses the stack `ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace`, as the e-mails do today.
 - **Sizes:**
   - 14 px for UI text in the team view;
-  - 16 px for reading text: ticket descriptions, comments, help pages and the content of the customer portal;
+  - 16 px for reading text: ticket descriptions, help pages and the content of the customer portal, comments there included;
+  - comments in the team view are UI text at 14 px, as in GitHub, Atlassian and Plane (maintainer, 2026-11-29);
   - 12 px as the floor, for short metadata only.
 - **Form fields stay outside the named styles.** They keep the rule of §2.9 and §18.6: 16 px on touch, 14 px when compact.
 - **Named styles**, as `type-*` utilities in `globals.css` (question 8 explains the prefix):
@@ -133,7 +134,7 @@ Dark:
 | `type-title-page` | 24 / 32 | 700, letter spacing −0.01em | the page heading (h1) |
 | `type-title-section` | 18 / 28 | 600 | section headings (h2) |
 | `type-title-group` | 16 / 24 | 600 | sub-sections and dialog titles (h3) |
-| `type-body-reading` | 16 / 24 | 400 | descriptions, comments, help, portal content |
+| `type-body-reading` | 16 / 24 | 400 | descriptions, help, portal content (its comments too) |
 | `type-body` | 14 / 20 | 400 | UI text |
 | `type-body-strong` | 14 / 20 | 500 | labels, emphasised UI text |
 | `type-caption` | 12 / 16 | 500 | metadata, table headers |
@@ -388,3 +389,4 @@ Every question has an answer. Questions 1–14 name the options and the recommen
 - 2026-11-28 – Implementation, step 3: `type-*` utilities, `Heading`, `Text` and `Identifier` in `@trybun/ui`, `--font-mono`, and `cn` merging `type-*`; ticket identifiers and project keys move from monospace to `Identifier` (tabular figures, `translate="no"`). `Text` takes `render` for another element, as Base UI components do.
 - 2026-11-29 – Implementation, step 4 (headings, #533): every `h1`–`h4` of `apps/web` is `Heading`; the titles of Dialog, Drawer and TourTip use `type-title-group`, those of Alert and Popover `type-body-strong`; the Danger zone action and the identifier line of a ticket are shared components. Text other than headings follows in step 4c, after the shared page header and notice of step 4b.
 - 2026-11-29 – Implementation, step 4b: `PageHeader` and `Notice` in `features/app-shell` replace the copied page headers (heading, badge, description, actions) and notices (heading, explanation, action), found by the review of step 4 (Rule 6); a help page keeps its description as reading text.
+- 2026-11-29 – Implementation, step 4c: `Section`, `EmptyText`, `BackLink`, `TextLink` and `Timestamp` in `features/app-shell`, and `FieldError` for the error of a form, replace the copied regions with a description, empty-list texts, back links, text links, dates and form errors (Rule 6); a link inside a sentence is always underlined (WCAG 1.4.1). The research for this step found comments in the team view at 14 px or smaller in GitHub, Atlassian and Plane, so they are UI text there (maintainer, 2026-11-29). How form errors are announced is #591. List rows follow in step 4d, the rest of the text in step 4e.

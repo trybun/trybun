@@ -3,8 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
-import { ArchiveIcon, ChevronLeftIcon } from 'lucide-react';
-import Link from 'next/link';
+import { ArchiveIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -21,6 +20,7 @@ import { ProjectGeneralForm } from './project-general-form.js';
 import { ProjectKeyBadge } from './project-key-badge.js';
 import { ProjectMembers } from './project-members.js';
 import { ProjectOrganizations } from './project-organizations.js';
+import { BackLink } from '../../app-shell/components/back-link.js';
 
 /**
  * The project settings (§3.1, §7.3, §7.4): the General, Members and Danger zone tabs, shown by
@@ -60,13 +60,7 @@ export function ProjectSettings({
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <Link
-          href="/projects"
-          className="flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:pointer-fine:min-h-0"
-        >
-          <ChevronLeftIcon aria-hidden className="size-4" />
-          {t('settings.back')}
-        </Link>
+        <BackLink href="/projects">{t('settings.back')}</BackLink>
         <PageHeader
           title={project.name}
           badge={<ProjectKeyBadge projectKey={project.key} />}

@@ -6,6 +6,7 @@ import { Input } from '@trybun/ui/components/input';
 import { toast } from '@trybun/ui/components/toast';
 import { CopyIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { DATE_TIME } from '../../app-shell/components/timestamp.js';
 
 /**
  * The link of a new or resent invitation with **Copy link** (§7.4). Only the hash of its token is
@@ -34,7 +35,7 @@ export function InvitationLink({ link, expiresAt }: { link: string; expiresAt: s
       </div>
       <FieldDescription>
         {t('note', {
-          date: format.dateTime(new Date(expiresAt), { dateStyle: 'medium', timeStyle: 'short' }),
+          date: format.dateTime(new Date(expiresAt), DATE_TIME),
         })}
       </FieldDescription>
     </Field>

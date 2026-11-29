@@ -203,9 +203,7 @@ export function AdministratorForm({
         </p>
       </FieldGroup>
       {form.formState.errors.root !== undefined && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(form.formState.errors.root.message)}
-        </p>
+        <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
       )}
       <Button type="submit" className="w-full md:w-fit" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? t('submitting') : t('submit')}

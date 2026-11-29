@@ -9,7 +9,8 @@ import {
   ticketVisibilitySchema,
   ticketWaitingReasonSchema,
 } from '@trybun/contracts/tickets';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /** The name of a person or a file in a snapshot (§4.5); `null` when the person was anonymized. */
 function snapshotNameOf(value: ActivityEventValue | undefined): string | null | undefined {
@@ -36,14 +37,11 @@ function ticketSnapshotOf(value: unknown): string | undefined {
  * the reader's language, the references with the snapshot names of the event, and its time.
  */
 export function ActivityEventItem({ event }: { event: ActivityEventResponse }) {
-  const format = useFormatter();
   const text = useEventText(event);
   return (
     <li className="flex flex-col">
       <span className="break-words">{text}</span>
-      <time dateTime={event.createdAt} className="text-sm text-muted-foreground">
-        {format.dateTime(new Date(event.createdAt), { dateStyle: 'medium', timeStyle: 'short' })}
-      </time>
+      <Timestamp value={event.createdAt} className="type-body text-muted-foreground" />
     </li>
   );
 }

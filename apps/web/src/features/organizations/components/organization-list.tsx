@@ -12,6 +12,7 @@ import { LoadingStatus } from '../../app-shell/components/loading-status.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
 import { organizationsQueryOptions } from '../queries.js';
 import { organizationHref } from '../search-params.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 /**
  * The organizations of one state, sorted by name (§7.3): one row per organization with its name,
@@ -40,11 +41,7 @@ export function OrganizationList({ state }: { state: OrganizationState }) {
   }
   const items = organizations.data.pages.flatMap((page) => page.items);
   if (items.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        {state === 'active' ? t('emptyActive') : t('emptyArchived')}
-      </p>
-    );
+    return <EmptyText>{state === 'active' ? t('emptyActive') : t('emptyArchived')}</EmptyText>;
   }
   return (
     <div className="flex flex-col gap-4">
