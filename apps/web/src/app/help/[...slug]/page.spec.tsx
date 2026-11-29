@@ -58,7 +58,7 @@ describe('HelpTopicPage', () => {
       locale,
     );
 
-    expect(html).toContain(`<h1 class="text-2xl font-bold">${title}</h1>`);
+    expect(html).toContain(`>${title}</h1>`);
     expect(html).toContain(back);
     // A relative link to another page leads to its address in the help.
     expect(html).toContain('href="/help/team/explanation/help-for-end-users"');

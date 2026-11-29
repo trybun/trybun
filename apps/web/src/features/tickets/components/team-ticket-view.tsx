@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import type { Ticket, TicketResponse } from '@trybun/contracts/tickets';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
 import { Button } from '@trybun/ui/components/button';
-import { Identifier } from '@trybun/ui/components/identifier';
 import { toast } from '@trybun/ui/components/toast';
 import { ArchiveIcon, CopyIcon } from 'lucide-react';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
@@ -19,6 +18,7 @@ import { ticketQueryOptions } from '../queries.js';
 import { ActivityTimeline } from './activity-timeline.js';
 import { TicketDescription } from './ticket-description.js';
 import { TicketFieldPanel } from './ticket-field-panel.js';
+import { TicketIdentifierLine } from './ticket-identifier-line.js';
 import { TicketTitle } from './ticket-title.js';
 
 /** The team's shape of a ticket response (§3.2); the API sends it to every team account. */
@@ -114,9 +114,7 @@ function TicketHeader({ ticket }: { ticket: Ticket }) {
   return (
     <header className="flex flex-col gap-2 lg:col-start-1">
       <div className="flex items-center gap-1">
-        <p className="text-sm text-muted-foreground">
-          <Identifier>{ticket.identifier}</Identifier>
-        </p>
+        <TicketIdentifierLine identifier={ticket.identifier} />
         <Button
           type="button"
           variant="ghost"

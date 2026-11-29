@@ -216,7 +216,7 @@ describe('OrganizationPage', () => {
     });
 
     expect(notFound).not.toHaveBeenCalled();
-    expect(await html(element)).toContain('<h2 class="text-xl font-bold">Too many requests</h2>');
+    expect(await html(element)).toContain('>Too many requests</h2>');
   });
 
   it('passes on an error of the API other than 404 and 429', async () => {

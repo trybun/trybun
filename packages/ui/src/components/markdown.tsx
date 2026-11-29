@@ -14,8 +14,8 @@ import remarkGfm from 'remark-gfm';
 // only allowed attachments as images (§6.2). Code is highlighted last, after sanitizing, so its
 // classes are trusted; the colours are the highlight tokens of `globals.css`.
 const ELEMENT_STYLES = [
-  '[&_h2]:mt-4 [&_h2]:text-xl [&_h2]:font-bold',
-  '[&_h3]:mt-2 [&_h3]:text-lg [&_h3]:font-semibold [&_h4]:font-semibold',
+  '[&_h2]:mt-4 [&_h2]:type-title-section',
+  '[&_h3]:mt-2 [&_h3]:type-title-group [&_h4]:type-title-group',
   '[&_ol]:flex [&_ol]:list-decimal [&_ol]:flex-col [&_ol]:gap-1 [&_ol]:pl-6',
   '[&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-1 [&_ul]:pl-6',
   '[&_a]:rounded-inner [&_a]:font-medium [&_a]:text-link [&_a]:underline [&_a]:underline-offset-4 [&_a]:focus-visible:ring-2 [&_a]:focus-visible:ring-ring [&_a]:focus-visible:outline-none',

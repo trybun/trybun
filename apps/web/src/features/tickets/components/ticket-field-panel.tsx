@@ -6,6 +6,7 @@ import {
   ticketPrioritySchema,
   ticketTypeSchema,
 } from '@trybun/contracts/tickets';
+import { Heading } from '@trybun/ui/components/heading';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useIsTicketChanging } from '../mutations.js';
@@ -45,9 +46,9 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
   const priority = pending?.priority ?? ticket.priority;
   return (
     <section aria-labelledby="ticket-details" className="flex flex-col gap-3">
-      <h2 id="ticket-details" className="text-lg font-semibold">
+      <Heading level={2} id="ticket-details">
         {t('view.details')}
-      </h2>
+      </Heading>
       <dl className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-sm lg:grid-cols-1 lg:gap-y-1">
         <Field label={t('view.fields.status')}>
           <StatusControl ticket={ticket} />

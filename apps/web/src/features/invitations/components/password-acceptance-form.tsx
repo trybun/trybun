@@ -11,6 +11,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@trybun/ui/components/field';
+import { Heading } from '@trybun/ui/components/heading';
 import { Input } from '@trybun/ui/components/input';
 import { PasswordInput } from '@trybun/ui/components/password-input';
 import { useTranslations } from 'next-intl';
@@ -112,7 +113,7 @@ export function PasswordAcceptanceForm({
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
-      <h2 className="text-lg font-semibold">{t('passwordTitle')}</h2>
+      <Heading level={2}>{t('passwordTitle')}</Heading>
       <FieldGroup>
         <div className="grid gap-4 md:grid-cols-2">
           {textField('firstName', 'given-name')}

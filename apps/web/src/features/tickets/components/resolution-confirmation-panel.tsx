@@ -2,6 +2,7 @@
 
 import type { ResolutionAnswer } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import { toast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -31,9 +32,9 @@ export function ResolutionConfirmationPanel({ ticketId }: { ticketId: string }) 
       aria-labelledby="resolution-question"
       className="flex flex-col gap-3 rounded-container border-l-4 border-warning bg-card p-4"
     >
-      <h2 id="resolution-question" className="text-lg font-semibold">
+      <Heading level={2} id="resolution-question">
         {t('question')}
-      </h2>
+      </Heading>
       <div className="flex flex-col gap-3 md:flex-row">
         <Button
           className="w-full md:w-fit"

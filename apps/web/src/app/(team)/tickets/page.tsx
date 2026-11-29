@@ -1,4 +1,5 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { pageTitle } from '../../../features/app-shell/page-title.js';
@@ -40,7 +41,7 @@ export default async function TicketsPage({
   const user = queryClient.getQueryData(currentUserQueryOptions(client).queryKey);
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('title')}</h1>
+      <Heading level={1}>{t('title')}</Heading>
       <HydrationBoundary state={dehydrate(queryClient)}>
         {/* A new address renders new results, which clears the selection (S1-13 Q17); the filter
             bar stays, so an open picker stays open (#279). */}

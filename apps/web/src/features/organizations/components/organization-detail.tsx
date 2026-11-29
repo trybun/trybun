@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, AlertDescription, AlertTitle } from '@trybun/ui/components/alert';
 import { Button } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import { ArchiveIcon, ChevronLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -44,7 +45,9 @@ export function OrganizationDetail({ organizationId }: { organizationId: string 
           <ChevronLeftIcon aria-hidden className="size-4" />
           {t('detail.back')}
         </Link>
-        <h2 className="text-xl font-bold break-words">{organization.name}</h2>
+        <Heading level={2} className="break-words">
+          {organization.name}
+        </Heading>
       </div>
       {organization.state === 'archived' && (
         <Alert variant="warning">

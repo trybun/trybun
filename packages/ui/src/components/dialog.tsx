@@ -116,7 +116,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       // A long word – e.g. an e-mail address – wraps instead of widening the dialog past the phone.
-      className={cn('font-heading text-base leading-snug font-medium wrap-anywhere', className)}
+      className={cn('type-title-group wrap-anywhere', className)}
       {...props}
     />
   );

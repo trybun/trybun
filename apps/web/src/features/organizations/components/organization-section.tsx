@@ -1,3 +1,4 @@
+import { Heading } from '@trybun/ui/components/heading';
 import type { ReactNode } from 'react';
 
 /** A section of the organization detail: a heading, a description and its content. */
@@ -18,9 +19,9 @@ export function OrganizationSection({
   return (
     <section aria-labelledby={id} data-tour={tourTarget} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 id={id} className="text-lg font-semibold">
+        <Heading level={3} id={id}>
           {title}
-        </h3>
+        </Heading>
         {description !== undefined && (
           <p className="text-sm text-muted-foreground">{description}</p>
         )}

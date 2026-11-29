@@ -1,3 +1,4 @@
+import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { pageTitle } from '../../features/app-shell/page-title.js';
@@ -22,7 +23,7 @@ export default async function HelpPage() {
   ]);
   return (
     <div className="flex max-w-prose flex-col gap-6">
-      <h1 className="text-2xl font-bold">{t('title')}</h1>
+      <Heading level={1}>{t('title')}</Heading>
       <HelpSearch index={getHelpSearchIndex(locale, kind)}>
         <HelpTopics pages={getHelpPages(locale, kind)} />
       </HelpSearch>

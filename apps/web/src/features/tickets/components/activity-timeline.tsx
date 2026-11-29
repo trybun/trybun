@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Ticket } from '@trybun/contracts/tickets';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
+import { Heading } from '@trybun/ui/components/heading';
 import { Switch } from '@trybun/ui/components/switch';
 import { toast } from '@trybun/ui/components/toast';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -41,9 +42,9 @@ export function ActivityTimeline({
   return (
     <section aria-labelledby="ticket-activity" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 id="ticket-activity" className="text-lg font-semibold">
+        <Heading level={2} id="ticket-activity">
           {t('timeline.title')}
-        </h2>
+        </Heading>
         {user.data !== undefined && (
           <Field orientation="horizontal" className="w-fit">
             <Switch

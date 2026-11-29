@@ -9,7 +9,7 @@ import {
   ticketPublicStatusSchema,
 } from '@trybun/contracts/tickets';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
-import { Identifier } from '@trybun/ui/components/identifier';
+import { Heading } from '@trybun/ui/components/heading';
 import { ArchiveIcon, ChevronLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -25,6 +25,7 @@ import { projectQueryOptions } from '../../projects/queries.js';
 import { TimelineList } from '../../comments/components/timeline-list.js';
 import { ticketQueryOptions } from '../queries.js';
 import { TicketDescription } from './ticket-description.js';
+import { TicketIdentifierLine } from './ticket-identifier-line.js';
 import { TicketTitle } from './ticket-title.js';
 import { PortalVisibility } from './portal-visibility.js';
 import { PublicStatusBadge } from './public-status-badge.js';
@@ -89,9 +90,7 @@ export function TicketView({
           <ChevronLeftIcon aria-hidden className="size-4" />
           {t('back')}
         </Link>
-        <p className="text-sm text-muted-foreground">
-          <Identifier>{data.identifier}</Identifier> · {data.project.name}
-        </p>
+        <TicketIdentifierLine identifier={data.identifier} projectName={data.project.name} />
         <TicketTitle ticket={data} />
         <div className="flex flex-wrap items-center gap-2">
           <PublicStatusBadge status={data.publicStatus} />
@@ -204,9 +203,9 @@ function Timeline({
   };
   return (
     <section aria-labelledby="ticket-history" className="flex flex-col gap-3">
-      <h2 id="ticket-history" className="text-lg font-semibold">
+      <Heading level={2} id="ticket-history">
         {t('history')}
-      </h2>
+      </Heading>
       <TimelineList
         ticket={ticket}
         isTeam={false}

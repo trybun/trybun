@@ -200,7 +200,7 @@ function TourTipTitle({ className, children }: { className?: string; children: R
     <Title
       data-slot="tour-tip-title"
       aria-live="polite"
-      className={cn('flex flex-col gap-1 pr-10 font-heading text-base font-medium', className)}
+      className={cn('flex flex-col gap-1 pr-10 type-title-group', className)}
     >
       <span className="text-xs font-normal text-muted-foreground">
         {t('progress', { step, count: stepCount })}

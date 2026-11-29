@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import type { Attachment } from '@trybun/contracts/attachments';
 import { AttachmentItem, AttachmentList } from '@trybun/ui/components/attachment-list';
 import { Button } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import { toast } from '@trybun/ui/components/toast';
 import { attachmentContentPath } from '@trybun/ui/lib/attachment-path';
 import { useTranslations } from 'next-intl';
@@ -58,14 +59,15 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
 
   return (
     <section aria-labelledby="ticket-attachments" className="flex flex-col gap-2">
-      <h2
+      <Heading
+        level={2}
         id="ticket-attachments"
         ref={heading}
         tabIndex={-1}
-        className="text-lg font-semibold outline-none"
+        className="outline-none"
       >
         {t('heading')}
-      </h2>
+      </Heading>
       <AttachmentList>
         {items.map((attachment) => {
           const href = attachmentContentPath(attachment.id);

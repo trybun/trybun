@@ -1,4 +1,5 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { getAdministrator } from '../../../../features/administration/administrator.js';
@@ -52,7 +53,7 @@ export default async function AccountsPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-bold">{t('title')}</h2>
+          <Heading level={2}>{t('title')}</Heading>
           <p className="text-sm text-muted-foreground">{t('description')}</p>
         </div>
         <LazyInviteDialog />

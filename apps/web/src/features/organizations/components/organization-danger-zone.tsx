@@ -5,33 +5,14 @@ import { Button } from '@trybun/ui/components/button';
 import { toast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
+import { DangerAction } from '../../projects/components/danger-action.js';
 import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
 import { useArchiveOrganization, useDeleteOrganization } from '../mutations.js';
 import { ORGANIZATIONS_HREF } from '../search-params.js';
 import { OrganizationSection } from './organization-section.js';
 import { useUnarchive } from './use-unarchive.js';
-
-function DangerAction({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-3 rounded-container border border-border p-4 md:flex-row md:items-center">
-      <div className="flex flex-1 flex-col gap-1">
-        <h4 className="font-medium">{title}</h4>
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </div>
-      {children}
-    </div>
-  );
-}
 
 /**
  * The Danger zone of an organization (§7.3), as the one of projects: archive – with Undo instead
@@ -68,7 +49,7 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
   return (
     <OrganizationSection id="organization-danger-title" title={t('title')}>
       {can('archive') && (
-        <DangerAction title={t('archive')} description={t('archiveDescription')}>
+        <DangerAction headingLevel={4} title={t('archive')} description={t('archiveDescription')}>
           <Button variant="outline" disabled={archive.isPending} onClick={archiveOrganization}>
             {t('archive')}
           </Button>
@@ -76,6 +57,7 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
       )}
       {can('delete') && (
         <DangerAction
+          headingLevel={4}
           title={t('delete')}
           description={organization.hasTickets ? t('deleteHasTickets') : t('deleteDescription')}
         >

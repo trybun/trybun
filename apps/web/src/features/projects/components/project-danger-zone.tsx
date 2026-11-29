@@ -3,34 +3,16 @@
 import type { Project } from '@trybun/contracts/projects';
 import { Button } from '@trybun/ui/components/button';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
+import { Heading } from '@trybun/ui/components/heading';
 import { Input } from '@trybun/ui/components/input';
 import { toast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { useArchiveProject, useDeleteProject, useUnarchiveProject } from '../mutations.js';
+import { DangerAction } from './danger-action.js';
 import { LazyConfirmDialog } from './lazy-confirm-dialog.js';
-
-function DangerAction({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-3 rounded-container border border-border p-4 md:flex-row md:items-center">
-      <div className="flex flex-1 flex-col gap-1">
-        <h3 className="font-medium">{title}</h3>
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </div>
-      {children}
-    </div>
-  );
-}
 
 /**
  * The Danger zone of the project settings (§7.3), for the Administrator: archive – with Undo
@@ -74,18 +56,22 @@ export function ProjectDangerZone({ project }: { project: Project }) {
 
   return (
     <section aria-labelledby="project-danger-title" className="flex flex-col gap-4">
-      <h2 id="project-danger-title" className="text-lg font-semibold">
+      <Heading level={2} id="project-danger-title">
         {tTabs('danger')}
-      </h2>
+      </Heading>
       {can('archive') && (
-        <DangerAction title={t('archive')} description={t('archiveDescription')}>
+        <DangerAction headingLevel={3} title={t('archive')} description={t('archiveDescription')}>
           <Button variant="outline" disabled={archive.isPending} onClick={archiveProject}>
             {t('archive')}
           </Button>
         </DangerAction>
       )}
       {can('unarchive') && project.state === 'archived' && (
-        <DangerAction title={t('unarchive')} description={t('unarchiveDescription')}>
+        <DangerAction
+          headingLevel={3}
+          title={t('unarchive')}
+          description={t('unarchiveDescription')}
+        >
           <Button
             variant="outline"
             disabled={unarchive.isPending}
@@ -101,7 +87,7 @@ export function ProjectDangerZone({ project }: { project: Project }) {
         </DangerAction>
       )}
       {(can('delete') || (project.state === 'archived' && can('unarchive'))) && (
-        <DangerAction title={t('delete')} description={deleteHint}>
+        <DangerAction headingLevel={3} title={t('delete')} description={deleteHint}>
           <Button variant="destructive" disabled={!isDeletable} onClick={() => setIsDeleting(true)}>
             {t('delete')}
           </Button>

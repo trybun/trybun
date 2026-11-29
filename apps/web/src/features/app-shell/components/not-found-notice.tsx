@@ -1,4 +1,5 @@
 import { buttonVariants } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
@@ -25,7 +26,7 @@ export async function NotFoundNotice({ home }: { home: NotFoundHome }) {
   const t = await getTranslations('notFoundPage');
   return (
     <div className="flex max-w-lg flex-col items-start gap-3">
-      <h1 className="text-2xl font-bold">{t('title')}</h1>
+      <Heading level={1}>{t('title')}</Heading>
       <p className="text-muted-foreground">{t('text')}</p>
       <Link href={home} className={buttonVariants()}>
         {home === '/help' ? t('helpHome') : t('home')}

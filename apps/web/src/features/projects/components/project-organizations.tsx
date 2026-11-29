@@ -3,6 +3,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Badge } from '@trybun/ui/components/badge';
 import { Button } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import { ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -36,9 +37,9 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
   return (
     <section aria-labelledby="project-organizations-title" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 id="project-organizations-title" className="text-lg font-semibold">
+        <Heading level={2} id="project-organizations-title">
           {t('title')}
-        </h2>
+        </Heading>
         <p className="text-sm text-muted-foreground">{t('description')}</p>
       </div>
       {loadError !== null ? (

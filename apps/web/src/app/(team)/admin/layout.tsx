@@ -1,3 +1,4 @@
+import { Heading } from '@trybun/ui/components/heading';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -13,7 +14,7 @@ export default async function AdministrationLayout({ children }: { children: Rea
   return (
     <NextIntlClientProvider messages={pickClientMessages(await getMessages(), 'administration')}>
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-bold">{t('title')}</h1>
+        <Heading level={1}>{t('title')}</Heading>
         <AdministrationNavigation />
         {children}
       </div>

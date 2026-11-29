@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { type TicketResponse, ticketDescriptionSchema } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
 import { Field, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import { Heading } from '@trybun/ui/components/heading';
 import { Markdown } from '@trybun/ui/components/markdown';
 import { PencilIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -55,9 +56,9 @@ export function TicketDescription({
     <section aria-labelledby="ticket-description" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h2 id="ticket-description" className="text-lg font-semibold">
+          <Heading level={2} id="ticket-description">
             {t('view.description')}
-          </h2>
+          </Heading>
           {ticket.descriptionEditedAt !== null &&
             (canReadHistory ? (
               <button

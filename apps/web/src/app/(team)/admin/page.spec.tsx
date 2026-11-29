@@ -169,7 +169,7 @@ describe('Administrator panel', () => {
     const html = await render(await page());
 
     expect(notFound).not.toHaveBeenCalled();
-    expect(html).toContain('<h2 class="text-xl font-bold">Too many requests</h2>');
+    expect(html).toContain('>Too many requests</h2>');
     expect(html).toContain('Try again in 30 seconds.');
   });
 });

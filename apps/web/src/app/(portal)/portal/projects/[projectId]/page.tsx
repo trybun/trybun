@@ -1,6 +1,7 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
 import { buttonVariants } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import { cn } from '@trybun/ui/lib/utils';
 import { ArchiveIcon, PlusIcon } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -65,7 +66,9 @@ export default async function PortalProjectPage({
     typeof queryClient.getQueryData(ticketsOptions.queryKey)?.pages[0]?.nextCursor === 'string';
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-bold break-words">{project.name}</h1>
+      <Heading level={1} className="break-words">
+        {project.name}
+      </Heading>
       {project.state === 'archived' && (
         <Alert variant="warning">
           <ArchiveIcon aria-hidden />
@@ -84,9 +87,9 @@ export default async function PortalProjectPage({
       )}
       <section aria-labelledby="project-tickets" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="project-tickets" className="text-lg font-semibold">
+          <Heading level={2} id="project-tickets">
             {t('myTickets')}
-          </h2>
+          </Heading>
           {hasMoreTickets && (
             <Link
               href={myTicketsHref(project.id)}

@@ -199,7 +199,7 @@ describe('OrganizationList', () => {
     );
 
     // `h3` under the `h2` of the page, inside the `h1` of the Administrator panel.
-    expect(html).toContain('<h3 class="text-lg font-bold">Too many requests</h3>');
+    expect(html).toContain('>Too many requests</h3>');
     expect(html).toContain('Try again in 45 seconds.');
     expect(html).toContain('<a href="/admin/organizations"');
     expect(html).not.toContain(GENERIC);
@@ -217,7 +217,7 @@ describe('OrganizationList', () => {
 
     // Reload page would drop the pages already loaded; Show more tries the page again (#434).
     expectInOrder(html, 'acme.com, acme.pl', 'Too many requests', 'Show more');
-    expect(html).toContain('<h3 class="text-lg font-bold">Too many requests</h3>');
+    expect(html).toContain('>Too many requests</h3>');
     expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });
@@ -422,7 +422,7 @@ describe('OrganizationProjects', () => {
       'Try again in 45 seconds.',
       'Show more',
     );
-    expect(html).toContain('<h4 class="text-base font-bold">Too many requests</h4>');
+    expect(html).toContain('>Too many requests</h4>');
     expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });
@@ -433,7 +433,7 @@ describe('OrganizationProjects', () => {
     );
 
     // `h4` under the `h3` of the section.
-    expect(html).toContain('<h4 class="text-base font-bold">Too many requests</h4>');
+    expect(html).toContain('>Too many requests</h4>');
     expect(html).toContain('Try again in 45 seconds.');
     expect(html).toContain('Reload page');
     expect(html).not.toContain(GENERIC);
@@ -511,7 +511,7 @@ describe('OrganizationMembers', () => {
       'Try again in 45 seconds.',
       'Show more',
     );
-    expect(html).toContain('<h4 class="text-base font-bold">Too many requests</h4>');
+    expect(html).toContain('>Too many requests</h4>');
     expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });
@@ -523,7 +523,7 @@ describe('OrganizationMembers', () => {
     });
 
     // `h4` under the `h3` of the section.
-    expect(html).toContain('<h4 class="text-base font-bold">Too many requests</h4>');
+    expect(html).toContain('>Too many requests</h4>');
     expect(html).toContain('Try again in 45 seconds.');
     expect(html).toContain('<a href="/admin/organizations"');
     expect(html).not.toContain(GENERIC);
@@ -544,6 +544,8 @@ describe('OrganizationDangerZone', () => {
 
     expect(html).toContain('Archive organization');
     expect(html).toContain('Delete organization');
+    // The actions are h4 under the h3 of the Danger zone section.
+    expect(html).toMatch(/<h4 data-slot="heading"[^>]*>Archive organization<\/h4>/);
   });
 
   it('disables the deletion of an organization with tickets, with the reason', () => {

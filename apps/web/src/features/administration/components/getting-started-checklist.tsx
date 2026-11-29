@@ -1,5 +1,6 @@
 import type { GettingStartedItem } from '@trybun/contracts/administration';
 import { Badge } from '@trybun/ui/components/badge';
+import { Heading } from '@trybun/ui/components/heading';
 import { CheckCircle2Icon, CircleIcon } from 'lucide-react';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
@@ -16,9 +17,9 @@ export async function GettingStartedChecklist({ items }: { items: GettingStarted
   return (
     <section aria-labelledby="getting-started-title" className="flex max-w-3xl flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 id="getting-started-title" className="text-lg font-semibold">
+        <Heading level={2} id="getting-started-title">
           {t('gettingStarted')}
-        </h2>
+        </Heading>
         <p className="text-sm text-muted-foreground">
           {done === items.length ? t('allDone') : t('progress', { done, total: items.length })}
         </p>
@@ -36,7 +37,7 @@ export async function GettingStartedChecklist({ items }: { items: GettingStarted
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-medium">{t(`items.${item.id}.title`)}</h3>
+                <Heading level={3}>{t(`items.${item.id}.title`)}</Heading>
                 <Badge variant={item.isDone ? 'success' : 'outline'}>
                   {item.isDone ? t('done') : t('toDo')}
                 </Badge>

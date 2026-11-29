@@ -1,3 +1,4 @@
+import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { pageTitle } from '../../features/app-shell/page-title.js';
@@ -12,5 +13,5 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomePage() {
   await requireSession();
   const t = await getTranslations('home');
-  return <h1 className="text-2xl font-bold">{t('title')}</h1>;
+  return <Heading level={1}>{t('title')}</Heading>;
 }

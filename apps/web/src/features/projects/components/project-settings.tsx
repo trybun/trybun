@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
+import { Heading } from '@trybun/ui/components/heading';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
 import { ArchiveIcon, ChevronLeftIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -67,7 +68,9 @@ export function ProjectSettings({
           {t('settings.back')}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold break-words">{project.name}</h1>
+          <Heading level={1} className="break-words">
+            {project.name}
+          </Heading>
           <ProjectKeyBadge projectKey={project.key} />
         </div>
         <p className="text-sm text-muted-foreground">{t('settings.title')}</p>

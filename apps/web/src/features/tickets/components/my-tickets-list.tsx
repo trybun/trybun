@@ -3,6 +3,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { TicketListItemResponse } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { cn } from '@trybun/ui/lib/utils';
 import { ChevronRightIcon } from 'lucide-react';
@@ -125,9 +126,9 @@ function TicketGroup({
     <section className="flex flex-col gap-2" aria-label={heading}>
       {heading !== undefined &&
         (headingLevel === 2 ? (
-          <h2 className="text-lg font-semibold">{heading}</h2>
+          <Heading level={2}>{heading}</Heading>
         ) : (
-          <h3 className="text-base font-semibold">{heading}</h3>
+          <Heading level={3}>{heading}</Heading>
         ))}
       <ul className="flex flex-col gap-2">
         {tickets.map((ticket) => (

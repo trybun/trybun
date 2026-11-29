@@ -8,6 +8,7 @@ import {
   projectRoleSchema,
 } from '@trybun/contracts/projects';
 import { Button } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import {
   Select,
   SelectContent,
@@ -104,9 +105,9 @@ export function ProjectMembers({ project }: { project: Project }) {
   return (
     <section aria-labelledby="project-members-title" className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <h2 id="project-members-title" className="text-lg font-semibold">
+        <Heading level={2} id="project-members-title">
           {t('members.title')}
-        </h2>
+        </Heading>
         {canManage && <LazyAddMemberDialog projectId={project.id} />}
       </div>
       {members.isPending ? (
