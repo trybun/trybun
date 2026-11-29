@@ -8,7 +8,6 @@ import {
   projectRoleSchema,
 } from '@trybun/contracts/projects';
 import { Button } from '@trybun/ui/components/button';
-import { Heading } from '@trybun/ui/components/heading';
 import {
   Select,
   SelectContent,
@@ -29,6 +28,7 @@ import { LazyAddMemberDialog } from './lazy-add-member-dialog.js';
 import { LazyConfirmDialog } from './lazy-confirm-dialog.js';
 import { ProjectInvitations } from './project-invitations.js';
 import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { Section } from '../../app-shell/components/section.js';
 
 /** A change of a member that needs a confirmation first. */
 type PendingChange = { kind: 'remove' | 'demote'; member: ProjectMember };
@@ -104,13 +104,11 @@ export function ProjectMembers({ project }: { project: Project }) {
   }
   const items = members.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <section aria-labelledby="project-members-title" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <Heading level={2} id="project-members-title">
-          {t('members.title')}
-        </Heading>
-        {canManage && <LazyAddMemberDialog projectId={project.id} />}
-      </div>
+    <Section
+      id="project-members-title"
+      title={t('members.title')}
+      actions={canManage && <LazyAddMemberDialog projectId={project.id} />}
+    >
       {members.isPending ? (
         // Never the empty state, which looks like "no members" (#428).
         <LoadingStatus fetchStatus={members.fetchStatus}>{t('members.loading')}</LoadingStatus>
@@ -218,6 +216,6 @@ export function ProjectMembers({ project }: { project: Project }) {
           onClose={() => setPending(null)}
         />
       )}
-    </section>
+    </Section>
   );
 }

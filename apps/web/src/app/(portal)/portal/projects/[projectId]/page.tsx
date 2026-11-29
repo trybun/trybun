@@ -20,6 +20,7 @@ import {
 } from '../../../../../lib/api-client/server-api-client.js';
 import { getServerQueryClient } from '../../../../../lib/query-client/server-query-client.js';
 import { TextLink } from '../../../../../features/app-shell/components/text-link.js';
+import { Section } from '../../../../../features/app-shell/components/section.js';
 
 /** The number of the project's tickets the project home shows; **Show all** opens the rest. */
 const PROJECT_HOME_TICKETS = 10;
@@ -86,17 +87,18 @@ export default async function PortalProjectPage({
           {t('createTicket')}
         </Link>
       )}
-      <section aria-labelledby="project-tickets" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <Heading level={2} id="project-tickets">
-            {t('myTickets')}
-          </Heading>
-          {hasMoreTickets && <TextLink href={myTicketsHref(project.id)}>{t('showAll')}</TextLink>}
-        </div>
+      <Section
+        id="project-tickets"
+        title={t('myTickets')}
+        className="gap-3"
+        actions={
+          hasMoreTickets && <TextLink href={myTicketsHref(project.id)}>{t('showAll')}</TextLink>
+        }
+      >
         <HydrationBoundary state={dehydrate(queryClient)}>
           <MyTicketsList projectId={project.id} limit={PROJECT_HOME_TICKETS} headingLevel={3} />
         </HydrationBoundary>
-      </section>
+      </Section>
     </div>
   );
 }

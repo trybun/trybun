@@ -35,6 +35,8 @@ describe('BackLink', () => {
     expect(html).toMatch(/<svg [^>]*aria-hidden="true"/);
     expect(html).toMatch(/<\/svg>Projects<\/a>$/);
     expect(html).toContain('min-h-11');
+    expect(html).toContain('focus-visible:ring-2');
+    expect(html).toContain('rounded-inner');
   });
 });
 
@@ -45,6 +47,8 @@ describe('TextLink', () => {
     expect(html).toContain('type-body-strong');
     expect(html).toContain('hover:underline');
     expect(html).toContain('min-h-11');
+    expect(html).toContain('focus-visible:ring-2');
+    expect(html).toContain('rounded-inner');
   });
 
   it('is always underlined inside a sentence and keeps the size around it', () => {
@@ -82,11 +86,12 @@ describe('Timestamp', () => {
   it('keeps the text of a rich message that already says it', () => {
     const html = withIntl(
       <Timestamp value="2026-11-29T08:00:00Z" relative>
-        2 hours ago
+        earlier today
       </Timestamp>,
     );
 
-    expect(html).toContain('>2 hours ago</time>');
+    expect(html).toContain('>earlier today</time>');
+    expect(html).not.toContain('2 hours ago');
   });
 });
 
@@ -114,5 +119,23 @@ describe('Section', () => {
     expect(html).toContain('data-tour="danger"');
     expect(html).toMatch(/<h3 [^>]*>Danger zone<\/h3>/);
     expect(html).not.toContain('<p');
+  });
+
+  it('puts the actions beside the heading and renders none that is false', () => {
+    const withAction = renderToStaticMarkup(
+      <Section id="members-title" title="Members" actions={<button type="button">Add</button>}>
+        <ul />
+      </Section>,
+    );
+    const withoutAction = renderToStaticMarkup(
+      <Section id="members-title" title="Members" actions={false}>
+        <ul />
+      </Section>,
+    );
+
+    expect(withAction).toMatch(
+      /<div class="[^"]*justify-between[^"]*"><h2 [^>]*>Members<\/h2><button/,
+    );
+    expect(withoutAction).not.toContain('justify-between');
   });
 });

@@ -3,7 +3,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Ticket } from '@trybun/contracts/tickets';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
-import { Heading } from '@trybun/ui/components/heading';
 import { Switch } from '@trybun/ui/components/switch';
 import { toast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
@@ -15,6 +14,7 @@ import { TimelineList } from '../../comments/components/timeline-list.js';
 import { timelineQueryOptions } from '../../comments/queries.js';
 import { ActivityEventItem } from './activity-event-item.js';
 import { Timestamp } from '../../app-shell/components/timestamp.js';
+import { Section } from '../../app-shell/components/section.js';
 
 /**
  * The team's timeline of a ticket (§4.5, Q13, S1-12 Q11): "{requester} opened the ticket" from its
@@ -40,12 +40,12 @@ export function ActivityTimeline({
   const queryClient = useQueryClient();
   const isHidden = user.data?.hideTimelineEvents === true;
   return (
-    <section aria-labelledby="ticket-activity" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Heading level={2} id="ticket-activity">
-          {t('timeline.title')}
-        </Heading>
-        {user.data !== undefined && (
+    <Section
+      id="ticket-activity"
+      title={t('timeline.title')}
+      className="gap-3"
+      actions={
+        user.data !== undefined && (
           <Field orientation="horizontal" className="w-fit">
             <Switch
               checked={isHidden}
@@ -67,8 +67,9 @@ export function ActivityTimeline({
             />
             <FieldLabel>{t('timeline.hideEvents')}</FieldLabel>
           </Field>
-        )}
-      </div>
+        )
+      }
+    >
       {isHidden && <p className="text-sm text-muted-foreground">{t('timeline.eventsHidden')}</p>}
       {/* The setting is prefetched with the page; the timeline waits for it. */}
       {!user.isPending && (
@@ -93,6 +94,6 @@ export function ActivityTimeline({
           }
         />
       )}
-    </section>
+    </Section>
   );
 }

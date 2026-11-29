@@ -10,6 +10,9 @@ import type { ComponentProps } from 'react';
  * - `inline` is a link inside a sentence: it keeps the size of the text around it and is always
  *   underlined, so it is not told apart by colour alone (WCAG 1.4.1, technique G183), as the
  *   links of `Markdown`.
+ *
+ * `href` may be an external address (a licence, documentation); `next/link` renders it as a plain
+ * link.
  */
 export function TextLink({
   inline = false,

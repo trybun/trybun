@@ -1,7 +1,10 @@
 import { useFormatter, useNow } from 'next-intl';
 import type { ComponentProps, ReactNode } from 'react';
 
-const ABSOLUTE = { dateStyle: 'medium', timeStyle: 'short' } as const;
+/** The date and time of a moment, also for one inside a translated sentence (`format.dateTime`). */
+export const DATE_TIME = { dateStyle: 'medium', timeStyle: 'short' } as const;
+/** The day alone, for a moment whose time does not matter (a join date, an expiry). */
+export const DATE = { dateStyle: 'medium' } as const;
 
 /**
  * A moment shown to a person (Rule 6): a `time` element with the machine-readable value and the
@@ -31,14 +34,14 @@ export function Timestamp({
   if (!relative) {
     return (
       <time dateTime={value} {...props}>
-        {children ?? format.dateTime(date, ABSOLUTE)}
+        {children ?? format.dateTime(date, DATE_TIME)}
       </time>
     );
   }
   return (
     <time
       dateTime={value}
-      title={format.dateTime(date, ABSOLUTE)}
+      title={format.dateTime(date, DATE_TIME)}
       suppressHydrationWarning
       {...props}
     >

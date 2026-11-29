@@ -6,7 +6,6 @@ import {
   ticketPrioritySchema,
   ticketTypeSchema,
 } from '@trybun/contracts/tickets';
-import { Heading } from '@trybun/ui/components/heading';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useIsTicketChanging } from '../mutations.js';
@@ -16,6 +15,7 @@ import { StatusControl } from './status-control.js';
 import { useFieldChange } from './use-field-change.js';
 import { VisibilityControl } from './visibility-control.js';
 import { Timestamp } from '../../app-shell/components/timestamp.js';
+import { Section } from '../../app-shell/components/section.js';
 
 /**
  * The fields of a ticket in the team ticket view (§3.2): status with its waiting reason, assignee,
@@ -43,10 +43,7 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
   const type = pending?.type ?? ticket.type;
   const priority = pending?.priority ?? ticket.priority;
   return (
-    <section aria-labelledby="ticket-details" className="flex flex-col gap-3">
-      <Heading level={2} id="ticket-details">
-        {t('view.details')}
-      </Heading>
+    <Section id="ticket-details" title={t('view.details')} className="gap-3">
       <dl className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-sm lg:grid-cols-1 lg:gap-y-1">
         <Field label={t('view.fields.status')}>
           <StatusControl ticket={ticket} />
@@ -133,7 +130,7 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
           <Timestamp value={ticket.updatedAt} />
         </Field>
       </dl>
-    </section>
+    </Section>
   );
 }
 

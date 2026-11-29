@@ -15,6 +15,7 @@ import { useConfirmResolution } from '../mutations.js';
 import { ticketQueryOptions } from '../queries.js';
 import { TicketIdentifierLine } from './ticket-identifier-line.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
+import { Section } from '../../app-shell/components/section.js';
 
 /**
  * The confirmation page that the signed links of the e-mail open (§4.3, Q14): the question with the
@@ -59,10 +60,7 @@ export function ResolutionConfirmation({
         </Heading>
       </div>
       {message === undefined ? (
-        <section aria-labelledby="confirmation-question" className="flex flex-col gap-4">
-          <Heading level={2} id="confirmation-question">
-            {tQuestion('question')}
-          </Heading>
+        <Section id="confirmation-question" title={tQuestion('question')}>
           <Button
             size="lg"
             className="w-full md:w-fit"
@@ -74,7 +72,7 @@ export function ResolutionConfirmation({
           <TextLink href={resolutionConfirmationHref(identifier, other)} replace>
             {t('other', { answer: tQuestion(`answers.${other}`) })}
           </TextLink>
-        </section>
+        </Section>
       ) : (
         <div className="flex flex-col gap-4">
           <p role="status">{message}</p>

@@ -26,6 +26,7 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { useRedactComment, useRedactDescription } from '../mutations.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
+import { DATE_TIME } from '../../app-shell/components/timestamp.js';
 
 /** The text to redact: a comment or a ticket's description. */
 export type RedactedText = { comment: CommentResponse } | { ticket: TicketResponse };
@@ -145,10 +146,7 @@ export function RedactionDialog({
                         revision.author === null
                           ? t('customer')
                           : (revision.author.displayName ?? t('unknownPerson')),
-                      time: format.dateTime(new Date(revision.writtenAt), {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      }),
+                      time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
                     })}
                   </FieldLabel>
                 </Field>

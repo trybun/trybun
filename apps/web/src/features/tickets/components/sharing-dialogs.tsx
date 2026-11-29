@@ -20,9 +20,9 @@ import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP } from '../../../lib/errors/form-errors.js';
-import Link from 'next/link';
 import { type TicketVersion, useDecideSharing, useSetTicketVisibility } from '../mutations.js';
 import { LazyMarkdownEditor } from './lazy-markdown-editor.js';
+import { TextLink } from '../../app-shell/components/text-link.js';
 
 /** Closes a dialog that is open while it is rendered. */
 function onOpenChangeOf(onClose: () => void) {
@@ -83,9 +83,9 @@ export function ShareDialog({
           <DialogDescription>{t('shareDescription')}</DialogDescription>
         </DialogHeader>
         {viewHref !== undefined && (
-          <Link href={viewHref} className="text-sm font-medium underline underline-offset-4">
+          <TextLink href={viewHref}>
             {t('openTicketToCheck', { identifier: ticket.identifier })}
-          </Link>
+          </TextLink>
         )}
         {error !== null && <FieldError>{errorMessage(error)}</FieldError>}
         <DialogFooter>

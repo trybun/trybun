@@ -18,6 +18,7 @@ import { portalTicketHref } from '../../portal/hrefs.js';
 import { myTicketsQueryOptions } from '../queries.js';
 import { PublicStatusBadge } from './public-status-badge.js';
 import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { DATE_TIME } from '../../app-shell/components/timestamp.js';
 
 /**
  * "My tickets" (§5.7, Q10): the tickets the person requested, those awaiting their reply first
@@ -152,10 +153,7 @@ function TicketGroup({
                 <span className="text-sm text-muted-foreground">
                   {showsProject && `${ticket.project.name} · `}
                   {t('updated', {
-                    time: format.dateTime(new Date(ticket.updatedAt), {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    }),
+                    time: format.dateTime(new Date(ticket.updatedAt), DATE_TIME),
                   })}
                 </span>
               </span>

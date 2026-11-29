@@ -2,13 +2,13 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { Invitation } from '@trybun/contracts/invitations';
-import { Heading } from '@trybun/ui/components/heading';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
 import { PendingInvitationList } from '../../invitations/components/pending-invitation-list.js';
 import { projectInvitationsQueryOptions } from '../../invitations/queries.js';
+import { Section } from '../../app-shell/components/section.js';
 
 /**
  * The pending invitations of a project in its Members tab (§7.4): address, role, inviting person
@@ -29,10 +29,7 @@ export function ProjectInvitations({ projectId }: { projectId: string }) {
     return null;
   }
   return (
-    <section aria-labelledby="project-invitations-title" className="flex flex-col gap-4">
-      <Heading level={3} id="project-invitations-title">
-        {t('pending.title')}
-      </Heading>
+    <Section id="project-invitations-title" title={t('pending.title')} headingLevel={3}>
       {hasFailedWithNothingLoaded ? (
         <QueryErrorAlert
           error={invitations.error}
@@ -56,6 +53,6 @@ export function ProjectInvitations({ projectId }: { projectId: string }) {
           }}
         />
       )}
-    </section>
+    </Section>
   );
 }

@@ -28,6 +28,7 @@ import { useAddOrganizationMember, useRemoveOrganizationMember } from '../mutati
 import { organizationMembersQueryOptions } from '../queries.js';
 import { Section } from '../../app-shell/components/section.js';
 import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { DATE } from '../../app-shell/components/timestamp.js';
 
 const addMemberSchema = addOrganizationMemberSchema.pick({ email: true });
 type AddMemberValues = z.infer<typeof addMemberSchema>;
@@ -190,7 +191,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
               </span>
               <span className="text-sm text-muted-foreground">
                 {t('joined', {
-                  date: format.dateTime(new Date(member.createdAt), { dateStyle: 'medium' }),
+                  date: format.dateTime(new Date(member.createdAt), DATE),
                 })}
               </span>
             </div>

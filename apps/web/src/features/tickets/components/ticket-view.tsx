@@ -9,7 +9,6 @@ import {
   ticketPublicStatusSchema,
 } from '@trybun/contracts/tickets';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
-import { Heading } from '@trybun/ui/components/heading';
 import { ArchiveIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -32,6 +31,7 @@ import { ResolutionConfirmationPanel } from './resolution-confirmation-panel.js'
 import { BackLink } from '../../app-shell/components/back-link.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
 import { Timestamp } from '../../app-shell/components/timestamp.js';
+import { Section } from '../../app-shell/components/section.js';
 
 /**
  * A ticket in the portal (§3.2, §4.2, §4.5): what an end user may see – the identifier, title,
@@ -188,10 +188,7 @@ function Timeline({
     );
   };
   return (
-    <section aria-labelledby="ticket-history" className="flex flex-col gap-3">
-      <Heading level={2} id="ticket-history">
-        {t('history')}
-      </Heading>
+    <Section id="ticket-history" title={t('history')} className="gap-3">
       <TimelineList
         ticket={ticket}
         isTeam={false}
@@ -213,7 +210,7 @@ function Timeline({
           </li>
         }
       />
-    </section>
+    </Section>
   );
 }
 
