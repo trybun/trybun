@@ -123,7 +123,7 @@ describe('TicketList', () => {
     );
 
     await screen.findAllByRole('link', { name: 'Ticket 1' });
-    const table = screen.getByRole('table');
+    const table = screen.getByRole('table', { name: 'Tickets' });
     expect(within(table).getAllByRole('link', { name: /Ticket \d/ })).toHaveLength(2);
     expect(within(table).queryByRole('columnheader', { name: 'Organization' })).toBeNull();
     expect(
@@ -155,9 +155,10 @@ describe('TicketList', () => {
     // checked in E2E), the ID cell only the identifier, and the type column stays.
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     const cell = (row: HTMLElement, index: number) => within(row).getAllByRole('cell')[index];
-    expect(cell(rows[1]!, 1)?.textContent).toBe('ERP-1');
-    expect(cell(rows[1]!, 2)?.textContent).toBe('Ticket 1Bug');
-    expect(cell(rows[2]!, 2)?.textContent).toBe('Ticket 2Not set');
+    // The identifier is the header of its row, so the title is the second cell.
+    expect(within(rows[1]!).getByRole('rowheader').textContent).toBe('ERP-1');
+    expect(cell(rows[1]!, 1)?.textContent).toBe('Ticket 1Bug');
+    expect(cell(rows[2]!, 1)?.textContent).toBe('Ticket 2Not set');
     expect(within(rows[2]!).getAllByText('Not set')).toHaveLength(2);
   });
 
