@@ -59,6 +59,7 @@ This chapter defines **one pattern for every recurring problem in the code** (Ru
 | The tab title of a page | `generateMetadata` returning `pageTitle()` of `features/app-shell`; through `metadataAfterRead()` for a page with a record | [§18.5](#185-web-application) |
 | A keyboard shortcut or palette command | One entry in the command registry | [§18.5](#185-web-application) |
 | A UI element | `@trybun/ui` component from shadcn/ui: presentational, composable, variants with cva | [§18.6](#186-ui-components) |
+| Navigation between pages that looks like tabs (the sections of the Administrator panel) | `TabNav` and `TabNavLink` of `@trybun/ui`: a `nav` with a list of links, the current one marked with `current` (`page`, or `section` on a page inside it); `Tabs` only for panels of one page. Both take their look from `lib/tab-styles` | [§18.6](#186-ui-components) |
 | The top of a page: heading, description, actions | `PageHeader` of `features/app-shell` (`headingLevel` 2 below a layout with the `h1`; `badge` beside the heading; `reading` on a help page) | [§18.5](#185-web-application) |
 | A page or area that only informs and offers a next step (not found, error, `429`, empty portal) | `Notice` of `features/app-shell`: heading, explanation as reading text, one action | [§18.5](#185-web-application) |
 | A named region of a page: heading, optional description and actions, content | `Section` of `features/app-shell` (`id` names it; `headingLevel` continues the outline; `actions` beside the heading) | [§18.5](#185-web-application) |

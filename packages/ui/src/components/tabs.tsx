@@ -1,6 +1,7 @@
 'use client';
 
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
+import { TAB_CLASS_NAME, TAB_ROW_CLASS_NAME } from '@trybun/ui/lib/tab-styles';
 import { cn } from '@trybun/ui/lib/utils';
 import { useState } from 'react';
 import { ScrollFade } from './scroll-fade.js';
@@ -32,7 +33,8 @@ function TabsList({ className, ref, ...props }: TabsPrimitive.List.Props) {
         }}
         data-slot="tabs-list"
         className={cn(
-          'flex w-full items-center justify-start overflow-x-auto border-b border-border',
+          'flex w-full items-center justify-start overflow-x-auto',
+          TAB_ROW_CLASS_NAME,
           className,
         )}
         {...props}
@@ -46,10 +48,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
-      className={cn(
-        "-mb-px inline-flex h-11 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 xl:pointer-fine:h-8 data-active:border-primary data-active:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
+      className={cn(TAB_CLASS_NAME, className)}
       {...props}
     />
   );
