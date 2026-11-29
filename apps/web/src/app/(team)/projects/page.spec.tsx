@@ -2,6 +2,7 @@ import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { createTranslator } from 'next-intl';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { containsElement } from '../../../../test/dom/element-tree.js';
 
 vi.mock('server-only', () => ({}));
 const requireSession = vi.fn();
@@ -53,19 +54,6 @@ function respond(path: string, status = 200) {
   });
 }
 
-/** Whether an element tree contains an element of the given type, in children or props. */
-function contains(node: unknown, type: unknown): boolean {
-  if (Array.isArray(node)) {
-    return node.some((child) => contains(child, type));
-  }
-  if (node === null || typeof node !== 'object' || !('props' in node)) {
-    return false;
-  }
-  // Children and element props alike (`actions` of PageHeader).
-  const element = node as ReactElement<Record<string, unknown>>;
-  return element.type === type || Object.values(element.props).some((prop) => contains(prop, type));
-}
-
 describe('ProjectsPage', () => {
   beforeEach(() => {
     requireSession.mockResolvedValue({ expires: '2026-11-03T09:15:00.000Z' });
@@ -84,7 +72,7 @@ describe('ProjectsPage', () => {
       params: { query: { state } },
       signal: expect.anything() as AbortSignal,
     });
-    expect(contains(element, LazyNewProjectDialog)).toBe(true);
+    expect(containsElement(element, LazyNewProjectDialog)).toBe(true);
   });
 
   it('uses the full width of the content area for the list (§2.9)', async () => {
@@ -104,7 +92,7 @@ describe('ProjectsPage', () => {
 
     const element = await ProjectsPage({ searchParams: Promise.resolve({}) });
 
-    expect(contains(element, LazyNewProjectDialog)).toBe(false);
+    expect(containsElement(element, LazyNewProjectDialog)).toBe(false);
   });
 });
 

@@ -18,7 +18,7 @@ export function HelpArticle({ page }: { page: HelpPage }) {
         <ArrowLeftIcon aria-hidden className="size-4" />
         {t('allTopics')}
       </Link>
-      <PageHeader title={page.title} description={page.description} />
+      <PageHeader title={page.title} description={page.description} reading />
       <Markdown urlTransform={(url) => resolveHelpLink(url, page.slug)}>{page.body}</Markdown>
     </article>
   );

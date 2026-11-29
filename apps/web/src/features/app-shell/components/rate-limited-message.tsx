@@ -1,9 +1,10 @@
 import { buttonVariants } from '@trybun/ui/components/button';
+import type { HeadingLevel } from '@trybun/ui/components/heading';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { Notice } from './notice.js';
 
 /** The heading level of the message, continuing the outline of the page around it. */
-export type RateLimitedHeadingLevel = 1 | 2 | 3 | 4;
+export type RateLimitedHeadingLevel = HeadingLevel;
 
 /**
  * The one presentation of a refusal with `429` (§14.4, §18.5): that the person sent too many

@@ -27,4 +27,24 @@ describe('Notice', () => {
     expect(html).toMatch(/<h2 [^>]*>Invitation expired<\/h2>/);
     expect(html).not.toContain('<p');
   });
+
+  it('is a named region at any level, with rich text and no action that is false', () => {
+    const html = renderToStaticMarkup(
+      <Notice
+        as="section"
+        aria-labelledby="setup-title"
+        headingId="setup-title"
+        headingLevel={3}
+        title="Trybun is set up"
+        action={false}
+      >
+        Run <code>pnpm setup</code> again.
+      </Notice>,
+    );
+
+    expect(html).toMatch(/^<section [^>]*aria-labelledby="setup-title"/);
+    expect(html).toMatch(/<h3 [^>]*id="setup-title"[^>]*>Trybun is set up<\/h3>/);
+    expect(html).toContain('Run <code>pnpm setup</code> again.');
+    expect(html).toMatch(/<\/p><\/section>$/);
+  });
 });

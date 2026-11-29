@@ -25,4 +25,21 @@ describe('PageHeader', () => {
     expect(html).toMatch(/<h2 data-slot="heading"[^>]*>Accounts<\/h2>/);
     expect(html).not.toContain('<p');
   });
+
+  it('puts a badge beside the heading and makes the description reading text on a reading page', () => {
+    const html = renderToStaticMarkup(
+      <PageHeader title="Billing" badge={<span>BIL</span>} description="Invoices." reading />,
+    );
+
+    expect(html).toMatch(/<h1 [^>]*>Billing<\/h1><span>BIL<\/span>/);
+    expect(html).toMatch(/<p [^>]*class="[^"]*type-body-reading[^"]*">Invoices\.<\/p>/);
+  });
+
+  it('centres the actions beside a heading alone and renders no action that is false', () => {
+    const html = renderToStaticMarkup(<PageHeader title="Projects" actions={false} />);
+
+    expect(html).toContain('md:items-center');
+    expect(html).not.toContain('md:items-start');
+    expect(html).not.toContain('button');
+  });
 });
