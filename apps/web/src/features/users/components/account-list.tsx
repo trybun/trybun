@@ -25,6 +25,13 @@ import { usersQueryOptions } from '../queries.js';
 import { type AccountsSearchParams, accountsHref } from '../search-params.js';
 import { AccountActions } from './account-actions.js';
 import { EmptyText } from '../../app-shell/components/empty-text.js';
+import {
+  ListRow,
+  RowContent,
+  RowDescription,
+  RowList,
+  RowTitle,
+} from '../../app-shell/components/list-row.js';
 
 /** The value of the "all" choice of a filter; the filters are URL state (§18.5). */
 const ALL = 'all';
@@ -144,21 +151,18 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
         <EmptyText>{t('empty')}</EmptyText>
       ) : (
         <>
-          <ul aria-label={t('title')} className="flex flex-col gap-2 md:hidden">
+          <RowList className="md:hidden" aria-label={t('title')}>
             {rows.map(({ user, pageAccounts }) => (
-              <li
-                key={user.id}
-                className="flex flex-col gap-3 rounded-container border border-border bg-card p-3 text-card-foreground"
-              >
+              <ListRow key={user.id}>
                 <div className="flex items-start gap-3">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="truncate font-medium">{nameOf(user)}</span>
+                  <RowContent>
+                    <RowTitle>{nameOf(user)}</RowTitle>
                     {user.displayName !== null && user.email !== null && (
-                      <span className="truncate text-sm text-muted-foreground">{user.email}</span>
+                      <RowDescription className="truncate">{user.email}</RowDescription>
                     )}
-                    <span className="text-sm text-muted-foreground">{t(`kinds.${user.kind}`)}</span>
+                    <RowDescription>{t(`kinds.${user.kind}`)}</RowDescription>
                     <AccountBadges user={user} />
-                  </div>
+                  </RowContent>
                   <AccountActions user={user} name={nameOf(user)} />
                 </div>
                 <AccountInvitations
@@ -166,9 +170,9 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
                   pageAccounts={pageAccounts}
                   wrap={(content) => content}
                 />
-              </li>
+              </ListRow>
             ))}
-          </ul>
+          </RowList>
           <table className="hidden w-full text-sm md:table">
             <caption className="sr-only">{t('title')}</caption>
             <thead className="text-left text-muted-foreground">

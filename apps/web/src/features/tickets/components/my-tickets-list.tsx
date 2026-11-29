@@ -6,8 +6,6 @@ import { Button } from '@trybun/ui/components/button';
 import { Heading } from '@trybun/ui/components/heading';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { cn } from '@trybun/ui/lib/utils';
-import { ChevronRightIcon } from 'lucide-react';
-import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -19,6 +17,13 @@ import { myTicketsQueryOptions } from '../queries.js';
 import { PublicStatusBadge } from './public-status-badge.js';
 import { EmptyText } from '../../app-shell/components/empty-text.js';
 import { DATE_TIME } from '../../app-shell/components/timestamp.js';
+import {
+  ListRow,
+  RowContent,
+  RowDescription,
+  RowList,
+  RowTitle,
+} from '../../app-shell/components/list-row.js';
 
 /**
  * "My tickets" (§5.7, Q10): the tickets the person requested, those awaiting their reply first
@@ -132,36 +137,32 @@ function TicketGroup({
         ) : (
           <Heading level={3}>{heading}</Heading>
         ))}
-      <ul className="flex flex-col gap-2">
+      <RowList>
         {tickets.map((ticket) => (
-          <li key={ticket.id}>
-            <Link
-              href={portalTicketHref(ticket.identifier)}
-              className={cn(
-                'flex min-h-11 items-center gap-3 rounded-container border border-border bg-card p-3 text-card-foreground hover:bg-accent focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
-                isHighlighted && 'border-l-4 border-l-warning',
-              )}
-            >
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <Identifier className="text-sm text-muted-foreground">
-                    {ticket.identifier}
-                  </Identifier>
-                  <PublicStatusBadge status={ticket.publicStatus} />
-                </span>
-                <span className="font-medium break-words">{ticket.title}</span>
-                <span className="text-sm text-muted-foreground">
-                  {showsProject && `${ticket.project.name} · `}
-                  {t('updated', {
-                    time: format.dateTime(new Date(ticket.updatedAt), DATE_TIME),
-                  })}
-                </span>
+          <ListRow
+            key={ticket.id}
+            href={portalTicketHref(ticket.identifier)}
+            size="reading"
+            className={cn(isHighlighted && 'border-l-4 border-l-warning')}
+          >
+            <RowContent>
+              <span className="flex flex-wrap items-center gap-2">
+                <Identifier className="text-sm text-muted-foreground">
+                  {ticket.identifier}
+                </Identifier>
+                <PublicStatusBadge status={ticket.publicStatus} />
               </span>
-              <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            </Link>
-          </li>
+              <RowTitle wrap>{ticket.title}</RowTitle>
+              <RowDescription>
+                {showsProject && `${ticket.project.name} · `}
+                {t('updated', {
+                  time: format.dateTime(new Date(ticket.updatedAt), DATE_TIME),
+                })}
+              </RowDescription>
+            </RowContent>
+          </ListRow>
         ))}
-      </ul>
+      </RowList>
     </section>
   );
 }

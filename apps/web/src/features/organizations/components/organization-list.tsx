@@ -3,8 +3,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { OrganizationState } from '@trybun/contracts/organizations';
 import { Button } from '@trybun/ui/components/button';
-import { ChevronRightIcon } from 'lucide-react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -13,6 +11,13 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { organizationsQueryOptions } from '../queries.js';
 import { organizationHref } from '../search-params.js';
 import { EmptyText } from '../../app-shell/components/empty-text.js';
+import {
+  ListRow,
+  RowContent,
+  RowDescription,
+  RowList,
+  RowTitle,
+} from '../../app-shell/components/list-row.js';
 
 /**
  * The organizations of one state, sorted by name (§7.3): one row per organization with its name,
@@ -45,29 +50,23 @@ export function OrganizationList({ state }: { state: OrganizationState }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-2">
+      <RowList>
         {items.map((organization) => (
-          <li key={organization.id}>
-            <Link
-              href={organizationHref(organization.id)}
-              className="flex min-h-11 items-center gap-3 rounded-container border border-border bg-card p-3 text-card-foreground hover:bg-accent focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              <span className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-center md:gap-3">
-                <span className="truncate font-medium">{organization.name}</span>
-                <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-                  {organization.domains.length === 0
-                    ? t('noDomains')
-                    : organization.domains.join(', ')}
-                </span>
-                <span className="text-sm whitespace-nowrap text-muted-foreground">
-                  {t('memberCount', { count: organization.memberCount })}
-                </span>
-              </span>
-              <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            </Link>
-          </li>
+          <ListRow key={organization.id} href={organizationHref(organization.id)}>
+            <RowContent className="md:flex-row md:items-center md:gap-3">
+              <RowTitle>{organization.name}</RowTitle>
+              <RowDescription className="min-w-0 flex-1 truncate">
+                {organization.domains.length === 0
+                  ? t('noDomains')
+                  : organization.domains.join(', ')}
+              </RowDescription>
+              <RowDescription className="whitespace-nowrap">
+                {t('memberCount', { count: organization.memberCount })}
+              </RowDescription>
+            </RowContent>
+          </ListRow>
         ))}
-      </ul>
+      </RowList>
       {organizations.isError && !organizations.isFetchingNextPage && (
         <QueryErrorAlert
           error={organizations.error}

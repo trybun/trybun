@@ -23,6 +23,13 @@ import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-qu
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
+import {
+  ListRow,
+  RowContent,
+  RowDescription,
+  RowList,
+  RowTitle,
+} from '../../app-shell/components/list-row.js';
 
 /** A ticket a bulk change did not change, with the result that says why. */
 export interface UnchangedTicket {
@@ -81,19 +88,18 @@ export function BulkChangeResultDialog({
   const body: ReactNode = (
     <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
       {left > 0 && <p className="text-sm">{t('left', { count: left })}</p>}
-      <ul className="flex flex-col gap-2">
+      <RowList>
         {unchanged.map(({ ticket, result }) => (
-          <li
-            key={ticket.id}
-            className="flex flex-col rounded-container border border-border p-2 text-sm"
-          >
-            <span>
-              <Identifier>{ticket.identifier}</Identifier> {ticket.title}
-            </span>
-            <span className="text-muted-foreground">{reasonOf(result)}</span>
-          </li>
+          <ListRow key={ticket.id}>
+            <RowContent>
+              <RowTitle wrap>
+                <Identifier>{ticket.identifier}</Identifier> {ticket.title}
+              </RowTitle>
+              <RowDescription>{reasonOf(result)}</RowDescription>
+            </RowContent>
+          </ListRow>
         ))}
-      </ul>
+      </RowList>
     </div>
   );
   const actions = (

@@ -13,6 +13,14 @@ import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog
 import { useResendInvitation, useRevokeInvitation } from '../mutations.js';
 import type { IssuedInvitation } from './invitation-form.js';
 import { DATE } from '../../app-shell/components/timestamp.js';
+import {
+  ListRow,
+  RowActions,
+  RowContent,
+  RowDescription,
+  RowList,
+  RowTitle,
+} from '../../app-shell/components/list-row.js';
 
 // The new link opens only after a resending, so its dialog code loads then (§18.5).
 const InvitationLinkDialog = lazy(() =>
@@ -122,26 +130,23 @@ export function PendingInvitationList({
 
   return (
     <>
-      <ul aria-label={ariaLabel} className="flex flex-col gap-2">
+      <RowList aria-label={ariaLabel}>
         {invitations.map((invitation) => (
-          <li
-            key={invitation.id}
-            className="flex flex-col gap-3 rounded-container border border-border bg-card p-3 text-card-foreground md:flex-row md:items-center"
-          >
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-medium">{titleOf(invitation)}</span>
-              <span className="text-sm text-muted-foreground">
+          <ListRow key={invitation.id}>
+            <RowContent>
+              <RowTitle>{titleOf(invitation)}</RowTitle>
+              <RowDescription>
                 {[detailOf?.(invitation), invitedByOf(invitation)]
                   .filter((part) => part !== undefined)
                   .join(' · ')}
-              </span>
-              <span className="text-sm text-muted-foreground">
+              </RowDescription>
+              <RowDescription>
                 {t('expires', {
                   date: format.dateTime(new Date(invitation.expiresAt), DATE),
                 })}
-              </span>
-            </div>
-            <div className="flex gap-2">
+              </RowDescription>
+            </RowContent>
+            <RowActions>
               {invitation.allowedActions.includes('resend') && (
                 <Button
                   variant="outline"
@@ -162,10 +167,10 @@ export function PendingInvitationList({
                   {t('revoke')}
                 </Button>
               )}
-            </div>
-          </li>
+            </RowActions>
+          </ListRow>
         ))}
-      </ul>
+      </RowList>
       {paging !== undefined && paging.error !== null && !paging.isFetchingNextPage && (
         <QueryErrorAlert
           error={paging.error}
