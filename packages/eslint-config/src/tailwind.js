@@ -65,15 +65,28 @@ export const LITERAL_COLOUR =
 /**
  * Where a class string stands besides the defaults of the plugin (`class`/`className`, the calls
  * of `cn`, `cva` and the like): a prop whose name ends in `ClassName`, and a constant or variable
- * named as one that holds classes. The names are whole-name, case-sensitive patterns. A constant
+ * named as one that holds classes – its strings, the values of its objects and what its function
+ * returns. The names are whole-name, case-sensitive patterns. A class string outside `className`
  * is written through `cn` (§18.6), which Prettier sorts too; these names catch one that is not.
+ *
+ * - A prop is listed twice, as the plugin lists `className`: the bare entry reads a string or a
+ *   template literal, the entry with `strings` an expression (a ternary, `&&`).
+ * - The names apply to every file of a package that uses the configuration, so a variable of
+ *   another meaning must not end like these (`ticketClasses` would be read as Tailwind classes).
+ * - The plugin drops an entry it cannot read without an error; the tests of this package prove
+ *   every ending.
  */
 export const CLASS_SELECTORS = [
   { kind: 'attribute', name: '^.+ClassName$' },
+  { kind: 'attribute', name: '^.+ClassName$', match: [{ type: 'strings' }] },
   {
     kind: 'variable',
-    name: '^.+(?:ClassNames?|Classes|_CLASS(?:_NAME|ES)?|_STYLES)$',
-    match: [{ type: 'strings' }, { type: 'objectValues' }],
+    name: '^.+(?:ClassNames?|Classes|_CLASS(?:_NAMES?|ES)?|_STYLES)$',
+    match: [
+      { type: 'strings' },
+      { type: 'objectValues' },
+      { type: 'anonymousFunctionReturn', match: [{ type: 'strings' }, { type: 'objectValues' }] },
+    ],
   },
 ];
 

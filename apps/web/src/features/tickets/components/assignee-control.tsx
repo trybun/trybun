@@ -15,6 +15,7 @@ import {
 } from '@trybun/ui/components/combobox';
 import { Text } from '@trybun/ui/components/text';
 import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-query';
+import { cn } from '@trybun/ui/lib/utils';
 import { ChevronDownIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useState, type Ref } from 'react';
@@ -221,7 +222,7 @@ export function AssigneePicker({
                 {members.isPending ? t('view.loadingPeople') : t('view.noPeople')}
               </Text>
             }
-            alert={readError(3, 'items-center px-2 py-3')}
+            alert={readError(3, cn('items-center px-2 py-3'))}
             onValueChange={choose}
             onClose={() => setIsOpen(false)}
           />
