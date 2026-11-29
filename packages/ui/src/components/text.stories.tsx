@@ -3,7 +3,7 @@ import { expect } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import { Text } from './text.js';
 
-const VARIANTS = ['body', 'body-strong', 'body-reading', 'caption'] as const;
+const VARIANTS = ['body', 'body-strong', 'body-reading', 'body-reading-strong', 'caption'] as const;
 
 const meta = {
   title: 'Components/Text',
@@ -36,7 +36,7 @@ export const Variants: Story = {
   ),
   play: async ({ canvas }) => {
     const sizes = VARIANTS.map((variant) => getComputedStyle(canvas.getByTestId(variant)).fontSize);
-    await expect(sizes).toEqual(['14px', '14px', '16px', '12px']);
+    await expect(sizes).toEqual(['14px', '14px', '16px', '16px', '12px']);
   },
 };
 

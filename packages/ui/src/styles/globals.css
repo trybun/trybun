@@ -337,6 +337,12 @@
   font-weight: 400;
 }
 
+@utility type-body-reading-strong {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+}
+
 @utility type-body {
   font-size: 0.875rem;
   line-height: 1.25rem;

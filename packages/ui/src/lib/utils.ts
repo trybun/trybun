@@ -26,6 +26,7 @@ export const cn = createCn<'type'>({
             'title-section',
             'title-group',
             'body-reading',
+            'body-reading-strong',
             'body',
             'body-strong',
             'caption',

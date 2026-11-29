@@ -25,6 +25,13 @@ const STYLES = [
     weight: 400,
     use: 'descriptions, comments, help',
   },
+  {
+    name: 'type-body-reading-strong',
+    size: 16,
+    lineHeight: 24,
+    weight: 500,
+    use: 'row titles of reading text',
+  },
   { name: 'type-body', size: 14, lineHeight: 20, weight: 400, use: 'UI text' },
   { name: 'type-body-strong', size: 14, lineHeight: 20, weight: 500, use: 'labels, emphasis' },
   { name: 'type-caption', size: 12, lineHeight: 16, weight: 500, use: 'metadata, table headers' },

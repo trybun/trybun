@@ -51,6 +51,7 @@ export function TimelineList({
             <CommentItem
               key={item.comment.id}
               comment={item.comment}
+              isTeam={isTeam}
               imageIds={imageIds}
               attachmentMaxSizeMb={attachmentMaxSizeMb}
             />

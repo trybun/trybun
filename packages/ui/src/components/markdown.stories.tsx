@@ -43,6 +43,53 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+const SIZES_TEXT = `# One
+
+## Two
+
+### Three
+
+Text with \`code\` in it.
+
+| Status | Meaning |
+|---|---|
+| Open | Waiting for the team |
+`;
+
+function styleOf(root: HTMLElement, selector: string): string {
+  const { fontSize, lineHeight, fontWeight } = getComputedStyle(root.querySelector(selector)!);
+  return `${parseFloat(fontSize)}/${parseFloat(lineHeight)}/${fontWeight}`;
+}
+
+/** Reading text, 16/24: a description, a help page, the customer portal. Headings scale with it. */
+export const Reading: Story = {
+  args: { children: SIZES_TEXT },
+  play: async ({ canvasElement }) => {
+    await expect(styleOf(canvasElement, 'p')).toBe('16/24/400');
+    await expect(styleOf(canvasElement, 'h1')).toBe('18/28/600');
+    await expect(styleOf(canvasElement, 'h2')).toBe('18/28/600');
+    await expect(styleOf(canvasElement, 'h3')).toBe('16/24/600');
+    await expect(styleOf(canvasElement, 'code')).toBe('14/24/400');
+    await expect(styleOf(canvasElement, 'td')).toBe('14/21/400');
+  },
+};
+
+/** UI text for prose, 14/21: a comment in the team view. */
+export const Compact: Story = {
+  args: { children: SIZES_TEXT, size: 'compact' },
+  play: async ({ canvasElement }) => {
+    await expect(styleOf(canvasElement, 'p')).toBe('14/21/400');
+    await expect(styleOf(canvasElement, 'h1')).toBe('16/24/600');
+    await expect(styleOf(canvasElement, 'h2')).toBe('16/24/600');
+    await expect(styleOf(canvasElement, 'h3')).toBe('14/21/600');
+    await expect(styleOf(canvasElement, 'code')).toBe('12.25/18.375/400');
+    await expect(styleOf(canvasElement, 'td')).toBe('12.25/18.375/400');
+    // The heading that opens the text has no space above it; a later one has.
+    await expect(getComputedStyle(canvasElement.querySelector('h1')!).marginTop).toBe('0px');
+    await expect(getComputedStyle(canvasElement.querySelector('h2')!).marginTop).toBe('16px');
+  },
+};
+
 export const Empty: Story = { args: { children: '' } };
 
 /** Raw HTML is not rendered and links with unsafe protocols are plain text (§13.5). */

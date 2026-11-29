@@ -50,7 +50,7 @@ import {
   type MentionCandidate,
   type MentionSearch,
 } from './markdown-editor-mentions.js';
-import { Markdown } from './markdown.js';
+import { Markdown, type MarkdownProps } from './markdown.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs.js';
 import { Textarea } from './textarea.js';
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.js';
@@ -191,6 +191,11 @@ interface MarkdownEditorProps extends Omit<
    * `@{<id>}`. Without it, the editor suggests nobody.
    */
   onMentionSearch?: MentionSearch;
+  /**
+   * The size of the preview: that of the place where the text will be read, so the preview shows
+   * what the reader gets – `compact` for a comment in the team view. Default: `reading`.
+   */
+  previewSize?: MarkdownProps['size'];
   /** Classes of the editor's outer element. */
   className?: string;
 }
@@ -209,6 +214,7 @@ function MarkdownEditor({
   onFilesAdd,
   mentions,
   onMentionSearch,
+  previewSize,
   className,
   disabled,
   readOnly,
@@ -489,7 +495,11 @@ function MarkdownEditor({
           {text.trim() === '' ? (
             <p className="text-muted-foreground">{t('nothingToPreview')}</p>
           ) : (
-            <Markdown attachmentImageIds={attachmentImageIds} mentions={mentions}>
+            <Markdown
+              size={previewSize}
+              attachmentImageIds={attachmentImageIds}
+              mentions={mentions}
+            >
               {text}
             </Markdown>
           )}

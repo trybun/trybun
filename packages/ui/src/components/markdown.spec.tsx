@@ -36,6 +36,14 @@ describe('Markdown', () => {
     },
   );
 
+  it('is reading text by default and UI text when compact', async () => {
+    expect(await render('Text')).toMatch(/^<div data-slot="markdown" data-size="reading"/);
+    expect(await render('Text')).toContain('type-body-reading');
+    const compact = await render('Text', { size: 'compact' });
+    expect(compact).toMatch(/^<div data-slot="markdown" data-size="compact"/);
+    expect(compact).not.toContain('type-body-reading');
+  });
+
   it('shows no image without allowed attachments', async () => {
     expect(await render(IMAGE_CASES[0]!.source)).not.toContain('<img');
   });

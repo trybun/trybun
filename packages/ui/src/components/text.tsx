@@ -10,6 +10,7 @@ const textVariants = cva('', {
       body: 'type-body',
       'body-strong': 'type-body-strong',
       'body-reading': 'type-body-reading',
+      'body-reading-strong': 'type-body-reading-strong',
       caption: 'type-caption',
     },
   },

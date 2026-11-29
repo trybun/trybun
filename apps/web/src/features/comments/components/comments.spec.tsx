@@ -205,6 +205,23 @@ describe('a comment', () => {
     expect(await screen.findByText('First words')).toBeDefined();
   });
 
+  it('shows the text as UI text in the team view and as reading text in the portal', async () => {
+    answer([{ type: 'comment', comment: teamComment() }]);
+    const team = renderTimeline(ticketResponse());
+
+    const inTeam = (await screen.findByText('Checked the logs')).closest('[data-slot="markdown"]');
+    expect(inTeam?.getAttribute('data-size')).toBe('compact');
+    team.unmount();
+
+    answer([{ type: 'comment', comment: teamComment() }]);
+    renderTimeline(ticketResponse(), false);
+
+    const inPortal = (await screen.findByText('Checked the logs')).closest(
+      '[data-slot="markdown"]',
+    );
+    expect(inPortal?.getAttribute('data-size')).toBe('reading');
+  });
+
   it('shows "edited" as text to someone who may not read the history (Q3)', async () => {
     const comment: EndUserComment = {
       ...teamComment({ editedAt: '2026-11-09T11:00:00.000Z', allowedActions: ['read'] }),

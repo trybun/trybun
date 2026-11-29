@@ -135,6 +135,7 @@ Dark:
 | `type-title-section` | 18 / 28 | 600 | section headings (h2) |
 | `type-title-group` | 16 / 24 | 600 | sub-sections and dialog titles (h3) |
 | `type-body-reading` | 16 / 24 | 400 | descriptions, help, portal content (its comments too) |
+| `type-body-reading-strong` | 16 / 24 | 500 | the title of a row of reading text (a portal list, a help topic) |
 | `type-body` | 14 / 20 | 400 | UI text |
 | `type-body-strong` | 14 / 20 | 500 | labels, emphasised UI text |
 | `type-caption` | 12 / 16 | 500 | metadata, table headers |
@@ -143,7 +144,12 @@ Dark:
   - Every heading and text element in `apps/web` and in Trybun's own components uses them.
   - The registry components of shadcn keep their Tailwind sizes; `text-sm` and `text-xs` already equal `type-body` and the size of `type-caption`.
   - This takes over the scope of #533, whose heading styles become `type-title-*`. Unifying the five h3 styles changes some sizes, which #533 had left out.
-- **Reading text** is at most 65 characters wide (`max-w-prose`), with a line height of 1.5 and no justified text. The 768 px width of §2.9 stays for forms and the detail of a record.
+- **Reading text** is at most 65 characters wide (`max-w-prose`), with a line height of 1.5 and no justified text.
+- **Rendered Markdown** (`Markdown` of `@trybun/ui`) takes the size of the place where it is read: `reading` (16 / 24) for a description, a help page and the portal, `compact` (14 / 21) for a comment in the team view.
+  - Prose keeps the line height of 1.5 at both sizes, as in GitHub and Plane; 14 / 20 of `type-body` is for UI text of one or two lines.
+  - Headings scale with the text: `h1` and `h2` are 18 / 28 in reading text and 16 / 24 in compact text; `h3`–`h6` are 16 / 24 and 14 / 21; all at weight 600.
+  - Code and tables are 0.875 em of the text around them (14 px and 12.25 px).
+  - The preview of the editor has the size of the place where the text will be read (`previewSize`). The 768 px width of §2.9 stays for forms and the detail of a record.
 - **Weights:** regular 400 (question 3).
 
 ### Radii
@@ -392,3 +398,4 @@ Every question has an answer. Questions 1–14 name the options and the recommen
 - 2026-11-29 – Implementation, step 4c: `Section`, `EmptyText`, `BackLink`, `TextLink` and `Timestamp` in `features/app-shell`, and `FieldError` for the error of a form, replace the copied regions with a description, empty-list texts, back links, text links, dates and form errors (Rule 6); a link inside a sentence is always underlined (WCAG 1.4.1). The research for this step found comments in the team view at 14 px or smaller in GitHub, Atlassian and Plane, so they are UI text there (maintainer, 2026-11-29). How form errors are announced is #591. List rows follow in step 4d, the rest of the text in step 4e.
 - 2026-11-29 – Implementation, step 4d: `RowList` and `ListRow` in `features/app-shell` replace the copied record cards of ten lists (Rule 6); the title of a row is UI text at 14 px in the team view and reading text at 16 px in the portal (maintainer, 2026-11-29).
 - 2026-11-29 – Implementation, step 4e-1 (text by role): the remaining text of `apps/web` uses `Text` or a `type-*` class, and text without a size class gets its role – the events of the team's timeline and the title of a ticket card on phones become UI text at 14 px. `StatusText`, `TimelineEvent` and `EditedMark` replace copied status lines, timeline events and "edited" marks (Rule 6). Domains of an organization leave monospace, which is for code only. Muted text stays a colour class beside the text style, as in shadcn and Plane; the layout of a timeline event (muted text, strong actor, time on the same line, as in GitHub and Plane) is left to the layout specification (maintainer, 2026-11-29). `Markdown` follows in step 4e-2; description lists and tables in step 4e-3.
+- 2026-11-29 – Implementation, step 4e-2 (Markdown): `Markdown` has the sizes `reading` (16/24, was 16/26) and `compact` (14/21) for comments in the team view; headings scale with the text and `h1`, `h5` and `h6` get a style; code and tables are 0.875 em; the preview of `MarkdownEditor` takes `previewSize` (it was 14 px everywhere, inherited from the tabs). A heading that opens the text has no space above it. The eighth text style `type-body-reading-strong` (16/24, 500) replaces `type-body-reading` with `font-medium` in the title of a reading row (maintainer, 2026-11-29).

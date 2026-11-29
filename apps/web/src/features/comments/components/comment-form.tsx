@@ -205,6 +205,8 @@ function NewCommentForm({
               onBlur={field.onBlur}
               invalid={fieldState.invalid}
               onMentionSearch={mentionSearch}
+              // A comment is UI text in the team view and reading text in the portal.
+              previewSize={isTeam ? 'compact' : 'reading'}
               {...(canAttach ? attachments.editorProps : {})}
             />
             <FieldError
