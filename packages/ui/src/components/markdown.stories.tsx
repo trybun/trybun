@@ -51,9 +51,15 @@ const SIZES_TEXT = `# One
 
 Text with \`code\` in it.
 
+A note[^1].
+
 | Status | Meaning |
 |---|---|
-| Open | Waiting for the team |
+| Open | Waiting for \`TEAM\`[^1] |
+
+> ### Quoted
+
+[^1]: The footnote.
 `;
 
 function styleOf(root: HTMLElement, selector: string): string {
@@ -71,6 +77,10 @@ export const Reading: Story = {
     await expect(styleOf(canvasElement, 'h3')).toBe('16/24/600');
     await expect(styleOf(canvasElement, 'code')).toBe('14/24/400');
     await expect(styleOf(canvasElement, 'td')).toBe('14/21/400');
+    // Code in a table is as large as the table; a footnote reference keeps the 12 px floor.
+    await expect(styleOf(canvasElement, 'td code')).toBe('14/21/400');
+    await expect(getComputedStyle(canvasElement.querySelector('p sup')!).fontSize).toBe('12px');
+    await expect(getComputedStyle(canvasElement.querySelector('td sup')!).fontSize).toBe('12px');
   },
 };
 
@@ -82,8 +92,16 @@ export const Compact: Story = {
     await expect(styleOf(canvasElement, 'h1')).toBe('16/24/600');
     await expect(styleOf(canvasElement, 'h2')).toBe('16/24/600');
     await expect(styleOf(canvasElement, 'h3')).toBe('14/21/600');
-    await expect(styleOf(canvasElement, 'code')).toBe('12.25/18.375/400');
+    await expect(styleOf(canvasElement, 'code')).toBe('12.25/21/400');
     await expect(styleOf(canvasElement, 'td')).toBe('12.25/18.375/400');
+    // Nothing falls below the 12 px floor: the steps do not multiply.
+    await expect(styleOf(canvasElement, 'td code')).toBe('12.25/18.375/400');
+    await expect(getComputedStyle(canvasElement.querySelector('p sup')!).fontSize).toBe('12px');
+    await expect(getComputedStyle(canvasElement.querySelector('td sup')!).fontSize).toBe('12px');
+    // A heading that opens a quote has no space above it either.
+    await expect(getComputedStyle(canvasElement.querySelector('blockquote h3')!).marginTop).toBe(
+      '0px',
+    );
     // The heading that opens the text has no space above it; a later one has.
     await expect(getComputedStyle(canvasElement.querySelector('h1')!).marginTop).toBe('0px');
     await expect(getComputedStyle(canvasElement.querySelector('h2')!).marginTop).toBe('16px');

@@ -51,6 +51,7 @@ import {
   type MentionSearch,
 } from './markdown-editor-mentions.js';
 import { Markdown, type MarkdownProps } from './markdown.js';
+import { Text } from './text.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs.js';
 import { Textarea } from './textarea.js';
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.js';
@@ -192,8 +193,9 @@ interface MarkdownEditorProps extends Omit<
    */
   onMentionSearch?: MentionSearch;
   /**
-   * The size of the preview: that of the place where the text will be read, so the preview shows
-   * what the reader gets – `compact` for a comment in the team view. Default: `reading`.
+   * The size of the preview: that of the text in the view the writer is in – `compact` for a
+   * comment in the team view (the portal shows the same comment as reading text). Default:
+   * `reading`.
    */
   previewSize?: MarkdownProps['size'];
   /** Classes of the editor's outer element. */
@@ -493,7 +495,12 @@ function MarkdownEditor({
         </TabsContent>
         <TabsContent value="preview" className="min-h-24 pt-3">
           {text.trim() === '' ? (
-            <p className="text-muted-foreground">{t('nothingToPreview')}</p>
+            <Text
+              variant={previewSize === 'compact' ? 'body' : 'body-reading'}
+              className="text-muted-foreground"
+            >
+              {t('nothingToPreview')}
+            </Text>
           ) : (
             <Markdown
               size={previewSize}

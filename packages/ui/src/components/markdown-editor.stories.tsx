@@ -47,18 +47,43 @@ export const Filled: Story = {
 /** The preview renders the text with the rules of every view (§6.2). */
 export const Preview: Story = {
   args: { defaultValue: Filled.args?.defaultValue },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('tab', { name: 'Preview' }));
     await expect(await canvas.findByRole('heading', { name: 'Steps' })).toBeInTheDocument();
     await expect(canvas.queryByRole('toolbar')).toBeNull();
     await expect(canvas.getByRole('checkbox', { name: 'Check the log' })).toBeDisabled();
+    // Reading text by default, whatever the size of the tabs around it.
+    const text = canvasElement.querySelector('[data-slot="markdown"] li')!;
+    await expect(getComputedStyle(text).fontSize).toBe('16px');
+  },
+};
+
+/** A comment in the team view: the preview is UI text, as the comment will be there. */
+export const PreviewCompact: Story = {
+  args: { defaultValue: Filled.args?.defaultValue, previewSize: 'compact' },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('tab', { name: 'Preview' }));
+    await canvas.findByRole('heading', { name: 'Steps' });
+    const text = canvasElement.querySelector('[data-slot="markdown"] li')!;
+    await expect(getComputedStyle(text).fontSize).toBe('14px');
+    await expect(getComputedStyle(text).lineHeight).toBe('21px');
   },
 };
 
 export const EmptyPreview: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('tab', { name: 'Preview' }));
-    await expect(await canvas.findByText('Nothing to preview')).toBeInTheDocument();
+    const empty = await canvas.findByText('Nothing to preview');
+    await expect(getComputedStyle(empty).fontSize).toBe('16px');
+  },
+};
+
+export const EmptyPreviewCompact: Story = {
+  args: { previewSize: 'compact' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('tab', { name: 'Preview' }));
+    const empty = await canvas.findByText('Nothing to preview');
+    await expect(getComputedStyle(empty).fontSize).toBe('14px');
   },
 };
 

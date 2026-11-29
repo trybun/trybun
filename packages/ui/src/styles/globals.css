@@ -349,6 +349,13 @@
   font-weight: 400;
 }
 
+/* UI text as prose of several lines, e.g. a comment in the team view: the line height of 1.5. */
+@utility type-body-prose {
+  font-size: 0.875rem;
+  line-height: 1.3125rem;
+  font-weight: 400;
+}
+
 @utility type-body-strong {
   font-size: 0.875rem;
   line-height: 1.25rem;
@@ -359,6 +366,19 @@
   font-size: 0.75rem;
   line-height: 1rem;
   font-weight: 500;
+}
+
+/*
+ * Sizes inside rendered Markdown, relative to the text around them, so they follow its size:
+ * `prose-small` for code and tables, a step smaller; `prose-same` where a smaller element holds
+ * another one (code in a table or in a code block), so the steps do not multiply.
+ */
+@utility prose-small {
+  font-size: 0.875em;
+}
+
+@utility prose-same {
+  font-size: 1em;
 }
 
 /*

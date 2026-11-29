@@ -33,6 +33,13 @@ const STYLES = [
     use: 'row titles of reading text',
   },
   { name: 'type-body', size: 14, lineHeight: 20, weight: 400, use: 'UI text' },
+  {
+    name: 'type-body-prose',
+    size: 14,
+    lineHeight: 21,
+    weight: 400,
+    use: 'comments in the team view',
+  },
   { name: 'type-body-strong', size: 14, lineHeight: 20, weight: 500, use: 'labels, emphasis' },
   { name: 'type-caption', size: 12, lineHeight: 16, weight: 500, use: 'metadata, table headers' },
 ] as const;

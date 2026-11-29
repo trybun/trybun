@@ -28,6 +28,7 @@ export const cn = createCn<'type'>({
             'body-reading',
             'body-reading-strong',
             'body',
+            'body-prose',
             'body-strong',
             'caption',
           ],

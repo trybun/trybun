@@ -41,6 +41,7 @@ describe('Markdown', () => {
     expect(await render('Text')).toContain('type-body-reading');
     const compact = await render('Text', { size: 'compact' });
     expect(compact).toMatch(/^<div data-slot="markdown" data-size="compact"/);
+    expect(compact).toMatch(/class="[^"]*\btype-body-prose\b/);
     expect(compact).not.toContain('type-body-reading');
   });
 

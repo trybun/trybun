@@ -105,6 +105,19 @@ describe('VisibilityControl', () => {
     });
   });
 
+  it('previews the reason of a refusal as the comment it becomes in the team view', async () => {
+    const user = userEvent.setup();
+    answer(PENDING);
+    renderView();
+
+    await user.click(await screen.findByRole('button', { name: 'Refuse' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Refuse to share ERP-12?' });
+    await user.click(await within(dialog).findByRole('tab', { name: 'Preview' }));
+
+    const empty = await within(dialog).findByText('Nothing to preview');
+    expect(empty.getAttribute('data-variant')).toBe('body');
+  });
+
   it('refuses a request only with a reason', async () => {
     const user = userEvent.setup();
     answer(PENDING);

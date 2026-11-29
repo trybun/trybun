@@ -177,6 +177,41 @@ describe('the comment field', () => {
   });
 });
 
+describe('the preview of a comment', () => {
+  it.each([
+    ['the team view', true, 'body'],
+    ['the portal', false, 'body-reading'],
+  ] as const)('has the size of the comment in %s', async (_view, isTeam, variant) => {
+    const user = userEvent.setup();
+    answer([]);
+    renderTimeline(ticketResponse({ allowedActions: ['read', 'add_comment'] }), isTeam);
+
+    await user.click(await screen.findByRole('tab', { name: 'Preview' }));
+
+    const empty = await screen.findByText('Nothing to preview');
+    expect(empty.getAttribute('data-variant')).toBe(variant);
+  });
+
+  it('is compact in the redaction of a comment, which only the team opens', async () => {
+    const user = userEvent.setup();
+    answer([{ type: 'comment', comment: teamComment() }]);
+    fake.on('GET /api/v1/comments/{commentId}/revisions', {
+      data: { items: [], nextCursor: null },
+    });
+    renderTimeline(ticketResponse());
+
+    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
+    await user.click(await dialog.findByRole('tab', { name: 'Preview' }));
+
+    const preview = (await dialog.findByText('Checked the logs', { selector: 'p' })).closest(
+      '[data-slot="markdown"]',
+    );
+    expect(preview?.getAttribute('data-size')).toBe('compact');
+  });
+});
+
 describe('a comment', () => {
   it('labels an internal note and opens the history from "edited" (§6.1)', async () => {
     const user = userEvent.setup();
@@ -202,7 +237,9 @@ describe('a comment', () => {
     await user.click(item.getByRole('button', { name: 'edited – show the edit history' }));
 
     expect(await screen.findByRole('dialog', { name: 'Edit history' })).toBeDefined();
-    expect(await screen.findByText('First words')).toBeDefined();
+    // The earlier versions have the size of the comment in the team view.
+    const version = await screen.findByText('First words');
+    expect(version.closest('[data-slot="markdown"]')?.getAttribute('data-size')).toBe('compact');
   });
 
   it('shows the text as UI text in the team view and as reading text in the portal', async () => {

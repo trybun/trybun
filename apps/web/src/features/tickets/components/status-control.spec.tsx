@@ -256,6 +256,18 @@ describe('StatusControl', () => {
 });
 
 describe('the reject dialog', () => {
+  it('previews the reason as the comment it becomes in the team view', async () => {
+    answer(ticketResponse());
+    renderView();
+
+    const user = await chooseStatus('Rejected');
+    const dialog = await screen.findByRole('dialog', { name: 'Reject ERP-12' });
+    await user.click(await within(dialog).findByRole('tab', { name: 'Preview' }));
+
+    const empty = await within(dialog).findByText('Nothing to preview');
+    expect(empty.getAttribute('data-variant')).toBe('body');
+  });
+
   it('requires a reason, then rejects with it and offers no Undo', async () => {
     answer(ticketResponse());
     fake.on('PUT /api/v1/tickets/{ticketId}/status', {
