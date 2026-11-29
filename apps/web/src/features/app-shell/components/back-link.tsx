@@ -1,35 +1,19 @@
-import { cn } from '@trybun/ui/lib/utils';
-import { ChevronLeftIcon } from 'lucide-react';
+import { BackLink as UiBackLink } from '@trybun/ui/components/back-link';
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 
 /**
- * The link above the heading of a detail page back to the page it belongs to (Rule 6), as the
- * back link of GOV.UK and the parent link of Primer's page header: a real link to the parent
- * page, `href`, whose name is the label ("Projects"), never a history step. It is 44 px high on
- * touch and compact with a fine pointer on wide screens (§2.9).
+ * `BackLink` of `@trybun/ui` with the link of Next.js, bound here once (§18.6): the link above
+ * the heading of a detail page to its parent page, `href`.
  */
 export function BackLink({
-  href,
-  children,
   className,
-  ...props
-}: {
-  href: ComponentProps<typeof Link>['href'];
-  /** The name of the parent page. */
-  children: ReactNode;
-} & Omit<ComponentProps<typeof Link>, 'href' | 'children'>) {
+  children,
+  ...link
+}: { children: ReactNode } & Omit<ComponentProps<typeof Link>, 'children'>) {
   return (
-    <Link
-      href={href}
-      className={cn(
-        'flex min-h-11 w-fit items-center gap-1 rounded-inner type-body-strong text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:pointer-fine:min-h-0',
-        className,
-      )}
-      {...props}
-    >
-      <ChevronLeftIcon aria-hidden className="size-4" />
+    <UiBackLink className={className} render={<Link {...link} />}>
       {children}
-    </Link>
+    </UiBackLink>
   );
 }
