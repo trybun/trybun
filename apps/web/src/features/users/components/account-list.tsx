@@ -13,6 +13,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@trybun/ui/components/select';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from '@trybun/ui/components/table';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { Fragment, useDeferredValue, useState } from 'react';
@@ -173,61 +183,59 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
               </ListRow>
             ))}
           </RowList>
-          <table className="hidden w-full text-sm md:table">
-            <caption className="sr-only">{t('title')}</caption>
-            <thead className="text-left text-muted-foreground">
-              <tr className="border-b border-border">
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  {t('name')}
-                </th>
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  {t('email')}
-                </th>
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  {t('kind')}
-                </th>
-                <th scope="col" className="py-2 pr-3 font-medium">
-                  {t('state')}
-                </th>
-                <th scope="col" className="py-2 font-medium">
-                  <span className="sr-only">{t('actions')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ user, pageAccounts }) => (
-                <Fragment key={user.id}>
-                  <tr className="border-b border-border">
-                    <th scope="row" className="max-w-48 truncate py-2 pr-3 text-left font-medium">
-                      {user.displayName ?? t('noName')}
-                    </th>
-                    <td className="max-w-64 truncate py-2 pr-3">{user.email ?? t('noEmail')}</td>
-                    <td className="py-2 pr-3">{t(`kinds.${user.kind}`)}</td>
-                    <td className="py-2 pr-3">
-                      <span className="flex flex-wrap items-center gap-1">
-                        {user.state === 'active' && t('states.active')}
-                        <AccountBadges user={user} />
-                      </span>
-                    </td>
-                    <td className="py-1 text-right">
-                      <AccountActions user={user} name={nameOf(user)} />
-                    </td>
-                  </tr>
-                  <AccountInvitations
-                    user={user}
-                    pageAccounts={pageAccounts}
-                    wrap={(content) => (
-                      <tr className="border-b border-border">
-                        <td colSpan={5} className="py-2">
-                          {content}
-                        </td>
-                      </tr>
-                    )}
-                  />
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
+          <div className="hidden md:block">
+            <Table>
+              <TableCaption visuallyHidden>{t('title')}</TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('name')}</TableHead>
+                  <TableHead>{t('email')}</TableHead>
+                  <TableHead>{t('kind')}</TableHead>
+                  <TableHead>{t('state')}</TableHead>
+                  <TableHead>
+                    <span className="sr-only">{t('actions')}</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map(({ user, pageAccounts }) => (
+                  <Fragment key={user.id}>
+                    <TableRow>
+                      {/* A long name or address wraps, so the table never scrolls sideways and
+                          the actions of a row stay in view at the tablet width (§2.9). */}
+                      <TableRowHeader className="min-w-28 wrap-anywhere whitespace-normal">
+                        {user.displayName ?? t('noName')}
+                      </TableRowHeader>
+                      <TableCell className="min-w-28 wrap-anywhere whitespace-normal">
+                        {user.email ?? t('noEmail')}
+                      </TableCell>
+                      <TableCell>{t(`kinds.${user.kind}`)}</TableCell>
+                      <TableCell className="whitespace-normal">
+                        <span className="flex flex-wrap items-center gap-1">
+                          {user.state === 'active' && t('states.active')}
+                          <AccountBadges user={user} />
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <AccountActions user={user} name={nameOf(user)} />
+                      </TableCell>
+                    </TableRow>
+                    <AccountInvitations
+                      user={user}
+                      pageAccounts={pageAccounts}
+                      wrap={(content) => (
+                        <TableRow>
+                          <TableCell colSpan={5} className="whitespace-normal">
+                            {content}
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    />
+                  </Fragment>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </>
       )}
       {/* Gone while the page is read again, so a second failure is announced again. **Load more**

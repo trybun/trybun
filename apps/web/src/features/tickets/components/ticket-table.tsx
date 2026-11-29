@@ -5,11 +5,13 @@ import { Checkbox } from '@trybun/ui/components/checkbox';
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableCellLabel,
   TableHead,
   TableHeader,
   TableRow,
+  TableRowHeader,
   TableSortButton,
   type TableSortDirection,
 } from '@trybun/ui/components/table';
@@ -79,12 +81,14 @@ export function TicketTable({
   onSort: (columnId: string) => void;
   rowActions?: (ticket: TicketListItem) => React.ReactNode;
 }) {
+  const t = useTranslations('tickets.list');
   return (
     // The narrow columns are limited where they would not fit otherwise (#295): the tablet widths
     // below `lg` (four narrow columns) and the desktop widths from `xl` to `2xl` (seven). With the
     // cell padding a column is then at most 100 px wide (44 + 83 + 112 + 4 × 100 ≤ 656 px at
     // 768 px; 32 + 83 + 112 + 7 × 100 ≤ 992 px at 1280 px), so the table fits in every language.
     <Table className="max-lg:table-label-limit-21 xl:max-2xl:table-label-limit-21">
+      <TableCaption visuallyHidden>{t('title')}</TableCaption>
       <TableHeader>
         {table.getHeaderGroups().map((group) => (
           <TableRow key={group.id}>
@@ -118,22 +122,33 @@ export function TicketTable({
           const isSelected = row.getIsSelected();
           return (
             <TableRow key={row.id} data-state={isSelected ? 'selected' : undefined}>
-              {row.getAllCells().map((cell) => (
-                <TableCell key={cell.id} className={cn(COLUMN_CLASS[cell.column.id])}>
-                  {cell.column.id === 'select' ? (
-                    <TicketCheckbox table={table} ticket={row.original} isSelected={isSelected} />
-                  ) : cell.column.id === 'title' && rowActions !== undefined ? (
-                    // The row actions sit under the title, as on the cards of phones, so they
-                    // are never behind horizontal scrolling (S1-13 QA).
-                    <div className="flex flex-col gap-2">
-                      <table.FlexRender cell={cell} />
-                      {rowActions(row.original)}
-                    </div>
-                  ) : (
+              {row.getAllCells().map((cell) =>
+                cell.column.id === 'identifier' ? (
+                  // The identifier names the ticket of the row: short, and without the actions
+                  // the title cell may hold, which a screen reader would repeat with every cell.
+                  <TableRowHeader
+                    key={cell.id}
+                    className={cn('font-normal', COLUMN_CLASS[cell.column.id])}
+                  >
                     <table.FlexRender cell={cell} />
-                  )}
-                </TableCell>
-              ))}
+                  </TableRowHeader>
+                ) : (
+                  <TableCell key={cell.id} className={cn(COLUMN_CLASS[cell.column.id])}>
+                    {cell.column.id === 'select' ? (
+                      <TicketCheckbox table={table} ticket={row.original} isSelected={isSelected} />
+                    ) : cell.column.id === 'title' && rowActions !== undefined ? (
+                      // The row actions sit under the title, as on the cards of phones, so they
+                      // are never behind horizontal scrolling (S1-13 QA).
+                      <div className="flex flex-col gap-2">
+                        <table.FlexRender cell={cell} />
+                        {rowActions(row.original)}
+                      </div>
+                    ) : (
+                      <table.FlexRender cell={cell} />
+                    )}
+                  </TableCell>
+                ),
+              )}
             </TableRow>
           );
         })}

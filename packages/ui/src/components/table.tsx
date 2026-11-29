@@ -77,8 +77,8 @@ const CHECKBOX_CELL =
   '[&:has([role=checkbox])]:h-11 [&:has([role=checkbox])]:w-11 [&:has([role=checkbox])]:px-3.5 xl:pointer-fine:[&:has([role=checkbox])]:h-auto xl:pointer-fine:[&:has([role=checkbox])]:w-auto xl:pointer-fine:[&:has([role=checkbox])]:px-2';
 
 /**
- * A column header. With `sortDirection` the column is sortable: the header carries `aria-sort`
- * and a `TableSortButton` inside it shows the direction.
+ * A column header (`th scope="col"`). With `sortDirection` the column is sortable: the header
+ * carries `aria-sort` and a `TableSortButton` inside it shows the direction.
  */
 function TableHead({
   className,
@@ -89,6 +89,7 @@ function TableHead({
   return (
     <th
       data-slot="table-head"
+      scope="col"
       aria-sort={sortDirection}
       className={cn(
         'h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground',
@@ -154,6 +155,21 @@ function TableCell({ className, ...props }: ComponentProps<'td'>) {
 }
 
 /**
+ * The header cell of a row (`th scope="row"`): the cell that names the record, e.g. the name of an
+ * account, so a screen reader announces it with every other cell of the row.
+ */
+function TableRowHeader({ className, ...props }: ComponentProps<'th'>) {
+  return (
+    <th
+      data-slot="table-row-header"
+      scope="row"
+      className={cn('p-2 text-left align-middle font-medium whitespace-nowrap', className)}
+      {...props}
+    />
+  );
+}
+
+/**
  * The label of a cell or a header that cannot be sorted in a narrow column: in the label limit of
  * the table (`table-label-limit-*`) it is at most the limit wide and wraps; elsewhere it is plain
  * text.
@@ -162,11 +178,19 @@ function TableCellLabel({ className, ...props }: ComponentProps<'span'>) {
   return <span data-slot="table-cell-label" className={className} {...props} />;
 }
 
-function TableCaption({ className, ...props }: ComponentProps<'caption'>) {
+/**
+ * The name of the table, which a screen reader announces with it. `visuallyHidden` keeps it for
+ * assistive technologies only, for a table under a heading that already names it on the screen.
+ */
+function TableCaption({
+  className,
+  visuallyHidden = false,
+  ...props
+}: ComponentProps<'caption'> & { visuallyHidden?: boolean }) {
   return (
     <caption
       data-slot="table-caption"
-      className={cn('mt-4 text-sm text-muted-foreground', className)}
+      className={cn(visuallyHidden ? 'sr-only' : 'mt-4 type-body text-muted-foreground', className)}
       {...props}
     />
   );
@@ -180,6 +204,7 @@ export {
   TableHead,
   TableRow,
   TableCell,
+  TableRowHeader,
   TableCellLabel,
   TableCaption,
   TableSortButton,
