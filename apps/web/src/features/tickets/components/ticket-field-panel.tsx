@@ -1,5 +1,4 @@
-import { DescriptionItem, DescriptionList } from '@trybun/ui/components/description-list';
-('use client');
+'use client';
 
 import {
   type Ticket,
@@ -7,6 +6,7 @@ import {
   ticketPrioritySchema,
   ticketTypeSchema,
 } from '@trybun/contracts/tickets';
+import { DescriptionItem, DescriptionList } from '@trybun/ui/components/description-list';
 import { useTranslations } from 'next-intl';
 import { useIsTicketChanging } from '../mutations.js';
 import { AssigneeControl } from './assignee-control.js';
