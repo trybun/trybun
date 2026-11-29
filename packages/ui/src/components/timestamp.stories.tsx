@@ -1,28 +1,41 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { NextIntlClientProvider } from 'next-intl';
+import type { ReactNode } from 'react';
 import { expect } from 'storybook/test';
+import { viewport } from '../../.storybook/viewports.js';
 import { Text } from './text.js';
 import { Timestamp } from './timestamp.js';
 
 const MOMENT = '2026-11-29T07:30:00.000Z';
+const NOW = new Date('2026-11-29T10:00:00.000Z');
+
+/** A fixed clock, language and time zone, so the stories assert the exact texts. */
+function At({ children }: { children: ReactNode }) {
+  return (
+    <NextIntlClientProvider locale="en" messages={{}} timeZone="UTC" now={NOW}>
+      {children}
+    </NextIntlClientProvider>
+  );
+}
 
 const meta = {
   title: 'Components/Timestamp',
   component: Timestamp,
   args: { value: MOMENT },
+  decorators: [(story) => <At>{story()}</At>],
 } satisfies Meta<typeof Timestamp>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// The date and the time in the language and time zone of the person (the stories run in
-// Europe/Warsaw), with the machine-readable value.
+// The date and the time in the language and time zone of the person, with the machine-readable
+// value.
 export const Default: Story = {
   play: async ({ canvas }) => {
-    const time = canvas.getByText(/2026/);
+    const time = canvas.getByText('Nov 29, 2026, 7:30 AM');
     await expect(time.tagName).toBe('TIME');
     await expect(time).toHaveAttribute('datetime', MOMENT);
-    await expect(time).toHaveTextContent(/29.*2026.*8:30/);
     await expect(time).not.toHaveAttribute('title');
   },
 };
@@ -30,14 +43,11 @@ export const Default: Story = {
 // The distance from now, with the date and the time as its title.
 export const Relative: Story = {
   args: { relative: true },
-  render: (args) => (
-    <Timestamp {...args} value={new Date(Date.now() - 2 * 3_600_000).toISOString()} />
-  ),
-  play: async ({ canvasElement }) => {
-    const time = canvasElement.querySelector('time')!;
-    await expect(time).toHaveTextContent(/2 hours ago|2 godziny temu/);
-    await expect(time.getAttribute('title')).toMatch(/\d{4}/);
-    await expect(new Date(time.getAttribute('datetime')!).getTime()).toBeLessThan(Date.now());
+  play: async ({ canvas }) => {
+    const time = canvas.getByText('2 hours ago');
+    await expect(time.tagName).toBe('TIME');
+    await expect(time).toHaveAttribute('datetime', MOMENT);
+    await expect(time).toHaveAttribute('title', 'Nov 29, 2026, 7:30 AM');
   },
 };
 
@@ -55,9 +65,24 @@ export const InASentence: Story = {
     const time = canvas.getByText('earlier today');
     await expect(time.tagName).toBe('TIME');
     await expect(time).toHaveAttribute('datetime', MOMENT);
+    await expect(time).toHaveAttribute('title', 'Nov 29, 2026, 7:30 AM');
     await expect(time).toHaveAttribute('lang', 'en');
+    await expect(time).not.toHaveTextContent('2 hours ago');
     await expect(getComputedStyle(time).fontSize).toBe('14px');
     await expect(getComputedStyle(time).fontWeight).toBe('500');
     await expect(getComputedStyle(time).color).toBe(getComputedStyle(time.parentElement!).color);
   },
 };
+
+// It has no layout of its own: on every width it is inline text of the line it stands in.
+export const Phone: Story = {
+  ...InASentence,
+  globals: viewport('phone'),
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByText('earlier today')).display).toBe('inline');
+  },
+};
+
+export const Tablet: Story = { ...Phone, globals: viewport('tablet') };
+
+export const Desktop: Story = { ...Phone, globals: viewport('desktop') };

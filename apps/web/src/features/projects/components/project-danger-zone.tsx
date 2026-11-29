@@ -11,8 +11,8 @@ import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { useArchiveProject, useDeleteProject, useUnarchiveProject } from '../mutations.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
+import { useArchiveProject, useDeleteProject, useUnarchiveProject } from '../mutations.js';
 
 /**
  * The Danger zone of the project settings (§7.3), for the Administrator: archive – with Undo

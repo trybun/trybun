@@ -44,6 +44,7 @@ export const InsideAPage: Story = {
   args: {
     title: 'Invitation expired',
     headingLevel: 2,
+    headingId: 'expired-title',
     children: undefined,
     action: undefined,
     role: 'alert',
@@ -58,6 +59,7 @@ export const InsideAPage: Story = {
     ).toBeVisible();
     await expect(alert.querySelector('p')).toBeNull();
     await expect(alert.querySelector('button')).toBeNull();
+    await expect(canvas.getByRole('heading', { level: 2 })).toHaveAttribute('id', 'expired-title');
     // A `div` takes no name from its heading.
     await expect(alert).not.toHaveAttribute('aria-labelledby');
     await expect(getComputedStyle(alert).maxWidth).toBe('none');

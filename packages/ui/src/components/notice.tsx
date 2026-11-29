@@ -10,8 +10,11 @@ import type { ReactNode } from 'react';
  * heading, the explanation and one action – a page that was not found, an error, an empty area,
  * the end of a flow.
  * `headingLevel` continues the outline of the page around it. The explanation is reading text
- * (16 px), as it is the content of the page. `render={<section />}` with `headingId` makes it a
- * region named by its heading.
+ * (16 px), as it is the content of the page.
+ *
+ * `render={<section />}` with `headingId` makes it a region named by its heading. `render` is an
+ * empty element that can take a name: its own children would replace the heading, the text and
+ * the action, and its classes are joined, not merged, so classes of the place go on `Notice`.
  */
 function Notice({
   title,

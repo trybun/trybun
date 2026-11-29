@@ -7,7 +7,7 @@ import type { ComponentProps, ReactNode } from 'react';
  * A named region of a page: a heading, an optional description, optional actions and
  * the content, as the card header of shadcn (title, description, action) and the annotated
  * section of Polaris. The heading names the region (`aria-labelledby`), so `headingId` is required;
- * `headingLevel` continues the outline of the page. Actions sit beside the heading and wrap
+ * `headingLevel` continues the outline of the page. An `id` goes to the `section` itself, like its other props. Actions sit beside the heading and wrap
  * below it when the row is too narrow.
  */
 function Section({
