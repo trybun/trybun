@@ -4,7 +4,7 @@
 
 The project is delivered with an **AI Engineering** approach: AI agents write the code, tests and documentation, and humans define the requirements and review and approve every change. The system specification in [`docs/spec/`](docs/spec/README.md) is the source of truth; the [implementation plan](docs/plan/implementation-plan.md) shows what is built and what comes next.
 
-> **Status:** Stage 1 (MVP) is in progress; Trybun is not ready for production yet. What already works can be tried locally (see [Getting started](#getting-started)): the [implementation plan](docs/plan/implementation-plan.md) marks every finished task, and the [changelog](CHANGELOG.md) lists what each release added.
+> **Status:** Stage 1 (MVP) is in progress; Trybun is not ready for production yet – the [exit criteria of Stage 1](docs/plan/implementation-plan.md#stage-1--mvp) say what is still missing. What already works on `main` can be tried locally (see [Getting started](#getting-started)). The [implementation plan](docs/plan/implementation-plan.md) marks every task finished on `main`; the [changelog](CHANGELOG.md) lists what each published release contains.
 
 ## Prerequisites
 
