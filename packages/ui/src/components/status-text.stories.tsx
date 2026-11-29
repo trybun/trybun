@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
+import { viewport } from '../../.storybook/viewports.js';
 import { StatusText } from './status-text.js';
 
 const meta = {
@@ -33,3 +34,25 @@ export const Reading: Story = {
     await expect(status).toHaveAttribute('aria-busy', 'true');
   },
 };
+
+// On a phone a long text wraps inside the page.
+export const Phone: Story = {
+  globals: viewport('phone'),
+  args: {
+    children: 'Checking the invitation and the account it belongs to, this can take a moment…',
+  },
+  play: async ({ canvas }) => {
+    const text = canvas.getByText(
+      'Checking the invitation and the account it belongs to, this can take a moment…',
+    );
+    await expect(text.getBoundingClientRect().height).toBeGreaterThan(20);
+    await expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    );
+  },
+};
+
+export const Tablet: Story = { globals: viewport('tablet') };
+
+export const Desktop: Story = { globals: viewport('desktop') };

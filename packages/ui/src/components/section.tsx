@@ -35,8 +35,13 @@ function Section({
     </Heading>
   );
   return (
-    <section aria-labelledby={id} className={cn('flex flex-col gap-4', className)} {...props}>
-      <div className="flex flex-col gap-1">
+    <section
+      data-slot="section"
+      aria-labelledby={id}
+      className={cn('flex flex-col gap-4', className)}
+      {...props}
+    >
+      <div data-slot="section-header" className="flex flex-col gap-1">
         {actions ? (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             {heading}

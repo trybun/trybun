@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
 import { Notice } from '@trybun/ui/components/notice';
+import type { ReactNode } from 'react';
 
 /** A state of the acceptance page that ends the flow or needs the person's action (ADR 0009). */
 export function InvitationMessage({

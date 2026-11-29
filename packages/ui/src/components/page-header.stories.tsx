@@ -32,8 +32,10 @@ export const Default: Story = {
     await expect(getComputedStyle(description).fontSize).toBe('14px');
     await expect(getComputedStyle(description).color).not.toBe(getComputedStyle(heading).color);
     await expect(boxOf(action).left).toBeGreaterThan(boxOf(heading).right);
-    // With a description the actions keep to the top, beside the heading.
-    await expect(boxOf(action).top).toBeLessThan(boxOf(description).top);
+    // With a description the actions keep to the top of the header, not to its middle.
+    const header = heading.closest('[data-slot="page-header"]')!;
+    await expect(Math.abs(boxOf(action).top - boxOf(header).top)).toBeLessThan(1);
+    await expect(boxOf(action).bottom).toBeLessThan(boxOf(header).bottom);
   },
 };
 
@@ -71,7 +73,7 @@ export const BadgeAndReadingText: Story = {
 // On a phone the actions stand below the heading, and a long title wraps.
 export const Phone: Story = {
   globals: viewport('phone'),
-  args: { title: 'Customer-portal-of-the-organization-with-a-very-long-name' },
+  args: { title: 'Customerportaloftheorganizationwithaverylongnamethatdoesnotbreak' },
   play: async ({ canvas }) => {
     const heading = canvas.getByRole('heading', { level: 1 });
     const description = canvas.getByText('Every project of the team.');
@@ -85,3 +87,24 @@ export const Phone: Story = {
 };
 
 export const Tablet: Story = { ...Default, globals: viewport('tablet') };
+
+// A long title beside the actions wraps in its own column; the actions keep their width and place.
+export const Desktop: Story = {
+  globals: viewport('desktop'),
+  args: {
+    title: 'Customerportaloftheorganizationwithaverylongnamethatdoesnotbreak'.repeat(3),
+    className: 'max-w-3xl',
+    lang: 'en',
+  },
+  play: async ({ canvas }) => {
+    const heading = canvas.getByRole('heading', { level: 1 });
+    const header = heading.closest('[data-slot="page-header"]')!;
+    const action = canvas.getByRole('button', { name: 'New project' });
+    // Props and classes of the place reach the header.
+    await expect(header).toHaveAttribute('lang', 'en');
+    await expect(getComputedStyle(header).maxWidth).toBe('768px');
+    await expect(boxOf(heading).right).toBeLessThanOrEqual(boxOf(action).left);
+    await expect(boxOf(action).right).toBeLessThanOrEqual(boxOf(header).right + 1);
+    await expect(boxOf(heading).height).toBeGreaterThan(32);
+  },
+};

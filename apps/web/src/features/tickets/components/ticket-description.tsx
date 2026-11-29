@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type TicketResponse, ticketDescriptionSchema } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Heading } from '@trybun/ui/components/heading';
 import { Markdown } from '@trybun/ui/components/markdown';
@@ -24,7 +25,6 @@ import { LazyMarkdownEditor } from './lazy-markdown-editor.js';
 import { LazyRedactionDialog } from '../../comments/components/lazy-redaction-dialog.js';
 import { LazyRevisionsDialog } from '../../comments/components/lazy-revisions-dialog.js';
 import { EditedMark } from '../../comments/components/edited-mark.js';
-import { EmptyText } from '@trybun/ui/components/empty-text';
 
 const descriptionFormSchema = z.object({
   description: ticketDescriptionSchema,

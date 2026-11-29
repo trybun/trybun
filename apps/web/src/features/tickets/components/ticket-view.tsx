@@ -9,6 +9,7 @@ import {
   ticketPublicStatusSchema,
 } from '@trybun/contracts/tickets';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
+import { Section } from '@trybun/ui/components/section';
 import { Text } from '@trybun/ui/components/text';
 import { ArchiveIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -31,7 +32,6 @@ import { PublicStatusBadge } from './public-status-badge.js';
 import { ResolutionConfirmationPanel } from './resolution-confirmation-panel.js';
 import { BackLink } from '../../app-shell/components/back-link.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
-import { Section } from '@trybun/ui/components/section';
 import { TimelineEvent } from '../../comments/components/timeline-event.js';
 
 /**

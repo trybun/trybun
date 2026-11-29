@@ -1,9 +1,9 @@
 import { buttonVariants } from '@trybun/ui/components/button';
+import { Notice } from '@trybun/ui/components/notice';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { pageTitle } from '../page-title.js';
-import { Notice } from '@trybun/ui/components/notice';
 
 /** The home a not-found page leads back to: the side's root, or the index of the help. */
 export type NotFoundHome = '/' | '/portal' | '/help';

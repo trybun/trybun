@@ -1,8 +1,8 @@
+import { PageHeader } from '@trybun/ui/components/page-header';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation.js';
 import { getTranslations } from 'next-intl/server';
 import { RateLimitedNotice } from '../../../../../../../features/app-shell/components/rate-limited-notice.js';
-import { PageHeader } from '@trybun/ui/components/page-header';
 import { pageTitle } from '../../../../../../../features/app-shell/page-title.js';
 import { portalProjectHref } from '../../../../../../../features/portal/hrefs.js';
 import { loadPortalProject } from '../../../../../../../features/portal/project-page.js';

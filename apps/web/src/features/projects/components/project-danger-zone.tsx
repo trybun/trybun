@@ -4,6 +4,7 @@ import type { Project } from '@trybun/contracts/projects';
 import { Button } from '@trybun/ui/components/button';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
+import { Section } from '@trybun/ui/components/section';
 import { toast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
@@ -12,7 +13,6 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { useArchiveProject, useDeleteProject, useUnarchiveProject } from '../mutations.js';
 import { DangerAction } from './danger-action.js';
 import { LazyConfirmDialog } from './lazy-confirm-dialog.js';
-import { Section } from '@trybun/ui/components/section';
 
 /**
  * The Danger zone of the project settings (§7.3), for the Administrator: archive – with Undo

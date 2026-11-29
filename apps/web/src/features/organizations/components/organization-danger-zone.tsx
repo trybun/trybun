@@ -2,6 +2,7 @@
 
 import type { Organization } from '@trybun/contracts/organizations';
 import { Button } from '@trybun/ui/components/button';
+import { Section } from '@trybun/ui/components/section';
 import { toast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
@@ -11,7 +12,6 @@ import { DangerAction } from '../../projects/components/danger-action.js';
 import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
 import { useArchiveOrganization, useDeleteOrganization } from '../mutations.js';
 import { ORGANIZATIONS_HREF } from '../search-params.js';
-import { Section } from '@trybun/ui/components/section';
 import { useUnarchive } from './use-unarchive.js';
 
 /**

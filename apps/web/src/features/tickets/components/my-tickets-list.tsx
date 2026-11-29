@@ -3,6 +3,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { TicketListItemResponse } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Heading } from '@trybun/ui/components/heading';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { cn } from '@trybun/ui/lib/utils';
@@ -15,7 +16,6 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { portalTicketHref } from '../../portal/hrefs.js';
 import { myTicketsQueryOptions } from '../queries.js';
 import { PublicStatusBadge } from './public-status-badge.js';
-import { EmptyText } from '@trybun/ui/components/empty-text';
 import { DATE_TIME } from '../../app-shell/components/timestamp.js';
 import {
   ListRow,

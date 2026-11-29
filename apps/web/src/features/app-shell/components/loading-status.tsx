@@ -1,9 +1,9 @@
 'use client';
 
 import type { FetchStatus } from '@tanstack/react-query';
+import { StatusText } from '@trybun/ui/components/status-text';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { StatusText } from '@trybun/ui/components/status-text';
 
 /**
  * Shown by a list in place of its rows while the browser reads its query without data yet – the

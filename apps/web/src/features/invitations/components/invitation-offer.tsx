@@ -5,6 +5,7 @@ import type { InvitationToAccept } from '@trybun/contracts/invitations';
 import type { Language } from '@trybun/contracts/users';
 import { Button } from '@trybun/ui/components/button';
 import { Separator } from '@trybun/ui/components/separator';
+import { StatusText } from '@trybun/ui/components/status-text';
 import { Text } from '@trybun/ui/components/text';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -18,7 +19,6 @@ import { invitationTokenVerificationQueryOptions } from '../queries.js';
 import { InvitationMessage } from './invitation-message.js';
 import { InvitationSummary } from './invitation-summary.js';
 import { PasswordAcceptanceForm } from './password-acceptance-form.js';
-import { StatusText } from '@trybun/ui/components/status-text';
 
 /** The names of the providers, which are brands and not translated. */
 const PROVIDER_NAMES: Record<IdentityProvider, string> = {

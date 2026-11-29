@@ -1,7 +1,7 @@
 import { buttonVariants } from '@trybun/ui/components/button';
 import type { HeadingLevel } from '@trybun/ui/components/heading';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { Notice } from '@trybun/ui/components/notice';
+import { useFormatter, useNow, useTranslations } from 'next-intl';
 
 /** The heading level of the message, continuing the outline of the page around it. */
 export type RateLimitedHeadingLevel = HeadingLevel;

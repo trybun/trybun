@@ -27,6 +27,10 @@ export const Default: Story = {
     await expect(region).toHaveAttribute('aria-labelledby', heading.id);
     await expect(getComputedStyle(heading).fontSize).toBe('18px');
     await expect(region.querySelector('p')).toHaveTextContent('Ada Admin, Max Manager');
+    // No description and no actions: the header holds the heading alone.
+    const header = region.querySelector('[data-slot="section-header"]')!;
+    await expect(header.children).toHaveLength(1);
+    await expect(header.firstElementChild).toBe(heading);
   },
 };
 
@@ -37,11 +41,12 @@ export const WithDescriptionAndActions: Story = {
     description: 'People who work on the tickets of this project.',
     actions: <Button>Add member</Button>,
     className: 'max-w-xl',
-    'data-testid': 'members',
-  } as Story['args'],
+    lang: 'en',
+  },
   play: async ({ canvas }) => {
     const region = canvas.getByRole('region', { name: 'Members' });
-    await expect(region).toHaveAttribute('data-testid', 'members');
+    await expect(region).toHaveAttribute('lang', 'en');
+    await expect(getComputedStyle(region).maxWidth).toBe('576px');
     const heading = canvas.getByRole('heading', { level: 3, name: 'Members' });
     const action = canvas.getByRole('button', { name: 'Add member' });
     const description = canvas.getByText('People who work on the tickets of this project.');
@@ -49,12 +54,26 @@ export const WithDescriptionAndActions: Story = {
     await expect(action.getBoundingClientRect().left).toBeGreaterThan(
       heading.getBoundingClientRect().right,
     );
+    // At the end of the row, opposite the heading.
+    await expect(Math.round(action.getBoundingClientRect().right)).toBe(
+      Math.round(region.getBoundingClientRect().right),
+    );
     await expect(description.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       heading.getBoundingClientRect().bottom,
     );
     // Muted UI text.
     await expect(getComputedStyle(description).fontSize).toBe('14px');
     await expect(getComputedStyle(description).color).not.toBe(getComputedStyle(heading).color);
+  },
+};
+
+// An action that is false renders nothing, so a caller can write `actions={canAdd && …}`.
+export const WithoutActions: Story = {
+  args: { actions: false, description: undefined },
+  play: async ({ canvas }) => {
+    const region = canvas.getByRole('region', { name: 'Members' });
+    await expect(region.querySelector('button')).toBeNull();
+    await expect(region.querySelector('[data-slot="section-header"]')!.children).toHaveLength(1);
   },
 };
 

@@ -4,8 +4,10 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { ORGANIZATION_MAX_PROJECTS, type Organization } from '@trybun/contracts/organizations';
 import { Badge } from '@trybun/ui/components/badge';
 import { Button } from '@trybun/ui/components/button';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Identifier } from '@trybun/ui/components/identifier';
+import { Section } from '@trybun/ui/components/section';
 import {
   Select,
   SelectContent,
@@ -24,8 +26,6 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { ProjectKeyBadge } from '../../projects/components/project-key-badge.js';
 import { projectsQueryOptions } from '../../projects/queries.js';
 import { useUpdateOrganization } from '../mutations.js';
-import { Section } from '@trybun/ui/components/section';
-import { EmptyText } from '@trybun/ui/components/empty-text';
 import { ListRow, RowContent, RowList, RowTitle } from '../../app-shell/components/list-row.js';
 
 /**

@@ -2,6 +2,7 @@ import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
 import { buttonVariants } from '@trybun/ui/components/button';
 import { Heading } from '@trybun/ui/components/heading';
+import { Section } from '@trybun/ui/components/section';
 import { cn } from '@trybun/ui/lib/utils';
 import { ArchiveIcon, PlusIcon } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -20,7 +21,6 @@ import {
 } from '../../../../../lib/api-client/server-api-client.js';
 import { getServerQueryClient } from '../../../../../lib/query-client/server-query-client.js';
 import { TextLink } from '../../../../../features/app-shell/components/text-link.js';
-import { Section } from '@trybun/ui/components/section';
 
 /** The number of the project's tickets the project home shows; **Show all** opens the rest. */
 const PROJECT_HOME_TICKETS = 10;

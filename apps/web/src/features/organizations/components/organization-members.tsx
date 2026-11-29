@@ -9,8 +9,10 @@ import {
 } from '@trybun/contracts/organizations';
 import { Badge } from '@trybun/ui/components/badge';
 import { Button } from '@trybun/ui/components/button';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
+import { Section } from '@trybun/ui/components/section';
 import { toast } from '@trybun/ui/components/toast';
 import { UserPlusIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -26,8 +28,6 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
 import { useAddOrganizationMember, useRemoveOrganizationMember } from '../mutations.js';
 import { organizationMembersQueryOptions } from '../queries.js';
-import { Section } from '@trybun/ui/components/section';
-import { EmptyText } from '@trybun/ui/components/empty-text';
 import { DATE } from '../../app-shell/components/timestamp.js';
 import {
   ListRow,

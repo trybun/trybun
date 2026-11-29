@@ -52,6 +52,7 @@ export const InsideAPage: Story = {
   play: async ({ canvas }) => {
     const alert = canvas.getByRole('alert');
     await expect(alert.tagName).toBe('DIV');
+    await expect(alert).toHaveAttribute('data-slot', 'notice');
     await expect(
       canvas.getByRole('heading', { level: 2, name: 'Invitation expired' }),
     ).toBeVisible();

@@ -3,9 +3,6 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BackLink } from './back-link.js';
-import { EmptyText } from '@trybun/ui/components/empty-text';
-import { Section } from '@trybun/ui/components/section';
-import { StatusText } from '@trybun/ui/components/status-text';
 import { TextLink } from './text-link.js';
 import { Timestamp } from './timestamp.js';
 
@@ -18,32 +15,6 @@ function withIntl(node: ReactNode) {
     </NextIntlClientProvider>,
   );
 }
-
-describe('EmptyText', () => {
-  it('renders UI text in the muted colour', () => {
-    const html = renderToStaticMarkup(<EmptyText>No projects yet.</EmptyText>);
-
-    expect(html).toMatch(/^<p [^>]*class="[^"]*type-body[^"]*text-muted-foreground[^"]*">/);
-    expect(html).toContain('No projects yet.</p>');
-  });
-});
-
-describe('StatusText', () => {
-  it('is a polite status in muted UI text', () => {
-    const html = renderToStaticMarkup(<StatusText>Checking the link…</StatusText>);
-
-    expect(html).toMatch(/^<p [^>]*role="status"/);
-    expect(html).toContain('data-variant="body"');
-    expect(html).toContain('text-muted-foreground');
-    expect(html).toContain('Checking the link…</p>');
-  });
-
-  it('is reading text on a page of reading text', () => {
-    const html = renderToStaticMarkup(<StatusText reading>Redirecting…</StatusText>);
-
-    expect(html).toContain('data-variant="body-reading"');
-  });
-});
 
 describe('BackLink', () => {
   it('links to the parent page by its name, with a hidden chevron', () => {
@@ -110,50 +81,5 @@ describe('Timestamp', () => {
 
     expect(html).toContain('>earlier today</time>');
     expect(html).not.toContain('2 hours ago');
-  });
-});
-
-describe('Section', () => {
-  it('is a region named by its heading, with the description as muted UI text', () => {
-    const html = renderToStaticMarkup(
-      <Section id="members-title" title="Members" description="People of the project.">
-        <ul />
-      </Section>,
-    );
-
-    expect(html).toMatch(/^<section aria-labelledby="members-title"/);
-    expect(html).toMatch(/<h2 data-slot="heading"[^>]*id="members-title"[^>]*>Members<\/h2>/);
-    expect(html).toMatch(/<p [^>]*text-muted-foreground[^>]*>People of the project\.<\/p>/);
-    expect(html).toContain('<ul></ul></section>');
-  });
-
-  it('continues the outline at level 3 and renders no empty description', () => {
-    const html = renderToStaticMarkup(
-      <Section id="danger-title" title="Danger zone" headingLevel={3} data-tour="danger">
-        <div />
-      </Section>,
-    );
-
-    expect(html).toContain('data-tour="danger"');
-    expect(html).toMatch(/<h3 [^>]*>Danger zone<\/h3>/);
-    expect(html).not.toContain('<p');
-  });
-
-  it('puts the actions beside the heading and renders none that is false', () => {
-    const withAction = renderToStaticMarkup(
-      <Section id="members-title" title="Members" actions={<button type="button">Add</button>}>
-        <ul />
-      </Section>,
-    );
-    const withoutAction = renderToStaticMarkup(
-      <Section id="members-title" title="Members" actions={false}>
-        <ul />
-      </Section>,
-    );
-
-    expect(withAction).toMatch(
-      /<div class="[^"]*justify-between[^"]*"><h2 [^>]*>Members<\/h2><button/,
-    );
-    expect(withoutAction).not.toContain('justify-between');
   });
 });

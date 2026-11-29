@@ -5,9 +5,7 @@ import type { ComponentProps } from 'react';
 /**
  * A short line that says what the application is doing now – checking a link, redirecting,
  * reading a list: muted UI text in a `role="status"` element, announced politely
- * (WCAG 2.2 SC 4.1.3). `reading` is for a page of reading text, e.g. an invitation or the setup
- * wizard (16 px). A list that waits for its query uses `LoadingStatus`, which adds the offline
- * text.
+ * (WCAG 2.2 SC 4.1.3). `reading` is for a page of reading text (16 px).
  */
 function StatusText({
   reading = false,

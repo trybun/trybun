@@ -1,5 +1,5 @@
-import { getTranslations } from 'next-intl/server';
 import { Notice } from '@trybun/ui/components/notice';
+import { getTranslations } from 'next-intl/server';
 import { SignOutButton } from './sign-out-button.js';
 
 /**
