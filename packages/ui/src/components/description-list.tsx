@@ -7,18 +7,25 @@ import { cn } from '@trybun/ui/lib/utils';
  * term is muted and the value has the colour of text, both UI text of one size, as in Plane and
  * Radix.
  *
- * The layout follows the width of the list itself, not of the window: the term stands beside its
- * value, in a column of its own, where the list is at least 20 rem wide, and above it in a
- * narrower one – a side panel, a small phone. The same list is therefore right below the content
- * of a page and in a narrow column beside it.
+ * The layout follows the width of the list itself, not of the window: where the list is at least
+ * 20 rem wide the terms share a column, as wide as the longest of them (at least 7.5 rem, as the
+ * data list of Radix, and at most 10 rem), with the values beside them; in a narrower list – a
+ * side panel, a small phone – the term stands above its value. The same list is therefore right
+ * below the content of a page and in a narrow column beside it. `className` and the other props
+ * reach the `dl`.
  */
 function DescriptionList({ className, ...props }: ComponentProps<'dl'>) {
   return (
-    <dl
-      data-slot="description-list"
-      className={cn('@container/description-list flex flex-col gap-3 type-body', className)}
-      {...props}
-    />
+    <div data-slot="description-list-container" className="@container/description-list">
+      <dl
+        data-slot="description-list"
+        className={cn(
+          'grid gap-x-4 gap-y-3 type-body @xs/description-list:grid-cols-[fit-content(10rem)_minmax(0,1fr)]',
+          className,
+        )}
+        {...props}
+      />
+    </div>
   );
 }
 
@@ -35,9 +42,12 @@ function DescriptionItem({
   return (
     <div
       data-slot="description-item"
-      className="@xs/description-list:grid @xs/description-list:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] @xs/description-list:items-baseline @xs/description-list:gap-x-4"
+      className="@xs/description-list:col-span-2 @xs/description-list:grid @xs/description-list:grid-cols-subgrid @xs/description-list:items-baseline"
     >
-      <dt data-slot="description-term" className="text-muted-foreground">
+      <dt
+        data-slot="description-term"
+        className="text-muted-foreground @xs/description-list:min-w-30"
+      >
         {term}
       </dt>
       <dd data-slot="description-value" className={cn('min-w-0 break-words', className)} {...props}>

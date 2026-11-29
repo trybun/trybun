@@ -47,6 +47,9 @@ export const Wide: Story = {
       await expect(Math.abs(boxOf(term).top - boxOf(values[index]!).top)).toBeLessThan(2);
     }
 
+    // The column of the terms is as wide as the longest term, and at least 7.5 rem.
+    await expect(starts[0]! - Math.round(boxOf(list).left)).toBe(120 + 16);
+
     // UI text: a muted term, a value in the colour of text.
     const term = getComputedStyle(terms[0]!);
     const value = getComputedStyle(values[0]!);
