@@ -36,7 +36,7 @@ import { toast } from '@trybun/ui/components/toast';
 import { cn } from '@trybun/ui/lib/utils';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Controller, type UseFormReturn, useForm, useWatch } from 'react-hook-form';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
@@ -106,6 +106,7 @@ export function TeamTicketForm({
 }) {
   const t = useTranslations('tickets');
   const errorMessage = useErrorMessage();
+  const typeErrorId = useId();
   const createTicket = useCreateTicket();
   // A language switch renders the page again with the other language's templates; the form keeps
   // comparing with the ones it inserted (Q4).
@@ -163,7 +164,11 @@ export function TeamTicketForm({
         // The messages of the form hold error codes, translated where they are shown.
         const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
         for (const { field, code } of fieldErrors) {
-          form.setError(field as keyof CreateTicketDto, { message: code }, { shouldFocus: true });
+          form.setError(
+            field as keyof CreateTicketDto,
+            { message: code },
+            { shouldFocus: field === fieldErrors[0]?.field },
+          );
         }
         if (fieldErrors.length === 0) {
           form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
@@ -198,7 +203,7 @@ export function TeamTicketForm({
                   form.setValue('assigneeId', null);
                 }}
               >
-                <SelectTrigger className="w-full" onBlur={field.onBlur}>
+                <SelectTrigger ref={field.ref} className="w-full" onBlur={field.onBlur}>
                   <SelectValue placeholder={t('form.projectPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -225,8 +230,8 @@ export function TeamTicketForm({
         <Controller
           control={form.control}
           name="type"
-          render={({ field }) => (
-            <FieldSet>
+          render={({ field, fieldState }) => (
+            <FieldSet aria-describedby={fieldState.invalid ? typeErrorId : undefined}>
               <FieldLegend variant="label">{t('form.type')}</FieldLegend>
               <RadioGroup
                 inputRef={field.ref}
@@ -248,6 +253,10 @@ export function TeamTicketForm({
                   </FieldLabel>
                 ))}
               </RadioGroup>
+              <FieldError
+                id={typeErrorId}
+                errors={[fieldState.error && { message: errorMessage(fieldState.error.message) }]}
+              />
             </FieldSet>
           )}
         />
@@ -277,6 +286,7 @@ export function TeamTicketForm({
             <Field invalid={fieldState.invalid}>
               <FieldLabel>{t('form.description')}</FieldLabel>
               <LazyMarkdownEditor
+                ref={field.ref}
                 name={field.name}
                 value={field.value ?? ''}
                 onValueChange={field.onChange}
@@ -305,7 +315,7 @@ export function TeamTicketForm({
                 value={field.value}
                 onValueChange={(value) => field.onChange(ticketPrioritySchema.parse(value))}
               >
-                <SelectTrigger className="w-full" onBlur={field.onBlur}>
+                <SelectTrigger ref={field.ref} className="w-full" onBlur={field.onBlur}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -366,6 +376,7 @@ function AssigneeField({
   form: UseFormReturn<CreateTicketDto>;
   project: CreatableProject;
 }) {
+  const errorId = useId();
   const t = useTranslations('tickets');
   const errorMessage = useErrorMessage();
   const user = useQuery(currentUserQueryOptions(browserApiClient));
@@ -384,6 +395,7 @@ function AssigneeField({
         const assigneeId = field.value ?? null;
         const error = (
           <FieldError
+            id={errorId}
             errors={[fieldState.error && { message: errorMessage(fieldState.error.message) }]}
           />
         );
@@ -416,6 +428,8 @@ function AssigneeField({
               selected={{ value: assigneeId, label }}
               disabled={false}
               headingLevel={2}
+              ref={field.ref}
+              aria-describedby={fieldState.invalid ? errorId : undefined}
               onAssign={(id, name) => {
                 setChosenName(name);
                 field.onChange(id);

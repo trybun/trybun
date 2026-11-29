@@ -8,13 +8,13 @@ import {
   FieldContent,
   FieldDescription,
   FieldError,
-  FormError,
   FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSeparator,
   FieldSet,
   FieldTitle,
+  FormError,
 } from './field.js';
 import { Input } from './input.js';
 import { PasswordInput } from './password-input.js';
@@ -148,7 +148,6 @@ export const Responsive: Story = {
   ),
 };
 
-// Outside a `Field`, the description and the error of a fieldset are plain elements.
 // Outside a `Field`, the caller links the error to its group with `id` and `aria-describedby`, as
 // GOV.UK does for radios (#591).
 export const FieldSetError: Story = {

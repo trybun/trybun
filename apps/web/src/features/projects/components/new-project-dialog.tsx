@@ -61,7 +61,11 @@ export function NewProjectDialog() {
         // The messages of the form hold error codes, translated where they are shown.
         const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
         for (const { field, code } of fieldErrors) {
-          form.setError(field as keyof CreateProjectDto, { message: code }, { shouldFocus: true });
+          form.setError(
+            field as keyof CreateProjectDto,
+            { message: code },
+            { shouldFocus: field === fieldErrors[0]?.field },
+          );
         }
         if (fieldErrors.length === 0) {
           form.setError('root', { message: error instanceof ApiError ? error.code : undefined });

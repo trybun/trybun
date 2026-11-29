@@ -75,7 +75,7 @@ function showRequestError<Values extends FieldValues>(
     form.setError(
       field as Parameters<typeof form.setError>[0],
       { message: code },
-      { shouldFocus: true },
+      { shouldFocus: field === fieldErrors[0]?.field },
     );
   }
   if (fieldErrors.length === 0) {

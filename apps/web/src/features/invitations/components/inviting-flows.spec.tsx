@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
-import { expectFocusedFieldError, findFocusedFormError } from '../../../../test/dom/form-error.js';
+import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 const signInToContinue = vi.hoisted(() => vi.fn());

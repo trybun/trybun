@@ -85,6 +85,7 @@ export function CommentEditForm({
           <Field invalid={fieldState.invalid}>
             <FieldLabel className="sr-only">{t('editLabel')}</FieldLabel>
             <LazyMarkdownEditor
+              ref={field.ref}
               name={field.name}
               value={field.value}
               onValueChange={field.onChange}

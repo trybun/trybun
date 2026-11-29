@@ -85,7 +85,7 @@ export function PasswordAcceptanceForm({
           form.setError(
             field as keyof PasswordAcceptanceDto,
             { message: code },
-            { shouldFocus: true },
+            { shouldFocus: field === fieldErrors[0]?.field },
           );
         }
         if (fieldErrors.length === 0) {

@@ -128,6 +128,8 @@ describe('NewTicketForm', () => {
         'true',
       ),
     );
+    // The refused field takes focus, which reads its error (#591).
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Title' }));
     expect(push).not.toHaveBeenCalled();
   });
 

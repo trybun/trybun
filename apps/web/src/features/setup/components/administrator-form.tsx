@@ -90,7 +90,7 @@ export function AdministratorForm({
         form.setError(
           field as keyof CreateAdministratorDto,
           { message: code },
-          { shouldFocus: true },
+          { shouldFocus: field === fieldErrors[0]?.field },
         );
       }
       if (fieldErrors.length === 0) {
@@ -151,8 +151,8 @@ export function AdministratorForm({
           <Controller
             control={form.control}
             name="language"
-            render={({ field }) => (
-              <Field>
+            render={({ field, fieldState }) => (
+              <Field invalid={fieldState.invalid}>
                 <FieldLabel>{t('language')}</FieldLabel>
                 <Select
                   items={LANGUAGES.map((language) => ({
@@ -162,7 +162,7 @@ export function AdministratorForm({
                   value={field.value}
                   onValueChange={(value) => field.onChange(value)}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger ref={field.ref} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -173,17 +173,20 @@ export function AdministratorForm({
                     ))}
                   </SelectContent>
                 </Select>
+                <FieldError
+                  errors={[fieldState.error && { message: errorMessage(fieldState.error.message) }]}
+                />
               </Field>
             )}
           />
           <Controller
             control={form.control}
             name="timeZone"
-            render={({ field }) => (
-              <Field>
+            render={({ field, fieldState }) => (
+              <Field invalid={fieldState.invalid}>
                 <FieldLabel>{t('timeZone')}</FieldLabel>
                 <Select value={field.value} onValueChange={(value) => field.onChange(value)}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger ref={field.ref} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -194,6 +197,9 @@ export function AdministratorForm({
                     ))}
                   </SelectContent>
                 </Select>
+                <FieldError
+                  errors={[fieldState.error && { message: errorMessage(fieldState.error.message) }]}
+                />
               </Field>
             )}
           />

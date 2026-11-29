@@ -190,6 +190,7 @@ function DescriptionForm({
           <Field invalid={fieldState.invalid}>
             <FieldLabel className="sr-only">{t('view.description')}</FieldLabel>
             <LazyMarkdownEditor
+              ref={field.ref}
               name={field.name}
               value={field.value}
               onValueChange={field.onChange}

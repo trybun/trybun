@@ -69,7 +69,7 @@ export function NewOrganizationDialog() {
           form.setError(
             field.startsWith('domains') ? 'domains' : 'name',
             { message: code },
-            { shouldFocus: true },
+            { shouldFocus: field === fieldErrors[0]?.field },
           );
         }
         if (fieldErrors.length === 0) {

@@ -114,6 +114,13 @@ function TitleForm({ ticket, onClose }: { ticket: TicketResponse; onClose: () =>
   return (
     <form
       noValidate
+      // Escape cancels from anywhere in the editor, also from its error, which takes focus (#591).
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          onClose();
+        }
+      }}
       onSubmit={(event) => void submit(event)}
       className="flex flex-col gap-3 md:flex-row md:items-start"
     >
@@ -131,12 +138,6 @@ function TitleForm({ ticket, onClose }: { ticket: TicketResponse; onClose: () =>
               }}
               autoComplete="off"
               className="text-lg font-semibold"
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
-                  event.preventDefault();
-                  onClose();
-                }
-              }}
             />
             <FieldError
               errors={[

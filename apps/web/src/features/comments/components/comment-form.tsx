@@ -197,6 +197,7 @@ function NewCommentForm({
               {isNote ? t('kinds.internal') : t('commentLabel')}
             </FieldLabel>
             <LazyMarkdownEditor
+              ref={field.ref}
               name={field.name}
               value={field.value}
               onValueChange={field.onChange}

@@ -235,21 +235,28 @@ function FieldError({ className, children, errors, ...props }: FieldErrorProps) 
  * The error of a whole form, e.g. a refusal of the server after a submit (#591). It takes focus when
  * it appears or its text changes, so a screen reader reads it and the keyboard continues from it,
  * as Primer ("always use focus management") and Deque advise; it is no live region, which would
- * read it twice with the focus. The form renders it only while it has an error, so a new submit
- * that fails again shows it, and focuses it, anew.
+ * read it twice with the focus. The form renders it only while it has an error (and clears it
+ * before a new submit), so a refusal again shows it, and focuses it, anew.
  */
-function FormError({ className, children, ...props }: React.ComponentProps<'div'>) {
+function FormError({
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<'div'>, 'children'> & { children: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const text = typeof children === 'string' ? children : undefined;
   useEffect(() => {
     ref.current?.focus();
-  }, [text]);
+  }, [children]);
   return (
     <div
       ref={ref}
       tabIndex={-1}
       data-slot="form-error"
-      className={cn('text-sm text-destructive outline-none', className)}
+      // A keyboard user sees where focus went, as on the error summary of GOV.UK.
+      className={cn(
+        'rounded-inner text-sm text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+        className,
+      )}
       {...props}
     >
       {children}
@@ -259,7 +266,6 @@ function FormError({ className, children, ...props }: React.ComponentProps<'div'
 
 export {
   Field,
-  FormError,
   FieldLabel,
   FieldDescription,
   FieldError,
@@ -269,4 +275,5 @@ export {
   FieldSet,
   FieldContent,
   FieldTitle,
+  FormError,
 };

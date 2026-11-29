@@ -319,6 +319,33 @@ describe('TeamTicketForm', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it('focuses the first refused field of a 422, also the description editor (#591)', async () => {
+    const events = userEvent.setup();
+    fake.on('POST /api/v1/tickets', {
+      status: 422,
+      error: {
+        type: 'about:blank',
+        title: 'Unprocessable Content',
+        status: 422,
+        code: 'request.validation_failed',
+        errors: [
+          { pointer: '/description', code: 'string.too_long', detail: 'Too long' },
+          { pointer: '/title', code: 'string.too_long', detail: 'Too long' },
+        ],
+      },
+    });
+    renderForm();
+
+    await events.type(screen.getByRole('textbox', { name: 'Title' }), 'Export the invoices');
+    await events.click(screen.getByRole('button', { name: 'Create ticket' }));
+
+    const editor = await description();
+    await waitFor(() => expect(document.activeElement).toBe(editor));
+    expect(screen.getByRole('textbox', { name: 'Title' }).getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+  });
+
   it('asks before a link leaves a typed title, and not while the form is untouched', async () => {
     const events = userEvent.setup();
     renderForm();

@@ -64,6 +64,8 @@ export function ShareDialog({
   const isPending = decide.isPending || setVisibility.isPending;
 
   const share = async () => {
+    // Cleared first, so a refusal again shows the message anew and focuses it (#591).
+    setError(null);
     try {
       // The ticket of the latest render: after a refused change, its version is the current one.
       await (approve
