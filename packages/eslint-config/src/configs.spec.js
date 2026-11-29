@@ -225,6 +225,22 @@ describe('lint rules', () => {
       'import-x/no-relative-packages',
     ],
     [
+      'a link part imported straight from the library, without the link of Next.js (#614)',
+      web,
+      'web',
+      'src/features/tickets/ticket-links.tsx',
+      "import { TextLink } from '@trybun/ui/components/text-link';\nexport const x = TextLink;\n",
+      'no-restricted-imports',
+    ],
+    [
+      'the parts of a list row imported straight from the library (#614)',
+      web,
+      'web',
+      'src/features/tickets/ticket-rows.tsx',
+      "import { RowList } from '@trybun/ui/components/list-row';\nexport const x = RowList;\n",
+      'no-restricted-imports',
+    ],
+    [
       'a feature importing a route',
       web,
       'web',
@@ -600,6 +616,20 @@ describe('lint rules', () => {
       'ui',
       'src/components/button.stories.tsx',
       "const meta = { title: 'Components/Button' };\nexport default meta;\n",
+    ],
+    [
+      'the wrapper of the application that binds the link of Next.js to a link part (#614)',
+      web,
+      'web',
+      'src/features/app-shell/components/text-link.tsx',
+      "import { TextLink as UiTextLink } from '@trybun/ui/components/text-link';\nexport const TextLink = UiTextLink;\n",
+    ],
+    [
+      'a link part imported from its wrapper, and other parts from the library (#614)',
+      web,
+      'web',
+      'src/features/tickets/ticket-links.tsx',
+      "import { Text } from '@trybun/ui/components/text';\nimport { TextLink } from '../app-shell/components/text-link.js';\nexport const x = [Text, TextLink];\n",
     ],
     [
       'a default export of a route file',

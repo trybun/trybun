@@ -1,8 +1,18 @@
 // Lint configuration of apps/web: layers of §18.5.
 import nextPlugin from '@next/eslint-plugin-next';
 import { defineConfig } from 'eslint/config';
-import { base, packageBoundaries } from './base.js';
+import { base, packageBoundaries, restrictedImports } from './base.js';
 import { react } from './react.js';
+
+/**
+ * The link parts of `@trybun/ui` take the link of a router through `render` (§18.6). The
+ * application binds `next/link` once, in wrappers of the same names; a link part imported straight
+ * from the library would render a plain `a` and load the whole page on a click.
+ */
+const LINK_PARTS = ['text-link', 'back-link', 'list-row'];
+export const LINK_PART_WRAPPERS = LINK_PARTS.map(
+  (part) => `src/features/app-shell/components/${part}.tsx`,
+);
 
 /**
  * @param {{ allowedPackages: string[], root: string }} options `root` is the application folder
@@ -36,6 +46,17 @@ export function nextjs({ allowedPackages, root }) {
             ],
           },
         ],
+      },
+    },
+    {
+      name: 'trybun/next-link-parts',
+      ignores: LINK_PART_WRAPPERS,
+      rules: {
+        'no-restricted-imports': restrictedImports({
+          group: LINK_PARTS.map((part) => `@trybun/ui/components/${part}`),
+          message:
+            'Import the link part from features/app-shell/components, which binds the link of Next.js (§18.6).',
+        }),
       },
     },
     {
