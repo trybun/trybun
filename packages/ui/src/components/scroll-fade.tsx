@@ -70,14 +70,10 @@ function useOverflow(element: HTMLElement | null): Overflow {
 /** The width of an edge (`w-12`, a fade with its 44 px arrow): a current item keeps clear of it. */
 const FADE_WIDTH = 48;
 
-/** Scrolls only `element`, never the page, so that its current item is in view beside the fades. */
-function scrollToCurrent(element: HTMLElement) {
-  const current = element.querySelector<HTMLElement>(CURRENT_ITEM);
-  if (current === null) {
-    return;
-  }
-  const start = current.offsetLeft - element.offsetLeft;
-  const end = start + current.offsetWidth;
+/** Scrolls only `element`, never the page, so that `item` is in view beside the fades. */
+function scrollIntoBar(element: HTMLElement, item: HTMLElement) {
+  const start = item.offsetLeft - element.offsetLeft;
+  const end = start + item.offsetWidth;
   const { scrollLeft, clientWidth, scrollWidth } = element;
   const left =
     start - FADE_WIDTH < scrollLeft
@@ -90,7 +86,19 @@ function scrollToCurrent(element: HTMLElement) {
   }
 }
 
-/** Keeps the current item of `element` in view when it mounts and when the current item changes. */
+/** Scrolls `element` so that its current item is in view beside the fades. */
+function scrollToCurrent(element: HTMLElement) {
+  const current = element.querySelector<HTMLElement>(CURRENT_ITEM);
+  if (current !== null) {
+    scrollIntoBar(element, current);
+  }
+}
+
+/**
+ * Keeps the current item of `element` in view when it mounts and when the current item changes,
+ * and an item that takes the focus from the keyboard: a link reached with the Tab key would
+ * otherwise stay under a fade, its focus ring hidden (WCAG 2.4.11).
+ */
 function useCurrentInView(element: HTMLElement | null) {
   useEffect(() => {
     if (element === null) {
@@ -103,7 +111,18 @@ function useCurrentInView(element: HTMLElement | null) {
       attributeFilter: ['aria-current', 'aria-selected'],
       subtree: true,
     });
-    return () => mutations.disconnect();
+    const onFocus = (event: FocusEvent) => {
+      // Only the focus of the keyboard: a pointer already shows where it is, and scrolling under
+      // it would move the item away from the click.
+      if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) {
+        scrollIntoBar(element, event.target);
+      }
+    };
+    element.addEventListener('focusin', onFocus);
+    return () => {
+      mutations.disconnect();
+      element.removeEventListener('focusin', onFocus);
+    };
   }, [element]);
 }
 
@@ -152,7 +171,7 @@ function OverflowEdge({ side, scroller }: { side: 'start' | 'end'; scroller: HTM
  * Wraps a bar that scrolls sideways on a narrow screen (a navigation, a tab list): a fade with an
  * arrow on a side says that more items are there and scrolls to them (Rule 9) – the arrow shows it
  * also when the edge falls between two items – and the current item (`aria-current` or the
- * selected tab) is scrolled into view. The edges replace the scroll bar of the bar, which is
+ * selected tab) is scrolled into view, as is an item that takes the focus from the keyboard. The edges replace the scroll bar of the bar, which is
  * hidden: a browser that shows it until the first scroll would cover the mark of the current item.
  * `scroller` is the scrolling element among the children, passed from its callback ref; it is
  * positioned by this wrapper, so its items measure from the same parent.

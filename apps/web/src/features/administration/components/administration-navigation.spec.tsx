@@ -32,6 +32,25 @@ describe('AdministrationNavigation', () => {
       'true',
     );
     expect(screen.getAllByRole('link')).toHaveLength(4);
+    // The first section is the address every other one starts with: it is not marked there.
+    expect(screen.getByRole('link', { name: 'Getting started' }).hasAttribute('aria-current')).toBe(
+      false,
+    );
+  });
+
+  it('marks the page of a section as the current page', () => {
+    pathname.current = '/admin/accounts';
+    renderInApp(<AdministrationNavigation />);
+
+    expect(screen.getByRole('link', { name: 'Accounts' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(
+      screen.getAllByRole('link').filter((link) => link.hasAttribute('aria-current')),
+    ).toHaveLength(1);
+    expect(
+      screen.getByRole('navigation', { name: 'Sections of the Administrator panel' }),
+    ).toBeTruthy();
   });
 
   // On a phone the bar scrolls sideways; the fade says which side hides more sections (Rule 9).
@@ -62,7 +81,7 @@ describe('AdministrationNavigation', () => {
   it('scrolls the bar, not the page, to the current section', () => {
     pathname.current = '/admin/about';
     // jsdom lays nothing out: the last section ends past the right edge of a 360 px bar that is
-    // 500 px wide in all; scrolled to the end, it keeps clear of the 40 px fade.
+    // 500 px wide in all; scrolled to the end, it keeps clear of the 48 px fade.
     vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (
       this: HTMLElement,
     ) {

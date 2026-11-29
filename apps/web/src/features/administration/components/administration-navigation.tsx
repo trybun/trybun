@@ -1,11 +1,9 @@
 'use client';
 
-import { ScrollFade } from '@trybun/ui/components/scroll-fade';
-import { cn } from '@trybun/ui/lib/utils';
+import { TabNav, TabNavLink } from '@trybun/ui/components/tab-nav';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 
 const SECTIONS = [
   { href: '/admin', labelKey: 'gettingStarted' },
@@ -15,42 +13,32 @@ const SECTIONS = [
 ] as const;
 
 /**
- * The sections of the Administrator panel; later tasks add theirs (settings). On a narrow screen
- * the bar scrolls sideways in a `ScrollFade`: a fade on a side says that more sections are there
- * (Rule 9), and the current section is scrolled into view.
+ * The sections of the Administrator panel; later tasks add theirs (settings). They are pages, so
+ * the bar is a `TabNav`, navigation that looks like tabs (§18.6). On a narrow screen it runs to
+ * the edges of the page and scrolls sideways.
  */
 export function AdministrationNavigation() {
   const t = useTranslations('administration');
   const pathname = usePathname();
-  const [nav, setNav] = useState<HTMLElement | null>(null);
 
   return (
-    <ScrollFade scroller={nav} className="-mx-4">
-      <nav ref={setNav} aria-label={t('sections')} className="overflow-x-auto px-4">
-        {/* As wide as its sections, so the border runs under all of them while the bar scrolls. */}
-        <ul className="flex w-max min-w-full gap-1 border-b border-border">
-          {SECTIONS.map(({ href, labelKey }) => {
-            // A section stays marked on its nested pages, e.g. an organization.
-            const isCurrentPage = pathname === href;
-            const isCurrentSection =
-              isCurrentPage || (href !== '/admin' && pathname.startsWith(`${href}/`));
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={isCurrentPage ? 'page' : isCurrentSection ? 'true' : undefined}
-                  className={cn(
-                    '-mb-px flex min-h-11 items-center border-b-2 border-transparent px-3 type-body-strong whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
-                    isCurrentSection && 'border-primary text-foreground',
-                  )}
-                >
-                  {t(labelKey)}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-    </ScrollFade>
+    <div className="-mx-4">
+      <TabNav aria-label={t('sections')} className="px-4">
+        {SECTIONS.map(({ href, labelKey }) => {
+          // A section stays marked on its nested pages, e.g. an organization.
+          const isCurrentPage = pathname === href;
+          const isCurrentSection = href !== '/admin' && pathname.startsWith(`${href}/`);
+          return (
+            <TabNavLink
+              key={href}
+              render={<Link href={href} />}
+              current={isCurrentPage ? 'page' : isCurrentSection ? 'section' : undefined}
+            >
+              {t(labelKey)}
+            </TabNavLink>
+          );
+        })}
+      </TabNav>
+    </div>
   );
 }
