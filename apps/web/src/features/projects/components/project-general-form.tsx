@@ -14,6 +14,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FormError,
 } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { Switch } from '@trybun/ui/components/switch';
@@ -71,7 +72,11 @@ export function ProjectGeneralForm({ project }: { project: Project }) {
       // The messages of the form hold error codes, translated where they are shown.
       const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
       for (const { field, code } of fieldErrors) {
-        form.setError(field as keyof GeneralValues, { message: code });
+        form.setError(
+          field as keyof GeneralValues,
+          { message: code },
+          { shouldFocus: field === fieldErrors[0]?.field },
+        );
       }
       if (fieldErrors.length === 0) {
         form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
@@ -151,7 +156,7 @@ export function ProjectGeneralForm({ project }: { project: Project }) {
         />
       </FieldGroup>
       {form.formState.errors.root !== undefined && (
-        <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
+        <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
       )}
       {(canUpdate || canUpdateSettings) && (
         <Button type="submit" className="w-full md:w-fit" disabled={form.formState.isSubmitting}>

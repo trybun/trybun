@@ -10,6 +10,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FormError,
 } from '@trybun/ui/components/field';
 import { Heading } from '@trybun/ui/components/heading';
 import { Input } from '@trybun/ui/components/input';
@@ -81,7 +82,11 @@ export function PasswordAcceptanceForm({
           ({ field }) => ['firstName', 'lastName', 'password'].includes(field),
         );
         for (const { field, code } of fieldErrors) {
-          form.setError(field as keyof PasswordAcceptanceDto, { message: code });
+          form.setError(
+            field as keyof PasswordAcceptanceDto,
+            { message: code },
+            { shouldFocus: field === fieldErrors[0]?.field },
+          );
         }
         if (fieldErrors.length === 0) {
           form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
@@ -137,7 +142,7 @@ export function PasswordAcceptanceForm({
         />
       </FieldGroup>
       {form.formState.errors.root !== undefined && (
-        <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
+        <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
       )}
       <Button
         type="submit"

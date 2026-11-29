@@ -95,7 +95,8 @@ export const Invalid: Story = {
     const input = canvas.getByRole('combobox', { name: 'Time zone' });
     await expect(input).toHaveAttribute('aria-invalid', 'true');
     await expect(input).toHaveAccessibleDescription('Choose a time zone from the list.');
-    await expect(canvas.getByRole('alert')).toHaveTextContent('Choose a time zone from the list.');
+    // No live region (#591): the error is read with the field, through its description.
+    await expect(canvas.queryByRole('alert')).not.toBeInTheDocument();
   },
 };
 

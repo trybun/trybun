@@ -7,7 +7,7 @@ import {
   type TicketVisibility,
 } from '@trybun/contracts/tickets';
 import { Button, buttonVariants } from '@trybun/ui/components/button';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@trybun/ui/components/field';
+import { Field, FieldError, FieldGroup, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { toast } from '@trybun/ui/components/toast';
 import { cn } from '@trybun/ui/lib/utils';
@@ -71,7 +71,11 @@ export function NewTicketForm({
         // The messages of the form hold error codes, translated where they are shown.
         const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
         for (const { field, code } of fieldErrors) {
-          form.setError(field as keyof CreateTicketDto, { message: code });
+          form.setError(
+            field as keyof CreateTicketDto,
+            { message: code },
+            { shouldFocus: field === fieldErrors[0]?.field },
+          );
         }
         if (fieldErrors.length === 0) {
           form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
@@ -109,6 +113,7 @@ export function NewTicketForm({
             <Field invalid={fieldState.invalid}>
               <FieldLabel>{t('description')}</FieldLabel>
               <LazyMarkdownEditor
+                ref={field.ref}
                 name={field.name}
                 value={field.value ?? ''}
                 onValueChange={field.onChange}
@@ -140,7 +145,7 @@ export function NewTicketForm({
           />
         )}
       </FieldGroup>
-      {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
+      {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
       <div className="flex flex-col-reverse gap-3 pb-safe-offset-0 md:flex-row md:justify-end">
         <Link
           href={portalProjectHref(projectId)}

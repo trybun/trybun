@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@trybun/ui/components/dialog';
-import { Field, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import { Field, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { TriangleAlertIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -60,12 +60,16 @@ export function RedactionDialog({
   const items = revisions.data?.pages.flatMap((page) => page.items) ?? [];
   // Every earlier version is preselected (Q9); the person may keep some.
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
-  const [error, setError] = useState<string | undefined>();
+  // A refusal, with its code when the API gave one: a failure without one still shows the
+  // generic message.
+  const [error, setError] = useState<{ code: string | undefined } | null>(null);
   const isPending = redactComment.isPending || redactDescription.isPending;
   const isCommentEmpty = 'comment' in text && body.trim() === '';
 
   const submit = async () => {
     const purgeRevisionIds = items.map(({ id }) => id).filter((id) => !kept.has(id));
+    // Cleared first, so a refusal again shows the message anew and focuses it (#591).
+    setError(null);
     try {
       if ('comment' in text) {
         await redactComment.mutateAsync({
@@ -80,7 +84,7 @@ export function RedactionDialog({
       }
       onClose();
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.code : undefined);
+      setError({ code: cause instanceof ApiError ? cause.code : undefined });
     }
   };
 
@@ -177,7 +181,7 @@ export function RedactionDialog({
               </Button>
             </div>
           )}
-          {error !== undefined && <FieldError>{errorMessage(error)}</FieldError>}
+          {error !== null && <FormError>{errorMessage(error.code)}</FormError>}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>
               {t('cancel')}

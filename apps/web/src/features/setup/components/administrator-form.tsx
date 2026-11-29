@@ -14,6 +14,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FormError,
 } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { PasswordInput } from '@trybun/ui/components/password-input';
@@ -86,7 +87,11 @@ export function AdministratorForm({
       // The messages of the form hold error codes, translated where they are shown.
       const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
       for (const { field, code } of fieldErrors) {
-        form.setError(field as keyof CreateAdministratorDto, { message: code });
+        form.setError(
+          field as keyof CreateAdministratorDto,
+          { message: code },
+          { shouldFocus: field === fieldErrors[0]?.field },
+        );
       }
       if (fieldErrors.length === 0) {
         form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
@@ -146,8 +151,8 @@ export function AdministratorForm({
           <Controller
             control={form.control}
             name="language"
-            render={({ field }) => (
-              <Field>
+            render={({ field, fieldState }) => (
+              <Field invalid={fieldState.invalid}>
                 <FieldLabel>{t('language')}</FieldLabel>
                 <Select
                   items={LANGUAGES.map((language) => ({
@@ -157,7 +162,7 @@ export function AdministratorForm({
                   value={field.value}
                   onValueChange={(value) => field.onChange(value)}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger ref={field.ref} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -168,17 +173,20 @@ export function AdministratorForm({
                     ))}
                   </SelectContent>
                 </Select>
+                <FieldError
+                  errors={[fieldState.error && { message: errorMessage(fieldState.error.message) }]}
+                />
               </Field>
             )}
           />
           <Controller
             control={form.control}
             name="timeZone"
-            render={({ field }) => (
-              <Field>
+            render={({ field, fieldState }) => (
+              <Field invalid={fieldState.invalid}>
                 <FieldLabel>{t('timeZone')}</FieldLabel>
                 <Select value={field.value} onValueChange={(value) => field.onChange(value)}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger ref={field.ref} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -189,6 +197,9 @@ export function AdministratorForm({
                     ))}
                   </SelectContent>
                 </Select>
+                <FieldError
+                  errors={[fieldState.error && { message: errorMessage(fieldState.error.message) }]}
+                />
               </Field>
             )}
           />
@@ -203,7 +214,7 @@ export function AdministratorForm({
         </p>
       </FieldGroup>
       {form.formState.errors.root !== undefined && (
-        <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
+        <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
       )}
       <Button type="submit" className="w-full md:w-fit" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? t('submitting') : t('submit')}

@@ -32,7 +32,7 @@ import { RadioGroup, RadioGroupItem } from '@trybun/ui/components/radio-group';
 import { toast } from '@trybun/ui/components/toast';
 import { UserPlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useId, useState } from 'react';
 import {
   Controller,
   type FieldValues,
@@ -72,7 +72,11 @@ function showRequestError<Values extends FieldValues>(
     fields.includes(field),
   );
   for (const { field, code } of fieldErrors) {
-    form.setError(field as Parameters<typeof form.setError>[0], { message: code });
+    form.setError(
+      field as Parameters<typeof form.setError>[0],
+      { message: code },
+      { shouldFocus: field === fieldErrors[0]?.field },
+    );
   }
   if (fieldErrors.length === 0) {
     form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
@@ -173,6 +177,7 @@ export function AccountForm({
   onDone: () => void;
 }) {
   const t = useTranslations('projects');
+  const candidatesErrorId = useId();
   const errorMessage = useErrorMessage();
   const addMember = useAddProjectMember(projectId);
   const [search, setSearch] = useState('');
@@ -218,7 +223,7 @@ export function AccountForm({
           control={form.control}
           name="userId"
           render={({ field, fieldState }) => (
-            <FieldSet>
+            <FieldSet aria-describedby={fieldState.invalid ? candidatesErrorId : undefined}>
               <FieldLegend variant="label">{t('members.candidates')}</FieldLegend>
               {/* Only a failure of the first search replaces the accounts; a failed search
                   again (on focus, after the cache time) keeps those shown, and the error follows
@@ -275,6 +280,7 @@ export function AccountForm({
                 </div>
               )}
               <FieldError
+                id={candidatesErrorId}
                 errors={[fieldState.error && { message: errorMessage(fieldState.error.message) }]}
               />
             </FieldSet>

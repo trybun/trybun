@@ -13,7 +13,13 @@ import {
   ComboboxItem,
   ComboboxList,
 } from '@trybun/ui/components/combobox';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FormError,
+} from '@trybun/ui/components/field';
 import {
   Select,
   SelectContent,
@@ -113,7 +119,7 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
       const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
       for (const { field, code } of fieldErrors) {
         if (field === 'language' || field === 'timeZone') {
-          form.setError(field, { message: code });
+          form.setError(field, { message: code }, { shouldFocus: field === fieldErrors[0]?.field });
         }
       }
       if (fieldErrors.length === 0) {
@@ -139,7 +145,7 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
               value={field.value}
               onValueChange={(value) => field.onChange(languageSchema.parse(value))}
             >
-              <SelectTrigger className="w-full" onBlur={field.onBlur}>
+              <SelectTrigger ref={field.ref} className="w-full" onBlur={field.onBlur}>
                 <SelectValue>{(value: Language) => tLanguages(value)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -168,6 +174,7 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
               onValueChange={(value: string | null) => field.onChange(value)}
             >
               <ComboboxInput
+                ref={field.ref}
                 placeholder={t('timeZonePlaceholder', { timeZone: systemTimeZone })}
                 onBlur={field.onBlur}
               />
@@ -204,7 +211,7 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
         {form.formState.isSubmitting ? t('saving') : t('save')}
       </Button>
       {form.formState.errors.root !== undefined && (
-        <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
+        <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
       )}
     </form>
   );

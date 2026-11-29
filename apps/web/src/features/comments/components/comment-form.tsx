@@ -11,6 +11,7 @@ import {
   FieldLegend,
   FieldSet,
   FieldTitle,
+  FormError,
 } from '@trybun/ui/components/field';
 import { RadioGroup, RadioGroupItem } from '@trybun/ui/components/radio-group';
 import { cn } from '@trybun/ui/lib/utils';
@@ -137,7 +138,7 @@ function NewCommentForm({
       if (bodyError === undefined) {
         form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
       } else {
-        form.setError('body', { message: bodyError.code });
+        form.setError('body', { message: bodyError.code }, { shouldFocus: true });
       }
     }
   });
@@ -196,6 +197,7 @@ function NewCommentForm({
               {isNote ? t('kinds.internal') : t('commentLabel')}
             </FieldLabel>
             <LazyMarkdownEditor
+              ref={field.ref}
               name={field.name}
               value={field.value}
               onValueChange={field.onChange}
@@ -219,7 +221,7 @@ function NewCommentForm({
       {canAttach && (
         <LazyAttachmentDrafts drafts={attachments.drafts} onRemove={attachments.removeDraft} />
       )}
-      {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
+      {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
       <div className="flex justify-end">
         <Button
           type="submit"

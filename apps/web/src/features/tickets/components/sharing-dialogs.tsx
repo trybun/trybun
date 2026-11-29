@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@trybun/ui/components/dialog';
-import { Field, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -64,6 +64,8 @@ export function ShareDialog({
   const isPending = decide.isPending || setVisibility.isPending;
 
   const share = async () => {
+    // Cleared first, so a refusal again shows the message anew and focuses it (#591).
+    setError(null);
     try {
       // The ticket of the latest render: after a refused change, its version is the current one.
       await (approve
@@ -87,7 +89,7 @@ export function ShareDialog({
             {t('openTicketToCheck', { identifier: ticket.identifier })}
           </TextLink>
         )}
-        {error !== null && <FieldError>{errorMessage(error)}</FieldError>}
+        {error !== null && <FormError>{errorMessage(error)}</FormError>}
         <DialogFooter>
           <DialogClose render={<Button type="button" variant="outline" />}>
             {t('cancel')}
@@ -170,7 +172,7 @@ export function RefuseSharingDialog({
               </Field>
             )}
           />
-          {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
+          {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>
               {t('cancel')}

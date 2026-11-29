@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { problem, ticketResponse } from '../../../../test/factories/ticket.factory.js';
+import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -298,7 +299,7 @@ describe('title and description', () => {
     const reads = fake.callsTo('GET /api/v1/tickets').length;
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByRole('alert')).toHaveProperty('textContent', CONFLICT);
+    expect(await findFocusedFormError()).toHaveProperty('textContent', CONFLICT);
     expect(screen.getByRole('textbox', { name: 'Description' })).toHaveProperty(
       'value',
       'The total shows 22%.',

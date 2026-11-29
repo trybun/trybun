@@ -12,10 +12,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@trybun/ui/components/dialog';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FormError,
+} from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { useTranslations } from 'next-intl';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -58,6 +64,8 @@ export function DuplicateDialog({
   const changeStatus = useChangeTicketStatus();
   const [text, setText] = useState('');
   const [error, setError] = useState<{ code: string | undefined; isField: boolean } | null>(null);
+  // A refusal of the original moves focus to its field, which reads the error (#591).
+  const input = useRef<HTMLInputElement>(null);
   const identifier = useDeferredValue(identifierOf(text, ticket.project.key));
   const isIdentifier = ticketIdentifierSchema.safeParse(identifier).success;
   const original = useQuery({
@@ -89,7 +97,11 @@ export function DuplicateDialog({
       onDone();
     } catch (caught) {
       const code = caught instanceof ApiError ? caught.code : undefined;
-      setError({ code, isField: code !== undefined && ORIGINAL_ERRORS.has(code) });
+      const isField = code !== undefined && ORIGINAL_ERRORS.has(code);
+      setError({ code, isField });
+      if (isField) {
+        input.current?.focus();
+      }
     }
   };
 
@@ -118,6 +130,7 @@ export function DuplicateDialog({
           <Field invalid={fieldError !== undefined}>
             <FieldLabel>{t('original')}</FieldLabel>
             <Input
+              ref={input}
               value={text}
               autoComplete="off"
               autoCapitalize="characters"
@@ -155,7 +168,7 @@ export function DuplicateDialog({
               </Button>
             </div>
           )}
-          {error !== null && !error.isField && <FieldError>{errorMessage(error.code)}</FieldError>}
+          {error !== null && !error.isField && <FormError>{errorMessage(error.code)}</FormError>}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>
               {t('cancel')}

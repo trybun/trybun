@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type CommentResponse, commentBodySchema } from '@trybun/contracts/comments';
 import { Button } from '@trybun/ui/components/button';
-import { Field, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -71,7 +71,7 @@ export function CommentEditForm({
       if (bodyError === undefined) {
         form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
       } else {
-        form.setError('body', { message: bodyError.code });
+        form.setError('body', { message: bodyError.code }, { shouldFocus: true });
       }
     }
   });
@@ -85,6 +85,7 @@ export function CommentEditForm({
           <Field invalid={fieldState.invalid}>
             <FieldLabel className="sr-only">{t('editLabel')}</FieldLabel>
             <LazyMarkdownEditor
+              ref={field.ref}
               name={field.name}
               value={field.value}
               onValueChange={field.onChange}
@@ -101,7 +102,7 @@ export function CommentEditForm({
         )}
       />
       <LazyAttachmentDrafts drafts={attachments.drafts} onRemove={attachments.removeDraft} />
-      {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
+      {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
       <div className="flex flex-col-reverse gap-3 md:flex-row md:justify-end">
         <Button
           type="button"

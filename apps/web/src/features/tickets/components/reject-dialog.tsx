@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@trybun/ui/components/dialog';
-import { Field, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -100,7 +100,7 @@ export function RejectDialog({
               </Field>
             )}
           />
-          {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
+          {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>
               {t('cancel')}

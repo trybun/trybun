@@ -19,6 +19,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FormError,
 } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { PlusIcon } from 'lucide-react';
@@ -65,7 +66,11 @@ export function NewOrganizationDialog() {
         // one domain (`/domains/1`) is shown at the field of all domains.
         const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
         for (const { field, code } of fieldErrors) {
-          form.setError(field.startsWith('domains') ? 'domains' : 'name', { message: code });
+          form.setError(
+            field.startsWith('domains') ? 'domains' : 'name',
+            { message: code },
+            { shouldFocus: field === fieldErrors[0]?.field },
+          );
         }
         if (fieldErrors.length === 0) {
           form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
@@ -137,7 +142,7 @@ export function NewOrganizationDialog() {
             />
           </FieldGroup>
           {form.formState.errors.root !== undefined && (
-            <FieldError>{errorMessage(form.formState.errors.root.message)}</FieldError>
+            <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
           )}
           <DialogFooter>
             <DialogClose render={<Button variant="outline" type="button" />}>

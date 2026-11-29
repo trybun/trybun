@@ -29,6 +29,7 @@ import {
   FieldLegend,
   FieldSet,
   FieldTitle,
+  FormError,
 } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { RadioGroup, RadioGroupItem } from '@trybun/ui/components/radio-group';
@@ -186,7 +187,7 @@ export function InvitationForm({
           ({ field }) => field === 'email',
         );
         for (const { code } of fieldErrors) {
-          form.setError('email', { message: code });
+          form.setError('email', { message: code }, { shouldFocus: true });
         }
         if (fieldErrors.length === 0) {
           form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
@@ -525,7 +526,7 @@ export function FormFooter({
   const errorMessage = useErrorMessage();
   return (
     <>
-      {rootError !== undefined && <FieldError>{errorMessage(rootError.message)}</FieldError>}
+      {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
       <DialogFooter>
         <DialogClose render={<Button variant="outline" type="button" />}>{cancelLabel}</DialogClose>
         <Button type="submit" disabled={isDisabled}>

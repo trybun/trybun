@@ -17,7 +17,7 @@ import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-qu
 import { cn } from '@trybun/ui/lib/utils';
 import { ChevronDownIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useState, type Ref } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
@@ -113,6 +113,8 @@ export function AssigneePicker({
   disabled,
   headingLevel,
   onAssign,
+  ref,
+  'aria-describedby': describedBy,
 }: {
   projectId: string;
   /** The ID of the person; **Assign to me** is offered while they can be assigned. */
@@ -127,6 +129,10 @@ export function AssigneePicker({
    */
   headingLevel: 2 | 3;
   onAssign: (assigneeId: string | null, label: string) => void;
+  /** The control a form focuses when the assignee is refused (#591). */
+  ref?: Ref<HTMLElement>;
+  /** The error of the field for the button of the bottom sheet, which Base UI does not link. */
+  'aria-describedby'?: string;
 }) {
   const t = useTranslations('tickets');
   const errorMessage = useErrorMessage();
@@ -189,7 +195,9 @@ export function AssigneePicker({
         <Button
           type="button"
           variant="outline"
+          ref={ref as Ref<HTMLButtonElement>}
           aria-haspopup="dialog"
+          aria-describedby={describedBy}
           aria-label={`${label}: ${currentName}`}
           disabled={disabled}
           className="w-full justify-between"
@@ -260,6 +268,7 @@ export function AssigneePicker({
         }}
       >
         <ComboboxInput
+          ref={ref as Ref<HTMLInputElement>}
           aria-label={label}
           placeholder={currentName}
           maxLength={LIST_SEARCH_QUERY_MAX_LENGTH}
