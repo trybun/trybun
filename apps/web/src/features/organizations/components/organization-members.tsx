@@ -29,6 +29,14 @@ import { organizationMembersQueryOptions } from '../queries.js';
 import { Section } from '../../app-shell/components/section.js';
 import { EmptyText } from '../../app-shell/components/empty-text.js';
 import { DATE } from '../../app-shell/components/timestamp.js';
+import {
+  ListRow,
+  RowActions,
+  RowContent,
+  RowDescription,
+  RowList,
+  RowTitle,
+} from '../../app-shell/components/list-row.js';
 
 const addMemberSchema = addOrganizationMemberSchema.pick({ email: true });
 type AddMemberValues = z.infer<typeof addMemberSchema>;
@@ -173,41 +181,40 @@ export function OrganizationMembers({ organization }: { organization: Organizati
       ) : (
         items.length === 0 && <EmptyText>{t('empty')}</EmptyText>
       )}
-      <ul className="flex flex-col gap-2">
+      <RowList>
         {items.map((member) => (
-          <li
-            key={member.user.id}
-            className="flex flex-col gap-3 rounded-container border border-border bg-card p-3 text-card-foreground md:flex-row md:items-center"
-          >
-            <div className="flex min-w-0 flex-1 flex-col">
+          <ListRow key={member.user.id}>
+            <RowContent>
               <span className="flex min-w-0 items-center gap-2">
-                <span className="truncate font-medium">{nameOf(member)}</span>
+                <RowTitle>{nameOf(member)}</RowTitle>
                 {member.user.state !== 'active' && (
                   <Badge variant="outline">{t(`states.${member.user.state}`)}</Badge>
                 )}
               </span>
-              <span className="truncate text-sm text-muted-foreground">
+              <RowDescription className="truncate">
                 {member.user.email ?? t('noEmail')}
-              </span>
-              <span className="text-sm text-muted-foreground">
+              </RowDescription>
+              <RowDescription>
                 {t('joined', {
                   date: format.dateTime(new Date(member.createdAt), DATE),
                 })}
-              </span>
-            </div>
+              </RowDescription>
+            </RowContent>
             {canManage && (
-              <Button
-                variant="outline"
-                aria-label={t('removeOf', { name: nameOf(member) })}
-                disabled={removeMember.isPending}
-                onClick={() => remove(member)}
-              >
-                {t('remove')}
-              </Button>
+              <RowActions>
+                <Button
+                  variant="outline"
+                  aria-label={t('removeOf', { name: nameOf(member) })}
+                  disabled={removeMember.isPending}
+                  onClick={() => remove(member)}
+                >
+                  {t('remove')}
+                </Button>
+              </RowActions>
             )}
-          </li>
+          </ListRow>
         ))}
-      </ul>
+      </RowList>
       {members.isError && !members.isLoadingError && !members.isFetchingNextPage && (
         <QueryErrorAlert
           error={members.error}

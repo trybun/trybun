@@ -3,8 +3,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Badge } from '@trybun/ui/components/badge';
 import { Button } from '@trybun/ui/components/button';
-import { ChevronRightIcon } from 'lucide-react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -13,6 +11,7 @@ import { organizationsQueryOptions } from '../../organizations/queries.js';
 import { organizationHref } from '../../organizations/search-params.js';
 import { EmptyText } from '../../app-shell/components/empty-text.js';
 import { Section } from '../../app-shell/components/section.js';
+import { ListRow, RowContent, RowList, RowTitle } from '../../app-shell/components/list-row.js';
 
 /**
  * The organizations that may access a project, for the Administrator (§7.3): read-only, each
@@ -45,24 +44,18 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
         archived.isSuccess &&
         items.length === 0 && <EmptyText>{t('empty')}</EmptyText>
       )}
-      <ul className="flex flex-col gap-2">
+      <RowList>
         {items.map((organization) => (
-          <li key={organization.id}>
-            <Link
-              href={organizationHref(organization.id)}
-              className="flex min-h-11 items-center gap-3 rounded-container border border-border bg-card p-3 text-card-foreground hover:bg-accent focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              <span className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="truncate font-medium">{organization.name}</span>
-                {organization.state === 'archived' && (
-                  <Badge variant="outline">{t('archived')}</Badge>
-                )}
-              </span>
-              <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            </Link>
-          </li>
+          <ListRow key={organization.id} href={organizationHref(organization.id)}>
+            <RowContent className="flex-row items-center gap-2">
+              <RowTitle>{organization.name}</RowTitle>
+              {organization.state === 'archived' && (
+                <Badge variant="outline">{t('archived')}</Badge>
+              )}
+            </RowContent>
+          </ListRow>
         ))}
-      </ul>
+      </RowList>
       {pageError !== null && !active.isFetchingNextPage && !archived.isFetchingNextPage && (
         <QueryErrorAlert
           error={pageError}

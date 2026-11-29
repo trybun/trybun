@@ -20,6 +20,7 @@ import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.j
 import { useUpdateOrganization } from '../mutations.js';
 import { Section } from '../../app-shell/components/section.js';
 import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { ListRow, RowList } from '../../app-shell/components/list-row.js';
 
 const addDomainSchema = z.object({ domain: organizationDomainInputSchema });
 type AddDomainValues = z.infer<typeof addDomainSchema>;
@@ -83,12 +84,9 @@ export function OrganizationDomains({ organization }: { organization: Organizati
       {organization.domains.length === 0 ? (
         <EmptyText>{t('empty')}</EmptyText>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <RowList>
           {organization.domains.map((domain) => (
-            <li
-              key={domain}
-              className="flex min-h-11 items-center gap-3 rounded-container border border-border bg-card px-3 py-1.5 text-card-foreground"
-            >
+            <ListRow key={domain} compact>
               <span className="min-w-0 flex-1 truncate font-mono text-sm">{domain}</span>
               {canUpdate && (
                 <Button
@@ -100,9 +98,9 @@ export function OrganizationDomains({ organization }: { organization: Organizati
                   {t('remove')}
                 </Button>
               )}
-            </li>
+            </ListRow>
           ))}
-        </ul>
+        </RowList>
       )}
       {canUpdate && organization.domains.length < ORGANIZATION_MAX_DOMAINS && (
         <form
