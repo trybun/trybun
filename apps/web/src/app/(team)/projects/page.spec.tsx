@@ -53,7 +53,7 @@ function respond(path: string, status = 200) {
   });
 }
 
-/** Whether an element tree contains an element of the given type. */
+/** Whether an element tree contains an element of the given type, in children or props. */
 function contains(node: unknown, type: unknown): boolean {
   if (Array.isArray(node)) {
     return node.some((child) => contains(child, type));
@@ -61,8 +61,9 @@ function contains(node: unknown, type: unknown): boolean {
   if (node === null || typeof node !== 'object' || !('props' in node)) {
     return false;
   }
-  const element = node as ReactElement<{ children?: unknown }>;
-  return element.type === type || contains(element.props.children, type);
+  // Children and element props alike (`actions` of PageHeader).
+  const element = node as ReactElement<Record<string, unknown>>;
+  return element.type === type || Object.values(element.props).some((prop) => contains(prop, type));
 }
 
 describe('ProjectsPage', () => {

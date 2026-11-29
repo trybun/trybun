@@ -1,8 +1,8 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
-import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { getAdministrator } from '../../../../features/administration/administrator.js';
+import { PageHeader } from '../../../../features/app-shell/components/page-header.js';
 import { RateLimitedNotice } from '../../../../features/app-shell/components/rate-limited-notice.js';
 import { pageTitle } from '../../../../features/app-shell/page-title.js';
 import { LazyNewOrganizationDialog } from '../../../../features/organizations/components/lazy-new-organization-dialog.js';
@@ -49,13 +49,14 @@ export default async function OrganizationsPage({
   await queryClient.prefetchInfiniteQuery(organizationsQueryOptions(client, state));
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="flex flex-col gap-1">
-          <Heading level={2}>{t('title')}</Heading>
-          <p className="text-sm text-muted-foreground">{t('description')}</p>
-        </div>
-        {user.allowedActions.includes('create_organization') && <LazyNewOrganizationDialog />}
-      </div>
+      <PageHeader
+        headingLevel={2}
+        title={t('title')}
+        description={t('description')}
+        actions={
+          user.allowedActions.includes('create_organization') && <LazyNewOrganizationDialog />
+        }
+      />
       <HydrationBoundary state={dehydrate(queryClient)}>
         <OrganizationStateTabs state={state} />
       </HydrationBoundary>

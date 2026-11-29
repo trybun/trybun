@@ -1,8 +1,8 @@
-import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation.js';
 import { getTranslations } from 'next-intl/server';
 import { RateLimitedNotice } from '../../../../../../../features/app-shell/components/rate-limited-notice.js';
+import { PageHeader } from '../../../../../../../features/app-shell/components/page-header.js';
 import { pageTitle } from '../../../../../../../features/app-shell/page-title.js';
 import { portalProjectHref } from '../../../../../../../features/portal/hrefs.js';
 import { loadPortalProject } from '../../../../../../../features/portal/project-page.js';
@@ -50,10 +50,7 @@ export default async function NewTicketPage({
   }
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <Heading level={1}>{t('heading')}</Heading>
-        <p className="text-sm text-muted-foreground">{t('project', { name: project.name })}</p>
-      </div>
+      <PageHeader title={t('heading')} description={t('project', { name: project.name })} />
       <NewTicketForm
         projectId={project.id}
         visibilityOptions={creationVisibilityOptions(project.allowedActions)}

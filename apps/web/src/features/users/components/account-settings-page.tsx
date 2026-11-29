@@ -1,8 +1,8 @@
 import 'server-only';
-import { Heading } from '@trybun/ui/components/heading';
 import { getTranslations } from 'next-intl/server';
 import { requireSession } from '../../../lib/auth/session.js';
 import { getEnv } from '../../../lib/env/env.js';
+import { PageHeader } from '../../app-shell/components/page-header.js';
 import { AccountSettingsForm } from './account-settings-form.js';
 
 /**
@@ -15,10 +15,7 @@ export async function AccountSettingsPage() {
   const t = await getTranslations('users.settings');
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <Heading level={1}>{t('title')}</Heading>
-        <p className="text-sm text-muted-foreground">{t('description')}</p>
-      </div>
+      <PageHeader title={t('title')} description={t('description')} />
       <AccountSettingsForm systemTimeZone={getEnv().defaultTimeZone} />
     </div>
   );

@@ -59,6 +59,8 @@ This chapter defines **one pattern for every recurring problem in the code** (Ru
 | The tab title of a page | `generateMetadata` returning `pageTitle()` of `features/app-shell`; through `metadataAfterRead()` for a page with a record | [§18.5](#185-web-application) |
 | A keyboard shortcut or palette command | One entry in the command registry | [§18.5](#185-web-application) |
 | A UI element | `@trybun/ui` component from shadcn/ui: presentational, composable, variants with cva | [§18.6](#186-ui-components) |
+| The top of a page: heading, description, actions | `PageHeader` of `features/app-shell` (`headingLevel` 2 below a layout with the `h1`) | [§18.6](#186-ui-components) |
+| A page or area that only informs and offers a next step (not found, error, `429`, empty portal) | `Notice` of `features/app-shell`: heading, explanation as reading text, one action | [§18.6](#186-ui-components) |
 | Filters of a list (faceted filter) | **Add filter** with a field list, one picker per field, chips that reopen it; a popover from the tablet width on, one bottom sheet with two steps on phones | [§18.6](#186-ui-components) |
 | Rendering or writing GFM | `Markdown` / `MarkdownEditor` of `@trybun/ui`, e-mails with `renderEmailMarkdown` of `platform/markdown`; the rules of `@trybun/markdown` | [§6.2](06-comments-notifications.md), [§18.5](#185-web-application) |
 | Help for a view | A page in `docs/user/` naming the view's route in `views`; **Help for this view** in the help menu of the application shell opens it | [§2.3](02-agent-rules.md), [§18.5](#185-web-application) |

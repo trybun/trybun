@@ -1,9 +1,9 @@
 import { buttonVariants } from '@trybun/ui/components/button';
-import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { pageTitle } from '../page-title.js';
+import { Notice } from './notice.js';
 
 /** The home a not-found page leads back to: the side's root, or the index of the help. */
 export type NotFoundHome = '/' | '/portal' | '/help';
@@ -25,13 +25,16 @@ export type NotFoundHome = '/' | '/portal' | '/help';
 export async function NotFoundNotice({ home }: { home: NotFoundHome }) {
   const t = await getTranslations('notFoundPage');
   return (
-    <div className="flex max-w-lg flex-col items-start gap-3">
-      <Heading level={1}>{t('title')}</Heading>
-      <p className="text-muted-foreground">{t('text')}</p>
-      <Link href={home} className={buttonVariants()}>
-        {home === '/help' ? t('helpHome') : t('home')}
-      </Link>
-    </div>
+    <Notice
+      title={t('title')}
+      action={
+        <Link href={home} className={buttonVariants()}>
+          {home === '/help' ? t('helpHome') : t('home')}
+        </Link>
+      }
+    >
+      {t('text')}
+    </Notice>
   );
 }
 
