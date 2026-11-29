@@ -231,8 +231,9 @@ test.describe('the ticket list', () => {
             const row = table
               .getByRole('row')
               .filter({ has: page.getByRole('link', { name: title }) });
-            const idCell = row.getByRole('cell').nth(1);
-            const titleCell = row.getByRole('cell').nth(2);
+            // The identifier is the header of its row; the cells are counted without it.
+            const idCell = row.getByRole('rowheader');
+            const titleCell = row.getByRole('cell').nth(1);
             const isDesktop = width >= DESKTOP_BREAKPOINT_PX;
             await expect(
               table.getByRole('columnheader', { name: list.columns.type, exact: true }),
@@ -299,7 +300,7 @@ test.describe('the ticket list', () => {
               .getByRole('table')
               .getByRole('row')
               .filter({ has: page.getByRole('link', { name: title }) });
-            const typeLine = row.getByRole('cell').nth(2).getByText(type, { exact: true });
+            const typeLine = row.getByRole('cell').nth(1).getByText(type, { exact: true });
             await expect(typeLine).toBeVisible();
             if (ONE_LINE_TYPE_LOCALES.has(locale)) {
               await expect.poll(heightOf(typeLine), { message: 'one line' }).toBeLessThan(20);
@@ -318,7 +319,7 @@ test.describe('the ticket list', () => {
             .getByRole('table')
             .getByRole('row')
             .filter({ has: page.getByRole('link', { name: PENDING_TITLE }) });
-          const titleCell = row.getByRole('cell').nth(2);
+          const titleCell = row.getByRole('cell').nth(1);
           const actions = [list.sharing.approve, list.sharing.refuse].map(
             (name) => [name, titleCell.getByRole('button', { name })] as const,
           );
@@ -331,7 +332,7 @@ test.describe('the ticket list', () => {
           // an element"). Every fallback makes a `null` read fail, so the block is repeated.
           await expect(async () => {
             const titleBox = await titleCell.boundingBox();
-            const statusBox = await row.getByRole('cell').nth(3).boundingBox();
+            const statusBox = await row.getByRole('cell').nth(2).boundingBox();
             for (const [name, action] of actions) {
               const box = await action.boundingBox();
               expect(box?.x, name).toBeGreaterThanOrEqual(titleBox?.x ?? Infinity);

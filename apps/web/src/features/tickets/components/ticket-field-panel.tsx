@@ -1,4 +1,5 @@
-'use client';
+import { DescriptionItem, DescriptionList } from '@trybun/ui/components/description-list';
+('use client');
 
 import {
   type Ticket,
@@ -13,7 +14,6 @@ import { FieldPicker } from './field-picker.js';
 import { StatusControl } from './status-control.js';
 import { useFieldChange } from './use-field-change.js';
 import { VisibilityControl } from './visibility-control.js';
-import { DescriptionItem, DescriptionList } from '../../app-shell/components/description-list.js';
 import { Timestamp } from '../../app-shell/components/timestamp.js';
 import { Section } from '../../app-shell/components/section.js';
 
@@ -44,7 +44,7 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
   const priority = pending?.priority ?? ticket.priority;
   return (
     <Section id="ticket-details" title={t('view.details')} className="gap-3">
-      <DescriptionList layout="sidebar">
+      <DescriptionList>
         <DescriptionItem term={t('view.fields.status')}>
           <StatusControl ticket={ticket} />
         </DescriptionItem>

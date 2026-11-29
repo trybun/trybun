@@ -78,7 +78,16 @@ export const Default: Story = {
   ),
   play: async ({ canvas }) => {
     const table = canvas.getByRole('table', { name: 'Tickets of the team' });
-    await expect(within(table).getAllByRole('columnheader')).toHaveLength(4);
+    const columnHeaders = within(table).getAllByRole('columnheader');
+    await expect(columnHeaders).toHaveLength(4);
+    // The scope of a header is built in, not left to the place that uses the table.
+    for (const header of columnHeaders) {
+      await expect(header).toHaveAttribute('scope', 'col');
+    }
+    // A visible caption is muted UI text below the table.
+    const caption = table.querySelector('caption')!;
+    await expect(getComputedStyle(caption).fontSize).toBe('14px');
+    await expect(caption.getBoundingClientRect().height).toBeGreaterThan(1);
     // The identifier names its row: a row header in medium weight.
     const rowHeaders = within(table).getAllByRole('rowheader');
     await expect(rowHeaders.map((cell) => cell.textContent)).toEqual(
@@ -245,11 +254,14 @@ export const SortKeyboard: Story = {
   },
 };
 
-/** No rows: one cell across all columns tells why the table is empty. */
+/**
+ * No rows: one cell across all columns tells why the table is empty. The caption is for
+ * assistive technologies only, as under a heading that names the table.
+ */
 export const Empty: Story = {
   render: (args) => (
     <Table {...args}>
-      <TableCaption>Tickets of the team</TableCaption>
+      <TableCaption visuallyHidden>Tickets of the team</TableCaption>
       <TableHeader>{headerRow}</TableHeader>
       <TableBody>
         <TableRow className="hover:bg-transparent">
@@ -264,6 +276,11 @@ export const Empty: Story = {
     await expect(
       canvas.getByRole('cell', { name: 'No tickets match the filters.' }),
     ).toHaveAttribute('colspan', '4');
+    // A visually hidden caption still names the table and takes no room on the screen.
+    const table = canvas.getByRole('table', { name: 'Tickets of the team' });
+    const caption = table.querySelector('caption')!;
+    await expect(caption.getBoundingClientRect().height).toBeLessThanOrEqual(1);
+    await expect(getComputedStyle(caption).position).toBe('absolute');
   },
 };
 

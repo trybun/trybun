@@ -40,7 +40,13 @@ const STYLES = [
     weight: 400,
     use: 'comments in the team view',
   },
-  { name: 'type-body-strong', size: 14, lineHeight: 20, weight: 500, use: 'labels, emphasis' },
+  {
+    name: 'type-body-strong',
+    size: 14,
+    lineHeight: 20,
+    weight: 500,
+    use: 'labels, emphasis, table headers',
+  },
   { name: 'type-caption', size: 12, lineHeight: 16, weight: 500, use: 'short metadata' },
 ] as const;
 

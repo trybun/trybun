@@ -3,8 +3,8 @@
 import type { InvitationToAccept } from '@trybun/contracts/invitations';
 import { Field, FieldDescription, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
+import { DescriptionItem, DescriptionList } from '@trybun/ui/components/description-list';
 import { useTranslations } from 'next-intl';
-import { DescriptionItem, DescriptionList } from '../../app-shell/components/description-list.js';
 import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /**

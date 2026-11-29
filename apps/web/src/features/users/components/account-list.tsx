@@ -185,14 +185,14 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
           </RowList>
           <div className="hidden md:block">
             <Table>
-              <TableCaption className="sr-only">{t('title')}</TableCaption>
+              <TableCaption visuallyHidden>{t('title')}</TableCaption>
               <TableHeader>
                 <TableRow>
-                  <TableHead scope="col">{t('name')}</TableHead>
-                  <TableHead scope="col">{t('email')}</TableHead>
-                  <TableHead scope="col">{t('kind')}</TableHead>
-                  <TableHead scope="col">{t('state')}</TableHead>
-                  <TableHead scope="col">
+                  <TableHead>{t('name')}</TableHead>
+                  <TableHead>{t('email')}</TableHead>
+                  <TableHead>{t('kind')}</TableHead>
+                  <TableHead>{t('state')}</TableHead>
+                  <TableHead>
                     <span className="sr-only">{t('actions')}</span>
                   </TableHead>
                 </TableRow>
@@ -201,14 +201,16 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
                 {rows.map(({ user, pageAccounts }) => (
                   <Fragment key={user.id}>
                     <TableRow>
-                      <TableRowHeader className="max-w-48 truncate">
+                      {/* A long name or address wraps, so the table never scrolls sideways and
+                          the actions of a row stay in view at the tablet width (§2.9). */}
+                      <TableRowHeader className="min-w-28 wrap-anywhere whitespace-normal">
                         {user.displayName ?? t('noName')}
                       </TableRowHeader>
-                      <TableCell className="max-w-64 truncate">
+                      <TableCell className="min-w-28 wrap-anywhere whitespace-normal">
                         {user.email ?? t('noEmail')}
                       </TableCell>
                       <TableCell>{t(`kinds.${user.kind}`)}</TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-normal">
                         <span className="flex flex-wrap items-center gap-1">
                           {user.state === 'active' && t('states.active')}
                           <AccountBadges user={user} />
