@@ -17,7 +17,7 @@ export function HelpTopicLink({
       href={helpHref(slug)}
       className="flex min-h-11 flex-col justify-center gap-0.5 rounded-control px-3 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
-      <Text render={<span />} variant="body-reading" className="font-medium">
+      <Text render={<span />} variant="body-reading-strong">
         {title}
       </Text>
       <Text render={<span />} className="text-muted-foreground">

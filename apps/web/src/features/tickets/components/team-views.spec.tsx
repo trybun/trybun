@@ -278,6 +278,49 @@ describe('TeamTicketView', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('shows the description, its history and its redaction as reading text', async () => {
+    const user = userEvent.setup();
+    answer(
+      ticket({
+        description: 'Plain description',
+        descriptionEditedAt: '2026-11-09T11:00:00.000Z',
+        allowedActions: ['read', 'read_description_revisions', 'redact_description'],
+      }),
+    );
+    fake.on('GET /api/v1/tickets/{ticketId}/description-revisions', {
+      data: {
+        items: [
+          {
+            id: '0199a3f0-0000-7000-8000-000000000071',
+            body: 'First words',
+            mentions: [],
+            author: null,
+            writtenAt: '2026-11-09T10:00:00.000Z',
+          },
+        ],
+        nextCursor: null,
+      },
+    });
+    renderInApp(<TeamTicketView identifier="ERP-12" attachmentMaxSizeMb={25} />);
+    const sizeOf = (element: HTMLElement) =>
+      element.closest('[data-slot="markdown"]')?.getAttribute('data-size');
+
+    const description = await screen.findByText('Plain description');
+    expect(sizeOf(description)).toBe('reading');
+
+    await user.click(screen.getByRole('button', { name: 'edited – show the edit history' }));
+    const history = within(await screen.findByRole('dialog', { name: 'Edit history' }));
+    expect(sizeOf(await history.findByText('First words'))).toBe('reading');
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('button', { name: 'Redact' }));
+    const redaction = within(await screen.findByRole('dialog', { name: 'Redact the description' }));
+    await user.click(await redaction.findByRole('tab', { name: 'Preview' }));
+    expect(sizeOf(await redaction.findByText('Plain description', { selector: 'p' }))).toBe(
+      'reading',
+    );
+  });
+
   it('shows a type not set, no assignee, the waiting reason and the organization when there is one', async () => {
     answer(
       ticket({

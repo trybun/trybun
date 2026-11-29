@@ -28,6 +28,12 @@ describe('cn', () => {
     ['two role shadows', ['shadow-overlay', 'shadow-modal'], 'shadow-modal'],
     ['a role shadow and none', ['shadow-overlay', 'shadow-none'], 'shadow-none'],
     ['two text styles', ['type-body', 'type-caption'], 'type-caption'],
+    ['prose and a later text style', ['type-body-prose', 'type-body-strong'], 'type-body-strong'],
+    [
+      'a size and a later prose style',
+      ['text-sm leading-none', 'type-body-prose'],
+      'type-body-prose',
+    ],
     [
       'a text size and a text style',
       ['text-sm leading-none font-medium', 'type-title-group'],

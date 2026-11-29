@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from '@trybun/ui/components/dialog';
 import type { CommentMention } from '@trybun/contracts/comments';
-import { Markdown } from '@trybun/ui/components/markdown';
+import { Markdown, type MarkdownProps } from '@trybun/ui/components/markdown';
 import { Text } from '@trybun/ui/components/text';
 import { useFormatter, useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -30,10 +30,13 @@ export type RevisedText = { commentId: string } | { ticketId: string };
  */
 export function RevisionsDialog({
   text,
+  size,
   imageIds,
   onClose,
 }: {
   text: RevisedText;
+  /** The size the text is shown at on the page; reading text by default. */
+  size?: MarkdownProps['size'];
   imageIds: readonly string[];
   onClose: () => void;
 }) {
@@ -72,7 +75,12 @@ export function RevisionsDialog({
                   time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
                 })}
               </Text>
-              <RevisionBody body={revision.body} mentions={revision.mentions} imageIds={imageIds} />
+              <RevisionBody
+                body={revision.body}
+                size={size}
+                mentions={revision.mentions}
+                imageIds={imageIds}
+              />
             </li>
           ))}
         </ol>
@@ -103,16 +111,18 @@ export function RevisionsDialog({
 /** A version of the text with the people it mentions as the reader may see them (§5.4). */
 function RevisionBody({
   body,
+  size,
   mentions,
   imageIds,
 }: {
   body: string;
+  size: MarkdownProps['size'];
   mentions: readonly CommentMention[];
   imageIds: readonly string[];
 }) {
   const people = useMentionedPeople(mentions);
   return (
-    <Markdown attachmentImageIds={imageIds} mentions={people}>
+    <Markdown size={size} attachmentImageIds={imageIds} mentions={people}>
       {body}
     </Markdown>
   );

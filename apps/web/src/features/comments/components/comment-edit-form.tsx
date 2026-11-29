@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { type CommentResponse, commentBodySchema } from '@trybun/contracts/comments';
 import { Button } from '@trybun/ui/components/button';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
+import type { MarkdownProps } from '@trybun/ui/components/markdown';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -31,11 +32,14 @@ type EditValues = z.infer<typeof editFormSchema>;
  */
 export function CommentEditForm({
   comment,
+  textSize,
   imageIds,
   attachmentMaxSizeMb,
   onClose,
 }: {
   comment: CommentResponse;
+  /** The size the comment is shown at, for the preview. */
+  textSize: MarkdownProps['size'];
   imageIds: readonly string[];
   attachmentMaxSizeMb: number;
   onClose: () => void;
@@ -93,6 +97,7 @@ export function CommentEditForm({
               invalid={fieldState.invalid}
               mentions={mentions}
               onMentionSearch={mentionSearch}
+              previewSize={textSize}
               {...attachments.editorProps}
             />
             <FieldError

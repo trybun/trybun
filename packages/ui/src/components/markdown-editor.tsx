@@ -50,7 +50,8 @@ import {
   type MentionCandidate,
   type MentionSearch,
 } from './markdown-editor-mentions.js';
-import { Markdown } from './markdown.js';
+import { Markdown, type MarkdownProps } from './markdown.js';
+import { Text } from './text.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs.js';
 import { Textarea } from './textarea.js';
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.js';
@@ -191,6 +192,12 @@ interface MarkdownEditorProps extends Omit<
    * `@{<id>}`. Without it, the editor suggests nobody.
    */
   onMentionSearch?: MentionSearch;
+  /**
+   * The size of the preview: that of the text in the view the writer is in – `compact` for a
+   * comment in the team view (the portal shows the same comment as reading text). Default:
+   * `reading`.
+   */
+  previewSize?: MarkdownProps['size'];
   /** Classes of the editor's outer element. */
   className?: string;
 }
@@ -209,6 +216,7 @@ function MarkdownEditor({
   onFilesAdd,
   mentions,
   onMentionSearch,
+  previewSize,
   className,
   disabled,
   readOnly,
@@ -487,9 +495,18 @@ function MarkdownEditor({
         </TabsContent>
         <TabsContent value="preview" className="min-h-24 pt-3">
           {text.trim() === '' ? (
-            <p className="text-muted-foreground">{t('nothingToPreview')}</p>
+            <Text
+              variant={previewSize === 'compact' ? 'body' : 'body-reading'}
+              className="text-muted-foreground"
+            >
+              {t('nothingToPreview')}
+            </Text>
           ) : (
-            <Markdown attachmentImageIds={attachmentImageIds} mentions={mentions}>
+            <Markdown
+              size={previewSize}
+              attachmentImageIds={attachmentImageIds}
+              mentions={mentions}
+            >
               {text}
             </Markdown>
           )}

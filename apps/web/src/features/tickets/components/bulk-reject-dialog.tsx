@@ -73,6 +73,8 @@ export function BulkRejectDialog({
                   onValueChange={field.onChange}
                   onBlur={field.onBlur}
                   invalid={fieldState.invalid}
+                  // The reason becomes a comment of the timeline, UI text in the team view.
+                  previewSize="compact"
                 />
                 <FieldError
                   errors={[

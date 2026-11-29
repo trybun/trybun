@@ -91,7 +91,7 @@ describe('ListRow', () => {
       </ListRow>,
     );
 
-    expect(html).toMatch(/<span class="[^"]*type-body-reading[^"]*">Support<\/span>/);
+    expect(html).toMatch(/<span class="[^"]*type-body-reading-strong[^"]*">Support<\/span>/);
     expect(html).toContain('min-h-20');
   });
 });

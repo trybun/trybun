@@ -124,6 +124,8 @@ export function RedactionDialog({
               onValueChange={setBody}
               invalid={isCommentEmpty}
               attachmentImageIds={imageIds}
+              // Only the team redacts: its comments are UI text, a description is reading text.
+              previewSize={'comment' in text ? 'compact' : 'reading'}
             />
           </Field>
           {items.length > 0 && (

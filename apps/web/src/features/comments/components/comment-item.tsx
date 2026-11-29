@@ -44,10 +44,13 @@ function isInternalNote(comment: CommentResponse): boolean {
  */
 export function CommentItem({
   comment,
+  isTeam,
   imageIds,
   attachmentMaxSizeMb,
 }: {
   comment: CommentResponse;
+  /** The team view shows the text as UI text (14 px), the portal as reading text (16 px). */
+  isTeam: boolean;
   /** The images the ticket's Markdown shows inline (§13.3). */
   imageIds: readonly string[];
   /** `TRYBUN_ATTACHMENT_MAX_SIZE_MB` of the web server (§13.3). */
@@ -59,6 +62,7 @@ export function CommentItem({
   const deleteComment = useDeleteComment();
   const [dialog, setDialog] = useState<'edit' | 'delete' | 'redact' | 'history' | null>(null);
   const isNote = isInternalNote(comment);
+  const textSize = isTeam ? 'compact' : 'reading';
   const can = (action: CommentResponse['allowedActions'][number]) =>
     comment.allowedActions.includes(action);
   const hasActions = can('update') || can('delete') || can('redact');
@@ -118,12 +122,13 @@ export function CommentItem({
       {dialog === 'edit' ? (
         <CommentEditForm
           comment={comment}
+          textSize={textSize}
           imageIds={imageIds}
           attachmentMaxSizeMb={attachmentMaxSizeMb}
           onClose={() => setDialog(null)}
         />
       ) : (
-        <Markdown attachmentImageIds={imageIds} mentions={mentions}>
+        <Markdown size={textSize} attachmentImageIds={imageIds} mentions={mentions}>
           {comment.body}
         </Markdown>
       )}
@@ -168,6 +173,7 @@ export function CommentItem({
       {dialog === 'history' && (
         <LazyRevisionsDialog
           text={{ commentId: comment.id }}
+          size={textSize}
           imageIds={imageIds}
           onClose={() => setDialog(null)}
         />

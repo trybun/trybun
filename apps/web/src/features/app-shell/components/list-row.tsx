@@ -100,7 +100,7 @@ export function RowTitle({
     <span
       className={cn(
         wrap ? 'break-words' : 'truncate',
-        size === 'reading' ? 'type-body-reading font-medium' : 'type-body-strong',
+        size === 'reading' ? 'type-body-reading-strong' : 'type-body-strong',
         className,
       )}
       {...props}
