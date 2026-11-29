@@ -14,7 +14,7 @@ import { currentUserQueryOptions } from '../../users/queries.js';
 import { TimelineList } from '../../comments/components/timeline-list.js';
 import { timelineQueryOptions } from '../../comments/queries.js';
 import { ActivityEventItem } from './activity-event-item.js';
-import { Section } from '../../app-shell/components/section.js';
+import { Section } from '@trybun/ui/components/section';
 import { TimelineEvent } from '../../comments/components/timeline-event.js';
 
 /**

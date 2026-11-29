@@ -20,7 +20,7 @@ import {
 } from '../../../../../lib/api-client/server-api-client.js';
 import { getServerQueryClient } from '../../../../../lib/query-client/server-query-client.js';
 import { TextLink } from '../../../../../features/app-shell/components/text-link.js';
-import { Section } from '../../../../../features/app-shell/components/section.js';
+import { Section } from '@trybun/ui/components/section';
 
 /** The number of the project's tickets the project home shows; **Show all** opens the rest. */
 const PROJECT_HOME_TICKETS = 10;

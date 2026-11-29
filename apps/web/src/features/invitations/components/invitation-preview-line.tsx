@@ -5,7 +5,7 @@ import { Text } from '@trybun/ui/components/text';
 import { useTranslations } from 'next-intl';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
-import { StatusText } from '../../app-shell/components/status-text.js';
+import { StatusText } from '@trybun/ui/components/status-text';
 
 /**
  * The line under an invitation form that says what sending will do, as the API decides it (§7.4):

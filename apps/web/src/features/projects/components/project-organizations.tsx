@@ -9,8 +9,8 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
 import { organizationsQueryOptions } from '../../organizations/queries.js';
 import { organizationHref } from '../../organizations/search-params.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
-import { Section } from '../../app-shell/components/section.js';
+import { EmptyText } from '@trybun/ui/components/empty-text';
+import { Section } from '@trybun/ui/components/section';
 import { ListRow, RowContent, RowList, RowTitle } from '../../app-shell/components/list-row.js';
 
 /**

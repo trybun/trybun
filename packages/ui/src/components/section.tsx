@@ -4,13 +4,13 @@ import { cn } from '@trybun/ui/lib/utils';
 import type { ComponentProps, ReactNode } from 'react';
 
 /**
- * A named region of a page (Rule 6): a heading, an optional description, optional actions and
+ * A named region of a page: a heading, an optional description, optional actions and
  * the content, as the card header of shadcn (title, description, action) and the annotated
  * section of Polaris. The heading names the region (`aria-labelledby`), so `id` is required;
  * `headingLevel` continues the outline of the page. Actions sit beside the heading and wrap
  * below it when the row is too narrow.
  */
-export function Section({
+function Section({
   id,
   title,
   headingLevel = 2,
@@ -51,3 +51,5 @@ export function Section({
     </section>
   );
 }
+
+export { Section };

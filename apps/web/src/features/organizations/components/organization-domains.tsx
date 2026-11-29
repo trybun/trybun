@@ -19,8 +19,8 @@ import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
 import { useUpdateOrganization } from '../mutations.js';
-import { Section } from '../../app-shell/components/section.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { Section } from '@trybun/ui/components/section';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { ListRow, RowList } from '../../app-shell/components/list-row.js';
 
 const addDomainSchema = z.object({ domain: organizationDomainInputSchema });

@@ -55,7 +55,7 @@ import {
 import { InvitationIssued } from '../../invitations/components/invitation-issued.js';
 import { useAddProjectMember } from '../mutations.js';
 import { memberCandidatesQueryOptions } from '../queries.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 
 /** How a member is added (§7.4, spec Q3): a team account picked from the list or an address. */
 const addModeSchema = z.enum(['account', 'email']);

@@ -53,7 +53,7 @@ import {
   useTicketColumns,
 } from './ticket-list-columns.js';
 import { TicketTable } from './ticket-table.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 
 const VIEWS: readonly TicketListView[] = [...predefinedViewSchema.options, 'custom'];
 

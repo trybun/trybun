@@ -8,7 +8,7 @@ import { invitationTokenOf, readPendingAcceptance } from '../acceptance-state.js
 import { ContinueAcceptance } from './continue-acceptance.js';
 import { InvitationMessage } from './invitation-message.js';
 import { InvitationOffer } from './invitation-offer.js';
-import { StatusText } from '../../app-shell/components/status-text.js';
+import { StatusText } from '@trybun/ui/components/status-text';
 
 /**
  * The acceptance page of an invitation (ADR 0009): a link opened with its token in the fragment

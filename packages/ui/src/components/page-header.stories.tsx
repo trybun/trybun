@@ -1,0 +1,87 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
+import { viewport } from '../../.storybook/viewports.js';
+import { Badge } from './badge.js';
+import { Button } from './button.js';
+import { PageHeader } from './page-header.js';
+
+const meta = {
+  title: 'Components/PageHeader',
+  component: PageHeader,
+  args: {
+    title: 'Projects',
+    description: 'Every project of the team.',
+    actions: <Button>New project</Button>,
+  },
+} satisfies Meta<typeof PageHeader>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+const boxOf = (element: Element) => element.getBoundingClientRect();
+
+// From the tablet width on the actions stand beside the heading, at its first line.
+export const Default: Story = {
+  globals: viewport('desktop'),
+  play: async ({ canvas }) => {
+    const heading = canvas.getByRole('heading', { level: 1, name: 'Projects' });
+    const description = canvas.getByText('Every project of the team.');
+    const action = canvas.getByRole('button', { name: 'New project' });
+    await expect(getComputedStyle(heading).fontSize).toBe('24px');
+    await expect(getComputedStyle(description).fontSize).toBe('14px');
+    await expect(getComputedStyle(description).color).not.toBe(getComputedStyle(heading).color);
+    await expect(boxOf(action).left).toBeGreaterThan(boxOf(heading).right);
+    // With a description the actions keep to the top, beside the heading.
+    await expect(boxOf(action).top).toBeLessThan(boxOf(description).top);
+  },
+};
+
+// A heading alone centres its actions; a level 2 continues a layout that has the `h1`.
+export const HeadingAlone: Story = {
+  globals: viewport('desktop'),
+  args: { title: 'Accounts', headingLevel: 2, description: undefined },
+  play: async ({ canvas, canvasElement }) => {
+    const heading = canvas.getByRole('heading', { level: 2, name: 'Accounts' });
+    const action = canvas.getByRole('button');
+    await expect(canvasElement.querySelector('p')).toBeNull();
+    const centre = (box: DOMRect) => box.top + box.height / 2;
+    await expect(Math.abs(centre(boxOf(action)) - centre(boxOf(heading)))).toBeLessThan(1);
+  },
+};
+
+// A badge beside the heading; on a reading page the description is reading text.
+export const BadgeAndReadingText: Story = {
+  args: {
+    title: 'Billing',
+    badge: <Badge variant="outline">BIL</Badge>,
+    description: 'Invoices.',
+    reading: true,
+    actions: false,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const heading = canvas.getByRole('heading', { level: 1, name: 'Billing' });
+    const badge = canvas.getByText('BIL');
+    await expect(boxOf(badge).left).toBeGreaterThan(boxOf(heading).right);
+    await expect(getComputedStyle(canvas.getByText('Invoices.')).fontSize).toBe('16px');
+    await expect(canvasElement.querySelector('button')).toBeNull();
+  },
+};
+
+// On a phone the actions stand below the heading, and a long title wraps.
+export const Phone: Story = {
+  globals: viewport('phone'),
+  args: { title: 'Customer-portal-of-the-organization-with-a-very-long-name' },
+  play: async ({ canvas }) => {
+    const heading = canvas.getByRole('heading', { level: 1 });
+    const description = canvas.getByText('Every project of the team.');
+    const action = canvas.getByRole('button');
+    await expect(boxOf(action).top).toBeGreaterThanOrEqual(boxOf(description).bottom);
+    await expect(boxOf(heading).right).toBeLessThanOrEqual(window.innerWidth);
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    );
+  },
+};
+
+export const Tablet: Story = { ...Default, globals: viewport('tablet') };

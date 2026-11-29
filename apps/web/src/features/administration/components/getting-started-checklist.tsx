@@ -7,7 +7,7 @@ import { getTranslations } from 'next-intl/server';
 import { helpHref } from '../../help/help-routes.js';
 import { GETTING_STARTED_HELP } from '../help-pages.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
-import { Section } from '../../app-shell/components/section.js';
+import { Section } from '@trybun/ui/components/section';
 
 /**
  * The getting-started checklist of the Administrator panel (§15.6): one card per item with its

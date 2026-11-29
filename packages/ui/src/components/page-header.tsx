@@ -4,13 +4,13 @@ import { cn } from '@trybun/ui/lib/utils';
 import type { ReactNode } from 'react';
 
 /**
- * The top of a page (Rule 6): its heading, an optional badge beside it (the key of a project), an
+ * The top of a page: its heading, an optional badge beside it (the key of a project), an
  * optional line on what the page is for, and the page's actions – beside the heading from the
  * tablet width on and below it on phones, the layout of the page headers of Primer and Atlassian.
  * `headingLevel` is 2 where a layout above already has the `h1` (the administration panel). On a
  * reading page (help) the description is reading text, 16 px.
  */
-export function PageHeader({
+function PageHeader({
   title,
   badge,
   description,
@@ -57,3 +57,5 @@ export function PageHeader({
     </div>
   );
 }
+
+export { PageHeader };

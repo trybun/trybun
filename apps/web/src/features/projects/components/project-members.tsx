@@ -27,8 +27,8 @@ import { projectMembersQueryOptions, projectRoleCountQueryOptions } from '../que
 import { LazyAddMemberDialog } from './lazy-add-member-dialog.js';
 import { LazyConfirmDialog } from './lazy-confirm-dialog.js';
 import { ProjectInvitations } from './project-invitations.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
-import { Section } from '../../app-shell/components/section.js';
+import { EmptyText } from '@trybun/ui/components/empty-text';
+import { Section } from '@trybun/ui/components/section';
 import {
   ListRow,
   RowActions,

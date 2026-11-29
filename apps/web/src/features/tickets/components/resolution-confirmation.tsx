@@ -16,7 +16,7 @@ import { useConfirmResolution } from '../mutations.js';
 import { ticketQueryOptions } from '../queries.js';
 import { TicketIdentifierLine } from './ticket-identifier-line.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
-import { Section } from '../../app-shell/components/section.js';
+import { Section } from '@trybun/ui/components/section';
 
 /**
  * The confirmation page that the signed links of the e-mail open (§4.3, Q14): the question with the

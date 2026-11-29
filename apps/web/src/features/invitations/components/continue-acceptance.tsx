@@ -9,7 +9,7 @@ import { browserApiClient } from '../../../lib/api-client/browser-api-client.js'
 import { ApiError, isRateLimited } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { RateLimitedAlert } from '../../app-shell/components/rate-limited-alert.js';
-import { StatusText } from '../../app-shell/components/status-text.js';
+import { StatusText } from '@trybun/ui/components/status-text';
 import { signOutInPlace } from '../../sessions/keycloak-sign-in.js';
 import { currentUserQueryOptions } from '../../users/queries.js';
 import { signInToContinue } from '../acceptance-sign-in.js';

@@ -10,7 +10,7 @@ import { LoadingStatus } from '../../app-shell/components/loading-status.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
 import { organizationsQueryOptions } from '../queries.js';
 import { organizationHref } from '../search-params.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import {
   ListRow,
   RowContent,

@@ -6,7 +6,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation.js';
 import { getTranslations } from 'next-intl/server';
-import { Notice } from '../../../features/app-shell/components/notice.js';
+import { Notice } from '@trybun/ui/components/notice';
 import { pageTitle } from '../../../features/app-shell/page-title.js';
 import { PortalProjectList } from '../../../features/portal/components/portal-project-list.js';
 import { myTicketsHref, portalProjectHref } from '../../../features/portal/hrefs.js';

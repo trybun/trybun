@@ -15,7 +15,7 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { portalTicketHref } from '../../portal/hrefs.js';
 import { myTicketsQueryOptions } from '../queries.js';
 import { PublicStatusBadge } from './public-status-badge.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { DATE_TIME } from '../../app-shell/components/timestamp.js';
 import {
   ListRow,

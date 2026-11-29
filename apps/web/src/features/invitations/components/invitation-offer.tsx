@@ -18,7 +18,7 @@ import { invitationTokenVerificationQueryOptions } from '../queries.js';
 import { InvitationMessage } from './invitation-message.js';
 import { InvitationSummary } from './invitation-summary.js';
 import { PasswordAcceptanceForm } from './password-acceptance-form.js';
-import { StatusText } from '../../app-shell/components/status-text.js';
+import { StatusText } from '@trybun/ui/components/status-text';
 
 /** The names of the providers, which are brands and not translated. */
 const PROVIDER_NAMES: Record<IdentityProvider, string> = {

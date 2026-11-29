@@ -1,7 +1,7 @@
 import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { EmptyText } from '../../../../features/app-shell/components/empty-text.js';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { RateLimitedNotice } from '../../../../features/app-shell/components/rate-limited-notice.js';
 import { pageTitle } from '../../../../features/app-shell/page-title.js';
 import { TeamTicketForm } from '../../../../features/tickets/components/team-ticket-form.js';

@@ -15,7 +15,7 @@ import { StatusControl } from './status-control.js';
 import { useFieldChange } from './use-field-change.js';
 import { VisibilityControl } from './visibility-control.js';
 import { Timestamp } from '../../app-shell/components/timestamp.js';
-import { Section } from '../../app-shell/components/section.js';
+import { Section } from '@trybun/ui/components/section';
 
 /**
  * The fields of a ticket in the team ticket view (§3.2): status with its waiting reason, assignee,

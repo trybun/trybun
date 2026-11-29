@@ -24,7 +24,7 @@ import { LazyMarkdownEditor } from './lazy-markdown-editor.js';
 import { LazyRedactionDialog } from '../../comments/components/lazy-redaction-dialog.js';
 import { LazyRevisionsDialog } from '../../comments/components/lazy-revisions-dialog.js';
 import { EditedMark } from '../../comments/components/edited-mark.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 
 const descriptionFormSchema = z.object({
   description: ticketDescriptionSchema,

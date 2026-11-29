@@ -10,7 +10,7 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { projectsQueryOptions } from '../../projects/queries.js';
 import { portalProjectHref } from '../hrefs.js';
 import { ListRow, RowContent, RowList, RowTitle } from '../../app-shell/components/list-row.js';
-import { Notice } from '../../app-shell/components/notice.js';
+import { Notice } from '@trybun/ui/components/notice';
 
 /**
  * The active projects of an end user on the portal root (§5.7): one large card per project,

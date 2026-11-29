@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BackLink } from './back-link.js';
-import { EmptyText } from './empty-text.js';
-import { Section } from './section.js';
-import { StatusText } from './status-text.js';
+import { EmptyText } from '@trybun/ui/components/empty-text';
+import { Section } from '@trybun/ui/components/section';
+import { StatusText } from '@trybun/ui/components/status-text';
 import { TextLink } from './text-link.js';
 import { Timestamp } from './timestamp.js';
 

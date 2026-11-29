@@ -26,8 +26,8 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
 import { useAddOrganizationMember, useRemoveOrganizationMember } from '../mutations.js';
 import { organizationMembersQueryOptions } from '../queries.js';
-import { Section } from '../../app-shell/components/section.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { Section } from '@trybun/ui/components/section';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { DATE } from '../../app-shell/components/timestamp.js';
 import {
   ListRow,

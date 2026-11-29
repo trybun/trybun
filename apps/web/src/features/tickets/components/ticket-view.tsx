@@ -31,7 +31,7 @@ import { PublicStatusBadge } from './public-status-badge.js';
 import { ResolutionConfirmationPanel } from './resolution-confirmation-panel.js';
 import { BackLink } from '../../app-shell/components/back-link.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
-import { Section } from '../../app-shell/components/section.js';
+import { Section } from '@trybun/ui/components/section';
 import { TimelineEvent } from '../../comments/components/timeline-event.js';
 
 /**

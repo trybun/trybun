@@ -4,14 +4,14 @@ import { cn } from '@trybun/ui/lib/utils';
 import type { ComponentProps, ReactNode } from 'react';
 
 /**
- * A page or an area that only tells the person something and offers what to do next (Rule 6): a
+ * A page or an area that only tells the person something and offers what to do next: a
  * heading, the explanation and one action – the not-found and error pages, a refusal with `429`,
  * a deactivated account, an empty portal, the end of an invitation or of the setup wizard.
  * `headingLevel` continues the outline of the page around it. The explanation is reading text
  * (16 px), as it is the content of the page. `as="section"` with `headingId` and
  * `aria-labelledby` makes it a named region.
  */
-export function Notice({
+function Notice({
   title,
   headingLevel = 1,
   headingId,
@@ -44,3 +44,5 @@ export function Notice({
     </Element>
   );
 }
+
+export { Notice };

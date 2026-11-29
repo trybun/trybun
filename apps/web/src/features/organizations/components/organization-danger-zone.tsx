@@ -11,7 +11,7 @@ import { DangerAction } from '../../projects/components/danger-action.js';
 import { LazyConfirmDialog } from '../../projects/components/lazy-confirm-dialog.js';
 import { useArchiveOrganization, useDeleteOrganization } from '../mutations.js';
 import { ORGANIZATIONS_HREF } from '../search-params.js';
-import { Section } from '../../app-shell/components/section.js';
+import { Section } from '@trybun/ui/components/section';
 import { useUnarchive } from './use-unarchive.js';
 
 /**

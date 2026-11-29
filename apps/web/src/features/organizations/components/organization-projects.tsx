@@ -24,8 +24,8 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { ProjectKeyBadge } from '../../projects/components/project-key-badge.js';
 import { projectsQueryOptions } from '../../projects/queries.js';
 import { useUpdateOrganization } from '../mutations.js';
-import { Section } from '../../app-shell/components/section.js';
-import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { Section } from '@trybun/ui/components/section';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { ListRow, RowContent, RowList, RowTitle } from '../../app-shell/components/list-row.js';
 
 /**

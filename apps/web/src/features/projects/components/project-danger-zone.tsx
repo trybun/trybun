@@ -12,7 +12,7 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { useArchiveProject, useDeleteProject, useUnarchiveProject } from '../mutations.js';
 import { DangerAction } from './danger-action.js';
 import { LazyConfirmDialog } from './lazy-confirm-dialog.js';
-import { Section } from '../../app-shell/components/section.js';
+import { Section } from '@trybun/ui/components/section';
 
 /**
  * The Danger zone of the project settings (§7.3), for the Administrator: archive – with Undo

@@ -2,7 +2,7 @@ import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { getAdministrator } from '../../../../features/administration/administrator.js';
-import { PageHeader } from '../../../../features/app-shell/components/page-header.js';
+import { PageHeader } from '@trybun/ui/components/page-header';
 import { RateLimitedNotice } from '../../../../features/app-shell/components/rate-limited-notice.js';
 import { pageTitle } from '../../../../features/app-shell/page-title.js';
 import { LazyInviteDialog } from '../../../../features/invitations/components/lazy-invite-dialog.js';

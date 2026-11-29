@@ -2,7 +2,7 @@ import { buttonVariants } from '@trybun/ui/components/button';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { Notice } from '../../app-shell/components/notice.js';
+import { Notice } from '@trybun/ui/components/notice';
 
 /** The sign-in after the wizard returns to the getting-started checklist (§15.6). */
 export const SIGN_IN_HREF = `/sign-in?${new URLSearchParams({ callbackUrl: '/admin' }).toString()}`;
