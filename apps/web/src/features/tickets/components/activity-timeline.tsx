@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Ticket } from '@trybun/contracts/tickets';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Switch } from '@trybun/ui/components/switch';
+import { Text } from '@trybun/ui/components/text';
 import { toast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -13,8 +14,8 @@ import { currentUserQueryOptions } from '../../users/queries.js';
 import { TimelineList } from '../../comments/components/timeline-list.js';
 import { timelineQueryOptions } from '../../comments/queries.js';
 import { ActivityEventItem } from './activity-event-item.js';
-import { Timestamp } from '../../app-shell/components/timestamp.js';
 import { Section } from '../../app-shell/components/section.js';
+import { TimelineEvent } from '../../comments/components/timeline-event.js';
 
 /**
  * The team's timeline of a ticket (§4.5, Q13, S1-12 Q11): "{requester} opened the ticket" from its
@@ -70,7 +71,7 @@ export function ActivityTimeline({
         )
       }
     >
-      {isHidden && <p className="text-sm text-muted-foreground">{t('timeline.eventsHidden')}</p>}
+      {isHidden && <Text className="text-muted-foreground">{t('timeline.eventsHidden')}</Text>}
       {/* The setting is prefetched with the page; the timeline waits for it. */}
       {!user.isPending && (
         <TimelineList
@@ -79,14 +80,11 @@ export function ActivityTimeline({
           attachmentMaxSizeMb={attachmentMaxSizeMb}
           showMoreLabel={t('timeline.showMore')}
           opening={
-            <li className="flex flex-col">
-              <span className="break-words">
-                {t('timeline.opened', {
-                  person: ticket.requester.displayName ?? t('deletedUser'),
-                })}
-              </span>
-              <Timestamp value={ticket.createdAt} className="type-body text-muted-foreground" />
-            </li>
+            <TimelineEvent at={ticket.createdAt}>
+              {t('timeline.opened', {
+                person: ticket.requester.displayName ?? t('deletedUser'),
+              })}
+            </TimelineEvent>
           }
           // The events leave at once; the timeline is read again once the setting is stored.
           renderEvent={(event) =>

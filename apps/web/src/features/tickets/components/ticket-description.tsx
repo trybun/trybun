@@ -23,6 +23,8 @@ import { useUnsavedChanges } from '../../../lib/forms/use-unsaved-changes.js';
 import { LazyMarkdownEditor } from './lazy-markdown-editor.js';
 import { LazyRedactionDialog } from '../../comments/components/lazy-redaction-dialog.js';
 import { LazyRevisionsDialog } from '../../comments/components/lazy-revisions-dialog.js';
+import { EditedMark } from '../../comments/components/edited-mark.js';
+import { EmptyText } from '../../app-shell/components/empty-text.js';
 
 const descriptionFormSchema = z.object({
   description: ticketDescriptionSchema,
@@ -59,19 +61,9 @@ export function TicketDescription({
           <Heading level={2} id="ticket-description">
             {t('view.description')}
           </Heading>
-          {ticket.descriptionEditedAt !== null &&
-            (canReadHistory ? (
-              <button
-                type="button"
-                className="min-h-11 text-sm text-muted-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:pointer-fine:min-h-0"
-                aria-label={tComments('showHistory')}
-                onClick={() => setDialog('history')}
-              >
-                {tComments('edited')}
-              </button>
-            ) : (
-              <span className="text-sm text-muted-foreground">{tComments('edited')}</span>
-            ))}
+          {ticket.descriptionEditedAt !== null && (
+            <EditedMark onShowHistory={canReadHistory ? () => setDialog('history') : undefined} />
+          )}
         </div>
         {!isEditing && (
           <div className="flex gap-2">
@@ -116,7 +108,7 @@ export function TicketDescription({
           onClose={() => setIsEditing(false)}
         />
       ) : ticket.description === '' ? (
-        <p className="text-sm text-muted-foreground">{t('view.noDescription')}</p>
+        <EmptyText>{t('view.noDescription')}</EmptyText>
       ) : (
         <Markdown attachmentImageIds={imageIds}>{ticket.description}</Markdown>
       )}

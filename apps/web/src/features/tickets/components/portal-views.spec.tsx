@@ -214,7 +214,13 @@ describe('PortalProjectList', () => {
     fake.on('GET /api/v1/projects', { data: { items: [], nextCursor: null } });
     renderInApp(<PortalProjectList />);
 
-    expect(await screen.findByText("You don't have access to any project yet")).toBeDefined();
+    // The heading continues the outline below the `h1` of the page.
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: "You don't have access to any project yet",
+      }),
+    ).toBeDefined();
     expect(screen.getByText('Ask the person who invited you to add you to one.')).toBeDefined();
     expect(screen.queryByRole('list')).toBeNull();
   });

@@ -10,6 +10,7 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { projectsQueryOptions } from '../../projects/queries.js';
 import { portalProjectHref } from '../hrefs.js';
 import { ListRow, RowContent, RowList, RowTitle } from '../../app-shell/components/list-row.js';
+import { Notice } from '../../app-shell/components/notice.js';
 
 /**
  * The active projects of an end user on the portal root (§5.7): one large card per project,
@@ -39,10 +40,9 @@ export function PortalProjectList() {
   // read of the browser, after a failed prefetch (#428).
   if (items.length === 0) {
     return (
-      <div className="flex max-w-prose flex-col gap-1">
-        <p className="font-medium">{t('emptyTitle')}</p>
-        <p className="text-muted-foreground">{t('emptyDescription')}</p>
-      </div>
+      <Notice title={t('emptyTitle')} headingLevel={2} className="max-w-prose">
+        {t('emptyDescription')}
+      </Notice>
     );
   }
   return (

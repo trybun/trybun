@@ -1,6 +1,7 @@
 import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { EmptyText } from '../../../../features/app-shell/components/empty-text.js';
 import { RateLimitedNotice } from '../../../../features/app-shell/components/rate-limited-notice.js';
 import { pageTitle } from '../../../../features/app-shell/page-title.js';
 import { TeamTicketForm } from '../../../../features/tickets/components/team-ticket-form.js';
@@ -40,7 +41,7 @@ export default async function NewTicketPage({
     <div className="flex max-w-3xl flex-col gap-6">
       <Heading level={1}>{t('heading')}</Heading>
       {projects.length === 0 ? (
-        <p className="text-muted-foreground">{t('noProjects')}</p>
+        <EmptyText>{t('noProjects')}</EmptyText>
       ) : (
         <TeamTicketForm
           projects={projects}

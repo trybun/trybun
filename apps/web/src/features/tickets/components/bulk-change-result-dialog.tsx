@@ -19,6 +19,7 @@ import {
   DrawerTitle,
 } from '@trybun/ui/components/drawer';
 import { Identifier } from '@trybun/ui/components/identifier';
+import { Text } from '@trybun/ui/components/text';
 import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-query';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -87,7 +88,7 @@ export function BulkChangeResultDialog({
   const title = t('resultTitle', { changed, total });
   const body: ReactNode = (
     <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-      {left > 0 && <p className="text-sm">{t('left', { count: left })}</p>}
+      {left > 0 && <Text>{t('left', { count: left })}</Text>}
       <RowList>
         {unchanged.map(({ ticket, result }) => (
           <ListRow key={ticket.id}>

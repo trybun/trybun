@@ -147,7 +147,7 @@ function TicketGroup({
           >
             <RowContent>
               <span className="flex flex-wrap items-center gap-2">
-                <Identifier className="text-sm text-muted-foreground">
+                <Identifier className="type-body text-muted-foreground">
                   {ticket.identifier}
                 </Identifier>
                 <PublicStatusBadge status={ticket.publicStatus} />

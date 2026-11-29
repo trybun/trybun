@@ -13,6 +13,7 @@ import { setupQueryOptions, setupTokenVerificationQueryOptions } from '../querie
 import { setupTokenOf } from '../setup-link.js';
 import { AdministratorForm } from './administrator-form.js';
 import { SetupMessage } from './setup-message.js';
+import { StatusText } from '../../app-shell/components/status-text.js';
 
 /** The token of the setup link, in the fragment of the address; `undefined` on the server. */
 function useSetupToken(): string | undefined {
@@ -74,11 +75,7 @@ export function SetupWizard() {
     );
   }
   if (verification.data === undefined || token === undefined) {
-    return (
-      <p role="status" className="text-muted-foreground">
-        {t('checking')}
-      </p>
-    );
+    return <StatusText reading>{t('checking')}</StatusText>;
   }
   return (
     <AdministratorForm

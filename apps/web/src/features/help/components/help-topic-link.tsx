@@ -1,3 +1,4 @@
+import { Text } from '@trybun/ui/components/text';
 import Link from 'next/link';
 import { helpHref } from '../help-routes.js';
 
@@ -16,8 +17,12 @@ export function HelpTopicLink({
       href={helpHref(slug)}
       className="flex min-h-11 flex-col justify-center gap-0.5 rounded-control px-3 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
-      <span className="font-medium">{title}</span>
-      <span className="text-sm text-muted-foreground">{description}</span>
+      <Text render={<span />} variant="body-reading" className="font-medium">
+        {title}
+      </Text>
+      <Text render={<span />} className="text-muted-foreground">
+        {description}
+      </Text>
     </Link>
   );
 }

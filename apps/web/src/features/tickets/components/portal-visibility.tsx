@@ -1,6 +1,7 @@
 'use client';
 
 import type { TicketResponse, TicketVisibility } from '@trybun/contracts/tickets';
+import { Text } from '@trybun/ui/components/text';
 import { toast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -47,17 +48,17 @@ export function PortalVisibility({ ticket }: { ticket: TicketResponse }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm">
+      <Text>
         {t('visibility.visibleTo', { visibility: t(`visibilities.${ticket.visibility}`) })}
-      </p>
+      </Text>
       {ticket.sharingRequest === 'pending' && (
-        <p className="text-sm text-muted-foreground">{t('visibility.pending')}</p>
+        <Text className="text-muted-foreground">{t('visibility.pending')}</Text>
       )}
       {ticket.sharingRequest === 'rejected' && (
-        <p className="text-sm text-muted-foreground">
+        <Text className="text-muted-foreground">
           {t('visibility.rejected')}
           {ticket.visibility === 'my_organization' && ` ${t('visibility.rejectedOrganization')}`}
-        </p>
+        </Text>
       )}
       {options.length > 1 && (
         <VisibilityChoice

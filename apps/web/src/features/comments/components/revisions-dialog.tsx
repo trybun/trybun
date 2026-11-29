@@ -11,6 +11,7 @@ import {
 } from '@trybun/ui/components/dialog';
 import type { CommentMention } from '@trybun/contracts/comments';
 import { Markdown } from '@trybun/ui/components/markdown';
+import { Text } from '@trybun/ui/components/text';
 import { useFormatter, useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -62,7 +63,7 @@ export function RevisionsDialog({
         <ol className="flex max-h-96 flex-col gap-4 overflow-y-auto">
           {items.map((revision) => (
             <li key={revision.id} className="flex flex-col gap-1 border-b border-border pb-3">
-              <span className="text-sm text-muted-foreground">
+              <Text render={<span />} className="text-muted-foreground">
                 {t('history.writtenBy', {
                   person:
                     revision.author === null
@@ -70,7 +71,7 @@ export function RevisionsDialog({
                       : (revision.author.displayName ?? t('unknownPerson')),
                   time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
                 })}
-              </span>
+              </Text>
               <RevisionBody body={revision.body} mentions={revision.mentions} imageIds={imageIds} />
             </li>
           ))}

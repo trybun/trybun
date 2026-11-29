@@ -9,6 +9,7 @@ import {
 import { Button } from '@trybun/ui/components/button';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
+import { Text } from '@trybun/ui/components/text';
 import { toast } from '@trybun/ui/components/toast';
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -87,7 +88,9 @@ export function OrganizationDomains({ organization }: { organization: Organizati
         <RowList>
           {organization.domains.map((domain) => (
             <ListRow key={domain} compact>
-              <span className="min-w-0 flex-1 truncate font-mono text-sm">{domain}</span>
+              <Text render={<span />} className="min-w-0 flex-1 truncate">
+                {domain}
+              </Text>
               {canUpdate && (
                 <Button
                   variant="outline"

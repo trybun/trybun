@@ -5,6 +5,7 @@ import type { InvitationToAccept } from '@trybun/contracts/invitations';
 import type { Language } from '@trybun/contracts/users';
 import { Button } from '@trybun/ui/components/button';
 import { Separator } from '@trybun/ui/components/separator';
+import { Text } from '@trybun/ui/components/text';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -17,6 +18,7 @@ import { invitationTokenVerificationQueryOptions } from '../queries.js';
 import { InvitationMessage } from './invitation-message.js';
 import { InvitationSummary } from './invitation-summary.js';
 import { PasswordAcceptanceForm } from './password-acceptance-form.js';
+import { StatusText } from '../../app-shell/components/status-text.js';
 
 /** The names of the providers, which are brands and not translated. */
 const PROVIDER_NAMES: Record<IdentityProvider, string> = {
@@ -58,11 +60,7 @@ export function InvitationOffer({
     );
   }
   if (verification.data === undefined) {
-    return (
-      <p role="status" className="text-muted-foreground">
-        {t('checking')}
-      </p>
-    );
+    return <StatusText reading>{t('checking')}</StatusText>;
   }
   const invitation = verification.data;
   return (
@@ -114,17 +112,15 @@ function AcceptanceMethods({
   };
 
   if (isRedirecting) {
-    return (
-      <p role="status" className="text-muted-foreground">
-        {t('redirecting')}
-      </p>
-    );
+    return <StatusText reading>{t('redirecting')}</StatusText>;
   }
   if (invitation.accountState === 'active') {
     // A further link of an existing account: only its own session accepts it (§7.4).
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-muted-foreground">{t('activeIntro')}</p>
+        <Text variant="body-reading" className="text-muted-foreground">
+          {t('activeIntro')}
+        </Text>
         <Button className="w-full md:w-fit" onClick={() => signIn(undefined)}>
           {t('signInToAccept')}
         </Button>
@@ -134,7 +130,9 @@ function AcceptanceMethods({
   if (invitation.kind === 'team') {
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-muted-foreground">{t('teamIntro')}</p>
+        <Text variant="body-reading" className="text-muted-foreground">
+          {t('teamIntro')}
+        </Text>
         <ProviderButton provider="github" onClick={() => signIn('github')} />
       </div>
     );
@@ -149,7 +147,7 @@ function AcceptanceMethods({
       />
       {endUserProviders.length > 0 && (
         <>
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <div className="flex items-center gap-3 type-body text-muted-foreground">
             <Separator className="flex-1" />
             {t('or')}
             <Separator className="flex-1" />

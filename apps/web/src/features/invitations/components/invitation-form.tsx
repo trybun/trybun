@@ -457,7 +457,7 @@ function Picker({
         // A refusal says when to try again, `h3` under the `h2` title of the dialog; **Try again**
         // reads the search again, so it offers no **Reload page**, which would close the dialog
         // (§18.5). The alert is gone while it reads, so that a second failure is announced again.
-        <div className="flex flex-col items-start gap-2 text-sm">
+        <div className="flex flex-col items-start gap-2">
           {!page.isFetching && (
             <QueryErrorAlert
               error={page.error}

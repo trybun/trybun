@@ -15,6 +15,7 @@ import {
 } from '@trybun/ui/components/field';
 import { RadioGroup, RadioGroupItem } from '@trybun/ui/components/radio-group';
 import { cn } from '@trybun/ui/lib/utils';
+import { Text } from '@trybun/ui/components/text';
 import { LockIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -71,7 +72,7 @@ export function CommentForm({
     // Only in an active project the requester reads: otherwise no new ticket can be created there.
     return isTeam || project.data?.state !== 'active' ? null : (
       <div className="flex flex-col gap-2 rounded-container border border-border p-3">
-        <p className="text-sm text-muted-foreground">{t('closed')}</p>
+        <Text className="text-muted-foreground">{t('closed')}</Text>
         <Button
           render={<Link href={newTicketHref(ticket.projectId)} />}
           variant="outline"
@@ -182,11 +183,11 @@ function NewCommentForm({
         />
       )}
       {isTeam && kind === 'public' && (
-        <p className="text-sm text-muted-foreground">
+        <Text className="text-muted-foreground">
           {ticket.visibility === 'my_organization'
             ? t('audience.my_organization', { organization: organizationNameOf(ticket) })
             : t(`audience.${ticket.visibility}`)}
-        </p>
+        </Text>
       )}
       <Controller
         control={form.control}

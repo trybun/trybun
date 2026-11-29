@@ -3,6 +3,7 @@
 import { signIn } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect } from 'react';
+import { StatusText } from '../../app-shell/components/status-text.js';
 
 /**
  * Starts the sign-in with Keycloak at once, so the user sees the Keycloak login screen in the
@@ -17,7 +18,7 @@ export function SignInRedirect({ callbackUrl }: { callbackUrl: string }) {
   }, [callbackUrl, locale]);
   return (
     <main className="p-4">
-      <p role="status">{t('redirecting')}</p>
+      <StatusText reading>{t('redirecting')}</StatusText>
     </main>
   );
 }

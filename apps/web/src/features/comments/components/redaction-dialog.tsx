@@ -15,7 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@trybun/ui/components/dialog';
-import { Field, FieldLabel, FormError } from '@trybun/ui/components/field';
+import { Field, FieldLabel, FieldLegend, FieldSet, FormError } from '@trybun/ui/components/field';
+import { Text } from '@trybun/ui/components/text';
 import { TriangleAlertIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -126,8 +127,10 @@ export function RedactionDialog({
             />
           </Field>
           {items.length > 0 && (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-sm font-medium">{t('redaction.versions')}</legend>
+            <FieldSet className="gap-2">
+              <FieldLegend variant="label" className="mb-2">
+                {t('redaction.versions')}
+              </FieldLegend>
               {items.map((revision) => (
                 <Field key={revision.id} orientation="horizontal">
                   <Checkbox
@@ -155,7 +158,7 @@ export function RedactionDialog({
                   </FieldLabel>
                 </Field>
               ))}
-            </fieldset>
+            </FieldSet>
           )}
           {revisions.isError && !revisions.isFetchingNextPage && (
             <QueryErrorAlert
@@ -169,7 +172,7 @@ export function RedactionDialog({
             // Every earlier version must be listed before a redaction, so the default selection
             // leaves no copy (Q9).
             <div className="flex flex-col gap-2">
-              <p className="text-sm text-muted-foreground">{t('redaction.loadAll')}</p>
+              <Text className="text-muted-foreground">{t('redaction.loadAll')}</Text>
               <Button
                 type="button"
                 variant="outline"
