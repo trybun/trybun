@@ -57,9 +57,13 @@ export const configSchema = z
   .object({
     TRYBUN_DOMAIN: z.hostname(),
     TRYBUN_API_PORT: z.coerce.number().int().min(1).max(65_535).default(3001),
-    // The loopback unless the place needs more: a process on a host must not be reachable from
-    // the network (CWE-1327); the image sets `::`, as other containers call the API (§15.3).
-    TRYBUN_API_HOST: z.union([z.ipv4(), z.ipv6()]).default('127.0.0.1'),
+    // The loopback unless the environment sets another address: a process on a host must not be
+    // reachable from the network (CWE-1327). The image sets `::`, all interfaces (§15.3).
+    TRYBUN_API_HOST: z
+      .union([z.ipv4(), z.ipv6()], {
+        error: 'Must be an IPv4 or IPv6 address without brackets, e.g. 127.0.0.1 or ::',
+      })
+      .default('127.0.0.1'),
     // Name defined by Prisma (§15.3).
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     TRYBUN_VALKEY_URL: z.url({ protocol: /^rediss?$/ }),
@@ -107,7 +111,9 @@ export const configSchema = z
   })
   .transform((env) => ({
     domain: env.TRYBUN_DOMAIN,
-    apiHost: env.TRYBUN_API_HOST,
+    // `::` is every interface: no address is passed to `listen`, so Node also listens on IPv4
+    // and falls back to IPv4 alone where the kernel has no IPv6, as before the variable existed.
+    apiHost: env.TRYBUN_API_HOST === '::' ? undefined : env.TRYBUN_API_HOST,
     apiPort: env.TRYBUN_API_PORT,
     databaseUrl: env.DATABASE_URL,
     valkeyUrl: env.TRYBUN_VALKEY_URL,

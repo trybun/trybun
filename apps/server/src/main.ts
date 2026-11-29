@@ -23,8 +23,13 @@ async function bootstrap(): Promise<void> {
   // A large upload on a slow link takes longer than Node's default request timeout (§13.3).
   applyRequestTimeout(app.getHttpServer());
   app.enableShutdownHooks();
-  await app.listen(config.apiPort, config.apiHost);
-  app.get(Logger).log({ host: config.apiHost, port: config.apiPort }, 'API listening');
+  // Without an address Node listens on every interface (`TRYBUN_API_HOST=::`, the image).
+  await (config.apiHost === undefined
+    ? app.listen(config.apiPort)
+    : app.listen(config.apiPort, config.apiHost));
+  app
+    .get(Logger)
+    .log({ host: config.apiHost ?? 'all interfaces', port: config.apiPort }, 'API listening');
 }
 
 bootstrap().catch((error: unknown) => {

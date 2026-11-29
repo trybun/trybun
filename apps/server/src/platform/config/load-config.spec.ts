@@ -112,10 +112,24 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...TEST_ENV, ...env }).isBackupStorageConfigured).toBe(isConfigured);
   });
 
-  it.each(['0.0.0.0', '::', '127.0.0.1', '::1'])(
-    'listens on the address %s when it is set, as the image does',
+  it.each(['0.0.0.0', '127.0.0.1', '::1', '192.0.2.10'])(
+    'takes the address %s the API listens on',
     (address) => {
       expect(loadConfig({ ...TEST_ENV, TRYBUN_API_HOST: address }).apiHost).toBe(address);
+    },
+  );
+
+  it('takes :: as every interface, for which no address is passed to listen', () => {
+    // Node then also listens on IPv4, and on IPv4 alone where the kernel has no IPv6.
+    expect(loadConfig({ ...TEST_ENV, TRYBUN_API_HOST: '::' }).apiHost).toBeUndefined();
+  });
+
+  it.each(['localhost', '', '[::]', ' 127.0.0.1', '192.168.1.256', 'fe80::1%eth0'])(
+    'refuses %j as the address of the API and says what is expected',
+    (address) => {
+      expect(() => loadConfig({ ...TEST_ENV, TRYBUN_API_HOST: address })).toThrow(
+        /TRYBUN_API_HOST: Must be an IPv4 or IPv6 address without brackets/,
+      );
     },
   );
 
@@ -132,8 +146,6 @@ describe('loadConfig', () => {
     [{}, 'TRYBUN_DOMAIN'],
     [{ ...TEST_ENV, TRYBUN_DOMAIN: 'not a host name' }, 'TRYBUN_DOMAIN'],
     [{ ...TEST_ENV, TRYBUN_API_PORT: '70000' }, 'TRYBUN_API_PORT'],
-    [{ ...TEST_ENV, TRYBUN_API_HOST: 'localhost' }, 'TRYBUN_API_HOST'],
-    [{ ...TEST_ENV, TRYBUN_API_HOST: '' }, 'TRYBUN_API_HOST'],
     [{ ...TEST_ENV, DATABASE_URL: undefined }, 'DATABASE_URL'],
     [{ ...TEST_ENV, DATABASE_URL: 'mysql://localhost/trybun' }, 'DATABASE_URL'],
     [{ ...TEST_ENV, TRYBUN_VALKEY_URL: 'http://localhost:6379' }, 'TRYBUN_VALKEY_URL'],
