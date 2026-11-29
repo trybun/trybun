@@ -176,9 +176,7 @@ describe('OrganizationList', () => {
     // No data: the prefetch of the server failed, or a first read in the browser.
     const html = render(<OrganizationList state="active" />);
 
-    expect(html).toBe(
-      '<p role="status" class="text-sm text-muted-foreground">Loading organizations…</p>',
-    );
+    expect(html).toMatch(/^<p [^>]*role="status"[^>]*>Loading organizations…<\/p>$/);
   });
 
   it('keeps the loaded organizations when a later page fails, with the error above Show more (#434)', () => {
@@ -326,9 +324,7 @@ describe('OrganizationProjects', () => {
   it('says the projects to choose are loading in place of the picker (#428)', () => {
     const html = render(<OrganizationProjects organization={organization()} />);
 
-    expect(html).toContain(
-      '<p role="status" class="text-sm text-muted-foreground">Loading projects…</p>',
-    );
+    expect(html).toMatch(/<p [^>]*role="status"[^>]*>Loading projects…<\/p>/);
     // Never the picker without projects, which looks like "no projects to add".
     expect(html).not.toContain('Choose a project');
     expect(html).not.toContain('Every active project is already added.');
@@ -345,7 +341,7 @@ describe('OrganizationProjects', () => {
         .setState({ status: 'error', error: apiErrorOf(500, undefined), fetchStatus: 'idle' });
     });
 
-    expect(html).toContain(`<p role="alert" class="text-sm text-destructive">${FAILED}</p>`);
+    expect(html).toMatch(new RegExp(`<p [^>]*role="alert"[^>]*>${FAILED}</p>`));
     expect(html).not.toContain('Choose a project');
     expect(html).not.toContain('role="status"');
   });
@@ -461,9 +457,7 @@ describe('OrganizationMembers', () => {
   it('says the members are loading while the browser reads them, never the empty state (#428)', () => {
     const html = render(<OrganizationMembers organization={organization()} />);
 
-    expect(html).toContain(
-      '<p role="status" class="text-sm text-muted-foreground">Loading members…</p>',
-    );
+    expect(html).toMatch(/<p [^>]*role="status"[^>]*>Loading members…<\/p>/);
     expect(html).not.toContain('The organization has no members yet.');
     // The form to add a member stays usable.
     expect(html).toContain('E-mail address');

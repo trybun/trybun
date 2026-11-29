@@ -15,6 +15,7 @@ import {
 } from '@trybun/ui/components/combobox';
 import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-query';
 import { cn } from '@trybun/ui/lib/utils';
+import { Text } from '@trybun/ui/components/text';
 import { ChevronDownIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useState, type Ref } from 'react';
@@ -174,7 +175,7 @@ export function AssigneePicker({
   // again, so a second failure is announced again; the button stays, keeping the focus.
   const readError = (level: 2 | 3, className: string) =>
     members.isError && (
-      <div className={cn('flex flex-col gap-2 text-sm', className)}>
+      <div className={cn('flex flex-col gap-2', className)}>
         {!members.isFetching && (
           <QueryErrorAlert
             error={members.error}
@@ -221,9 +222,9 @@ export function AssigneePicker({
               onValueChange: setSearch,
             }}
             empty={
-              <p className="text-sm text-muted-foreground">
+              <Text className="text-muted-foreground">
                 {members.isPending ? t('view.loadingPeople') : t('view.noPeople')}
-              </p>
+              </Text>
             }
             alert={readError(3, 'items-center px-2 py-3')}
             onValueChange={choose}

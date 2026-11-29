@@ -1,6 +1,7 @@
 import type { GettingStartedItem } from '@trybun/contracts/administration';
 import { Badge } from '@trybun/ui/components/badge';
 import { Heading } from '@trybun/ui/components/heading';
+import { Text } from '@trybun/ui/components/text';
 import { CheckCircle2Icon, CircleIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { helpHref } from '../../help/help-routes.js';
@@ -43,7 +44,7 @@ export async function GettingStartedChecklist({ items }: { items: GettingStarted
                 </Badge>
                 {item.isOptional && <Badge variant="secondary">{t('optional')}</Badge>}
               </div>
-              <p className="text-sm text-muted-foreground">{t(`items.${item.id}.description`)}</p>
+              <Text className="text-muted-foreground">{t(`items.${item.id}.description`)}</Text>
               <TextLink href={helpHref(GETTING_STARTED_HELP[item.id])}>{t('howTo')}</TextLink>
             </div>
           </li>

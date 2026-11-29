@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Invitation } from '@trybun/contracts/invitations';
 import type { User } from '@trybun/contracts/users';
 import { Button } from '@trybun/ui/components/button';
+import { Text } from '@trybun/ui/components/text';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -82,7 +83,7 @@ export function AccountInvitations({
     ) : (
       // Not below invitations that are still shown: they are there, only not read again.
       invitations.data === undefined && (
-        <p className="text-sm text-muted-foreground">{t('pending.loadFailed')}</p>
+        <Text className="text-muted-foreground">{t('pending.loadFailed')}</Text>
       )
     ));
 
@@ -123,7 +124,7 @@ export function AccountInvitations({
   }
   return wrap(
     <div className="flex flex-col gap-2 md:flex-row md:items-center">
-      <p className="text-sm text-muted-foreground md:flex-1">{t('invite.noLink')}</p>
+      <Text className="text-muted-foreground md:flex-1">{t('invite.noLink')}</Text>
       <LazyInviteDialog email={user.email} kind={user.kind} />
     </div>,
   );

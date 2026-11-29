@@ -24,6 +24,7 @@ import {
 } from '../acceptance-state.js';
 import { useAcceptInvitation } from '../mutations.js';
 import { InvitationMessage } from './invitation-message.js';
+import { StatusText } from '../../app-shell/components/status-text.js';
 
 /** Leaves the page for the landing path once the acceptance has ended. */
 function land(landingPath: string) {
@@ -207,9 +208,5 @@ function VerifySecondFactor({
 }
 
 function Status({ text }: { text: string }) {
-  return (
-    <p role="status" className="text-muted-foreground">
-      {text}
-    </p>
-  );
+  return <StatusText reading>{text}</StatusText>;
 }

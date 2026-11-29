@@ -14,6 +14,7 @@ import { Markdown } from '@trybun/ui/components/markdown';
 import { toast } from '@trybun/ui/components/toast';
 import { attachmentContentPath } from '@trybun/ui/lib/attachment-path';
 import { cn } from '@trybun/ui/lib/utils';
+import { Text } from '@trybun/ui/components/text';
 import { EllipsisIcon, LockIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -26,6 +27,7 @@ import { CommentEditForm } from './comment-edit-form.js';
 import { LazyRedactionDialog } from './lazy-redaction-dialog.js';
 import { LazyRevisionsDialog } from './lazy-revisions-dialog.js';
 import { Timestamp } from '../../app-shell/components/timestamp.js';
+import { EditedMark } from './edited-mark.js';
 
 /** Whether the team's shape of a comment is an internal note (§6.1). */
 function isInternalNote(comment: CommentResponse): boolean {
@@ -70,8 +72,10 @@ export function CommentItem({
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <span className="font-medium break-words">{author}</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 type-body">
+          <Text render={<span />} variant="body-strong" className="break-words">
+            {author}
+          </Text>
           <Timestamp value={comment.createdAt} className="text-muted-foreground" />
           {isNote && (
             <Badge variant="outline">
@@ -79,19 +83,11 @@ export function CommentItem({
               {t('internalNote')}
             </Badge>
           )}
-          {comment.editedAt !== null &&
-            (can('read_revisions') ? (
-              <button
-                type="button"
-                className="min-h-11 text-muted-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:pointer-fine:min-h-0"
-                aria-label={t('showHistory')}
-                onClick={() => setDialog('history')}
-              >
-                {t('edited')}
-              </button>
-            ) : (
-              <span className="text-muted-foreground">{t('edited')}</span>
-            ))}
+          {comment.editedAt !== null && (
+            <EditedMark
+              onShowHistory={can('read_revisions') ? () => setDialog('history') : undefined}
+            />
+          )}
         </div>
         {hasActions && dialog !== 'edit' && (
           <DropdownMenu>

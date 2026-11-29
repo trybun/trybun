@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { BulkTicketChange, TicketListItem } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
 import { cn } from '@trybun/ui/lib/utils';
+import { Text } from '@trybun/ui/components/text';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -63,7 +64,7 @@ export function TicketBulkActionBar({
   const readError = (level: 2 | 3, className: string) =>
     canAssignOthers &&
     people.isError && (
-      <div className={cn('flex-col gap-2 text-sm', className)}>
+      <div className={cn('flex-col gap-2', className)}>
         {!people.isFetching && (
           <QueryErrorAlert
             error={people.error}
@@ -119,9 +120,9 @@ export function TicketBulkActionBar({
       aria-label={t('list.selection.bar')}
       className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 border-t border-border bg-background p-3 pb-safe-offset-17 shadow-overlay md:static md:z-auto md:flex-row md:flex-wrap md:items-center md:rounded-container md:border md:p-2 md:shadow-none"
     >
-      <p className="text-sm font-medium md:mr-2" aria-live="polite">
+      <Text variant="body-strong" className="md:mr-2" aria-live="polite">
         {t('list.selection.selected', { count: selected.length })}
-      </p>
+      </Text>
       <div className="grid grid-cols-3 gap-2 md:flex md:flex-wrap">
         {allows('change_status') && (
           <FieldPicker

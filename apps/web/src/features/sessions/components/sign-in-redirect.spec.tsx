@@ -11,12 +11,14 @@ describe('SignInRedirect', () => {
     ['en', 'Redirecting to the sign-in…'],
     ['pl', 'Przekierowanie do logowania…'],
   ] as const)('announces the redirect in %s', (locale, text) => {
-    expect(
-      renderToStaticMarkup(
-        <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
-          <SignInRedirect callbackUrl="/" />
-        </NextIntlClientProvider>,
-      ),
-    ).toBe(`<main class="p-4"><p role="status">${text}</p></main>`);
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
+        <SignInRedirect callbackUrl="/" />
+      </NextIntlClientProvider>,
+    );
+
+    expect(html).toMatch(
+      new RegExp(`^<main class="p-4"><p [^>]*role="status"[^>]*>${text}</p></main>$`),
+    );
   });
 });

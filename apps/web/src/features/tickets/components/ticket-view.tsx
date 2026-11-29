@@ -9,6 +9,7 @@ import {
   ticketPublicStatusSchema,
 } from '@trybun/contracts/tickets';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
+import { Text } from '@trybun/ui/components/text';
 import { ArchiveIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -30,8 +31,8 @@ import { PublicStatusBadge } from './public-status-badge.js';
 import { ResolutionConfirmationPanel } from './resolution-confirmation-panel.js';
 import { BackLink } from '../../app-shell/components/back-link.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
-import { Timestamp } from '../../app-shell/components/timestamp.js';
 import { Section } from '../../app-shell/components/section.js';
+import { TimelineEvent } from '../../comments/components/timeline-event.js';
 
 /**
  * A ticket in the portal (§3.2, §4.2, §4.5): what an end user may see – the identifier, title,
@@ -90,12 +91,10 @@ export function TicketView({
         <TicketTitle ticket={data} />
         <div className="flex flex-wrap items-center gap-2">
           <PublicStatusBadge status={data.publicStatus} />
-          {description !== undefined && (
-            <span className="text-sm">{tDescriptions(description)}</span>
-          )}
+          {description !== undefined && <Text render={<span />}>{tDescriptions(description)}</Text>}
         </div>
         {original !== undefined && (
-          <p className="text-sm">
+          <Text>
             {t.rich('duplicateOf', {
               link: (chunks) => (
                 <TextLink href={portalTicketHref(original)} inline>
@@ -104,7 +103,7 @@ export function TicketView({
               ),
               identifier: original,
             })}
-          </p>
+          </Text>
         )}
       </div>
       <PortalVisibility ticket={data} />
@@ -153,22 +152,16 @@ function Timeline({
         : (event.actor.displayName ?? t('unknownPerson'));
     if (event.type === 'sharing_approved') {
       return (
-        <li key={event.id} className="flex flex-col">
-          <span>{t('sharedWithEveryone')}</span>
-          <Timestamp value={event.createdAt} className="type-body text-muted-foreground" />
-        </li>
+        <TimelineEvent key={event.id} at={event.createdAt} reading>
+          {t('sharedWithEveryone')}
+        </TimelineEvent>
       );
     }
     if (isStatusChange(event)) {
       return (
-        <li key={event.id} className="flex flex-col">
-          <span>{t('statusChanged', { status: tStatuses(publicStatusTo(event)) })}</span>
-          <span className="text-sm text-muted-foreground">
-            {actor}
-            {' · '}
-            <Timestamp value={event.createdAt} />
-          </span>
-        </li>
+        <TimelineEvent key={event.id} at={event.createdAt} reading detail={actor}>
+          {t('statusChanged', { status: tStatuses(publicStatusTo(event)) })}
+        </TimelineEvent>
       );
     }
     const file = attachmentFileNameOf(event);
@@ -176,15 +169,12 @@ function Timeline({
       return null;
     }
     return (
-      <li key={event.id} className="flex flex-col">
-        <span className="break-words">
-          {t(event.type === 'attachment_added' ? 'attachmentAdded' : 'attachmentDeleted', {
-            person: actor,
-            file,
-          })}
-        </span>
-        <Timestamp value={event.createdAt} className="type-body text-muted-foreground" />
-      </li>
+      <TimelineEvent key={event.id} at={event.createdAt} reading>
+        {t(event.type === 'attachment_added' ? 'attachmentAdded' : 'attachmentDeleted', {
+          person: actor,
+          file,
+        })}
+      </TimelineEvent>
     );
   };
   return (
@@ -196,18 +186,15 @@ function Timeline({
         showMoreLabel={t('loadMoreHistory')}
         renderEvent={renderEvent}
         opening={
-          <li className="flex flex-col">
-            <span>
-              {t('created', {
-                // The requester under the identity rule: "Customer" when the API hides them (§5.4).
-                person:
-                  ticket.requester === null
-                    ? t('customer')
-                    : (ticket.requester.displayName ?? t('unknownPerson')),
-              })}
-            </span>
-            <Timestamp value={ticket.createdAt} className="type-body text-muted-foreground" />
-          </li>
+          <TimelineEvent at={ticket.createdAt} reading>
+            {t('created', {
+              // The requester under the identity rule: "Customer" when the API hides them (§5.4).
+              person:
+                ticket.requester === null
+                  ? t('customer')
+                  : (ticket.requester.displayName ?? t('unknownPerson')),
+            })}
+          </TimelineEvent>
         }
       />
     </Section>

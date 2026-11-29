@@ -3,6 +3,7 @@
 import type { TicketListItem } from '@trybun/contracts/tickets';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { cn } from '@trybun/ui/lib/utils';
+import { Text } from '@trybun/ui/components/text';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
@@ -50,15 +51,17 @@ export function TicketCardList({
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-2 py-1">
               <Link href={ticketHref(ticket)} className="flex min-h-11 flex-col gap-0.5">
-                <span className="text-xs text-muted-foreground">
+                <span className="type-caption text-muted-foreground">
                   <Identifier>{ticket.identifier}</Identifier> <span aria-hidden="true">·</span>{' '}
                   <span>{labels.type(ticket)}</span>
                 </span>{' '}
                 {/* The space separates the type and the title in the link's name; a flex
                     container does not render it. */}
-                <span className="line-clamp-2 font-medium">{ticket.title}</span>
+                <Text render={<span />} variant="body-strong" className="line-clamp-2">
+                  {ticket.title}
+                </Text>
               </Link>
-              <div className="flex flex-wrap items-center gap-2 text-sm">
+              <div className="flex flex-wrap items-center gap-2 type-body">
                 <StatusBadge ticket={ticket} />
                 <PriorityBadge ticket={ticket} />
                 <span className="truncate">

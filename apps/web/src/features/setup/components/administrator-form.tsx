@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@trybun/ui/components/select';
+import { Text } from '@trybun/ui/components/text';
 import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { ApiError } from '../../../lib/errors/api-error.js';
@@ -124,7 +125,9 @@ export function AdministratorForm({
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
-      <p className="text-muted-foreground">{t('intro')}</p>
+      <Text variant="body-reading" className="text-muted-foreground">
+        {t('intro')}
+      </Text>
       <FieldGroup>
         <div className="grid gap-4 md:grid-cols-2">
           {textField('firstName', 'given-name')}
@@ -204,14 +207,14 @@ export function AdministratorForm({
             )}
           />
         </div>
-        <p className="text-sm text-muted-foreground">
+        <Text className="text-muted-foreground">
           {t.rich('systemDefaults', {
             language: tLanguages(setup.defaultLanguage),
             timeZone: setup.defaultTimeZone,
             file: (chunks) => <code className="font-mono text-foreground">{chunks}</code>,
             command: (chunks) => <code className="font-mono text-foreground">{chunks}</code>,
           })}
-        </p>
+        </Text>
       </FieldGroup>
       {form.formState.errors.root !== undefined && (
         <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>

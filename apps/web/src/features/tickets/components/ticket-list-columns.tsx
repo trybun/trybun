@@ -12,6 +12,7 @@ import { Badge } from '@trybun/ui/components/badge';
 import { Checkbox } from '@trybun/ui/components/checkbox';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { TableCellLabel } from '@trybun/ui/components/table';
+import { Text } from '@trybun/ui/components/text';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
@@ -148,7 +149,7 @@ export function useTicketColumns(organizationsExist: boolean) {
         helper.accessor('identifier', {
           id: 'identifier',
           header: () => t('columns.identifier'),
-          cell: ({ row }) => <Identifier className="text-sm">{row.original.identifier}</Identifier>,
+          cell: ({ row }) => <Identifier>{row.original.identifier}</Identifier>,
         }),
         helper.accessor('title', {
           id: 'title',
@@ -161,13 +162,17 @@ export function useTicketColumns(organizationsExist: boolean) {
             <div className="flex flex-col gap-0.5">
               <Link
                 href={ticketHref(row.original)}
-                className="line-clamp-2 font-medium hover:underline focus-visible:underline"
+                className="line-clamp-2 type-body-strong hover:underline focus-visible:underline"
               >
                 {row.original.title}
               </Link>
-              <span className="text-xs wrap-anywhere hyphens-auto text-muted-foreground xl:hidden">
+              <Text
+                render={<span />}
+                variant="caption"
+                className="wrap-anywhere hyphens-auto text-muted-foreground xl:hidden"
+              >
                 {labels.type(row.original)}
-              </span>
+              </Text>
             </div>
           ),
         }),

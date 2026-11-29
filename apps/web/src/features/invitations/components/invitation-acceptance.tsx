@@ -8,6 +8,7 @@ import { invitationTokenOf, readPendingAcceptance } from '../acceptance-state.js
 import { ContinueAcceptance } from './continue-acceptance.js';
 import { InvitationMessage } from './invitation-message.js';
 import { InvitationOffer } from './invitation-offer.js';
+import { StatusText } from '../../app-shell/components/status-text.js';
 
 /**
  * The acceptance page of an invitation (ADR 0009): a link opened with its token in the fragment
@@ -24,11 +25,7 @@ export function InvitationAcceptance({
   const language = languageSchema.parse(useLocale());
   const hash = useLocationHash();
   if (hash === undefined) {
-    return (
-      <p role="status" className="text-muted-foreground">
-        {t('checking')}
-      </p>
-    );
+    return <StatusText reading>{t('checking')}</StatusText>;
   }
   const token = invitationTokenOf(hash);
   if (token !== undefined) {

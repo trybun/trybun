@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { BackLink } from './back-link.js';
 import { EmptyText } from './empty-text.js';
 import { Section } from './section.js';
+import { StatusText } from './status-text.js';
 import { TextLink } from './text-link.js';
 import { Timestamp } from './timestamp.js';
 
@@ -24,6 +25,22 @@ describe('EmptyText', () => {
 
     expect(html).toMatch(/^<p [^>]*class="[^"]*type-body[^"]*text-muted-foreground[^"]*">/);
     expect(html).toContain('No projects yet.</p>');
+  });
+});
+
+describe('StatusText', () => {
+  it('is a polite status in muted UI text', () => {
+    const html = renderToStaticMarkup(<StatusText>Checking the link…</StatusText>);
+
+    expect(html).toMatch(/^<p [^>]*role="status"/);
+    expect(html).toMatch(/class="type-body text-muted-foreground"/);
+    expect(html).toContain('Checking the link…</p>');
+  });
+
+  it('is reading text on a page of reading text', () => {
+    const html = renderToStaticMarkup(<StatusText reading>Redirecting…</StatusText>);
+
+    expect(html).toMatch(/class="type-body-reading text-muted-foreground"/);
   });
 });
 

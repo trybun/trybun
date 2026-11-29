@@ -52,7 +52,7 @@ export function UserMenuButton({
       ) : (
         <span
           aria-hidden
-          className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
+          className="flex size-8 items-center justify-center rounded-full bg-primary type-caption text-primary-foreground"
         >
           {initialsOf(name)}
         </span>

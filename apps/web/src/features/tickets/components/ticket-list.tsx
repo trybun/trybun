@@ -20,6 +20,7 @@ import {
 } from '@trybun/ui/components/select';
 import { Tabs, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
 import { toast } from '@trybun/ui/components/toast';
+import { Text } from '@trybun/ui/components/text';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { useMemo, useOptimistic, useState, useTransition } from 'react';
@@ -240,9 +241,9 @@ export function TicketList({
       </div>
       {/* Rendered with the page from the address, so a note rather than a live region. */}
       {filtersOverLimit.map((key) => (
-        <p key={key} className="text-sm text-muted-foreground">
+        <Text key={key} className="text-muted-foreground">
           {tf('overLimit', { filter: tf(`names.${key}`), count: MAX_TICKET_FILTER_VALUES })}
-        </p>
+        </Text>
       ))}
       <TicketResults
         key={ticketListHref(state)}

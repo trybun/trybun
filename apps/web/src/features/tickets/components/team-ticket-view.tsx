@@ -5,6 +5,7 @@ import type { Ticket, TicketResponse } from '@trybun/contracts/tickets';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
 import { Button } from '@trybun/ui/components/button';
 import { toast } from '@trybun/ui/components/toast';
+import { Text } from '@trybun/ui/components/text';
 import { ArchiveIcon, CopyIcon } from 'lucide-react';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -127,7 +128,7 @@ function TicketHeader({ ticket }: { ticket: Ticket }) {
         </Button>
       </div>
       <TicketTitle ticket={ticket} />
-      <p className="text-sm text-muted-foreground">
+      <Text className="text-muted-foreground">
         {t.rich('view.opened', {
           requester: ticket.requester.displayName ?? t('deletedUser'),
           relativeTime: format.relativeTime(new Date(ticket.createdAt), now),
@@ -139,7 +140,7 @@ function TicketHeader({ ticket }: { ticket: Ticket }) {
         })}
         {' · '}
         {t(`sources.${ticket.source}`)}
-      </p>
+      </Text>
     </header>
   );
 }

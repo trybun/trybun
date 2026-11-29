@@ -1,9 +1,11 @@
 'use client';
 
+import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
+import { Text } from '@trybun/ui/components/text';
 import MiniSearch, { type AsPlainObject } from 'minisearch';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { HELP_SEARCH_OPTIONS, type HelpSearchDocument } from '../search-options.js';
 import { HelpTopicLink } from './help-topic-link.js';
 
@@ -14,7 +16,6 @@ import { HelpTopicLink } from './help-topic-link.js';
  */
 export function HelpSearch({ index, children }: { index: AsPlainObject; children: ReactNode }) {
   const t = useTranslations('help');
-  const inputId = useId();
   // Loaded again only for another index, e.g. after switching the language (React Compiler).
   const search = MiniSearch.loadJS<HelpSearchDocument>(index, HELP_SEARCH_OPTIONS);
   const [query, setQuery] = useState('');
@@ -29,21 +30,20 @@ export function HelpSearch({ index, children }: { index: AsPlainObject; children
     : [];
   return (
     <div className="flex flex-col gap-6">
-      <search className="flex flex-col gap-2">
-        <label htmlFor={inputId} className="text-sm font-medium">
-          {t('search')}
-        </label>
-        <Input
-          id={inputId}
-          type="search"
-          autoComplete="off"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+      <search>
+        <Field>
+          <FieldLabel>{t('search')}</FieldLabel>
+          <Input
+            type="search"
+            autoComplete="off"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </Field>
       </search>
-      <p aria-live="polite" className={isSearching ? 'text-sm text-muted-foreground' : 'sr-only'}>
+      <Text aria-live="polite" className={isSearching ? 'text-muted-foreground' : 'sr-only'}>
         {isSearching ? t('results', { count: results.length }) : ''}
-      </p>
+      </Text>
       {isSearching ? (
         <ul className="flex flex-col gap-2">
           {results.map((result) => (

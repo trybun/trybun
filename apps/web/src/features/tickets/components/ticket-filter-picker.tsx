@@ -14,6 +14,7 @@ import {
   ComboboxStatus,
 } from '@trybun/ui/components/combobox';
 import { cn } from '@trybun/ui/lib/utils';
+import { Text } from '@trybun/ui/components/text';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
@@ -206,7 +207,7 @@ export function TicketFilterPicker({
                 <div
                   aria-hidden
                   className={cn(
-                    'px-2 pb-1 text-xs font-medium text-muted-foreground',
+                    'px-2 pb-1 type-caption text-muted-foreground',
                     (index > 0 || pinned.length > 0) && 'pt-2',
                   )}
                 >
@@ -218,12 +219,12 @@ export function TicketFilterPicker({
           )}
         </ComboboxList>
         {isWithoutProjects && (
-          <p id={hintId} className="px-2 py-2 text-sm text-muted-foreground">
+          <Text id={hintId} className="px-2 py-2 text-muted-foreground">
             {tf('chooseProjects')}
-          </p>
+          </Text>
         )}
         {page?.isError === true && (
-          <div className="flex flex-col items-center gap-2 px-2 py-3 text-sm">
+          <div className="flex flex-col items-center gap-2 px-2 py-3">
             {/* A refusal says when to try again (#433), `h3` under the `h2` title of the popover or
                 drawer; **Try again** below reads the options again, so it offers no **Reload
                 page**, which would close the picker. The alert is gone while they are read again,

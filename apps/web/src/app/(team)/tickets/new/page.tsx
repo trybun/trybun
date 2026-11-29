@@ -9,6 +9,7 @@ import { newTicketSearchParamsSchema } from '../../../../features/tickets/search
 import { readOrRateLimited } from '../../../../lib/api-client/server-api-client.js';
 import { requireSession } from '../../../../lib/auth/session.js';
 import { getEnv } from '../../../../lib/env/env.js';
+import { EmptyText } from '../../../../features/app-shell/components/empty-text.js';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('tickets.form');
@@ -40,7 +41,7 @@ export default async function NewTicketPage({
     <div className="flex max-w-3xl flex-col gap-6">
       <Heading level={1}>{t('heading')}</Heading>
       {projects.length === 0 ? (
-        <p className="text-muted-foreground">{t('noProjects')}</p>
+        <EmptyText>{t('noProjects')}</EmptyText>
       ) : (
         <TeamTicketForm
           projects={projects}

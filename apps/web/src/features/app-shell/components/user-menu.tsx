@@ -57,7 +57,7 @@ export function UserMenu() {
         <DropdownMenuGroup>
           {user !== undefined && (
             <DropdownMenuLabel className="flex flex-col gap-0.5">
-              <span className="truncate text-sm text-foreground">{name}</span>
+              <span className="truncate type-body-strong text-foreground">{name}</span>
               {user.displayName !== null && user.email !== null && (
                 <span className="truncate">{user.email}</span>
               )}

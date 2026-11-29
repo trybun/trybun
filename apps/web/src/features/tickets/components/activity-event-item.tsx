@@ -10,7 +10,7 @@ import {
   ticketWaitingReasonSchema,
 } from '@trybun/contracts/tickets';
 import { useTranslations } from 'next-intl';
-import { Timestamp } from '../../app-shell/components/timestamp.js';
+import { TimelineEvent } from '../../comments/components/timeline-event.js';
 
 /** The name of a person or a file in a snapshot (§4.5); `null` when the person was anonymized. */
 function snapshotNameOf(value: ActivityEventValue | undefined): string | null | undefined {
@@ -38,12 +38,7 @@ function ticketSnapshotOf(value: unknown): string | undefined {
  */
 export function ActivityEventItem({ event }: { event: ActivityEventResponse }) {
   const text = useEventText(event);
-  return (
-    <li className="flex flex-col">
-      <span className="break-words">{text}</span>
-      <Timestamp value={event.createdAt} className="type-body text-muted-foreground" />
-    </li>
-  );
+  return <TimelineEvent at={event.createdAt}>{text}</TimelineEvent>;
 }
 
 function useEventText(event: ActivityEventResponse): string {

@@ -5,6 +5,7 @@ import type { ResolutionAnswer } from '@trybun/contracts/tickets';
 import { Button, buttonVariants } from '@trybun/ui/components/button';
 import { Heading } from '@trybun/ui/components/heading';
 import { cn } from '@trybun/ui/lib/utils';
+import { Text } from '@trybun/ui/components/text';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -75,7 +76,9 @@ export function ResolutionConfirmation({
         </Section>
       ) : (
         <div className="flex flex-col gap-4">
-          <p role="status">{message}</p>
+          <Text role="status" variant="body-reading">
+            {message}
+          </Text>
           <Link
             href={portalTicketHref(identifier)}
             className={cn(buttonVariants({ variant: 'outline' }), 'w-full md:w-fit')}

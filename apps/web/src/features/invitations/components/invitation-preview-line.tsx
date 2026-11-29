@@ -4,6 +4,8 @@ import type { InvitationPreview } from '@trybun/contracts/invitations';
 import { useTranslations } from 'next-intl';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { Text } from '@trybun/ui/components/text';
+import { StatusText } from '../../app-shell/components/status-text.js';
 
 /**
  * The line under an invitation form that says what sending will do, as the API decides it (§7.4):
@@ -34,22 +36,18 @@ export function InvitationPreviewLine({
     );
   }
   if (isChecking) {
-    return (
-      <p role="status" className="text-sm text-muted-foreground">
-        {t('checking')}
-      </p>
-    );
+    return <StatusText>{t('checking')}</StatusText>;
   }
   if (preview === undefined) {
     return null;
   }
   return (
-    <p role="status" className="text-sm font-medium">
+    <Text role="status" variant="body-strong">
       {preview.outcome === 'grant'
         ? t('grant')
         : preview.organization === null
           ? t('invite')
           : t('join', { name: preview.organization.name })}
-    </p>
+    </Text>
   );
 }

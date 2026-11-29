@@ -10,6 +10,7 @@ import {
 import { Field, FieldLabel, FieldTitle } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { RadioGroup, RadioGroupItem } from '@trybun/ui/components/radio-group';
+import { Text } from '@trybun/ui/components/text';
 import { Fragment, type ReactNode } from 'react';
 
 /** A choice of a field picker: the value it sets and its label. */
@@ -104,9 +105,9 @@ export function FieldSheet({
               {groups.map((group) => (
                 <Fragment key={group.label}>
                   {group.label !== '' && group.options.length > 0 && (
-                    <p aria-hidden className="pt-1 text-xs font-medium text-muted-foreground">
+                    <Text aria-hidden variant="caption" className="pt-1 text-muted-foreground">
                       {group.label}
-                    </p>
+                    </Text>
                   )}
                   {group.options.map((option) => (
                     <FieldLabel key={option.value}>

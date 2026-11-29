@@ -135,7 +135,7 @@ export function ProjectMembers({ project }: { project: Project }) {
             {canManage ? (
               <RowActions>
                 {member.role === 'end_user' ? (
-                  <span className="flex flex-1 items-center text-sm text-muted-foreground md:w-48">
+                  <span className="flex flex-1 items-center type-body text-muted-foreground md:w-48">
                     {t('roles.end_user')}
                   </span>
                 ) : (
