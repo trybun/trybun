@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { BulkTicketChange, TicketListItem } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
 import { Text } from '@trybun/ui/components/text';
+import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -157,7 +158,7 @@ export function TicketBulkActionBar({
             groups={assigneeGroups}
             disabled={isPending}
             // `h3` under the `h2` title of the sheet.
-            alert={readError(3, 'items-center px-2 py-3')}
+            alert={readError(3, cn('items-center px-2 py-3'))}
             onValueChange={(value) =>
               onChange({
                 field: 'assignee',
@@ -169,7 +170,7 @@ export function TicketBulkActionBar({
       </div>
       {/* From the tablet breakpoint on, where the bar is not fixed; on phones the bar keeps its
           height over the list and the error shows in the sheet of **Assignee** instead. */}
-      {readError(2, 'hidden md:order-last md:flex md:basis-full')}
+      {readError(2, cn('hidden md:order-last md:flex md:basis-full'))}
       <Button type="button" variant="ghost" onClick={onClear} className="md:ml-auto">
         {t('list.selection.clear')}
       </Button>

@@ -108,7 +108,7 @@ Per Rule 1:
 - Styling uses **Tailwind CSS** ([§14.2](14-architecture.md)) and is based on **design tokens** (colors, spacing, typography, radii, shadows) defined once in the Tailwind theme (`@theme`, CSS variables). Brand colours and the typeface come from [`docs/brand/`](../brand/README.md). Rules:
   - only theme tokens are used – no arbitrary values such as `bg-[#E0482C]` or `p-[13px]` (enforced by lint: `eslint-plugin-better-tailwindcss` reports classes unknown to the theme and arbitrary values in the utilities of the token categories – colours, spacing, sizing, typography, radii, shadows – and literal colours in any arbitrary value; references to CSS variables such as `h-(--drawer-height)`, which Base UI sets for its motion and positioning, and CSS-wide keywords are allowed). Tailwind's default colour palette is removed from the theme,
   - long class lists live inside `@trybun/ui` components, never copied across views; component variants use class-variance-authority, classes are combined with `cn` (the shadcn/ui package),
-  - class order is sorted automatically (official Prettier plugin for Tailwind CSS),
+  - class order is sorted automatically (official Prettier plugin for Tailwind CSS); a class string outside `className` is written so that the lint and Prettier read it ([§18.6](18-code-patterns.md#186-ui-components), "Class strings outside `className`"),
   - dark mode is implemented through the tokens, not with separate classes in every component,
   - no inline `style` attributes and no other styling approach (CSS-in-JS, separate CSS files per component) is mixed in.
 - Components contain no hard-coded texts. All texts come from translation resources ([§13.1](13-non-functional.md)).
