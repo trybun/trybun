@@ -462,7 +462,6 @@ function Picker({
           isFetching={page.isFetching}
           onRetry={() => void page.refetch()}
           message={errorMessage(page.error)}
-          retryLabel={t('retry')}
           headingLevel={3}
         />
       )}

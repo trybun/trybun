@@ -233,7 +233,6 @@ export function TicketFilterPicker({
             isFetching={page.isFetching}
             onRetry={() => void page.refetch()}
             message={tf('loadFailed')}
-            retryLabel={tf('retry')}
             headingLevel={3}
             size="sm"
             className="items-center px-2 py-3"

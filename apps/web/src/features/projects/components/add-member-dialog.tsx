@@ -270,7 +270,6 @@ export function AccountForm({
                   isFetching={candidates.isFetching}
                   onRetry={() => void candidates.refetch()}
                   message={errorMessage(candidates.error)}
-                  retryLabel={t('members.retry')}
                   headingLevel={3}
                 />
               )}

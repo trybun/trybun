@@ -159,7 +159,6 @@ export function DuplicateDialog({
               isFetching={original.isFetching}
               onRetry={() => void original.refetch()}
               message={errorMessage(original.error)}
-              retryLabel={t('retry')}
               headingLevel={3}
             />
           )}

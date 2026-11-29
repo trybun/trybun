@@ -68,7 +68,6 @@ export function TicketBulkActionBar({
         isFetching={people.isFetching}
         onRetry={() => void people.refetch()}
         message={errorMessage(people.error)}
-        retryLabel={t('list.bulk.retryPeople')}
         headingLevel={level}
         className={className}
       />

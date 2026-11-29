@@ -26,7 +26,6 @@ describe('QueryErrorRetry', () => {
         isFetching={false}
         onRetry={onRetry}
         message="The people could not be loaded."
-        retryLabel="Try again"
         headingLevel={3}
       />,
     );
@@ -43,7 +42,6 @@ describe('QueryErrorRetry', () => {
         isFetching={false}
         onRetry={() => {}}
         message="Never shown."
-        retryLabel="Try again"
         headingLevel={3}
       />,
     );
@@ -65,7 +63,6 @@ describe('QueryErrorRetry', () => {
         isFetching
         onRetry={() => {}}
         message="The people could not be loaded."
-        retryLabel="Try again"
         headingLevel={3}
       />,
     );

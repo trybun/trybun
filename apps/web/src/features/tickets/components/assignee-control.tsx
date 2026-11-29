@@ -179,7 +179,6 @@ export function AssigneePicker({
         isFetching={members.isFetching}
         onRetry={() => void members.refetch()}
         message={errorMessage(members.error)}
-        retryLabel={t('view.retry')}
         headingLevel={level}
         size="sm"
         className={className}

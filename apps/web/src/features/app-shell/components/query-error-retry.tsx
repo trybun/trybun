@@ -2,6 +2,7 @@
 
 import { Button } from '@trybun/ui/components/button';
 import { cn } from '@trybun/ui/lib/utils';
+import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { QueryErrorAlert } from './query-error-alert.js';
 import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
@@ -12,15 +13,15 @@ import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
  * drop – a dialog, a picker, a selection – so the alert offers no **Reload page**. The alert is
  * gone while the read runs again (`isFetching`), so a second failure is announced again; the
  * button stays, keeping the focus. The column starts at the left; `className` changes the
- * alignment and the spacing of the place. The feature passes `message` and `retryLabel`, as
- * their texts come from its own messages.
+ * alignment and the spacing of the place. The feature passes `message`, as the texts of `errors`
+ * are provided by the layouts of the features; **Try again** is a text of the shell, so the
+ * component is for the routes inside `AccountShell`.
  */
 export function QueryErrorRetry({
   error,
   isFetching,
   onRetry,
   message,
-  retryLabel,
   headingLevel,
   size,
   className,
@@ -30,11 +31,11 @@ export function QueryErrorRetry({
   onRetry: () => void;
   /** The text of a failure other than a refusal. */
   message: string;
-  retryLabel: string;
   headingLevel: RateLimitedHeadingLevel;
   size?: ComponentProps<typeof Button>['size'];
   className?: string;
 }) {
+  const t = useTranslations('appShell');
   return (
     <div className={cn('flex flex-col items-start gap-2', className)}>
       {!isFetching && (
@@ -46,7 +47,7 @@ export function QueryErrorRetry({
         />
       )}
       <Button type="button" variant="outline" size={size} onClick={onRetry}>
-        {retryLabel}
+        {t('tryAgain')}
       </Button>
     </div>
   );

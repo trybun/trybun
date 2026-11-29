@@ -15,6 +15,7 @@
   "appShell": {
     "skipToContent": "Przejdź do treści",
     "waitingForConnection": "Brak połączenia z siecią – wczytywanie wznowi się po jego powrocie.",
+    "tryAgain": "Spróbuj ponownie",
     "mainNavigation": "Nawigacja główna",
     "expandNavigation": "Rozwiń nawigację",
     "collapseNavigation": "Zwiń nawigację",
@@ -175,8 +176,7 @@
       "removed": "Usunięto z projektu: {name}",
       "addBy": "Dodaj",
       "addByAccount": "Członka zespołu",
-      "addByEmail": "Po adresie e-mail",
-      "retry": "Spróbuj ponownie"
+      "addByEmail": "Po adresie e-mail"
     },
     "danger": {
       "archive": "Zarchiwizuj projekt",
@@ -473,7 +473,6 @@
       "searchPeople": "Szukaj po nazwie lub loginie GitHub",
       "loadingPeople": "Wczytywanie…",
       "noPeople": "Nikogo nie znaleziono.",
-      "retry": "Spróbuj ponownie",
       "peopleLoadFailed": "Nie udało się wczytać osób."
     },
     "form": {
@@ -551,8 +550,7 @@
       "originalFound": "{identifier} · {title}",
       "originalNotFound": "W tym projekcie nie ma zgłoszenia {identifier}.",
       "originalInvalid": "Podaj identyfikator, np. ERP-7.",
-      "duplicateConfirm": "Oznacz jako duplikat",
-      "retry": "Spróbuj ponownie"
+      "duplicateConfirm": "Oznacz jako duplikat"
     },
     "list": {
       "title": "Zgłoszenia",
@@ -627,7 +625,6 @@
         "limitReached": "Do {count} wartości w jednym filtrze",
         "overLimit": "{filter}: użyto tylko pierwszych {count} wartości – filtr przyjmuje do {count} wartości.",
         "loadFailed": "Nie udało się wczytać opcji.",
-        "retry": "Spróbuj ponownie",
         "names": {
           "projectId": "Projekt",
           "organizationId": "Organizacja",
@@ -694,8 +691,7 @@
         },
         "rejectTitle": "Odrzuć {count, plural, one {# zgłoszenie} few {# zgłoszenia} many {# zgłoszeń} other {# zgłoszenia}}",
         "rejectDescription": "Powód zostanie opublikowany zgłaszającemu każdego zgłoszenia.",
-        "rejectConfirm": "Odrzuć zgłoszenia",
-        "retryPeople": "Spróbuj ponownie"
+        "rejectConfirm": "Odrzuć zgłoszenia"
       },
       "sharing": {
         "approve": "Zatwierdź udostępnienie",
@@ -889,7 +885,6 @@
       "grant": "Dodaj",
       "granting": "Dodawanie…",
       "cancel": "Anuluj",
-      "retry": "Spróbuj ponownie",
       "projectsLoadFailed": "Nie udało się wczytać projektów.",
       "organizationsLoadFailed": "Nie udało się wczytać organizacji."
     },
@@ -929,7 +924,6 @@
       "loadMore": "Pokaż więcej",
       "loadingMore": "Wczytywanie…",
       "listOf": "Oczekujące zaproszenia: {name}",
-      "retry": "Spróbuj ponownie",
       "loadFailed": "Nie udało się wczytać zaproszeń."
     },
     "acceptance": {

@@ -71,7 +71,6 @@ export function AccountInvitations({
         isFetching={invitations.isFetching}
         onRetry={() => void invitations.refetch()}
         message={errorMessage(invitations.error)}
-        retryLabel={t('pending.retry')}
         headingLevel={3}
       />
     ) : (
