@@ -15,13 +15,12 @@ import {
 } from '@trybun/ui/components/combobox';
 import { Text } from '@trybun/ui/components/text';
 import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-query';
-import { cn } from '@trybun/ui/lib/utils';
 import { ChevronDownIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useState, type Ref } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
 import { currentUserQueryOptions } from '../../users/queries.js';
 import { useIsTicketChanging } from '../mutations.js';
 import { assignableMembersQueryOptions } from '../queries.js';
@@ -173,21 +172,17 @@ export function AssigneePicker({
   // A refusal says when to try again; **Try again** reads the people again, so it offers no
   // **Reload page**, which would close the picker (§18.5). The alert is gone while they are read
   // again, so a second failure is announced again; the button stays, keeping the focus.
-  const readError = (level: 2 | 3, className: string) =>
+  const readError = (level: 2 | 3, className?: string) =>
     members.isError && (
-      <div className={cn('flex flex-col gap-2', className)}>
-        {!members.isFetching && (
-          <QueryErrorAlert
-            error={members.error}
-            message={errorMessage(members.error)}
-            headingLevel={level}
-            offersReload={false}
-          />
-        )}
-        <Button type="button" variant="outline" size="sm" onClick={() => void members.refetch()}>
-          {t('view.retry')}
-        </Button>
-      </div>
+      <QueryErrorRetry
+        error={members.error}
+        isFetching={members.isFetching}
+        onRetry={() => void members.refetch()}
+        message={errorMessage(members.error)}
+        headingLevel={level}
+        size="sm"
+        className={className}
+      />
     );
 
   if (isSheet) {
@@ -289,7 +284,7 @@ export function AssigneePicker({
           <ComboboxStatus>{members.isError ? t('view.peopleLoadFailed') : ''}</ComboboxStatus>
         </ComboboxContent>
       </Combobox>
-      {readError(headingLevel, 'items-start')}
+      {readError(headingLevel)}
     </div>
   );
 }

@@ -4,12 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import type { BulkTicketChange, TicketListItem } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
 import { Text } from '@trybun/ui/components/text';
-import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
 import { assignableMembersQueryOptions } from '../queries.js';
 import type { PickerGroup } from './field-sheet.js';
 import { FieldPicker } from './field-picker.js';
@@ -64,19 +63,14 @@ export function TicketBulkActionBar({
   const readError = (level: 2 | 3, className: string) =>
     canAssignOthers &&
     people.isError && (
-      <div className={cn('flex-col gap-2', className)}>
-        {!people.isFetching && (
-          <QueryErrorAlert
-            error={people.error}
-            message={errorMessage(people.error)}
-            headingLevel={level}
-            offersReload={false}
-          />
-        )}
-        <Button type="button" variant="outline" onClick={() => void people.refetch()}>
-          {t('list.bulk.retryPeople')}
-        </Button>
-      </div>
+      <QueryErrorRetry
+        error={people.error}
+        isFetching={people.isFetching}
+        onRetry={() => void people.refetch()}
+        message={errorMessage(people.error)}
+        headingLevel={level}
+        className={className}
+      />
     );
 
   const statusGroups: PickerGroup[] = STATUS_KINDS.map(({ kind, statuses }) => ({
@@ -163,7 +157,7 @@ export function TicketBulkActionBar({
             groups={assigneeGroups}
             disabled={isPending}
             // `h3` under the `h2` title of the sheet.
-            alert={readError(3, 'flex items-center px-2 py-3')}
+            alert={readError(3, 'items-center px-2 py-3')}
             onValueChange={(value) =>
               onChange({
                 field: 'assignee',
@@ -175,7 +169,7 @@ export function TicketBulkActionBar({
       </div>
       {/* From the tablet breakpoint on, where the bar is not fixed; on phones the bar keeps its
           height over the list and the error shows in the sheet of **Assignee** instead. */}
-      {readError(2, 'hidden items-start md:order-last md:flex md:basis-full')}
+      {readError(2, 'hidden md:order-last md:flex md:basis-full')}
       <Button type="button" variant="ghost" onClick={onClear} className="md:ml-auto">
         {t('list.selection.clear')}
       </Button>

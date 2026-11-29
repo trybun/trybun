@@ -35,6 +35,9 @@
     "textWithWait": "You have sent more requests than Trybun allows in a short time. Try again {wait}.",
     "reload": "Reload page"
   },
+  "queryError": {
+    "tryAgain": "Try again"
+  },
   "errorPage": {
     "title": "Something went wrong",
     "text": "Trybun could not show this page. Try again – if that does not help, come back in a moment.",
@@ -175,8 +178,7 @@
       "removed": "{name} removed from the project",
       "addBy": "Add",
       "addByAccount": "A team member",
-      "addByEmail": "By e-mail address",
-      "retry": "Try again"
+      "addByEmail": "By e-mail address"
     },
     "danger": {
       "archive": "Archive project",
@@ -473,7 +475,6 @@
       "searchPeople": "Search by name or GitHub login",
       "loadingPeople": "Loading…",
       "noPeople": "No one found.",
-      "retry": "Try again",
       "peopleLoadFailed": "The people could not be loaded."
     },
     "form": {
@@ -551,8 +552,7 @@
       "originalFound": "{identifier} · {title}",
       "originalNotFound": "There is no ticket {identifier} in this project.",
       "originalInvalid": "Enter an identifier such as ERP-7.",
-      "duplicateConfirm": "Mark as duplicate",
-      "retry": "Try again"
+      "duplicateConfirm": "Mark as duplicate"
     },
     "list": {
       "title": "Tickets",
@@ -627,7 +627,6 @@
         "limitReached": "Up to {count} values per filter",
         "overLimit": "{filter}: only the first {count} values are used – a filter takes up to {count} values.",
         "loadFailed": "The options could not be loaded.",
-        "retry": "Try again",
         "names": {
           "projectId": "Project",
           "organizationId": "Organization",
@@ -694,8 +693,7 @@
         },
         "rejectTitle": "Reject {count, plural, one {# ticket} other {# tickets}}",
         "rejectDescription": "The reason will be published to the requester of each ticket.",
-        "rejectConfirm": "Reject tickets",
-        "retryPeople": "Try again"
+        "rejectConfirm": "Reject tickets"
       },
       "sharing": {
         "approve": "Approve sharing",
@@ -889,7 +887,6 @@
       "grant": "Add",
       "granting": "Adding…",
       "cancel": "Cancel",
-      "retry": "Try again",
       "projectsLoadFailed": "The projects could not be loaded.",
       "organizationsLoadFailed": "The organizations could not be loaded."
     },
@@ -929,7 +926,6 @@
       "loadMore": "Show more",
       "loadingMore": "Loading…",
       "listOf": "Pending invitations of {name}",
-      "retry": "Try again",
       "loadFailed": "The invitations could not be loaded."
     },
     "acceptance": {
