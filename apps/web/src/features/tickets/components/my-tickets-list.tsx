@@ -152,7 +152,7 @@ function TicketGroup({
                 </Identifier>
                 <PublicStatusBadge status={ticket.publicStatus} />
               </span>
-              <RowTitle className="break-words whitespace-normal">{ticket.title}</RowTitle>
+              <RowTitle wrap>{ticket.title}</RowTitle>
               <RowDescription>
                 {showsProject && `${ticket.project.name} · `}
                 {t('updated', {

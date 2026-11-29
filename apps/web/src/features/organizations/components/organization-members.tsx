@@ -31,6 +31,7 @@ import { EmptyText } from '../../app-shell/components/empty-text.js';
 import { DATE } from '../../app-shell/components/timestamp.js';
 import {
   ListRow,
+  RowActions,
   RowContent,
   RowDescription,
   RowList,
@@ -200,14 +201,16 @@ export function OrganizationMembers({ organization }: { organization: Organizati
               </RowDescription>
             </RowContent>
             {canManage && (
-              <Button
-                variant="outline"
-                aria-label={t('removeOf', { name: nameOf(member) })}
-                disabled={removeMember.isPending}
-                onClick={() => remove(member)}
-              >
-                {t('remove')}
-              </Button>
+              <RowActions>
+                <Button
+                  variant="outline"
+                  aria-label={t('removeOf', { name: nameOf(member) })}
+                  disabled={removeMember.isPending}
+                  onClick={() => remove(member)}
+                >
+                  {t('remove')}
+                </Button>
+              </RowActions>
             )}
           </ListRow>
         ))}

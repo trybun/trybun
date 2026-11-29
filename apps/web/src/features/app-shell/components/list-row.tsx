@@ -5,11 +5,13 @@ import { createContext, use, type ComponentProps, type ReactNode } from 'react';
 
 /**
  * A list of records as cards (Rule 6), on the native `ul` and `li`, so a screen reader announces
- * the list and its length. The parts follow the `Item` of shadcn/ui (content, title, description,
- * actions).
+ * the list and its length. `role="list"` keeps that in Safari with VoiceOver, which drops the list
+ * semantics of a `ul` without bullets (Tailwind's Preflight, "Accessibility considerations"; Scott
+ * O'Hara, "Lists and Safari"). The parts follow the `Item` of shadcn/ui (content, title,
+ * description, actions).
  */
 export function RowList({ className, ...props }: ComponentProps<'ul'>) {
-  return <ul className={cn('flex flex-col gap-2', className)} {...props} />;
+  return <ul role="list" className={cn('flex flex-col gap-2', className)} {...props} />;
 }
 
 type RowSize = 'default' | 'reading';
@@ -34,13 +36,10 @@ export function ListRow({
   compact = false,
   className,
   children,
-}: {
-  href?: ComponentProps<typeof Link>['href'];
-  size?: RowSize;
-  compact?: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
+}: { size?: RowSize; className?: string; children: ReactNode } & (
+  | { href: ComponentProps<typeof Link>['href']; compact?: never }
+  | { href?: undefined; compact?: boolean }
+)) {
   const padding = size === 'reading' ? 'p-4' : 'p-3';
   return (
     <RowSizeContext value={size}>
@@ -87,13 +86,20 @@ export function RowContent({ className, ...props }: ComponentProps<'span'>) {
   return <span className={cn('flex min-w-0 flex-1 flex-col gap-1', className)} {...props} />;
 }
 
-/** The name of the record: UI text in the team view, reading text in the portal. */
-export function RowTitle({ className, ...props }: ComponentProps<'span'>) {
+/**
+ * The name of the record: UI text in the team view, reading text in the portal. It is cut to one
+ * line; `wrap` shows a long title in full, e.g. the title of a ticket.
+ */
+export function RowTitle({
+  wrap = false,
+  className,
+  ...props
+}: { wrap?: boolean } & ComponentProps<'span'>) {
   const size = use(RowSizeContext);
   return (
     <span
       className={cn(
-        'truncate',
+        wrap ? 'break-words' : 'truncate',
         size === 'reading' ? 'type-body-reading font-medium' : 'type-body-strong',
         className,
       )}
