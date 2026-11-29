@@ -21,6 +21,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
 import { Text } from '@trybun/ui/components/text';
 import { toast } from '@trybun/ui/components/toast';
+import { cn } from '@trybun/ui/lib/utils';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { useMemo, useOptimistic, useState, useTransition } from 'react';
@@ -128,8 +129,9 @@ function TicketViewPicker({
  * over the Status column (#296); a `Button` does not shrink by default. Its height follows the
  * lines, also at the compact desktop size, as the time zone button of the account settings does.
  */
-const SHARING_ACTION_CLASS =
-  'h-auto min-h-11 shrink py-2 text-center whitespace-normal wrap-anywhere xl:pointer-fine:h-auto xl:pointer-fine:min-h-7 xl:pointer-fine:py-1';
+const SHARING_ACTION_CLASS = cn(
+  'h-auto min-h-11 shrink py-2 text-center wrap-anywhere whitespace-normal xl:pointer-fine:h-auto xl:pointer-fine:min-h-7 xl:pointer-fine:py-1',
+);
 
 /** The actions on a pending sharing request (S1-13 Q11), by its `allowedActions`. */
 function SharingActions({ ticket }: { ticket: TicketListItem }) {
