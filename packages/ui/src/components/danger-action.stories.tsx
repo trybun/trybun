@@ -22,7 +22,7 @@ type Story = StoryObj<typeof meta>;
 const boxOf = (element: Element) => element.getBoundingClientRect();
 
 // From the tablet width on the button stands beside the text, in the middle of its height.
-export const Default: Story = {
+export const Desktop: Story = {
   globals: viewport('desktop'),
   args: { className: 'max-w-2xl', lang: 'en' },
   play: async ({ canvas }) => {
@@ -63,6 +63,4 @@ export const Phone: Story = {
   },
 };
 
-export const Tablet: Story = { ...Default, globals: viewport('tablet') };
-
-export const Desktop: Story = { ...Default };
+export const Tablet: Story = { ...Desktop, globals: viewport('tablet') };
