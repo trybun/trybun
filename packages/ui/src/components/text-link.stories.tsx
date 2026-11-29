@@ -15,7 +15,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 // On its own line: UI text in the link colour, compact with a fine pointer. The underline on
-// hover is not asserted: the story runner does not move a real pointer.
+// hover is not asserted, nor its absence: the pointer of the story runner rests wherever an
+// earlier story left it.
 export const Default: Story = {
   globals: viewport('desktop'),
   play: async ({ canvas, userEvent }) => {
@@ -25,7 +26,6 @@ export const Default: Story = {
     const style = getComputedStyle(link);
     await expect(style.fontSize).toBe('14px');
     await expect(style.fontWeight).toBe('500');
-    await expect(style.textDecorationLine).toBe('none');
     await expect(Math.round(link.getBoundingClientRect().height)).toBe(20);
     // As wide as its text, so the click target does not run across the page.
     await expect(link.getBoundingClientRect().width).toBeLessThan(
