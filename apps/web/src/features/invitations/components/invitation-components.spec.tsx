@@ -160,7 +160,7 @@ describe('InvitationPreviewLine', () => {
     );
 
     // `h3` under the title of the dialog; the next change of the form checks again.
-    expect(html).toContain('<h3 class="text-lg font-bold">Too many requests</h3>');
+    expect(html).toContain('>Too many requests</h3>');
     expect(html).toContain('Try again in 45 seconds.');
     expect(html).not.toContain('Too many requests. Wait a moment and try again.');
     expect(html).not.toContain('Reload page');

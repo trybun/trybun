@@ -1,3 +1,4 @@
+import { Heading } from '@trybun/ui/components/heading';
 import { useTranslations } from 'next-intl';
 import { HELP_AUDIENCES, HELP_CATEGORIES } from '../audiences.js';
 import type { HelpPage } from '../help-content.js';
@@ -20,12 +21,13 @@ export function HelpTopics({ pages }: { pages: readonly HelpPage[] }) {
           className="flex flex-col gap-4"
           aria-labelledby={`help-${audience}`}
         >
-          <h2
+          <Heading
+            level={2}
             id={`help-${audience}`}
-            className={audiences.length > 1 ? 'text-xl font-bold' : 'sr-only'}
+            className={audiences.length > 1 ? undefined : 'sr-only'}
           >
             {t(`audiences.${audience}`)}
-          </h2>
+          </Heading>
           {HELP_CATEGORIES.map((category) => {
             const topics = pages.filter(
               (page) => page.audience === audience && page.category === category,
@@ -33,9 +35,9 @@ export function HelpTopics({ pages }: { pages: readonly HelpPage[] }) {
             return (
               topics.length > 0 && (
                 <div key={category} className="flex flex-col gap-1">
-                  <h3 className="text-sm font-semibold text-muted-foreground">
+                  <Heading level={3} className="text-muted-foreground">
                     {t(`categories.${category}`)}
-                  </h3>
+                  </Heading>
                   <ul className="flex flex-col gap-1">
                     {topics.map((page) => (
                       <li key={page.slug}>

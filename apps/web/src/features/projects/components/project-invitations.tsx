@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { Invitation } from '@trybun/contracts/invitations';
+import { Heading } from '@trybun/ui/components/heading';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -29,9 +30,9 @@ export function ProjectInvitations({ projectId }: { projectId: string }) {
   }
   return (
     <section aria-labelledby="project-invitations-title" className="flex flex-col gap-4">
-      <h3 id="project-invitations-title" className="text-base font-semibold">
+      <Heading level={3} id="project-invitations-title">
         {t('pending.title')}
-      </h3>
+      </Heading>
       {hasFailedWithNothingLoaded ? (
         <QueryErrorAlert
           error={invitations.error}

@@ -1,5 +1,6 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { buttonVariants } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import { cn } from '@trybun/ui/lib/utils';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -47,9 +48,9 @@ export default async function MyTicketsPage({
     projectId === undefined ? undefined : queryClient.getQueryData(projectOptions.queryKey);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-bold break-words">
+      <Heading level={1} className="break-words">
         {project === undefined ? t('title') : t('projectTitle', { project: project.name })}
-      </h1>
+      </Heading>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <MyTicketsList
           projectId={projectId}

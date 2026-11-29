@@ -1,3 +1,4 @@
+import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { RateLimitedNotice } from '../../../../features/app-shell/components/rate-limited-notice.js';
@@ -37,7 +38,7 @@ export default async function NewTicketPage({
   const { projects, templates } = data;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-bold">{t('heading')}</h1>
+      <Heading level={1}>{t('heading')}</Heading>
       {projects.length === 0 ? (
         <p className="text-muted-foreground">{t('noProjects')}</p>
       ) : (

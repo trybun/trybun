@@ -1,3 +1,4 @@
+import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation.js';
 import { getTranslations } from 'next-intl/server';
@@ -50,7 +51,7 @@ export default async function NewTicketPage({
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('heading')}</h1>
+        <Heading level={1}>{t('heading')}</Heading>
         <p className="text-sm text-muted-foreground">{t('project', { name: project.name })}</p>
       </div>
       <NewTicketForm

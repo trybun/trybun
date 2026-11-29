@@ -1,3 +1,4 @@
+import { Heading } from '@trybun/ui/components/heading';
 import { Markdown } from '@trybun/ui/components/markdown';
 import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -18,7 +19,7 @@ export function HelpArticle({ page }: { page: HelpPage }) {
         {t('allTopics')}
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{page.title}</h1>
+        <Heading level={1}>{page.title}</Heading>
         <p className="text-muted-foreground">{page.description}</p>
       </header>
       <Markdown urlTransform={(url) => resolveHelpLink(url, page.slug)}>{page.body}</Markdown>

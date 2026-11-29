@@ -174,7 +174,7 @@ describe('ProjectList', () => {
       'Try again in 45 seconds.',
       'Show more',
     );
-    expect(html).toContain('<h2 class="text-xl font-bold">Too many requests</h2>');
+    expect(html).toContain('>Too many requests</h2>');
     expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });
@@ -185,7 +185,7 @@ describe('ProjectList', () => {
     );
 
     // `h2` under the `h1` of the page.
-    expect(html).toContain('<h2 class="text-xl font-bold">Too many requests</h2>');
+    expect(html).toContain('>Too many requests</h2>');
     expect(html).toContain('Try again in 45 seconds.');
     expect(html).toContain('<a href="/projects"');
     expect(html).not.toContain(GENERIC);
@@ -357,7 +357,7 @@ describe('ProjectMembers', () => {
 
     // `h3` under the `h2` of the member list.
     expectInOrder(html, 'Anna Nowak', 'Too many requests', 'Try again in 45 seconds.', 'Show more');
-    expect(html).toContain('<h3 class="text-lg font-bold">Too many requests</h3>');
+    expect(html).toContain('>Too many requests</h3>');
     expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });
@@ -368,7 +368,7 @@ describe('ProjectMembers', () => {
     );
 
     // `h2` in place of the section and its `h2`, under the `h1` of the project.
-    expect(html).toContain('<h2 class="text-xl font-bold">Too many requests</h2>');
+    expect(html).toContain('>Too many requests</h2>');
     expect(html).toContain('Try again in 45 seconds.');
     expect(html).toContain('<a href="/projects"');
     expect(html).not.toContain(GENERIC);
@@ -589,7 +589,7 @@ describe('ProjectOrganizations', () => {
     });
 
     // `h3` under the `h2` of the section.
-    expect(html).toContain('<h3 class="text-lg font-bold">Too many requests</h3>');
+    expect(html).toContain('>Too many requests</h3>');
     expect(html).toContain('Try again in 45 seconds.');
     expect(html).toContain('Reload page</a>');
     expect(html).not.toContain(GENERIC);
@@ -607,7 +607,7 @@ describe('ProjectOrganizations', () => {
     });
 
     expectInOrder(html, 'Acme', 'Too many requests', 'Try again in 45 seconds.', 'Show more');
-    expect(html).toContain('<h3 class="text-lg font-bold">Too many requests</h3>');
+    expect(html).toContain('>Too many requests</h3>');
     expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });

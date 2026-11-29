@@ -1,4 +1,5 @@
 import { buttonVariants } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import { cn } from '@trybun/ui/lib/utils';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -20,9 +21,9 @@ export function SetupMessage({
   const t = useTranslations('setup');
   return (
     <section aria-labelledby="setup-message-title" className="flex flex-col gap-4">
-      <h2 id="setup-message-title" className="text-xl font-semibold">
+      <Heading level={2} id="setup-message-title">
         {title}
-      </h2>
+      </Heading>
       {children !== undefined && <p className="text-muted-foreground">{children}</p>}
       {signIn && (
         // A link styled as a button: it navigates, so it keeps the role of a link.

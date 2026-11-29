@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ResolutionAnswer } from '@trybun/contracts/tickets';
 import { Button, buttonVariants } from '@trybun/ui/components/button';
-import { Identifier } from '@trybun/ui/components/identifier';
+import { Heading } from '@trybun/ui/components/heading';
 import { cn } from '@trybun/ui/lib/utils';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -13,6 +13,7 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { portalTicketHref, resolutionConfirmationHref } from '../../portal/hrefs.js';
 import { useConfirmResolution } from '../mutations.js';
 import { ticketQueryOptions } from '../queries.js';
+import { TicketIdentifierLine } from './ticket-identifier-line.js';
 
 /**
  * The confirmation page that the signed links of the e-mail open (§4.3, Q14): the question with the
@@ -51,16 +52,16 @@ export function ResolutionConfirmation({
   return (
     <div className="flex max-w-prose flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <p className="text-sm text-muted-foreground">
-          <Identifier>{ticket.data.identifier}</Identifier>
-        </p>
-        <h1 className="text-2xl font-bold break-words">{ticket.data.title}</h1>
+        <TicketIdentifierLine identifier={ticket.data.identifier} />
+        <Heading level={1} className="break-words">
+          {ticket.data.title}
+        </Heading>
       </div>
       {message === undefined ? (
         <section aria-labelledby="confirmation-question" className="flex flex-col gap-4">
-          <h2 id="confirmation-question" className="text-lg font-semibold">
+          <Heading level={2} id="confirmation-question">
             {tQuestion('question')}
-          </h2>
+          </Heading>
           <Button
             size="lg"
             className="w-full md:w-fit"

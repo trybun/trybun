@@ -1,15 +1,9 @@
 import { buttonVariants } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 
 /** The heading level of the message, continuing the outline of the page around it. */
 export type RateLimitedHeadingLevel = 1 | 2 | 3 | 4;
-
-const HEADINGS = {
-  1: { Heading: 'h1', className: 'text-2xl font-bold' },
-  2: { Heading: 'h2', className: 'text-xl font-bold' },
-  3: { Heading: 'h3', className: 'text-lg font-bold' },
-  4: { Heading: 'h4', className: 'text-base font-bold' },
-} as const;
 
 /**
  * The one presentation of a refusal with `429` (§14.4, §18.5): that the person sent too many
@@ -38,10 +32,9 @@ export function RateLimitedMessage({
   const t = useTranslations('rateLimited');
   const format = useFormatter();
   const now = useNow();
-  const { Heading, className } = HEADINGS[headingLevel];
   return (
     <div className="flex max-w-lg flex-col items-start gap-3">
-      <Heading className={className}>{t('title')}</Heading>
+      <Heading level={headingLevel}>{t('title')}</Heading>
       <p className="text-muted-foreground">
         {retryAfterSeconds === undefined || retryAfterSeconds === 0
           ? t('text')

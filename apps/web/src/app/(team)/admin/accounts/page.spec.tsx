@@ -189,7 +189,7 @@ describe('AccountsPage', () => {
     const html = await render(await AccountsPage({ searchParams: Promise.resolve({}) }));
 
     expect(notFound).not.toHaveBeenCalled();
-    expect(html).toContain('<h2 class="text-xl font-bold">Too many requests</h2>');
+    expect(html).toContain('>Too many requests</h2>');
     expect(html).toContain('Try again in 45 seconds.');
     expect(GET).not.toHaveBeenCalledWith('/api/v1/users', expect.anything());
   });

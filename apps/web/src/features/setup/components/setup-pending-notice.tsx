@@ -1,3 +1,4 @@
+import { Heading } from '@trybun/ui/components/heading';
 import { getTranslations } from 'next-intl/server';
 
 /**
@@ -8,7 +9,7 @@ export async function SetupPendingNotice() {
   const t = await getTranslations('signIn');
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-3 p-4 pt-12">
-      <h1 className="text-2xl font-bold">{t('notSetUpTitle')}</h1>
+      <Heading level={1}>{t('notSetUpTitle')}</Heading>
       <p className="text-muted-foreground">
         {t.rich('notSetUpText', {
           command: (chunks) => <code className="font-mono text-foreground">{chunks}</code>,

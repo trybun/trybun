@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import { useTranslations } from 'next-intl';
 
 /**
@@ -15,7 +16,7 @@ export function ErrorNotice({ retry }: { retry: () => void }) {
   const t = useTranslations('errorPage');
   return (
     <div className="flex max-w-lg flex-col items-start gap-3">
-      <h1 className="text-2xl font-bold">{t('title')}</h1>
+      <Heading level={1}>{t('title')}</Heading>
       <p className="text-muted-foreground">{t('text')}</p>
       <Button onClick={retry}>{t('tryAgain')}</Button>
     </div>

@@ -39,7 +39,9 @@ describe('HelpPage', () => {
     expect(html).toContain('href="/help/end-user/how-to/change-language"');
     expect(html).not.toContain('href="/help/team/');
     // One audience: its heading is only for screen readers.
-    expect(html).toContain('<h2 id="help-end-user" class="sr-only">Dla użytkowników</h2>');
+    expect(html).toMatch(
+      /<h2(?=[^>]*id="help-end-user")(?=[^>]*class="[^"]*\bsr-only\b)[^>]*>Dla użytkowników<\/h2>/,
+    );
   });
 
   it('lists the pages of every audience for the team', async () => {

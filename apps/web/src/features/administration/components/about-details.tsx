@@ -1,4 +1,5 @@
 import type { About } from '@trybun/contracts/administration';
+import { Heading } from '@trybun/ui/components/heading';
 import { getTranslations } from 'next-intl/server';
 
 /** The license text in the repository of the release that is installed. */
@@ -11,9 +12,9 @@ export async function AboutDetails({ about }: { about: About }) {
   const t = await getTranslations('administration');
   return (
     <section aria-labelledby="about-title" className="flex max-w-3xl flex-col gap-4">
-      <h2 id="about-title" className="text-lg font-semibold">
+      <Heading level={2} id="about-title">
         {t('about')}
-      </h2>
+      </Heading>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
         <dt className="text-muted-foreground">{t('version')}</dt>
         <dd className="font-medium" data-testid="installed-version">

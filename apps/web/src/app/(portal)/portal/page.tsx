@@ -1,5 +1,6 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { buttonVariants } from '@trybun/ui/components/button';
+import { Heading } from '@trybun/ui/components/heading';
 import { cn } from '@trybun/ui/lib/utils';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -44,7 +45,7 @@ export default async function PortalRootPage() {
       (queryClient.getQueryData(ticketsOptions.queryKey)?.pages[0]?.items.length ?? 0) > 0;
     return (
       <div className="flex max-w-prose flex-col gap-3">
-        <h1 className="text-2xl font-bold">{t('emptyTitle')}</h1>
+        <Heading level={1}>{t('emptyTitle')}</Heading>
         <p className="text-muted-foreground">{t('emptyDescription')}</p>
         {hasTickets && (
           <Link
@@ -59,7 +60,7 @@ export default async function PortalRootPage() {
   }
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">{t('title')}</h1>
+      <Heading level={1}>{t('title')}</Heading>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <PortalProjectList />
       </HydrationBoundary>

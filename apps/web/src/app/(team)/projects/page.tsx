@@ -1,4 +1,5 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { pageTitle } from '../../../features/app-shell/page-title.js';
@@ -38,7 +39,7 @@ export default async function ProjectsPage({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <h1 className="text-2xl font-bold">{t('title')}</h1>
+        <Heading level={1}>{t('title')}</Heading>
         {user?.allowedActions.includes('create_project') === true && <LazyNewProjectDialog />}
       </div>
       <HydrationBoundary state={dehydrate(queryClient)}>

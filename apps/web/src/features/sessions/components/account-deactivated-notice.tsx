@@ -1,3 +1,4 @@
+import { Heading } from '@trybun/ui/components/heading';
 import { getTranslations } from 'next-intl/server';
 import { SignOutButton } from './sign-out-button.js';
 
@@ -10,7 +11,7 @@ export async function AccountDeactivatedNotice() {
   const t = await getTranslations('signIn');
   return (
     <main className="mx-auto flex max-w-lg flex-col items-start gap-3 p-4 pt-12">
-      <h1 className="text-2xl font-bold">{t('accountDeactivatedTitle')}</h1>
+      <Heading level={1}>{t('accountDeactivatedTitle')}</Heading>
       <p className="text-muted-foreground">{t('accountDeactivatedText')}</p>
       <SignOutButton label={t('signOut')} />
     </main>

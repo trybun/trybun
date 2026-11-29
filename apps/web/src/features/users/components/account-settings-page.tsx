@@ -1,4 +1,5 @@
 import 'server-only';
+import { Heading } from '@trybun/ui/components/heading';
 import { getTranslations } from 'next-intl/server';
 import { requireSession } from '../../../lib/auth/session.js';
 import { getEnv } from '../../../lib/env/env.js';
@@ -15,7 +16,7 @@ export async function AccountSettingsPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('title')}</h1>
+        <Heading level={1}>{t('title')}</Heading>
         <p className="text-sm text-muted-foreground">{t('description')}</p>
       </div>
       <AccountSettingsForm systemTimeZone={getEnv().defaultTimeZone} />

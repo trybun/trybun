@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { type TicketResponse, ticketTitleSchema } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
 import { Field, FieldError, FieldLabel } from '@trybun/ui/components/field';
+import { Heading } from '@trybun/ui/components/heading';
 import { Input } from '@trybun/ui/components/input';
 import { PencilIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -32,7 +33,9 @@ export function TicketTitle({ ticket }: { ticket: TicketResponse }) {
   if (isEditing) {
     return (
       <>
-        <h1 className="sr-only">{ticket.title}</h1>
+        <Heading level={1} className="sr-only">
+          {ticket.title}
+        </Heading>
         <TitleForm
           ticket={ticket}
           onClose={() => {
@@ -45,7 +48,9 @@ export function TicketTitle({ ticket }: { ticket: TicketResponse }) {
   }
   return (
     <div className="flex items-start gap-1">
-      <h1 className="min-w-0 flex-1 text-2xl font-bold break-words">{ticket.title}</h1>
+      <Heading level={1} className="min-w-0 flex-1 break-words">
+        {ticket.title}
+      </Heading>
       {ticket.allowedActions.includes('update') && (
         <Button
           type="button"
