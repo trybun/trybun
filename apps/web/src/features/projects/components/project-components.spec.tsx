@@ -276,6 +276,8 @@ describe('ProjectDangerZone', () => {
     expect(html).toContain('Archive project');
     expect(html).toContain('Delete project');
     expect(html).not.toContain('Unarchive project');
+    // The actions are h3 under the h2 of the Danger zone.
+    expect(html).toMatch(/<h3 data-slot="heading"[^>]*>Archive project<\/h3>/);
   });
 
   it('disables the deletion of a project with tickets, with the reason', () => {

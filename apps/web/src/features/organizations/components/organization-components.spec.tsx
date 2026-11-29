@@ -544,6 +544,8 @@ describe('OrganizationDangerZone', () => {
 
     expect(html).toContain('Archive organization');
     expect(html).toContain('Delete organization');
+    // The actions are h4 under the h3 of the Danger zone section.
+    expect(html).toMatch(/<h4 data-slot="heading"[^>]*>Archive organization<\/h4>/);
   });
 
   it('disables the deletion of an organization with tickets, with the reason', () => {

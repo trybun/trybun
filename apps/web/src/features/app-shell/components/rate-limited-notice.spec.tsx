@@ -38,7 +38,8 @@ describe('RateLimitedNotice', () => {
   it('says when to try again, from Retry-After', async () => {
     const page = await html(45);
 
-    expect(page).toContain('>Too many requests</h1>');
+    // Heading of @trybun/ui, never a bare h1 with its own classes (§18.6).
+    expect(page).toMatch(/<h1 data-slot="heading"[^>]*>Too many requests<\/h1>/);
     expect(page).toContain('Try again in 45 seconds.');
   });
 

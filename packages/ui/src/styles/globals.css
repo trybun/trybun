@@ -290,7 +290,6 @@
 
   /* Manrope comes from next/font in the web application and from Fontsource in Storybook. */
   --font-sans: var(--font-manrope, system-ui), system-ui, sans-serif;
-  --font-heading: var(--font-sans);
   /* Code only; identifiers use the UI font with tabular figures (`Identifier`). Same stack as e-mails. */
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
