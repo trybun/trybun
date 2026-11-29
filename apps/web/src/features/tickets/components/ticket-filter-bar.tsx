@@ -327,7 +327,7 @@ export function TicketFilterBar({
             {/* Scrolls when the sheet is lower than the field list (a phone in landscape), so no
                 row slides under Done. */}
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-2">
-              {step === null ? fieldList : picker(step, 'min-h-0 flex-1')}
+              {step === null ? fieldList : picker(step, cn('min-h-0 flex-1'))}
             </div>
             <DrawerFooter className="pt-2">
               <DrawerClose render={<Button type="button" />}>{t('done')}</DrawerClose>
@@ -347,7 +347,7 @@ export function TicketFilterBar({
             <PopoverTitle className="sr-only">
               {step === null ? t('title') : labelOf(step)}
             </PopoverTitle>
-            {step === null ? fieldList : picker(step, 'max-h-96')}
+            {step === null ? fieldList : picker(step, cn('max-h-96'))}
           </PopoverContent>
         </Popover>
       )}

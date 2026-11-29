@@ -13,6 +13,7 @@ import { Checkbox } from '@trybun/ui/components/checkbox';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { TableCellLabel } from '@trybun/ui/components/table';
 import { Text } from '@trybun/ui/components/text';
+import { cn } from '@trybun/ui/lib/utils';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
@@ -46,14 +47,14 @@ export const SORT_OF_COLUMN: Readonly<Partial<Record<string, TicketListSort>>> =
  * the desktop width on. Until then the title cell shows the type below the title.
  */
 export const COLUMN_CLASS: Readonly<Partial<Record<string, string>>> = {
-  title: 'w-full min-w-28 whitespace-normal',
-  status: 'whitespace-normal',
-  priority: 'whitespace-normal',
-  type: 'hidden whitespace-normal xl:table-cell',
-  assignee: 'whitespace-normal',
-  project: 'hidden whitespace-normal xl:table-cell',
-  organization: 'hidden whitespace-normal xl:table-cell',
-  updated: 'whitespace-normal',
+  title: cn('w-full min-w-28 whitespace-normal'),
+  status: cn('whitespace-normal'),
+  priority: cn('whitespace-normal'),
+  type: cn('hidden whitespace-normal xl:table-cell'),
+  assignee: cn('whitespace-normal'),
+  project: cn('hidden whitespace-normal xl:table-cell'),
+  organization: cn('hidden whitespace-normal xl:table-cell'),
+  updated: cn('whitespace-normal'),
 };
 
 /** Whether one more ticket may be selected (§8.1): at most 100 at once. */

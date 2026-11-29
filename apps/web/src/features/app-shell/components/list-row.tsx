@@ -17,7 +17,9 @@ export function RowList({ className, ...props }: ComponentProps<'ul'>) {
 type RowSize = 'default' | 'reading';
 const RowSizeContext = createContext<RowSize>('default');
 
-const CARD = 'flex gap-3 rounded-container border border-border bg-card text-card-foreground';
+const CARD_CLASS_NAME = cn(
+  'flex gap-3 rounded-container border border-border bg-card text-card-foreground',
+);
 
 /**
  * One record of a `RowList`.
@@ -40,14 +42,14 @@ export function ListRow({
   | { href: ComponentProps<typeof Link>['href']; compact?: never }
   | { href?: undefined; compact?: boolean }
 )) {
-  const padding = size === 'reading' ? 'p-4' : 'p-3';
+  const paddingClassName = cn(size === 'reading' ? 'p-4' : 'p-3');
   return (
     <RowSizeContext value={size}>
       {href === undefined ? (
         <li
           className={cn(
-            CARD,
-            padding,
+            CARD_CLASS_NAME,
+            paddingClassName,
             compact ? 'min-h-11 items-center py-1.5' : 'flex-col md:flex-row md:items-center',
             className,
           )}
@@ -59,8 +61,8 @@ export function ListRow({
           <Link
             href={href}
             className={cn(
-              CARD,
-              padding,
+              CARD_CLASS_NAME,
+              paddingClassName,
               size === 'reading' ? 'min-h-20' : 'min-h-11',
               'items-center hover:bg-accent focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
               className,

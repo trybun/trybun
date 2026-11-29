@@ -90,6 +90,7 @@ Review in this order; stop escalating lower items while higher ones are open.
 ### UI ([§2.6](docs/spec/02-agent-rules.md), [§2.9](docs/spec/02-agent-rules.md), [§18.6](docs/spec/18-code-patterns.md), [§13.4](docs/spec/13-non-functional.md))
 
 - [ ] New UI elements are `@trybun/ui` components from shadcn/ui on Base UI (existing ones extended first); presentational, cva variants, `className` merged with `cn`, Base UI prop names, no `forwardRef`/`asChild`/Radix/`vaul` ([`ui-component`](.ai/skills/ui-component/SKILL.md), [`.ai/memory/shadcn.md`](.ai/memory/shadcn.md)).
+- [ ] A class string outside `className` – a constant, a variable, what a function returns, an argument – goes through `cn` or `cva`, and a constant or prop that holds classes has a name of the convention; the lint cannot see a bare string elsewhere ([§18.6](docs/spec/18-code-patterns.md) "Class strings outside `className`").
 - [ ] The same element in a second place (a status badge, page header, list row, button with the same role) is one shared component or an extended one, never a copy ([§2.6](docs/spec/02-agent-rules.md) "The second use makes a component").
 - [ ] Only Tailwind theme tokens: no arbitrary values, literal colours, inline `style`, or other styling approach; long class lists stay inside `@trybun/ui`.
 - [ ] Mobile first from 360 px: 44 px touch targets on phone/tablet, 16 px form text, bottom sheets on phones, safe areas, no hover-only actions, drag-and-drop alternatives.

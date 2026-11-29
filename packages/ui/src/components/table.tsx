@@ -73,8 +73,9 @@ const TableSortContext = createContext<TableSortDirection>('none');
 // stays inside its own row and column (§2.9); compact on desktop with a precise pointer, where
 // the padding on both sides keeps the 16 px box 24 px clear of a sort button in the next header
 // (WCAG 2.5.8 target size).
-const CHECKBOX_CELL =
-  '[&:has([role=checkbox])]:h-11 [&:has([role=checkbox])]:w-11 [&:has([role=checkbox])]:px-3.5 xl:pointer-fine:[&:has([role=checkbox])]:h-auto xl:pointer-fine:[&:has([role=checkbox])]:w-auto xl:pointer-fine:[&:has([role=checkbox])]:px-2';
+const CHECKBOX_CELL_CLASS_NAME = cn(
+  '[&:has([role=checkbox])]:h-11 [&:has([role=checkbox])]:w-11 [&:has([role=checkbox])]:px-3.5 xl:pointer-fine:[&:has([role=checkbox])]:h-auto xl:pointer-fine:[&:has([role=checkbox])]:w-auto xl:pointer-fine:[&:has([role=checkbox])]:px-2',
+);
 
 /**
  * A column header (`th scope="col"`). With `sortDirection` the column is sortable: the header
@@ -93,7 +94,7 @@ function TableHead({
       aria-sort={sortDirection}
       className={cn(
         'h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground',
-        CHECKBOX_CELL,
+        CHECKBOX_CELL_CLASS_NAME,
         className,
       )}
       {...props}
@@ -148,7 +149,7 @@ function TableCell({ className, ...props }: ComponentProps<'td'>) {
   return (
     <td
       data-slot="table-cell"
-      className={cn('p-2 align-middle whitespace-nowrap', CHECKBOX_CELL, className)}
+      className={cn('p-2 align-middle whitespace-nowrap', CHECKBOX_CELL_CLASS_NAME, className)}
       {...props}
     />
   );

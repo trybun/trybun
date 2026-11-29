@@ -8,6 +8,7 @@ describe('loadConfig', () => {
   it('returns the typed configuration with defaults', () => {
     expect(loadConfig(TEST_ENV)).toEqual({
       domain: 'trybun.example.com',
+      apiHost: '127.0.0.1',
       apiPort: 3001,
       databaseUrl: 'postgresql://trybun@localhost:5432/trybun',
       valkeyUrl: 'redis://localhost:6379',
@@ -110,6 +111,27 @@ describe('loadConfig', () => {
   ])('the backup storage with %j is configured: %s', (env, isConfigured) => {
     expect(loadConfig({ ...TEST_ENV, ...env }).isBackupStorageConfigured).toBe(isConfigured);
   });
+
+  it.each(['0.0.0.0', '127.0.0.1', '::1', '192.0.2.10'])(
+    'takes the address %s the API listens on',
+    (address) => {
+      expect(loadConfig({ ...TEST_ENV, TRYBUN_API_HOST: address }).apiHost).toBe(address);
+    },
+  );
+
+  it('takes :: as every interface, for which no address is passed to listen', () => {
+    // Node then also listens on IPv4, and on IPv4 alone where the kernel has no IPv6.
+    expect(loadConfig({ ...TEST_ENV, TRYBUN_API_HOST: '::' }).apiHost).toBeUndefined();
+  });
+
+  it.each(['localhost', '', '[::]', ' 127.0.0.1', '192.168.1.256', 'fe80::1%eth0'])(
+    'refuses %j as the address of the API and says what is expected',
+    (address) => {
+      expect(() => loadConfig({ ...TEST_ENV, TRYBUN_API_HOST: address })).toThrow(
+        /TRYBUN_API_HOST: Must be an IPv4 or IPv6 address without brackets/,
+      );
+    },
+  );
 
   it('takes the issuer from the public URL of Keycloak when it is set', () => {
     const config = loadConfig({
