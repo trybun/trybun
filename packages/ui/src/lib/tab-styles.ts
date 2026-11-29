@@ -5,11 +5,13 @@ import { cn } from '@trybun/ui/lib/utils';
  * `TabNavLink` (a link to another page), so the two cannot drift apart: the size, the text, the
  * colours, the mark of the current item (`data-active`), the focus ring and the transition. What
  * only one of them needs stays with it. The ring is inside the item, as the row scrolls sideways
- * and would cut off a ring around it. The classes are written through `cn`, so the lint and
- * Prettier check them like those of a `className` (§18.6).
+ * and would cut off a ring around it. The outline for forced colours is set only on focus
+ * (`focus-visible:outline-hidden`): without the variant it would be drawn around every tab at
+ * rest. The classes are written through `cn`, so the lint and Prettier check them like those of a
+ * `className` (§18.6).
  */
 export const TAB_CLASS_NAME = cn(
-  '-mb-px inline-flex h-11 items-center gap-1.5 border-b-2 border-transparent px-3 type-body-strong whitespace-nowrap text-muted-foreground outline-hidden transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset xl:pointer-fine:h-8 data-active:border-primary data-active:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4',
+  '-mb-px inline-flex h-11 items-center gap-1.5 border-b-2 border-transparent px-3 type-body-strong whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset xl:pointer-fine:h-8 data-active:border-primary data-active:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4',
 );
 
 /** The line under a row of tabs, on which the mark of the current tab sits. */
