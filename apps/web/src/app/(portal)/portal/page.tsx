@@ -6,6 +6,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation.js';
 import { getTranslations } from 'next-intl/server';
+import { Notice } from '../../../features/app-shell/components/notice.js';
 import { pageTitle } from '../../../features/app-shell/page-title.js';
 import { PortalProjectList } from '../../../features/portal/components/portal-project-list.js';
 import { myTicketsHref, portalProjectHref } from '../../../features/portal/hrefs.js';
@@ -44,18 +45,22 @@ export default async function PortalRootPage() {
     const hasTickets =
       (queryClient.getQueryData(ticketsOptions.queryKey)?.pages[0]?.items.length ?? 0) > 0;
     return (
-      <div className="flex max-w-prose flex-col gap-3">
-        <Heading level={1}>{t('emptyTitle')}</Heading>
-        <p className="text-muted-foreground">{t('emptyDescription')}</p>
-        {hasTickets && (
-          <Link
-            href={myTicketsHref()}
-            className={cn(buttonVariants({ variant: 'outline' }), 'w-full md:w-fit')}
-          >
-            {t('myTickets')}
-          </Link>
-        )}
-      </div>
+      <Notice
+        title={t('emptyTitle')}
+        className="max-w-prose"
+        action={
+          hasTickets && (
+            <Link
+              href={myTicketsHref()}
+              className={cn(buttonVariants({ variant: 'outline' }), 'w-full md:w-fit')}
+            >
+              {t('myTickets')}
+            </Link>
+          )
+        }
+      >
+        {t('emptyDescription')}
+      </Notice>
     );
   }
   return (

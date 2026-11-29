@@ -1,8 +1,8 @@
-import { Heading } from '@trybun/ui/components/heading';
 import { Markdown } from '@trybun/ui/components/markdown';
 import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { PageHeader } from '../../app-shell/components/page-header.js';
 import type { HelpPage } from '../help-content.js';
 import { HELP_PATH, resolveHelpLink } from '../help-routes.js';
 
@@ -18,10 +18,7 @@ export function HelpArticle({ page }: { page: HelpPage }) {
         <ArrowLeftIcon aria-hidden className="size-4" />
         {t('allTopics')}
       </Link>
-      <header className="flex flex-col gap-1">
-        <Heading level={1}>{page.title}</Heading>
-        <p className="text-muted-foreground">{page.description}</p>
-      </header>
+      <PageHeader title={page.title} description={page.description} reading />
       <Markdown urlTransform={(url) => resolveHelpLink(url, page.slug)}>{page.body}</Markdown>
     </article>
   );

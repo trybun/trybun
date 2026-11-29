@@ -14,6 +14,7 @@ const headingVariants = cva('text-foreground', {
   },
 });
 
+/** The levels a heading of the applications uses; deeper levels mean the page needs splitting. */
 type HeadingLevel = 1 | 2 | 3 | 4;
 type HeadingVariant = NonNullable<VariantProps<typeof headingVariants>['variant']>;
 
@@ -40,4 +41,4 @@ function Heading({
   );
 }
 
-export { Heading, headingVariants };
+export { Heading, type HeadingLevel, headingVariants };

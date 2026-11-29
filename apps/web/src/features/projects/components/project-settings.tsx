@@ -2,13 +2,13 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
-import { Heading } from '@trybun/ui/components/heading';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
 import { ArchiveIcon, ChevronLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
+import { PageHeader } from '../../app-shell/components/page-header.js';
 import { useNotFoundOnServer } from '../../app-shell/use-not-found-on-server.js';
 import { projectQueryOptions } from '../queries.js';
 import {
@@ -67,13 +67,11 @@ export function ProjectSettings({
           <ChevronLeftIcon aria-hidden className="size-4" />
           {t('settings.back')}
         </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <Heading level={1} className="break-words">
-            {project.name}
-          </Heading>
-          <ProjectKeyBadge projectKey={project.key} />
-        </div>
-        <p className="text-sm text-muted-foreground">{t('settings.title')}</p>
+        <PageHeader
+          title={project.name}
+          badge={<ProjectKeyBadge projectKey={project.key} />}
+          description={t('settings.title')}
+        />
       </div>
       {project.state === 'archived' && (
         <Alert variant="warning">

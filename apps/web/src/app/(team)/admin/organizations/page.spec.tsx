@@ -3,6 +3,7 @@ import { createFormatter, createTranslator, NextIntlClientProvider } from 'next-
 import { prerender } from 'react-dom/static';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { containsElement } from '../../../../../test/dom/element-tree.js';
 
 vi.mock('server-only', () => ({}));
 const requireSession = vi.fn();
@@ -107,18 +108,6 @@ async function html(element: ReactElement): Promise<string> {
   return new Response(prelude).text();
 }
 
-/** Whether an element tree contains an element of the given type. */
-function contains(node: unknown, type: unknown): boolean {
-  if (Array.isArray(node)) {
-    return node.some((child) => contains(child, type));
-  }
-  if (node === null || typeof node !== 'object' || !('props' in node)) {
-    return false;
-  }
-  const element = node as ReactElement<{ children?: unknown }>;
-  return element.type === type || contains(element.props.children, type);
-}
-
 afterEach(() => {
   language = 'en';
 });
@@ -142,7 +131,7 @@ describe('OrganizationsPage', () => {
       params: { query: { state } },
       signal: expect.anything() as AbortSignal,
     });
-    expect(contains(element, LazyNewOrganizationDialog)).toBe(true);
+    expect(containsElement(element, LazyNewOrganizationDialog)).toBe(true);
   });
 
   it('offers New organization only with the global action create_organization', async () => {
@@ -152,7 +141,7 @@ describe('OrganizationsPage', () => {
 
     const element = await OrganizationsPage({ searchParams: Promise.resolve({}) });
 
-    expect(contains(element, LazyNewOrganizationDialog)).toBe(false);
+    expect(containsElement(element, LazyNewOrganizationDialog)).toBe(false);
   });
 
   it('tells an Administrator over the rate limit when to try again, not that the page is gone (#356)', async () => {

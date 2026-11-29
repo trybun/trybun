@@ -1,9 +1,10 @@
 import { buttonVariants } from '@trybun/ui/components/button';
-import { Heading } from '@trybun/ui/components/heading';
+import type { HeadingLevel } from '@trybun/ui/components/heading';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { Notice } from './notice.js';
 
 /** The heading level of the message, continuing the outline of the page around it. */
-export type RateLimitedHeadingLevel = 1 | 2 | 3 | 4;
+export type RateLimitedHeadingLevel = HeadingLevel;
 
 /**
  * The one presentation of a refusal with `429` (§14.4, §18.5): that the person sent too many
@@ -33,27 +34,29 @@ export function RateLimitedMessage({
   const format = useFormatter();
   const now = useNow();
   return (
-    <div className="flex max-w-lg flex-col items-start gap-3">
-      <Heading level={headingLevel}>{t('title')}</Heading>
-      <p className="text-muted-foreground">
-        {retryAfterSeconds === undefined || retryAfterSeconds === 0
-          ? t('text')
-          : t('textWithWait', {
-              wait: format.relativeTime(new Date(now.getTime() + retryAfterSeconds * 1000), now),
-            })}
-      </p>
-      {/* A document request, not a client navigation, so that every read of the page is repeated. */}
-      {reload.reloadHref !== undefined ? (
-        <a href={reload.reloadHref} className={buttonVariants()}>
-          {t('reload')}
-        </a>
-      ) : (
-        reload.onReload !== undefined && (
-          <button type="button" className={buttonVariants()} onClick={reload.onReload}>
+    <Notice
+      title={t('title')}
+      headingLevel={headingLevel}
+      action={
+        // A document request, not a client navigation, so that every read of the page is repeated.
+        reload.reloadHref !== undefined ? (
+          <a href={reload.reloadHref} className={buttonVariants()}>
             {t('reload')}
-          </button>
+          </a>
+        ) : (
+          reload.onReload !== undefined && (
+            <button type="button" className={buttonVariants()} onClick={reload.onReload}>
+              {t('reload')}
+            </button>
+          )
         )
-      )}
-    </div>
+      }
+    >
+      {retryAfterSeconds === undefined || retryAfterSeconds === 0
+        ? t('text')
+        : t('textWithWait', {
+            wait: format.relativeTime(new Date(now.getTime() + retryAfterSeconds * 1000), now),
+          })}
+    </Notice>
   );
 }

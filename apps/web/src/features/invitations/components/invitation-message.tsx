@@ -1,5 +1,5 @@
-import { Heading } from '@trybun/ui/components/heading';
 import type { ReactNode } from 'react';
+import { Notice } from '../../app-shell/components/notice.js';
 
 /** A state of the acceptance page that ends the flow or needs the person's action (ADR 0009). */
 export function InvitationMessage({
@@ -13,10 +13,8 @@ export function InvitationMessage({
   action?: ReactNode;
 }) {
   return (
-    <section role="alert" className="flex flex-col gap-3">
-      <Heading level={2}>{title}</Heading>
-      {children !== undefined && <p className="text-muted-foreground">{children}</p>}
-      {action}
-    </section>
+    <Notice role="alert" title={title} headingLevel={2} action={action} className="max-w-none">
+      {children}
+    </Notice>
   );
 }
