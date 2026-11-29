@@ -29,6 +29,14 @@ import { LazyConfirmDialog } from './lazy-confirm-dialog.js';
 import { ProjectInvitations } from './project-invitations.js';
 import { EmptyText } from '../../app-shell/components/empty-text.js';
 import { Section } from '../../app-shell/components/section.js';
+import {
+  ListRow,
+  RowActions,
+  RowContent,
+  RowDescription,
+  RowList,
+  RowTitle,
+} from '../../app-shell/components/list-row.js';
 
 /** A change of a member that needs a confirmation first. */
 type PendingChange = { kind: 'remove' | 'demote'; member: ProjectMember };
@@ -115,22 +123,17 @@ export function ProjectMembers({ project }: { project: Project }) {
       ) : (
         items.length === 0 && <EmptyText>{t('members.empty')}</EmptyText>
       )}
-      <ul className="flex flex-col gap-2">
+      <RowList>
         {items.map((member) => (
-          <li
-            key={member.user.id}
-            className="flex flex-col gap-3 rounded-container border border-border bg-card p-3 text-card-foreground md:flex-row md:items-center"
-          >
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-medium">{nameOf(member)}</span>
+          <ListRow key={member.user.id}>
+            <RowContent>
+              <RowTitle>{nameOf(member)}</RowTitle>
               {member.user.githubLogin !== null && (
-                <span className="truncate text-sm text-muted-foreground">
-                  @{member.user.githubLogin}
-                </span>
+                <RowDescription className="truncate">@{member.user.githubLogin}</RowDescription>
               )}
-            </div>
+            </RowContent>
             {canManage ? (
-              <div className="flex gap-2">
+              <RowActions>
                 {member.role === 'end_user' ? (
                   <span className="flex flex-1 items-center text-sm text-muted-foreground md:w-48">
                     {t('roles.end_user')}
@@ -170,13 +173,13 @@ export function ProjectMembers({ project }: { project: Project }) {
                 >
                   {t('members.remove')}
                 </Button>
-              </div>
+              </RowActions>
             ) : (
-              <span className="text-sm text-muted-foreground">{t(`roles.${member.role}`)}</span>
+              <RowDescription>{t(`roles.${member.role}`)}</RowDescription>
             )}
-          </li>
+          </ListRow>
         ))}
-      </ul>
+      </RowList>
       {members.isError && !members.isFetchingNextPage && (
         <QueryErrorAlert
           error={members.error}

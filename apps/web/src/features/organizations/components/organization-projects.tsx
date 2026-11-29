@@ -26,6 +26,7 @@ import { projectsQueryOptions } from '../../projects/queries.js';
 import { useUpdateOrganization } from '../mutations.js';
 import { Section } from '../../app-shell/components/section.js';
 import { EmptyText } from '../../app-shell/components/empty-text.js';
+import { ListRow, RowContent, RowList, RowTitle } from '../../app-shell/components/list-row.js';
 
 /**
  * The projects an organization may access (§7.3): each with Remove, and a picker of the active
@@ -74,17 +75,14 @@ export function OrganizationProjects({ organization }: { organization: Organizat
       {organization.projects.length === 0 ? (
         <EmptyText>{t('empty')}</EmptyText>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <RowList>
           {organization.projects.map((project) => (
-            <li
-              key={project.id}
-              className="flex min-h-11 items-center gap-3 rounded-container border border-border bg-card px-3 py-1.5 text-card-foreground"
-            >
-              <span className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="truncate font-medium">{project.name}</span>
+            <ListRow key={project.id} compact>
+              <RowContent className="flex-row items-center gap-2">
+                <RowTitle>{project.name}</RowTitle>
                 <ProjectKeyBadge projectKey={project.key} />
                 {project.state === 'archived' && <Badge variant="outline">{t('archived')}</Badge>}
-              </span>
+              </RowContent>
               {/* The access to an archived project can be neither granted nor removed (§7.3). */}
               {canManage && project.state === 'active' && (
                 <Button
@@ -101,9 +99,9 @@ export function OrganizationProjects({ organization }: { organization: Organizat
                   {t('remove')}
                 </Button>
               )}
-            </li>
+            </ListRow>
           ))}
-        </ul>
+        </RowList>
       )}
       {canManage && projectIds.length < ORGANIZATION_MAX_PROJECTS && (
         <div className="flex flex-col gap-3">
