@@ -154,6 +154,21 @@ function TableCell({ className, ...props }: ComponentProps<'td'>) {
 }
 
 /**
+ * The header cell of a row (`th scope="row"`): the cell that names the record, e.g. the name of an
+ * account, so a screen reader announces it with every other cell of the row.
+ */
+function TableRowHeader({ className, ...props }: ComponentProps<'th'>) {
+  return (
+    <th
+      data-slot="table-row-header"
+      scope="row"
+      className={cn('p-2 text-left align-middle font-medium whitespace-nowrap', className)}
+      {...props}
+    />
+  );
+}
+
+/**
  * The label of a cell or a header that cannot be sorted in a narrow column: in the label limit of
  * the table (`table-label-limit-*`) it is at most the limit wide and wraps; elsewhere it is plain
  * text.
@@ -180,6 +195,7 @@ export {
   TableHead,
   TableRow,
   TableCell,
+  TableRowHeader,
   TableCellLabel,
   TableCaption,
   TableSortButton,

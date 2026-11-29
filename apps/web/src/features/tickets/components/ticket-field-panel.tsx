@@ -7,13 +7,13 @@ import {
   ticketTypeSchema,
 } from '@trybun/contracts/tickets';
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
 import { useIsTicketChanging } from '../mutations.js';
 import { AssigneeControl } from './assignee-control.js';
 import { FieldPicker } from './field-picker.js';
 import { StatusControl } from './status-control.js';
 import { useFieldChange } from './use-field-change.js';
 import { VisibilityControl } from './visibility-control.js';
+import { DescriptionItem, DescriptionList } from '../../app-shell/components/description-list.js';
 import { Timestamp } from '../../app-shell/components/timestamp.js';
 import { Section } from '../../app-shell/components/section.js';
 
@@ -44,14 +44,14 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
   const priority = pending?.priority ?? ticket.priority;
   return (
     <Section id="ticket-details" title={t('view.details')} className="gap-3">
-      <dl className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-sm lg:grid-cols-1 lg:gap-y-1">
-        <Field label={t('view.fields.status')}>
+      <DescriptionList layout="sidebar">
+        <DescriptionItem term={t('view.fields.status')}>
           <StatusControl ticket={ticket} />
-        </Field>
-        <Field label={t('view.fields.assignee')}>
+        </DescriptionItem>
+        <DescriptionItem term={t('view.fields.assignee')}>
           <AssigneeControl ticket={ticket} />
-        </Field>
-        <Field label={t('view.fields.type')}>
+        </DescriptionItem>
+        <DescriptionItem term={t('view.fields.type')}>
           {can('update_fields') ? (
             <FieldPicker
               label={t('view.fields.type')}
@@ -81,8 +81,8 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
           ) : (
             t(`types.${ticket.type}`)
           )}
-        </Field>
-        <Field label={t('view.fields.priority')}>
+        </DescriptionItem>
+        <DescriptionItem term={t('view.fields.priority')}>
           {can('update_fields') ? (
             <FieldPicker
               label={t('view.fields.priority')}
@@ -110,36 +110,28 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
           ) : (
             t(`priorities.${ticket.priority}`)
           )}
-        </Field>
-        <Field label={t('view.fields.project')}>{ticket.project.name}</Field>
-        <Field label={t('view.fields.requester')}>
+        </DescriptionItem>
+        <DescriptionItem term={t('view.fields.project')}>{ticket.project.name}</DescriptionItem>
+        <DescriptionItem term={t('view.fields.requester')}>
           {ticket.requester.displayName ?? t('deletedUser')}
-        </Field>
+        </DescriptionItem>
         {ticket.organization !== null && (
-          <Field label={t('view.fields.organization')}>{ticket.organization.name}</Field>
+          <DescriptionItem term={t('view.fields.organization')}>
+            {ticket.organization.name}
+          </DescriptionItem>
         )}
         {ticket.source === 'user' && (
-          <Field label={t('view.fields.visibility')}>
+          <DescriptionItem term={t('view.fields.visibility')}>
             <VisibilityControl ticket={ticket} />
-          </Field>
+          </DescriptionItem>
         )}
-        <Field label={t('view.fields.created')}>
+        <DescriptionItem term={t('view.fields.created')}>
           <Timestamp value={ticket.createdAt} />
-        </Field>
-        <Field label={t('view.fields.updated')}>
+        </DescriptionItem>
+        <DescriptionItem term={t('view.fields.updated')}>
           <Timestamp value={ticket.updatedAt} />
-        </Field>
-      </dl>
+        </DescriptionItem>
+      </DescriptionList>
     </Section>
-  );
-}
-
-/** A field of the panel: its label and value, one row on phones, stacked in the side panel. */
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="contents lg:block lg:pb-2">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="break-words">{children}</dd>
-    </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { About } from '@trybun/contracts/administration';
 import { getTranslations } from 'next-intl/server';
+import { DescriptionItem, DescriptionList } from '../../app-shell/components/description-list.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
 import { Section } from '../../app-shell/components/section.js';
 
@@ -13,18 +14,16 @@ export async function AboutDetails({ about }: { about: About }) {
   const t = await getTranslations('administration');
   return (
     <Section id="about-title" title={t('about')} className="max-w-3xl">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
-        <dt className="text-muted-foreground">{t('version')}</dt>
-        <dd className="font-medium" data-testid="installed-version">
+      <DescriptionList>
+        <DescriptionItem term={t('version')} data-testid="installed-version">
           {about.version}
-        </dd>
-        <dt className="text-muted-foreground">{t('license')}</dt>
-        <dd>
+        </DescriptionItem>
+        <DescriptionItem term={t('license')}>
           <TextLink href={licenseHref(about.version)} inline>
             {t('licenseName')}
           </TextLink>
-        </dd>
-      </dl>
+        </DescriptionItem>
+      </DescriptionList>
     </Section>
   );
 }

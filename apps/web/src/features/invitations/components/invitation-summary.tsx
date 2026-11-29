@@ -4,6 +4,7 @@ import type { InvitationToAccept } from '@trybun/contracts/invitations';
 import { Field, FieldDescription, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { useTranslations } from 'next-intl';
+import { DescriptionItem, DescriptionList } from '../../app-shell/components/description-list.js';
 import { Timestamp } from '../../app-shell/components/timestamp.js';
 
 /**
@@ -21,24 +22,21 @@ export function InvitationSummary({ invitation }: { invitation: InvitationToAcce
         <Input readOnly value={invitation.email} autoComplete="email" />
         <FieldDescription>{t('emailDescription')}</FieldDescription>
       </Field>
-      <dl className="grid gap-x-4 gap-y-1 text-sm md:grid-cols-[auto_1fr]">
-        <dt className="text-muted-foreground">{t('target')}</dt>
-        <dd className="font-medium break-words">
+      <DescriptionList>
+        <DescriptionItem term={t('target')}>
           {target.type === 'project'
             ? t('targetProject', { name: target.project.name, role: roles(target.role) })
             : target.type === 'organization'
               ? t('targetOrganization', { name: target.organization.name })
               : t('targetAdministrator')}
-        </dd>
-        <dt className="text-muted-foreground">{t('invitedBy')}</dt>
-        <dd className="font-medium break-words">
+        </DescriptionItem>
+        <DescriptionItem term={t('invitedBy')}>
           {invitation.invitedBy?.displayName ?? t('invitedByUnknown')}
-        </dd>
-        <dt className="text-muted-foreground">{t('expires')}</dt>
-        <dd className="font-medium">
+        </DescriptionItem>
+        <DescriptionItem term={t('expires')}>
           <Timestamp value={invitation.expiresAt} />
-        </dd>
-      </dl>
+        </DescriptionItem>
+      </DescriptionList>
     </div>
   );
 }
