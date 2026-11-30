@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { OrganizationSummary } from '@trybun/contracts/organizations';
 import type { ComponentProps } from 'react';
@@ -113,4 +113,40 @@ describe('ProjectOrganizations', () => {
       expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
     },
   );
+
+  it('leaves a cancelled read whose list then fails to read to the alert: the status says nothing beside it', async () => {
+    let isFailing = false;
+    fake.on('GET /api/v1/organizations', (init) => {
+      const query = (init as { params: { query: { state: string; cursor?: string } } }).params
+        .query;
+      if (query.cursor !== undefined) {
+        return new Promise<never>(() => undefined);
+      }
+      if (isFailing && query.state === 'active') {
+        return { status: 500, error: {} };
+      }
+      return {
+        data: {
+          items: [organization(`Co ${query.state}`, query.state as 'active' | 'archived')],
+          nextCursor: query.state === 'active' ? 'next' : null,
+        },
+      };
+    });
+    const { client } = renderInApp(<ProjectOrganizations projectId={PROJECT_ID} />);
+    await screen.findByRole('link', { name: /Co archived/ });
+    const button = screen.getByRole('button', { name: 'Show more' });
+    await userEvent.click(button);
+    await screen.findByRole('button', { name: 'Loading…' });
+
+    // A change elsewhere makes the active organizations stale; their read cancels the page, and fails.
+    isFailing = true;
+    await act(() =>
+      client.invalidateQueries({ queryKey: ['organizations', 'list', 'active', PROJECT_ID] }),
+    );
+
+    await screen.findByRole('alert');
+    await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+    expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
+    expect(document.activeElement).toBe(button);
+  });
 });

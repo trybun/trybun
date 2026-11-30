@@ -91,6 +91,10 @@ type Place =
  *   control is "inactive" (w3c/wcag#5053).
  * - `hasFailed`: the read failed; the place shows the error, and the focus stays for the retry.
  *
+ * The place always gives the focus somewhere to go: `list` is the element of the records, which
+ * takes the focus itself when it holds no marked record, and a place without a list passes
+ * `fallbackFocus`.
+ *
  * `label` replaces "Show more", e.g. with a noun. The button is as wide as the list on phones;
  * `className` reaches it.
  */
@@ -135,20 +139,21 @@ function LoadMore({
       }
     };
     const before = pressed.current;
-    if (before === null) {
-      // A read in the background ended the list under the person who rests on the button.
-      if (isStillHere && !hasNextPage && !isLoading) {
+    if (isLoading) {
+      if (before !== null) {
+        before.hasStarted = true;
+      }
+      return;
+    }
+    if (before === null || !before.hasStarted) {
+      // No read of this button is under way, or its read has not started. When the list has
+      // ended meanwhile – a read in the background brought its last page –, the button goes, and
+      // the person who rests on it is moved first.
+      if (!hasNextPage && isStillHere) {
         leaveTheButton(shownItems(list?.current));
         setHasSpoken(true);
         setMessage(t('allShown'));
       }
-      return;
-    }
-    if (isLoading) {
-      before.hasStarted = true;
-      return;
-    }
-    if (!before.hasStarted) {
       return;
     }
     if (hasFailed) {

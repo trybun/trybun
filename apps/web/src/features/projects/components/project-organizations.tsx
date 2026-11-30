@@ -5,7 +5,7 @@ import { Badge } from '@trybun/ui/components/badge';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Section } from '@trybun/ui/components/section';
 import { useTranslations } from 'next-intl';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
@@ -32,6 +32,9 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
   const loadError = [active, archived].find((query) => query.isLoadingError)?.error ?? null;
   const pageError =
     [active, archived].find((query) => query.isError && !query.isLoadingError)?.error ?? null;
+  // The query **Show more** read last: the active organizations until all of them are read.
+  const [isReadingArchived, setIsReadingArchived] = useState(false);
+  const read = isReadingArchived ? archived : active;
   const items = [active, archived].flatMap(
     (query) => query.data?.pages.flatMap((page) => page.items) ?? [],
   );
@@ -73,10 +76,13 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
         headingLevel={3}
         isFetching={active.isFetching || archived.isFetching}
         isFetchingNextPage={active.isFetchingNextPage || archived.isFetchingNextPage}
-        // Of the page that was read: an error the other query keeps is no failure of this read.
-        hasFailed={active.isFetchNextPageError || archived.isFetchNextPageError}
+        // Of the query that was read: an error the other query keeps is no failure of this read.
+        hasFailed={read.isError && !read.isLoadingError}
         hasNextPage={active.hasNextPage || archived.hasNextPage}
-        onLoadMore={() => void (active.hasNextPage ? active : archived).fetchNextPage()}
+        onLoadMore={() => {
+          setIsReadingArchived(!active.hasNextPage);
+          void (active.hasNextPage ? active : archived).fetchNextPage();
+        }}
         list={list}
       />
     </Section>

@@ -563,6 +563,42 @@ export const ListThatEndsUnderTheButton: Story = {
     showMore().focus();
     // A window that loses the focus blurs the button, which stays the active element: it is kept.
     showMore().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    const statusBefore = status();
+    demo('The list ends');
+    await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
+    await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    // The status is the element that was there before its text came (ARIA22), not a new one.
+    await expect(status()).toBe(statusBefore);
+  },
+};
+
+// While a read is under way the button stays, also when the list has ended meanwhile: the end of
+// the read decides.
+export const ListThatEndsDuringARead: Story = {
+  play: async () => {
+    showMore().focus();
+    demo('The read starts');
+    await waitFor(() => expect(showMore()).toHaveTextContent('Loading…'));
+    demo('The list ends');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(showMore()).toHaveFocus();
+    await expect(status()).toHaveTextContent('Loading…');
+    demo('The read is cancelled');
+    await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
+    await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
+  },
+};
+
+// A press whose read has not started yet, and then the list ends: the button does not stay for
+// good, the focus goes to the last record.
+export const ListThatEndsBeforeTheReadStarts: Story = {
+  render: () => <Tickets paused />,
+  play: async () => {
+    const button = showMore();
+    button.focus();
+    button.click();
+    await waitFor(() => expect(reads()).toHaveTextContent('1'));
     demo('The list ends');
     await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
     await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));

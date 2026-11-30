@@ -154,18 +154,15 @@ describe('QueryLoadMore', () => {
     });
   });
 
-  it('says that nothing new was loaded when another read of the list cancels the read (TanStack Query)', async () => {
-    let answerPage: (page: { items: number[]; next: number | null }) => void = () => undefined;
-    function Numbers() {
+  describe('with a query (TanStack Query)', () => {
+    type NumberPage = { items: number[]; next: number | null };
+
+    /** A list that is not on the page, read by `read`: the reads of a real infinite query. */
+    function Numbers({ read }: { read: (page: number) => NumberPage | Promise<NumberPage> }) {
       const picker = useRef<HTMLButtonElement>(null);
       const numbers = useInfiniteQuery({
         queryKey: ['numbers'],
-        queryFn: ({ pageParam }) =>
-          pageParam === 0
-            ? { items: [1, 2], next: 1 }
-            : new Promise<{ items: number[]; next: number | null }>((resolve) => {
-                answerPage = resolve;
-              }),
+        queryFn: ({ pageParam }) => read(pageParam),
         initialPageParam: 0,
         getNextPageParam: (page) => page.next,
       });
@@ -176,6 +173,7 @@ describe('QueryLoadMore', () => {
           </button>
           <QueryLoadMore
             {...PICKER}
+            error={numbers.isError ? numbers.error : null}
             isFetching={numbers.isFetching}
             isFetchingNextPage={numbers.isFetchingNextPage}
             hasNextPage={numbers.hasNextPage}
@@ -186,19 +184,66 @@ describe('QueryLoadMore', () => {
         </>
       );
     }
-    const { client } = renderInApp(<Numbers />);
-    const button = await screen.findByRole('button', { name: 'Show more' });
-    await userEvent.click(button);
-    await screen.findByRole('button', { name: 'Loading…' });
+    const status = () => document.querySelector('[data-slot="load-more-status"]')?.textContent;
+    const FIRST_PAGE = { items: [1, 2], next: 1 };
 
-    // A change elsewhere makes the list stale: its read from the first page cancels the page.
-    await act(() => client.invalidateQueries({ queryKey: ['numbers'] }));
+    it('says that nothing new was loaded when another read of the list cancelled the read – once that read has ended', async () => {
+      let firstPageReads = 0;
+      let answerAgain: (page: NumberPage) => void = () => undefined;
+      const { client } = renderInApp(
+        <Numbers
+          read={(page) => {
+            if (page !== 0) {
+              return new Promise<NumberPage>(() => undefined);
+            }
+            firstPageReads += 1;
+            return firstPageReads === 1
+              ? FIRST_PAGE
+              : new Promise<NumberPage>((resolve) => {
+                  answerAgain = resolve;
+                });
+          }}
+        />,
+      );
+      const button = await screen.findByRole('button', { name: 'Show more' });
+      await userEvent.click(button);
+      await screen.findByRole('button', { name: 'Loading…' });
 
-    const status = document.querySelector('[data-slot="load-more-status"]');
-    await waitFor(() => expect(status?.textContent).toBe('Nothing new was loaded. Try again.'));
-    expect(document.activeElement).toBe(button);
-    expect(button.textContent).toBe('Show more');
-    answerPage({ items: [3], next: null });
+      // A change elsewhere makes the list stale: its read from the first page cancels the page.
+      act(() => void client.invalidateQueries({ queryKey: ['numbers'] }));
+
+      // While that read runs the button takes no press, so nothing tells the person to press.
+      await waitFor(() => expect(button.textContent).toBe('Show more'));
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(status()).toBe('');
+
+      await act(async () => {
+        answerAgain(FIRST_PAGE);
+        await Promise.resolve();
+      });
+
+      await waitFor(() => expect(status()).toBe('Nothing new was loaded. Try again.'));
+      expect(button.getAttribute('aria-disabled')).toBe('false');
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('forgets a failed read: a later read of the list in the background neither speaks nor moves the focus', async () => {
+      const { client } = renderInApp(
+        <Numbers read={(page) => (page === 0 ? FIRST_PAGE : Promise.reject(FAILURE))} />,
+      );
+      const button = await screen.findByRole('button', { name: 'Show more' });
+      await userEvent.click(button);
+      await screen.findByRole('alert');
+      expect(status()).toBe('');
+
+      // E.g. the return to the tab: the list is read again, and this time nothing fails.
+      await act(() => client.invalidateQueries({ queryKey: ['numbers'] }));
+
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+      expect(status()).toBe('');
+      expect(document.activeElement).toBe(button);
+    });
   });
 
   it('has its texts in Polish', () => {

@@ -49,7 +49,7 @@ export function QueryLoadMore({
   isFetchingNextPage: boolean;
   /**
    * The read of the page failed. By default: `error` is there. A list of several queries passes
-   * `isFetchNextPageError` of them, as `error` may be one that another query keeps.
+   * whether the query it read last has an error, as `error` may be one that another query keeps.
    */
   hasFailed?: boolean;
   children?: ReactNode;
