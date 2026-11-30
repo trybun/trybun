@@ -180,6 +180,9 @@ function Tickets({
       <button type="button" onClick={() => setCount((value) => value + 1)}>
         A record is added elsewhere
       </button>
+      <button type="button" onClick={() => setPage(pages)}>
+        The list ends
+      </button>
       <button type="button" onClick={() => setInvited((value) => value + 1)}>
         An invitation arrives
       </button>
@@ -253,8 +256,9 @@ export const Loading: Story = {
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).not.toHaveAttribute('disabled');
     await expect(button).toHaveFocus();
-    // It looks disabled and takes no pointer.
-    await waitFor(() => expect(getComputedStyle(button).opacity).toBe('0.5'));
+    // It looks disabled – dimmed only as far as its text keeps a contrast of 4.5:1 – and takes no
+    // pointer.
+    await waitFor(() => expect(getComputedStyle(button).opacity).toBe('0.65'));
     await expect(getComputedStyle(button).pointerEvents).toBe('none');
     // A second press reads nothing more.
     await expect(reads()).toHaveTextContent('1');
@@ -505,6 +509,75 @@ export const CancelledRead: Story = {
     await loadPage();
     await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
     await expect(status()).toBeEmptyDOMElement();
+  },
+};
+
+// The read that cancelled it is still running: the button takes no press, so nothing is said until
+// that read has ended – then the button reads again.
+export const CancelledByAReadInTheBackground: Story = {
+  play: async () => {
+    await press();
+    demo('Read again in the background');
+    demo('The read is cancelled');
+    const button = showMore();
+    await waitFor(() => expect(button).toHaveTextContent('Show more'));
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    await expect(status()).toBeEmptyDOMElement();
+    demo('Read again in the background');
+    await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
+    await expect(button).toHaveAttribute('aria-disabled', 'false');
+    await expect(button).toHaveFocus();
+  },
+};
+
+// A page that has come is not held back by a read that starts right after it.
+export const PageFollowedByAReadInTheBackground: Story = {
+  play: async () => {
+    await press();
+    demo('Read again in the background');
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'true');
+  },
+};
+
+// When that read ends the list, the focus goes to the last record before the button is removed.
+export const CancelledByAReadThatEndsTheList: Story = {
+  play: async () => {
+    await press();
+    demo('Read again in the background');
+    demo('The read is cancelled');
+    demo('The list ends');
+    await expect(showMore()).toHaveFocus();
+    demo('Read again in the background');
+    await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
+    await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+  },
+};
+
+// A read in the background that ends the list under the person who rests on the button, without
+// a press, moves the focus to the last record too; the button of a person elsewhere just goes.
+export const ListThatEndsUnderTheButton: Story = {
+  play: async () => {
+    showMore().focus();
+    // A window that loses the focus blurs the button, which stays the active element: it is kept.
+    showMore().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    demo('The list ends');
+    await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
+    await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+  },
+};
+
+export const ListThatEndsWithTheFocusElsewhere: Story = {
+  play: async () => {
+    const elsewhere = screen.getByRole('button', { name: 'Remove 1' });
+    elsewhere.focus();
+    demo('The list ends');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    await expect(elsewhere).toHaveFocus();
+    await expect(screen.queryByRole('status', { name: '' })).toBeNull();
   },
 };
 

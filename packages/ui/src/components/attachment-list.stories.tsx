@@ -282,6 +282,18 @@ export const FocusedNameBecomesALink: Story = {
   },
 };
 
+// A name without the focus takes none when it becomes a link: the person is elsewhere.
+export const NameBecomesALinkWithTheFocusElsewhere: Story = {
+  render: () => <CheckedFileDemo />,
+  play: async ({ canvas }) => {
+    const elsewhere = canvas.getByRole('button', { name: 'The check ends' });
+    elsewhere.focus();
+    elsewhere.click();
+    await canvas.findByRole('link', { name: 'report.xlsx' });
+    await expect(elsewhere).toHaveFocus();
+  },
+};
+
 // The texts of the component come from the catalogues, also in Polish (§18.6).
 export const Polish: Story = {
   globals: { locale: 'pl' },

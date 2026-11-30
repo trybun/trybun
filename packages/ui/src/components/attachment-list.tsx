@@ -20,7 +20,15 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { createContext, use, useEffect, useRef, useState, type ComponentProps } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from 'react';
 import { Button } from '@trybun/ui/components/button';
 
 /**
@@ -196,9 +204,10 @@ function AttachmentItem({
   const paging = loadMoreId === undefined ? {} : loadMoreItem(loadMoreId);
   // The name is a text until the check ends, and a link after it – another element. A name that
   // holds the focus (the first file of a new page, `LoadMore`) hands it to the link, or it would
-  // fall to the document.
+  // fall to the document. `useCallback`: the identity must stay, or React would detach and attach
+  // the element – and focus it again – on every render (§18.5, the escape hatch).
   const hadFocus = useRef(false);
-  const name = (element: HTMLElement | null) => {
+  const name = useCallback((element: HTMLElement | null) => {
     if (element === null) {
       return;
     }
@@ -209,7 +218,7 @@ function AttachmentItem({
     return () => {
       hadFocus.current = document.activeElement === element;
     };
-  };
+  }, []);
   const isAvailable = state === 'available';
   const isRemoved = REMOVED_STATES.has(state);
   const isInlineImage = contentType !== undefined && INLINE_CONTENT_TYPES.has(contentType);

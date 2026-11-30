@@ -80,4 +80,37 @@ describe('ProjectOrganizations', () => {
     expect(screen.getByRole('alert')).toBeDefined();
     expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
   });
+
+  it.each([
+    ['active', true],
+    ['archived', false],
+  ] as const)(
+    'takes a failed page of the %s organizations for a failure: the alert, the focus on the button, no status',
+    async (_, hasActivePage) => {
+      fake.on('GET /api/v1/organizations', (init) => {
+        const query = (init as { params: { query: { state: string; cursor?: string } } }).params
+          .query;
+        if (query.cursor !== undefined) {
+          return { status: 500, error: {} };
+        }
+        const hasNextPage = (query.state === 'active') === hasActivePage;
+        return {
+          data: {
+            items: [organization(`Co ${query.state}`, query.state as 'active' | 'archived')],
+            nextCursor: hasNextPage ? 'next' : null,
+          },
+        };
+      });
+      renderInApp(<ProjectOrganizations projectId={PROJECT_ID} />);
+      await screen.findByRole('link', { name: /Co archived/ });
+      const button = screen.getByRole('button', { name: 'Show more' });
+
+      await userEvent.click(button);
+
+      await screen.findByRole('alert');
+      await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+      expect(document.activeElement).toBe(button);
+      expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
+    },
+  );
 });

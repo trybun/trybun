@@ -82,7 +82,13 @@ type Place =
  *   to empty it by a timer.
  * - The button is removed only after the focus has left it, so the last page never drops the
  *   focus to the document – or, in a dialog, to the dialog itself. When the last page showed
- *   nothing new, the focus goes to the last record.
+ *   nothing new – or a read in the background ended the list under the person who rests on the
+ *   button –, the focus goes to the last record and the status says that all are shown.
+ * - A read that another read of the list cancelled is decided when that read has ended, by what it
+ *   brought: until then the button takes no press, so nothing tells the person to press it.
+ * - The button is dimmed while it takes no press, to 65 %: its text keeps a contrast of 4.5:1
+ *   (5.17:1 on the light theme), as it stays focusable and WCAG has not decided whether such a
+ *   control is "inactive" (w3c/wcag#5053).
  * - `hasFailed`: the read failed; the place shows the error, and the focus stays for the retry.
  *
  * `label` replaces "Show more", e.g. with a noun. The button is as wide as the list on phones;
@@ -111,17 +117,31 @@ function LoadMore({
   const t = useTranslations('ui.loadMore');
   const [message, setMessage] = useState('');
   // The status is there from the first button on, so it exists before its text changes (ARIA22),
-  // and stays after the last page, when the button is gone; a list of one page has none.
-  const [hasBeenPressed, setHasBeenPressed] = useState(false);
-  // The button stays until the focus has left it, also when its page was the last.
-  const [isSettling, setIsSettling] = useState(false);
+  // and stays after the last page, once it has spoken; a list of one page has none.
+  const [hasSpoken, setHasSpoken] = useState(false);
+  // The button stays while it has the focus, also when no page is left: the focus is moved first.
+  const [hasFocus, setHasFocus] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   /** What was there when the button was pressed, until its page has come or failed. */
   const pressed = useRef<{ ids: Set<string>; itemCount: number; hasStarted: boolean } | null>(null);
 
   useEffect(() => {
+    const isStillHere = button.current !== null && document.activeElement === button.current;
+    /** Where the focus goes from a button that no page is left for. */
+    const leaveTheButton = (shown: HTMLElement[]) => {
+      const target = fallbackFocus?.current ?? shown.at(-1) ?? list?.current;
+      if (target !== null && target !== undefined) {
+        moveFocusTo(target);
+      }
+    };
     const before = pressed.current;
     if (before === null) {
+      // A read in the background ended the list under the person who rests on the button.
+      if (isStillHere && !hasNextPage && !isLoading) {
+        leaveTheButton(shownItems(list?.current));
+        setHasSpoken(true);
+        setMessage(t('allShown'));
+      }
       return;
     }
     if (isLoading) {
@@ -131,9 +151,8 @@ function LoadMore({
     if (!before.hasStarted) {
       return;
     }
-    pressed.current = null;
-    setIsSettling(false);
     if (hasFailed) {
+      pressed.current = null;
       return;
     }
     const shown = shownItems(list?.current);
@@ -142,44 +161,48 @@ function LoadMore({
       list === undefined
         ? Math.max(itemCount - before.itemCount, 0)
         : new Set(fresh.map(idOf)).size;
-    const isStillHere = document.activeElement === button.current;
+    if (added === 0 && isBusy) {
+      // Another read of the list cancelled the read and is still running: what it brings decides.
+      return;
+    }
+    pressed.current = null;
     const firstNew = fresh[0];
     if (isStillHere && firstNew !== undefined) {
       moveFocusTo(firstNew);
       return;
     }
     if (isStillHere && !hasNextPage) {
-      const target = fallbackFocus?.current ?? shown.at(-1) ?? list?.current;
-      if (target !== null && target !== undefined) {
-        moveFocusTo(target);
-      }
+      leaveTheButton(shown);
     }
     if (added > 0) {
       setMessage(t('loaded', { count: added }));
     } else {
       setMessage(hasNextPage ? t('notLoaded') : t('allShown'));
     }
-  }, [isLoading, hasFailed, hasNextPage, list, itemCount, fallbackFocus, t]);
+  }, [isLoading, isBusy, hasFailed, hasNextPage, list, itemCount, fallbackFocus, t]);
 
   return (
     <>
-      {(hasNextPage || hasBeenPressed) && (
+      {(hasNextPage || hasFocus || hasSpoken) && (
         <span data-slot="load-more-status" role="status" className="sr-only">
           {isLoading ? t('loading') : message}
         </span>
       )}
-      {(hasNextPage || isSettling) && (
+      {(hasNextPage || hasFocus) && (
         <Button
           ref={button}
           data-slot="load-more"
           type="button"
           variant="outline"
           className={cn(
-            'w-full aria-disabled:pointer-events-none aria-disabled:opacity-50 md:w-fit',
+            'w-full aria-disabled:pointer-events-none aria-disabled:opacity-65 md:w-fit',
             className,
           )}
           disabled={isLoading || isBusy || !hasNextPage}
           focusableWhenDisabled
+          onFocus={() => setHasFocus(true)}
+          // A window that loses the focus blurs the button, which stays the active element.
+          onBlur={(event) => setHasFocus(document.activeElement === event.currentTarget)}
           onClick={(event) => {
             // Safari does not focus a button on a click, and the focus says who is still here.
             event.currentTarget.focus();
@@ -188,8 +211,7 @@ function LoadMore({
               itemCount,
               hasStarted: false,
             };
-            setHasBeenPressed(true);
-            setIsSettling(true);
+            setHasSpoken(true);
             setMessage('');
             onLoadMore();
           }}

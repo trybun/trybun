@@ -4,6 +4,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { User, UserAction } from '@trybun/contracts/users';
 import { toast } from '@trybun/ui/components/toast';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { createFakeApiClient, laterPagesFail } from '../../../../test/dom/fake-api-client.js';
 import {
@@ -378,6 +379,39 @@ describe('AccountList', () => {
     await events.type(screen.getByRole('searchbox'), 'ann');
 
     expect((await screen.findAllByText('Anna Found')).length).toBeGreaterThan(0);
+    await screen.findByRole('button', { name: 'Show more' });
+    expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
+  });
+
+  it.each([
+    ['kind', { kind: 'team' }],
+    ['state', { state: 'deactivated' }],
+  ] as const)('starts Show more anew for another %s, as for another search', async (_, filter) => {
+    const heldPage = new Promise<never>(() => undefined);
+    fake.on('GET /api/v1/users', (init) => {
+      const query = (init as { params: { query: { cursor?: string; state?: string } } }).params
+        .query;
+      return query.cursor === undefined ? page([user()], 'next') : heldPage;
+    });
+    /** The list with a filter that changes while the list stays, as the URL changes it. */
+    function Filtered() {
+      const [isFiltered, setIsFiltered] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setIsFiltered(true)}>
+            Filter
+          </button>
+          <AccountList kind="end_user" state="active" {...(isFiltered ? filter : {})} />
+        </>
+      );
+    }
+    const events = userEvent.setup();
+    renderInApp(<Filtered />);
+    await events.click(await screen.findByRole('button', { name: 'Show more' }));
+    await screen.findByRole('button', { name: 'Loading…' });
+
+    await events.click(screen.getByRole('button', { name: 'Filter' }));
+
     await screen.findByRole('button', { name: 'Show more' });
     expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
   });

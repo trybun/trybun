@@ -33,15 +33,16 @@ function records(scope: Page | Locator): Locator {
 }
 
 /**
- * The focus indicator of a text that took the focus is whole: neither an ancestor that scrolls or
- * clips nor the edge of the window cuts a side of it off. A link draws its own indicator, as
- * everywhere, and is not checked here.
+ * The focus indicator of a text that took the focus is there and whole: neither an ancestor that
+ * scrolls or clips nor the edge of the window cuts a side of it off. A link or a control draws its
+ * own indicator, as everywhere, and is not checked here.
  */
 async function expectWholeFocusIndicator(record: Locator): Promise<void> {
   const cutOffBy = await record.evaluate((element) => {
     const style = getComputedStyle(element);
     if (style.outlineStyle === 'none') {
-      return null;
+      // A text is what the script made focusable.
+      return element.getAttribute('tabindex') === '-1' ? 'nothing: it is not drawn' : null;
     }
     const reach = Math.max(
       Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset),
