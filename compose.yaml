@@ -175,7 +175,7 @@ services:
 
   valkey:
     <<: *service
-    image: valkey/valkey:9.1.3-alpine3.24@sha256:bf09d58e96d6b4524a15396b65b242bbe18beebbcc15a04d8ee75ddac62fae0b
+    image: valkey/valkey:9.2.0-alpine3.24@sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
     environment:
       VALKEY_PASSWORD: ${TRYBUN_VALKEY_PASSWORD:?TRYBUN_VALKEY_PASSWORD must be set}
       REDISCLI_AUTH: ${TRYBUN_VALKEY_PASSWORD}
@@ -197,7 +197,7 @@ services:
   seaweedfs:
     <<: *service
     profiles: [seaweedfs]
-    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+    image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
     command: [server, -dir=/data, -s3, -master.telemetry=false]
     environment:
       AWS_ACCESS_KEY_ID: ${TRYBUN_S3_ACCESS_KEY_ID:?TRYBUN_S3_ACCESS_KEY_ID must be set}
