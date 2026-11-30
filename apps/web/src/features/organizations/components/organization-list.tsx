@@ -2,13 +2,14 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { OrganizationState } from '@trybun/contracts/organizations';
-import { Button } from '@trybun/ui/components/button';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { useTranslations } from 'next-intl';
+import { useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { LoadingStatus } from '../../app-shell/components/loading-status.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { organizationsQueryOptions } from '../queries.js';
 import { organizationHref } from '../search-params.js';
 import {
@@ -27,10 +28,11 @@ import {
  */
 export function OrganizationList({ state }: { state: OrganizationState }) {
   const t = useTranslations('organizations.list');
+  const list = useRef<HTMLUListElement>(null);
   const errorMessage = useErrorMessage();
   const organizations = useInfiniteQuery(organizationsQueryOptions(browserApiClient, state));
 
-  // Only a failure of the first read replaces the rows; a failed **Load more** keeps them (#434).
+  // Only a failure of the first read replaces the rows; a failed **Show more** keeps them (#434).
   if (organizations.isLoadingError) {
     return (
       <QueryErrorAlert
@@ -50,9 +52,13 @@ export function OrganizationList({ state }: { state: OrganizationState }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <RowList>
+      <RowList ref={list}>
         {items.map((organization) => (
-          <ListRow key={organization.id} href={organizationHref(organization.id)}>
+          <ListRow
+            key={organization.id}
+            loadMoreId={organization.id}
+            href={organizationHref(organization.id)}
+          >
             <RowContent className="md:flex-row md:items-center md:gap-3">
               <RowTitle>{organization.name}</RowTitle>
               <RowDescription className="min-w-0 flex-1 truncate">
@@ -67,24 +73,20 @@ export function OrganizationList({ state }: { state: OrganizationState }) {
           </ListRow>
         ))}
       </RowList>
-      {organizations.isError && !organizations.isFetchingNextPage && (
-        <QueryErrorAlert
-          error={organizations.error}
-          message={errorMessage(organizations.error)}
-          headingLevel={3}
-          offersReload={false}
-        />
-      )}
-      {organizations.hasNextPage && (
-        <Button
-          variant="outline"
-          className="w-full md:w-fit"
-          disabled={organizations.isFetchingNextPage}
-          onClick={() => void organizations.fetchNextPage()}
-        >
-          {organizations.isFetchingNextPage ? t('loadingMore') : t('loadMore')}
-        </Button>
-      )}
+      <QueryLoadMore
+        // A list of another state starts the button anew, or a read of the old list would end in
+        // the status of the new one (§18.5).
+        key={state}
+        error={organizations.isError ? organizations.error : null}
+        errorMessage={errorMessage(organizations.error)}
+        headingLevel={3}
+        isFetching={organizations.isFetching}
+        isFetchingNextPage={organizations.isFetchingNextPage}
+        isPaused={organizations.isPaused}
+        hasNextPage={organizations.hasNextPage}
+        onLoadMore={() => void organizations.fetchNextPage()}
+        list={list}
+      />
     </div>
   );
 }

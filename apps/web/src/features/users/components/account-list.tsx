@@ -3,10 +3,10 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { type User, userKindSchema, userStateSchema } from '@trybun/contracts/users';
 import { Badge } from '@trybun/ui/components/badge';
-import { Button } from '@trybun/ui/components/button';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import {
   Select,
   SelectContent,
@@ -26,11 +26,12 @@ import {
 } from '@trybun/ui/components/table';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
-import { Fragment, useDeferredValue, useState } from 'react';
+import { Fragment, useDeferredValue, useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { LoadingStatus } from '../../app-shell/components/loading-status.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { AccountInvitations } from '../../invitations/components/account-invitations.js';
 import { usersQueryOptions } from '../queries.js';
 import { type AccountsSearchParams, accountsHref } from '../search-params.js';
@@ -66,10 +67,11 @@ function AccountBadges({ user }: { user: User }) {
  * Administrator role, filtered by kind and state and searched by name and address. A table on
  * tablets and desktops, cards on phones (Rule 9); the actions of each account follow its
  * `allowedActions`. While the browser reads the accounts, a status says so in their place (#427); a
- * failed **Load more** keeps the accounts already loaded (#434).
+ * failed **Show more** keeps the accounts already loaded (#434).
  */
 export function AccountList({ kind, state }: AccountsSearchParams) {
   const t = useTranslations('users.accounts');
+  const list = useRef<HTMLDivElement>(null);
   const errorMessage = useErrorMessage();
   const router = useRouter();
   const [search, setSearch] = useState('');
@@ -146,7 +148,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
       </div>
       {accounts.isLoadingError ? (
         // Only a failure of the first read replaces the rows; a failure of a later page keeps the
-        // accounts already loaded and is shown above **Load more** (#434). A refusal shows the wait
+        // accounts already loaded and is shown above **Show more** (#434). A refusal shows the wait
         // of `Retry-After` (#430), `h3` under the `h2` of the page.
         <QueryErrorAlert
           error={accounts.error}
@@ -160,13 +162,14 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
       ) : rows.length === 0 ? (
         <EmptyText>{t('empty')}</EmptyText>
       ) : (
-        <>
+        // One element around the cards and the table, where **Show more** finds the new accounts.
+        <div ref={list} className="contents">
           <RowList className="md:hidden" aria-label={t('title')}>
             {rows.map(({ user, pageAccounts }) => (
               <ListRow key={user.id}>
                 <div className="flex items-start gap-3">
                   <RowContent>
-                    <RowTitle>{nameOf(user)}</RowTitle>
+                    <RowTitle {...loadMoreItem(user.id)}>{nameOf(user)}</RowTitle>
                     {user.displayName !== null && user.email !== null && (
                       <RowDescription className="truncate">{user.email}</RowDescription>
                     )}
@@ -203,7 +206,10 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
                     <TableRow>
                       {/* A long name or address wraps, so the table never scrolls sideways and
                           the actions of a row stay in view at the tablet width (§2.9). */}
-                      <TableRowHeader className="min-w-28 wrap-anywhere whitespace-normal">
+                      <TableRowHeader
+                        className="min-w-28 wrap-anywhere whitespace-normal"
+                        {...loadMoreItem(user.id)}
+                      >
                         {user.displayName ?? t('noName')}
                       </TableRowHeader>
                       <TableCell className="min-w-28 wrap-anywhere whitespace-normal">
@@ -236,30 +242,26 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
               </TableBody>
             </Table>
           </div>
-        </>
+        </div>
       )}
-      {/* Gone while the page is read again, so a second failure is announced again. **Load more**
+      {/* Gone while the page is read again, so a second failure is announced again. **Show more**
           tries a refused page again and keeps the loaded pages, so the refusal offers no **Reload
           page** (#434); a refused refetch without a next page then shows only the wait, and the next
           refetch – on focus, or after a change – reads the accounts again. */}
-      {accounts.isError && !accounts.isLoadingError && !accounts.isFetchingNextPage && (
-        <QueryErrorAlert
-          error={accounts.error}
-          message={errorMessage(accounts.error)}
-          headingLevel={3}
-          offersReload={false}
-        />
-      )}
-      {accounts.hasNextPage && (
-        <Button
-          variant="outline"
-          className="w-full md:w-fit"
-          disabled={accounts.isFetchingNextPage}
-          onClick={() => void accounts.fetchNextPage()}
-        >
-          {accounts.isFetchingNextPage ? t('loadingMore') : t('loadMore')}
-        </Button>
-      )}
+      <QueryLoadMore
+        // A list of another query starts the button anew, or a read of the old list would end in
+        // the status of the new one (§18.5).
+        key={JSON.stringify([kind, state, query])}
+        error={accounts.isError && !accounts.isLoadingError ? accounts.error : null}
+        errorMessage={errorMessage(accounts.error)}
+        headingLevel={3}
+        isFetching={accounts.isFetching}
+        isFetchingNextPage={accounts.isFetchingNextPage}
+        isPaused={accounts.isPaused}
+        hasNextPage={accounts.hasNextPage}
+        onLoadMore={() => void accounts.fetchNextPage()}
+        list={list}
+      />
     </div>
   );
 }

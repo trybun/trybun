@@ -1,0 +1,918 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
+import { useRef, useState, type ReactNode } from 'react';
+import { expect, screen, waitFor } from 'storybook/test';
+import { viewport } from '../../.storybook/viewports.js';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog.js';
+import { LoadMore } from './load-more.js';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from './table.js';
+
+const PAGE = 3;
+
+type Layout = 'texts' | 'links' | 'table' | 'cardsAndTable' | 'picker';
+
+/** The tickets of the pages read so far, as the layout shows them. */
+function TicketRecords({ layout, ids }: { layout: Layout; ids: readonly number[] }) {
+  const cards = (className?: string) => (
+    <ul aria-label="Tickets" className={`flex flex-col gap-2 ${className ?? ''}`}>
+      {ids.map((id) => (
+        <li key={id} className="rounded-container border border-border p-3 type-body">
+          {layout === 'links' ? (
+            <a
+              href={`#ticket-${id}`}
+              className="inline-flex min-h-11 items-center"
+              {...loadMoreItem(String(id))}
+            >
+              Ticket {id}
+            </a>
+          ) : (
+            <span {...loadMoreItem(String(id))}>Ticket {id}</span>
+          )}
+          <button type="button" className="ml-2 min-h-11 px-2">
+            Remove {id}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+  const table = (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Ticket</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {ids.map((id) => (
+          <TableRow key={id}>
+            <TableRowHeader {...loadMoreItem(String(id))}>Ticket {id}</TableRowHeader>
+            <TableCell>Open</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+  if (layout === 'table') {
+    return table;
+  }
+  if (layout === 'cardsAndTable') {
+    // Both are in the page, as in the lists of the application; one of them is shown.
+    return (
+      <>
+        {cards('md:hidden')}
+        <div className="hidden md:block">{table}</div>
+      </>
+    );
+  }
+  return cards();
+}
+
+/**
+ * A list of `pages` pages whose next page comes when the story lets it. `archived` records stand
+ * after the paged ones, as in a list of two queries; `emptyLastPage` ends with a page of nothing.
+ * `invitations` is a second marked list on the page, before the paged one; `paused` reads start
+ * only when the story lets them, as those of a browser that is offline.
+ */
+function Tickets({
+  layout = 'texts',
+  pages = 3,
+  fails = false,
+  archived = false,
+  emptyLastPage = false,
+  invitations = false,
+  paused = false,
+  label,
+}: {
+  layout?: Layout;
+  pages?: number;
+  fails?: boolean;
+  archived?: boolean;
+  emptyLastPage?: boolean;
+  invitations?: boolean;
+  paused?: boolean;
+  label?: string;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLButtonElement>(null);
+  const [page, setPage] = useState(1);
+  const [count, setCount] = useState(PAGE);
+  const [reads, setReads] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isReading, setIsReading] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
+  const [invited, setInvited] = useState(1);
+  const ids = [
+    ...Array.from({ length: count }, (_, index) => index + 1),
+    ...(archived ? [101, 102] : []),
+  ];
+  const shared = {
+    hasNextPage: page < pages,
+    isLoading,
+    isBusy,
+    isPaused,
+    onReadingChange: setIsReading,
+    hasFailed,
+    onLoadMore: () => {
+      setReads((value) => value + 1);
+      setHasFailed(false);
+      setIsLoading(!paused);
+    },
+    ...(label === undefined ? {} : { label }),
+  };
+  return (
+    <div className="flex max-w-md flex-col gap-4">
+      {invitations && (
+        <ul aria-label="Invitations">
+          {Array.from({ length: invited }, (_, index) => (
+            <li key={index}>
+              <span {...loadMoreItem(`invitation-${index}`)}>Invitation {index + 1}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {layout === 'picker' ? (
+        <button ref={picker} type="button" className="min-h-11 border border-border px-3 text-left">
+          Choose a project ({count})
+        </button>
+      ) : (
+        <div ref={list} className="contents">
+          <TicketRecords layout={layout} ids={ids} />
+        </div>
+      )}
+      {layout === 'picker' ? (
+        <LoadMore {...shared} itemCount={count} fallbackFocus={picker} />
+      ) : (
+        <LoadMore {...shared} list={list} />
+      )}
+      <output aria-label="Reads">{reads}</output>
+      <output aria-label="Read of the press">{isReading ? 'under way' : 'none'}</output>
+      <button
+        type="button"
+        onClick={() => {
+          setIsLoading(false);
+          if (fails) {
+            setHasFailed(true);
+            return;
+          }
+          setPage((value) => value + 1);
+          if (!(emptyLastPage && page + 1 === pages)) {
+            setCount((value) => value + PAGE);
+          }
+        }}
+      >
+        The page arrives
+      </button>
+      <button type="button" onClick={() => setIsBusy((value) => !value)}>
+        Read again in the background
+      </button>
+      <button type="button" onClick={() => setIsLoading(true)}>
+        The read starts
+      </button>
+      <button type="button" onClick={() => setIsLoading(false)}>
+        The read is cancelled
+      </button>
+      <button type="button" onClick={() => setCount((value) => value + 1)}>
+        A record is added elsewhere
+      </button>
+      <button type="button" onClick={() => setPage(pages)}>
+        The list ends
+      </button>
+      <button type="button" onClick={() => setHasFailed((value) => !value)}>
+        An error is shown
+      </button>
+      <button type="button" onClick={() => setIsPaused((value) => !value)}>
+        The connection changes
+      </button>
+      <button type="button" onClick={() => setPage(1)}>
+        The list has pages again
+      </button>
+      <button type="button" onClick={() => setInvited((value) => value + 1)}>
+        An invitation arrives
+      </button>
+    </div>
+  );
+}
+
+/** The list in a modal dialog, as the edit history of a comment. */
+function TicketsInADialog({ children }: { children: ReactNode }) {
+  return (
+    <Dialog defaultOpen>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Tickets</DialogTitle>
+          <DialogDescription>The tickets of the project.</DialogDescription>
+        </DialogHeader>
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const meta = {
+  title: 'Components/LoadMore',
+  component: LoadMore,
+  args: { hasNextPage: true, isLoading: false, onLoadMore: () => {}, list: { current: null } },
+  render: () => <Tickets />,
+} satisfies Meta<typeof LoadMore>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+const showMore = () => screen.getByRole('button', { name: /Show more|Loading/ });
+const status = () => screen.getByRole('status', { name: '' });
+const reads = () => screen.getByRole('status', { name: 'Reads' });
+
+/** Presses the button of the list, as a person on it does. */
+async function press() {
+  const button = showMore();
+  button.focus();
+  button.click();
+  await waitFor(() => expect(button).toHaveTextContent('Loading…'));
+}
+
+function arrive() {
+  screen.getByRole('button', { name: 'The page arrives' }).click();
+}
+
+function demo(name: string) {
+  screen.getByRole('button', { name }).click();
+}
+
+/** Presses the button of the list and lets its page arrive. */
+async function loadPage() {
+  await press();
+  arrive();
+}
+
+// While its page is read the button says so, cannot be pressed again and keeps the focus: it is
+// `aria-disabled`, not `disabled`, which would drop the focus to the document.
+export const Loading: Story = {
+  play: async () => {
+    const button = showMore();
+    await expect(status()).toBeEmptyDOMElement();
+    // The status is for screen readers only.
+    await expect(status().getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    await press();
+    // The status says it too: the changed name of a focused button is not announced reliably.
+    await expect(status()).toHaveTextContent('Loading…');
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    await expect(button).not.toHaveAttribute('disabled');
+    await expect(button).toHaveFocus();
+    // It looks disabled – dimmed only as far as its text keeps a contrast of 4.5:1 – and takes no
+    // pointer.
+    await waitFor(() => expect(getComputedStyle(button).opacity).toBe('0.65'));
+    await expect(getComputedStyle(button).pointerEvents).toBe('none');
+    // A second press reads nothing more.
+    await expect(reads()).toHaveTextContent('1');
+    button.click();
+    await expect(reads()).toHaveTextContent('1');
+  },
+};
+
+// When the page has come, the focus is on the name of its first record – never on the button
+// inside it that removes the record – with the focus indicator of the library, and nothing is
+// announced: the record is the message.
+export const FocusOnTheFirstNewRecord: Story = {
+  play: async () => {
+    await loadPage();
+    const firstNew = await screen.findByText('Ticket 4');
+    await waitFor(() => expect(firstNew).toHaveFocus());
+    await expect(firstNew).toHaveAttribute('tabindex', '-1');
+    await expect(status()).toBeEmptyDOMElement();
+    await waitFor(() => expect(getComputedStyle(firstNew).outlineStyle).toBe('solid'));
+    await expect(getComputedStyle(firstNew).outlineWidth).toBe('2px');
+    // The button is back for the next page.
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
+    // The text was focusable for the script only, and only until the focus left it. A window that
+    // loses the focus blurs it too, but keeps it as the active element: it stays focusable, so
+    // the person who returns finds their place.
+    firstNew.dispatchEvent(new FocusEvent('blur'));
+    await expect(firstNew).toHaveAttribute('tabindex', '-1');
+    showMore().focus();
+    await expect(firstNew).not.toHaveAttribute('tabindex');
+  },
+};
+
+// A click gives the button the focus where the browser does not (Safari), so the person who
+// clicked is still "on the button" when the page comes.
+export const PressedWithoutFocus: Story = {
+  play: async () => {
+    await expect(document.body).toHaveFocus();
+    showMore().click();
+    await waitFor(() => expect(showMore()).toHaveTextContent('Loading…'));
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+  },
+};
+
+// A record with a link takes the focus on its link, which keeps its own tab stop.
+export const FocusOnTheLinkOfTheRecord: Story = {
+  render: () => <Tickets layout="links" />,
+  play: async () => {
+    await loadPage();
+    const link = await screen.findByRole('link', { name: 'Ticket 4' });
+    await waitFor(() => expect(link).toHaveFocus());
+    await expect(link).not.toHaveAttribute('tabindex');
+  },
+};
+
+// In a table the row header of the first new row takes the focus; its indicator is inside the cell.
+export const TableRows: Story = {
+  render: () => <Tickets layout="table" />,
+  play: async () => {
+    await loadPage();
+    const header = await screen.findByRole('rowheader', { name: 'Ticket 4' });
+    await waitFor(() => expect(header).toHaveFocus());
+    await waitFor(() => expect(getComputedStyle(header).outlineOffset).toBe('-2px'));
+  },
+};
+
+// A list rendered as cards and as a table: the focus goes to the one that is shown.
+export const CardsAndTableOnDesktop: Story = {
+  render: () => <Tickets layout="cardsAndTable" />,
+  globals: viewport('desktop'),
+  play: async () => {
+    await loadPage();
+    const header = await screen.findByRole('rowheader', { name: 'Ticket 4' });
+    await waitFor(() => expect(header).toHaveFocus());
+  },
+};
+
+export const CardsAndTableOnAPhone: Story = {
+  render: () => <Tickets layout="cardsAndTable" />,
+  globals: viewport('phone'),
+  play: async () => {
+    await loadPage();
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2 * PAGE));
+    await waitFor(() => expect(document.activeElement).toHaveTextContent('Ticket 4'));
+    await expect(document.activeElement?.closest('li')).not.toBeNull();
+  },
+};
+
+// New records that come before records already shown – a list of two queries – are found by
+// their IDs, not by their place: the focus is on the first of them.
+export const NewRecordsBeforeOldOnes: Story = {
+  render: () => <Tickets archived />,
+  play: async () => {
+    await loadPage();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(screen.getAllByRole('listitem').at(-1)).toHaveTextContent('Ticket 102');
+  },
+};
+
+// The last page removes the button only after the focus has left it: the focus is on the first new
+// record, not lost to the document.
+export const LastPage: Story = {
+  play: async () => {
+    await loadPage();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await press();
+    // The button that stays until the focus has left it can never be pressed for a page that
+    // does not exist: it is not enabled again, not even for the one render before it goes.
+    const enabledAgain: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => enabledAgain.push(...records));
+    observer.observe(showMore(), { attributes: true, attributeFilter: ['aria-disabled'] });
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 7')).toHaveFocus());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    enabledAgain.push(...observer.takeRecords());
+    observer.disconnect();
+    await expect(enabledAgain).toHaveLength(0);
+    await expect(screen.getByText('Ticket 7')).toHaveFocus();
+    await expect(status()).toBeEmptyDOMElement();
+  },
+};
+
+// In a modal dialog the last page leaves the focus on the first new record, not on the dialog.
+export const LastPageInADialog: Story = {
+  render: () => (
+    <TicketsInADialog>
+      <Tickets pages={2} />
+    </TicketsInADialog>
+  ),
+  play: async () => {
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeVisible());
+    await loadPage();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    // Also after the frame in which the dialog restores a lost focus to itself.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(screen.getByText('Ticket 4')).toHaveFocus();
+  },
+};
+
+// A last page that shows nothing new: the focus goes to the last record, and the status says that
+// all are shown.
+export const LastPageWithNothingNew: Story = {
+  render: () => <Tickets pages={2} emptyLastPage />,
+  play: async () => {
+    await loadPage();
+    await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
+    await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
+    await expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+  },
+};
+
+// A list that is not on the page – the options of a closed picker: the focus stays on the button
+// and the status says how many came; the last page leaves the focus on the picker.
+export const ListOutOfThePage: Story = {
+  render: () => <Tickets layout="picker" label="Show more projects" />,
+  play: async () => {
+    const button = screen.getByRole('button', { name: 'Show more projects' });
+    button.focus();
+    button.click();
+    await waitFor(() => expect(button).toHaveTextContent('Loading…'));
+    arrive();
+    await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
+    await expect(button).toHaveFocus();
+    button.click();
+    // A press replaces the status, so the same text is announced again.
+    await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
+    await waitFor(() => expect(button).toHaveTextContent('Loading…'));
+    arrive();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Choose a project (9)' })).toHaveFocus(),
+    );
+    await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
+    await expect(screen.queryByRole('button', { name: /Show more/ })).toBeNull();
+  },
+};
+
+// A page that fails says nothing here – the place shows the error – and the focus stays on the
+// button for the retry.
+export const FailedPage: Story = {
+  render: () => <Tickets fails />,
+  play: async () => {
+    await loadPage();
+    const button = showMore();
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'false'));
+    await expect(button).toHaveFocus();
+    await expect(status()).toBeEmptyDOMElement();
+    await expect(screen.getAllByRole('listitem')).toHaveLength(PAGE);
+  },
+};
+
+// An error that the place shows is not that of a page that came – it is of another query of the
+// list, or an old one –: the page is treated as any other.
+export const PageBesideAnError: Story = {
+  play: async () => {
+    await press();
+    demo('An error is shown');
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+  },
+};
+
+// A retry that another read of the list cancels is decided when that read has ended, although
+// the error of the earlier failure is shown until then: here that read succeeds.
+export const CancelledRetry: Story = {
+  play: async () => {
+    await press();
+    demo('An error is shown');
+    demo('Read again in the background');
+    demo('The read is cancelled');
+    await waitFor(() => expect(showMore()).toHaveTextContent('Show more'));
+    await expect(status()).toBeEmptyDOMElement();
+    demo('An error is shown');
+    demo('Read again in the background');
+    await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
+    await expect(showMore()).toHaveFocus();
+  },
+};
+
+// A read that loses the connection waits for it and continues by itself: the button keeps reading,
+// the status says what it waits for, and the page is decided when it has come.
+export const ReadThatWaitsForTheConnection: Story = {
+  play: async () => {
+    await press();
+    demo('The connection changes');
+    demo('The read is cancelled');
+    const button = showMore();
+    await waitFor(() =>
+      expect(status()).toHaveTextContent(
+        "You're offline – loading resumes when the connection returns.",
+      ),
+    );
+    await expect(button).toHaveTextContent('Loading…');
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    await expect(button).toHaveFocus();
+    // The place is told that the read goes on, so it keeps the error of an earlier failure away.
+    const readOfThePress = screen.getByRole('status', { name: 'Read of the press' });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(readOfThePress).toHaveTextContent('under way');
+    demo('The connection changes');
+    demo('The read starts');
+    await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
+    await expect(readOfThePress).toHaveTextContent('under way');
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(status()).toBeEmptyDOMElement();
+    await waitFor(() => expect(readOfThePress).toHaveTextContent('none'));
+  },
+};
+
+// A press made while the connection is lost: its read has not started, and waits all the same.
+export const PressWithoutAConnection: Story = {
+  render: () => <Tickets paused />,
+  play: async () => {
+    demo('The connection changes');
+    const button = showMore();
+    button.focus();
+    button.click();
+    await waitFor(() =>
+      expect(status()).toHaveTextContent(
+        "You're offline – loading resumes when the connection returns.",
+      ),
+    );
+    await expect(button).toHaveTextContent('Loading…');
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Read of the press' })).toHaveTextContent(
+        'under way',
+      ),
+    );
+  },
+};
+
+// A list that waits for the connection without a press of this button is not being read by it.
+export const ConnectionLostWithoutAPress: Story = {
+  play: async () => {
+    demo('The connection changes');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(showMore()).toHaveTextContent('Show more');
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
+    await expect(status()).toBeEmptyDOMElement();
+  },
+};
+
+// Nor is it after a press whose page has come: that read is decided.
+export const ConnectionLostAfterThePage: Story = {
+  play: async () => {
+    await loadPage();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    demo('The connection changes');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(showMore()).toHaveTextContent('Show more');
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
+    await expect(status()).toBeEmptyDOMElement();
+  },
+};
+
+// A page that has come is not held back by a read of the list that waits for the connection –
+// that of another query of a list of two.
+export const PageBesideAWaitForTheConnection: Story = {
+  play: async () => {
+    await press();
+    demo('The connection changes');
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(showMore()).toHaveTextContent('Show more');
+  },
+};
+
+// A read that fails when no page is left: the error is the message, so the status says nothing,
+// and the focus goes to the last record before the button is removed.
+export const FailedReadOfAListThatEnded: Story = {
+  render: () => <Tickets fails />,
+  play: async () => {
+    await press();
+    demo('The list ends');
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    await expect(status()).toBeEmptyDOMElement();
+  },
+};
+
+// A read in the background that takes the place of a read not yet started – the browser was
+// offline – is decided as a cancelled one.
+export const ReadReplacedBeforeItStarted: Story = {
+  render: () => <Tickets paused />,
+  play: async () => {
+    const button = showMore();
+    button.focus();
+    button.click();
+    await waitFor(() => expect(reads()).toHaveTextContent('1'));
+    demo('Read again in the background');
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    await expect(status()).toBeEmptyDOMElement();
+    demo('Read again in the background');
+    await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
+    await expect(button).toHaveFocus();
+  },
+};
+
+// The focus of a person who moved on during the read is left alone; the status tells them how
+// many records came.
+export const FocusElsewhere: Story = {
+  play: async () => {
+    await press();
+    const elsewhere = screen.getByRole('button', { name: 'Remove 1' });
+    elsewhere.focus();
+    arrive();
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2 * PAGE));
+    await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
+    await expect(elsewhere).toHaveFocus();
+  },
+};
+
+// A focus that is on nothing – the person clicked beside the list during the read – is not on the
+// button: it is left alone, and the status speaks.
+export const FocusOnNothing: Story = {
+  play: async () => {
+    await press();
+    showMore().blur();
+    await expect(document.body).toHaveFocus();
+    arrive();
+    await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
+    await expect(document.body).toHaveFocus();
+  },
+};
+
+// Only the records of its own list count: a record that another marked list of the page gains
+// during the read neither takes the focus nor is counted.
+export const AnotherMarkedList: Story = {
+  render: () => <Tickets invitations />,
+  play: async () => {
+    await press();
+    demo('An invitation arrives');
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await press();
+    const elsewhere = screen.getByRole('button', { name: 'Remove 1' });
+    elsewhere.focus();
+    demo('An invitation arrives');
+    arrive();
+    await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
+  },
+};
+
+// A read that another read of the list cancelled ends without a page and without an error: the
+// status says that nothing new was loaded, and the focus stays on the button, which reads again.
+export const CancelledRead: Story = {
+  play: async () => {
+    await press();
+    demo('The read is cancelled');
+    const button = showMore();
+    await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
+    await expect(button).toHaveTextContent('Show more');
+    await expect(button).toHaveFocus();
+    await expect(screen.getAllByRole('listitem')).toHaveLength(PAGE);
+    await loadPage();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(status()).toBeEmptyDOMElement();
+  },
+};
+
+// The read that cancelled it is still running: the button takes no press, so nothing is said until
+// that read has ended – then the button reads again.
+export const CancelledByAReadInTheBackground: Story = {
+  play: async () => {
+    await press();
+    demo('Read again in the background');
+    demo('The read is cancelled');
+    const button = showMore();
+    await waitFor(() => expect(button).toHaveTextContent('Show more'));
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    await expect(status()).toBeEmptyDOMElement();
+    demo('Read again in the background');
+    await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
+    await expect(button).toHaveAttribute('aria-disabled', 'false');
+    await expect(button).toHaveFocus();
+  },
+};
+
+// A page that has come is not held back by a read that starts right after it.
+export const PageFollowedByAReadInTheBackground: Story = {
+  play: async () => {
+    await press();
+    demo('Read again in the background');
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'true');
+  },
+};
+
+// When that read ends the list, the focus goes to the last record before the button is removed.
+export const CancelledByAReadThatEndsTheList: Story = {
+  play: async () => {
+    await press();
+    demo('Read again in the background');
+    demo('The read is cancelled');
+    demo('The list ends');
+    await expect(showMore()).toHaveFocus();
+    demo('Read again in the background');
+    await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
+    await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+  },
+};
+
+// A read in the background that ends the list under the person who rests on the button, without
+// a press, moves the focus to the last record too; the button of a person elsewhere just goes.
+export const ListThatEndsUnderTheButton: Story = {
+  play: async () => {
+    showMore().focus();
+    // A window that loses the focus blurs the button, which stays the active element: it is kept.
+    showMore().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    const statusBefore = status();
+    demo('The list ends');
+    await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
+    await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    // The status is the element that was there before its text came (ARIA22), not a new one.
+    await expect(status()).toBe(statusBefore);
+  },
+};
+
+// While a read is under way the button stays, also when the list has ended meanwhile: the end of
+// the read decides.
+export const ListThatEndsDuringARead: Story = {
+  play: async () => {
+    showMore().focus();
+    demo('The read starts');
+    await waitFor(() => expect(showMore()).toHaveTextContent('Loading…'));
+    demo('The list ends');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(showMore()).toHaveFocus();
+    await expect(status()).toHaveTextContent('Loading…');
+    demo('The read is cancelled');
+    await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
+    await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
+  },
+};
+
+// A press whose read has not started yet, and then the list ends: the button does not stay for
+// good, the focus goes to the last record.
+export const ListThatEndsBeforeTheReadStarts: Story = {
+  render: () => <Tickets paused />,
+  play: async () => {
+    const button = showMore();
+    button.focus();
+    button.click();
+    await waitFor(() => expect(reads()).toHaveTextContent('1'));
+    demo('The list ends');
+    await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
+    await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    // The press is over with its list: what the list gains later is not taken for its page.
+    demo('The list has pages again');
+    demo('Read again in the background');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Show more' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      ),
+    );
+    demo('A record is added elsewhere');
+    await screen.findByText('Ticket 4');
+    demo('Read again in the background');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Show more' })).toHaveAttribute(
+        'aria-disabled',
+        'false',
+      ),
+    );
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(status()).toHaveTextContent('All items are shown');
+  },
+};
+
+export const ListThatEndsWithTheFocusElsewhere: Story = {
+  play: async () => {
+    const elsewhere = screen.getByRole('button', { name: 'Remove 1' });
+    elsewhere.focus();
+    demo('The list ends');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    await expect(elsewhere).toHaveFocus();
+    await expect(screen.queryByRole('status', { name: '' })).toBeNull();
+  },
+};
+
+// A read that has not started – the browser is offline, and the query waits – ends nothing: what
+// changes meanwhile is not taken for its page, and the page that comes later is.
+export const ReadThatStartsLater: Story = {
+  render: () => <Tickets layout="picker" paused />,
+  play: async () => {
+    const button = showMore();
+    button.focus();
+    button.click();
+    await waitFor(() => expect(reads()).toHaveTextContent('1'));
+    demo('A record is added elsewhere');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Choose a project (4)' })).toBeVisible(),
+    );
+    await expect(status()).toBeEmptyDOMElement();
+    demo('The read starts');
+    await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
+    arrive();
+    await waitFor(() => expect(status()).toHaveTextContent('4 more items loaded'));
+  },
+};
+
+// A page is announced once: what the list gains later, without a press, is not.
+export const ChangeAfterThePage: Story = {
+  render: () => <Tickets layout="picker" />,
+  play: async () => {
+    await loadPage();
+    await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
+    demo('A record is added elsewhere');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Choose a project (7)' })).toBeVisible(),
+    );
+    await expect(status()).toHaveTextContent('3 more items loaded');
+  },
+};
+
+// While the list is read again in the background the button cannot be pressed, and keeps its text.
+export const BusyInTheBackground: Story = {
+  play: async () => {
+    screen.getByRole('button', { name: 'Read again in the background' }).click();
+    const button = screen.getByRole('button', { name: 'Show more' });
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    button.click();
+    await expect(button).toHaveTextContent('Show more');
+    await expect(reads()).toHaveTextContent('0');
+  },
+};
+
+// A list of one page has no button and no status.
+export const OnePage: Story = {
+  render: () => (
+    <LoadMore
+      hasNextPage={false}
+      isLoading={false}
+      onLoadMore={() => {}}
+      list={{ current: null }}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('button')).toBeNull();
+    await expect(canvas.queryByRole('status')).toBeNull();
+  },
+};
+
+// On a phone the button is as wide as the list and 44 px high; from the tablet width on it is as
+// wide as its text.
+export const Phone: Story = {
+  globals: viewport('phone'),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Show more' });
+    const list = canvas.getByRole('list', { name: 'Tickets' });
+    await expect(Math.round(button.getBoundingClientRect().width)).toBe(
+      Math.round(list.getBoundingClientRect().width),
+    );
+    await expect(Math.round(button.getBoundingClientRect().height)).toBe(44);
+  },
+};
+
+// The width is the button's own, also where its parent does not stretch it, and `className`
+// reaches it.
+export const PhoneInAPlainParent: Story = {
+  globals: viewport('phone'),
+  render: () => (
+    <div data-testid="parent">
+      <LoadMore
+        hasNextPage
+        isLoading={false}
+        onLoadMore={() => {}}
+        list={{ current: null }}
+        className="mt-4"
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Show more' });
+    await expect(Math.round(button.getBoundingClientRect().width)).toBe(
+      Math.round(canvas.getByTestId('parent').getBoundingClientRect().width),
+    );
+    await expect(getComputedStyle(button).marginTop).toBe('16px');
+  },
+};
+
+export const Tablet: Story = {
+  globals: viewport('tablet'),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Show more' });
+    const list = canvas.getByRole('list', { name: 'Tickets' });
+    await expect(button.getBoundingClientRect().width).toBeLessThan(
+      list.getBoundingClientRect().width,
+    );
+    await expect(Math.round(button.getBoundingClientRect().left)).toBe(
+      Math.round(list.getBoundingClientRect().left),
+    );
+  },
+};
+
+export const Desktop: Story = { ...Tablet, globals: viewport('desktop') };

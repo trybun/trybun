@@ -4,6 +4,7 @@ import type { TicketListItem } from '@trybun/contracts/tickets';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { Text } from '@trybun/ui/components/text';
 import { cn } from '@trybun/ui/lib/utils';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
@@ -50,7 +51,11 @@ export function TicketCardList({
               <TicketCheckbox table={table} ticket={ticket} isSelected={isSelected} />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-2 py-1">
-              <Link href={ticketHref(ticket)} className="flex min-h-11 flex-col gap-0.5">
+              <Link
+                href={ticketHref(ticket)}
+                className="flex min-h-11 flex-col gap-0.5"
+                {...loadMoreItem(ticket.id)}
+              >
                 <span className="type-caption text-muted-foreground">
                   <Identifier>{ticket.identifier}</Identifier> <span aria-hidden="true">·</span>{' '}
                   <span>{labels.type(ticket)}</span>

@@ -45,7 +45,9 @@ export function ProjectInvitations({ projectId }: { projectId: string }) {
           }
           paging={{
             hasNextPage: invitations.hasNextPage,
+            isFetching: invitations.isFetching,
             isFetchingNextPage: invitations.isFetchingNextPage,
+            isPaused: invitations.isPaused,
             error: invitations.error,
             // Under the `h3` of the section.
             headingLevel: 4,

@@ -78,7 +78,6 @@ export function ActivityTimeline({
           ticket={ticket}
           isTeam
           attachmentMaxSizeMb={attachmentMaxSizeMb}
-          showMoreLabel={t('timeline.showMore')}
           opening={
             <TimelineEvent at={ticket.createdAt}>
               {t('timeline.opened', {

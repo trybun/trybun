@@ -14,6 +14,7 @@ import { apiErrorOf } from '../../../lib/errors/api-error.js';
 import {
   expectInOrder,
   FAILED_READ_MESSAGE as FAILED,
+  loadMoreItems,
   seedFailedLaterPage,
 } from '../../../../test/query-state.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
@@ -189,6 +190,7 @@ describe('OrganizationList', () => {
     );
 
     expectInOrder(html, 'acme.com, acme.pl', 'role="alert"', FAILED, 'Show more');
+    expect(loadMoreItems(html)).toEqual(['a[list-row]']);
   });
 
   it('shows the wait and Reload page in place of the list when its read is refused (#433)', () => {
@@ -483,6 +485,7 @@ describe('OrganizationMembers', () => {
     });
 
     expectInOrder(html, 'ewa@acme.com', 'jan@acme.com', 'role="alert"', FAILED, 'Show more');
+    expect(loadMoreItems(html)).toEqual(['span[row-title]', 'span[row-title]']);
     // Not in place of the rows or their empty state.
     expect(html.match(/role="alert"/g)).toHaveLength(1);
   });

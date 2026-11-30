@@ -330,6 +330,9 @@ describe('a comment', () => {
     const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
     await dialog.findByText(/Version 1|Anna/);
     expect(dialog.getByRole('button', { name: 'Redact' }).hasAttribute('disabled')).toBe(true);
+    // What **Show more** moves the focus to: the checkbox of a version, in the dialog only.
+    const [version] = dialog.getAllByRole('checkbox');
+    expect(version?.getAttribute('data-load-more-item')).toBe(revision(1).id);
 
     await user.click(dialog.getByRole('button', { name: 'Show more' }));
     await waitFor(() =>

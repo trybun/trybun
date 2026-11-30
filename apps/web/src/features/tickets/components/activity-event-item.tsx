@@ -38,7 +38,11 @@ function ticketSnapshotOf(value: unknown): string | undefined {
  */
 export function ActivityEventItem({ event }: { event: ActivityEventResponse }) {
   const text = useEventText(event);
-  return <TimelineEvent at={event.createdAt}>{text}</TimelineEvent>;
+  return (
+    <TimelineEvent at={event.createdAt} loadMoreId={event.id}>
+      {text}
+    </TimelineEvent>
+  );
 }
 
 function useEventText(event: ActivityEventResponse): string {

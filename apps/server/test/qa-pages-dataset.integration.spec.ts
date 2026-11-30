@@ -172,7 +172,7 @@ describe('QA page records', () => {
       });
     }
 
-    // The Projects of an organization come with it, all of them; **Load more** is that of the
+    // The Projects of an organization come with it, all of them; **Show more** is that of the
     // picker of the projects to add – the Projects list above – which the section shows while the
     // Administrator may add more (organization-projects.tsx).
     const organization = (await get(

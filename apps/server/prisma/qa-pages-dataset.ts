@@ -1,6 +1,6 @@
 // The QA page records of the QA test environment (#440): an opt-in addition to the demo dataset
 // (§15.12) with more records than one page of a list holds (`DEFAULT_PAGE_LIMIT`, §18.4), so a
-// QA reviewer sees **Load more**. Fixed IDs and recognizable values ("QA page …", addresses
+// QA reviewer sees **Show more**. Fixed IDs and recognizable values ("QA page …", addresses
 // `qa-page-…@example.org`, project keys `QAP…`), so removing them touches nothing else. The
 // demo dataset's restore on every boot (`seedDemoData`) keeps them – except the tickets: they keep
 // the demo organization of their requester, whose tickets it removes; adding them again restores

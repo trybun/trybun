@@ -4,11 +4,10 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ActivityEventResponse } from '@trybun/contracts/activity-events';
 import type { CommentResponse } from '@trybun/contracts/comments';
 import type { TicketResponse } from '@trybun/contracts/tickets';
-import { Button } from '@trybun/ui/components/button';
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { useTicketImageIds } from '../../attachments/use-ticket-image-ids.js';
 import { timelineQueryOptions } from '../queries.js';
 import { CommentForm } from './comment-form.js';
@@ -35,16 +34,18 @@ export function TimelineList({
   /** The first item: who opened the ticket and when. */
   opening: ReactNode;
   renderEvent: (event: ActivityEventResponse) => ReactNode;
-  showMoreLabel: string;
+  /** Another text for **Show more**, e.g. "Show more history" in the portal. */
+  showMoreLabel?: string;
 }) {
   const errorMessage = useErrorMessage();
+  const list = useRef<HTMLOListElement>(null);
   const timeline = useInfiniteQuery(timelineQueryOptions(browserApiClient, ticket.id));
   const items = timeline.data?.pages.flatMap((page) => page.items) ?? [];
   const comments = items.flatMap((item) => (item.type === 'comment' ? [item.comment] : []));
   const imageIds = useTimelineImageIds(ticket, comments);
   return (
     <>
-      <ol className="flex flex-col gap-3 border-l border-border pl-4">
+      <ol ref={list} className="flex flex-col gap-3 border-l border-border pl-4">
         {opening}
         {items.map((item) =>
           item.type === 'comment' ? (
@@ -60,24 +61,19 @@ export function TimelineList({
           ),
         )}
       </ol>
-      {timeline.isError && !timeline.isFetchingNextPage && (
-        <QueryErrorAlert
-          error={timeline.error}
-          message={errorMessage(timeline.error)}
-          headingLevel={3}
-          offersReload={timeline.isLoadingError}
-        />
-      )}
-      {timeline.hasNextPage && (
-        <Button
-          variant="outline"
-          className="w-full md:w-fit"
-          disabled={timeline.isFetchingNextPage}
-          onClick={() => void timeline.fetchNextPage()}
-        >
-          {showMoreLabel}
-        </Button>
-      )}
+      <QueryLoadMore
+        error={timeline.isError ? timeline.error : null}
+        errorMessage={errorMessage(timeline.error)}
+        headingLevel={3}
+        offersReload={timeline.isLoadingError}
+        isFetching={timeline.isFetching}
+        isFetchingNextPage={timeline.isFetchingNextPage}
+        isPaused={timeline.isPaused}
+        hasNextPage={timeline.hasNextPage}
+        onLoadMore={() => void timeline.fetchNextPage()}
+        list={list}
+        label={showMoreLabel}
+      />
       <CommentForm
         ticket={ticket}
         isTeam={isTeam}

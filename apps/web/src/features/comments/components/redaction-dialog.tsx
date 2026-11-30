@@ -18,13 +18,14 @@ import {
 import { Field, FieldLabel, FieldLegend, FieldSet, FormError } from '@trybun/ui/components/field';
 import { Text } from '@trybun/ui/components/text';
 import { DATE_TIME } from '@trybun/ui/components/timestamp';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { TriangleAlertIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { useRedactComment, useRedactDescription } from '../mutations.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
@@ -59,6 +60,7 @@ export function RedactionDialog({
       : descriptionRevisionsQueryOptions(browserApiClient, text.ticket.id),
   );
   const items = revisions.data?.pages.flatMap((page) => page.items) ?? [];
+  const list = useRef<HTMLFieldSetElement>(null);
   // Every earlier version is preselected (Q9); the person may keep some.
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   // A refusal, with its code when the API gave one: a failure without one still shows the
@@ -129,13 +131,14 @@ export function RedactionDialog({
             />
           </Field>
           {items.length > 0 && (
-            <FieldSet className="gap-2">
+            <FieldSet ref={list} className="gap-2">
               <FieldLegend variant="label" className="mb-2">
                 {t('redaction.versions')}
               </FieldLegend>
               {items.map((revision) => (
                 <Field key={revision.id} orientation="horizontal">
                   <Checkbox
+                    {...loadMoreItem(revision.id)}
                     checked={!kept.has(revision.id)}
                     onCheckedChange={(checked) =>
                       setKept((current) => {
@@ -162,30 +165,22 @@ export function RedactionDialog({
               ))}
             </FieldSet>
           )}
-          {revisions.isError && !revisions.isFetchingNextPage && (
-            <QueryErrorAlert
-              error={revisions.error}
-              message={errorMessage(revisions.error)}
-              headingLevel={3}
-              offersReload={revisions.isLoadingError}
-            />
-          )}
-          {revisions.hasNextPage && (
-            // Every earlier version must be listed before a redaction, so the default selection
-            // leaves no copy (Q9).
-            <div className="flex flex-col gap-2">
-              <Text className="text-muted-foreground">{t('redaction.loadAll')}</Text>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full md:w-fit"
-                disabled={revisions.isFetchingNextPage}
-                onClick={() => void revisions.fetchNextPage()}
-              >
-                {t('history.showMore')}
-              </Button>
-            </div>
-          )}
+          {/* Every earlier version must be listed before a redaction, so the default selection
+              leaves no copy (Q9). */}
+          <QueryLoadMore
+            error={revisions.isError ? revisions.error : null}
+            errorMessage={errorMessage(revisions.error)}
+            headingLevel={3}
+            offersReload={revisions.isLoadingError}
+            isFetching={revisions.isFetching}
+            isFetchingNextPage={revisions.isFetchingNextPage}
+            isPaused={revisions.isPaused}
+            hasNextPage={revisions.hasNextPage}
+            onLoadMore={() => void revisions.fetchNextPage()}
+            list={list}
+          >
+            <Text className="text-muted-foreground">{t('redaction.loadAll')}</Text>
+          </QueryLoadMore>
           {error !== null && <FormError>{errorMessage(error.code)}</FormError>}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>

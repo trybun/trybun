@@ -9,6 +9,7 @@ import { createFakeApiClient, laterPagesFail } from '../../../../test/dom/fake-a
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { stateOfView, withFilters } from '../ticket-list.js';
+import { loadMoreItems } from '../../../../test/query-state.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -514,7 +515,10 @@ describe('TicketList', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe('The tickets could not be loaded.');
     expect(within(screen.getByRole('table')).getByRole('link', { name: 'Ticket 1' })).toBeDefined();
-    expect(alert.nextElementSibling).toBe(screen.getByRole('button', { name: 'Show more' }));
+    expect(loadMoreItems(document.body.innerHTML)).toEqual(['a', 'a']);
+    expect(
+      alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more' })),
+    ).toBe(true);
   });
 
   it('shows the wait and Reload page with the filters of the address for a refused read (#433)', async () => {

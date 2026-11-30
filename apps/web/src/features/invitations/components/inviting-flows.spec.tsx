@@ -501,7 +501,7 @@ describe('AccountInvitations', () => {
 
     const alert = await screen.findByRole('alert');
     // `h3` under the `h2` of the Accounts page; **Try again** reads the invitations again, so no
-    // **Reload page**, which would drop the accounts loaded with **Load more**.
+    // **Reload page**, which would drop the accounts loaded with **Show more**.
     expect(within(alert).getByRole('heading', { level: 3 }).textContent).toBe('Too many requests');
     expect(alert.textContent).toContain('Try again in 45 seconds.');
     expect(within(alert).queryByRole('link')).toBeNull();
@@ -616,7 +616,9 @@ describe('PendingInvitationList', () => {
         detailOf={() => 'Developer'}
         paging={{
           hasNextPage,
+          isFetching: false,
           isFetchingNextPage: false,
+          isPaused: false,
           error: null,
           headingLevel: 4,
           onLoadMore,

@@ -4,11 +4,12 @@ import { INVITATION_VALIDITY_DAYS, type Invitation } from '@trybun/contracts/inv
 import { Button } from '@trybun/ui/components/button';
 import { DATE } from '@trybun/ui/components/timestamp';
 import { toast } from '@trybun/ui/components/toast';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useFormatter, useTranslations } from 'next-intl';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import type { RateLimitedHeadingLevel } from '../../app-shell/components/rate-limited-message.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useResendInvitation, useRevokeInvitation } from '../mutations.js';
@@ -66,13 +67,17 @@ export function PendingInvitationList({
   nameOf?: (invitation: Invitation) => string;
   /**
    * The next page of a list read page by page, e.g. a project's; none when all are shown. `error`
-   * is the failure of a later page, shown above **Load more** while the loaded invitations stay
+   * is the failure of a later page, shown above **Show more** while the loaded invitations stay
    * (#434); `headingLevel` is the level of the heading of its refusal with `429`, continuing the
    * page around the list (#433).
    */
   paging?: {
     hasNextPage: boolean;
+    /** Whether the list is being read at all, also again in the background. */
+    isFetching: boolean;
     isFetchingNextPage: boolean;
+    /** Whether a read of the list waits for the network. */
+    isPaused: boolean;
     error: Error | null;
     headingLevel: RateLimitedHeadingLevel;
     onLoadMore: () => void;
@@ -80,6 +85,7 @@ export function PendingInvitationList({
   'aria-label'?: string;
 }) {
   const t = useTranslations('invitations.pending');
+  const list = useRef<HTMLUListElement>(null);
   const format = useFormatter();
   const errorMessage = useErrorMessage();
   const resend = useResendInvitation();
@@ -130,11 +136,15 @@ export function PendingInvitationList({
 
   return (
     <>
-      <RowList aria-label={ariaLabel}>
+      <RowList ref={list} aria-label={ariaLabel}>
         {invitations.map((invitation) => (
           <ListRow key={invitation.id}>
             <RowContent>
-              <RowTitle>{titleOf(invitation)}</RowTitle>
+              {/* Marked only as a paged list of its own: inside an account of the paged
+                  accounts its rows would count as accounts. */}
+              <RowTitle {...(paging === undefined ? {} : loadMoreItem(invitation.id))}>
+                {titleOf(invitation)}
+              </RowTitle>
               <RowDescription>
                 {[detailOf?.(invitation), invitedByOf(invitation)]
                   .filter((part) => part !== undefined)
@@ -171,23 +181,18 @@ export function PendingInvitationList({
           </ListRow>
         ))}
       </RowList>
-      {paging !== undefined && paging.error !== null && !paging.isFetchingNextPage && (
-        <QueryErrorAlert
+      {paging !== undefined && (
+        <QueryLoadMore
           error={paging.error}
-          message={errorMessage(paging.error)}
+          errorMessage={errorMessage(paging.error)}
           headingLevel={paging.headingLevel}
-          offersReload={false}
+          isFetching={paging.isFetching}
+          isFetchingNextPage={paging.isFetchingNextPage}
+          isPaused={paging.isPaused}
+          hasNextPage={paging.hasNextPage}
+          onLoadMore={paging.onLoadMore}
+          list={list}
         />
-      )}
-      {paging?.hasNextPage === true && (
-        <Button
-          variant="outline"
-          className="w-full md:w-fit"
-          disabled={paging.isFetchingNextPage}
-          onClick={paging.onLoadMore}
-        >
-          {paging.isFetchingNextPage ? t('loadingMore') : t('loadMore')}
-        </Button>
       )}
       {pending !== null && (
         <LazyConfirmDialog

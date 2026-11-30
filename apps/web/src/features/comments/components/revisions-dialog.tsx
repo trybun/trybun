@@ -1,7 +1,6 @@
 'use client';
 
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Button } from '@trybun/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -14,10 +13,12 @@ import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Markdown, type MarkdownProps } from '@trybun/ui/components/markdown';
 import { Text } from '@trybun/ui/components/text';
 import { DATE_TIME } from '@trybun/ui/components/timestamp';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useFormatter, useTranslations } from 'next-intl';
+import { useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
 import { useMentionedPeople } from '../use-mentioned-people.js';
 
@@ -41,6 +42,7 @@ export function RevisionsDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('comments');
+  const list = useRef<HTMLOListElement>(null);
   const format = useFormatter();
   const errorMessage = useErrorMessage();
   const revisions = useInfiniteQuery(
@@ -63,10 +65,15 @@ export function RevisionsDialog({
           <DialogTitle>{t('history.title')}</DialogTitle>
           <DialogDescription>{t('history.description')}</DialogDescription>
         </DialogHeader>
-        <ol className="flex max-h-96 flex-col gap-4 overflow-y-auto">
+        {/* The padding keeps the focus indicator of a version inside the scrolling list. */}
+        <ol ref={list} className="-m-1 flex max-h-96 flex-col gap-4 overflow-y-auto p-1">
           {items.map((revision) => (
             <li key={revision.id} className="flex flex-col gap-1 border-b border-border pb-3">
-              <Text render={<span />} className="text-muted-foreground">
+              <Text
+                render={<span />}
+                className="self-start text-muted-foreground"
+                {...loadMoreItem(revision.id)}
+              >
                 {t('history.writtenBy', {
                   person:
                     revision.author === null
@@ -85,24 +92,18 @@ export function RevisionsDialog({
           ))}
         </ol>
         {revisions.isSuccess && items.length === 0 && <EmptyText>{t('history.empty')}</EmptyText>}
-        {revisions.isError && !revisions.isFetchingNextPage && (
-          <QueryErrorAlert
-            error={revisions.error}
-            message={errorMessage(revisions.error)}
-            headingLevel={3}
-            offersReload={revisions.isLoadingError}
-          />
-        )}
-        {revisions.hasNextPage && (
-          <Button
-            variant="outline"
-            className="w-full md:w-fit"
-            disabled={revisions.isFetchingNextPage}
-            onClick={() => void revisions.fetchNextPage()}
-          >
-            {t('history.showMore')}
-          </Button>
-        )}
+        <QueryLoadMore
+          error={revisions.isError ? revisions.error : null}
+          errorMessage={errorMessage(revisions.error)}
+          headingLevel={3}
+          offersReload={revisions.isLoadingError}
+          isFetching={revisions.isFetching}
+          isFetchingNextPage={revisions.isFetchingNextPage}
+          isPaused={revisions.isPaused}
+          hasNextPage={revisions.hasNextPage}
+          onLoadMore={() => void revisions.fetchNextPage()}
+          list={list}
+        />
       </DialogContent>
     </Dialog>
   );

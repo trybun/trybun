@@ -3,7 +3,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { Attachment } from '@trybun/contracts/attachments';
 import { AttachmentItem, AttachmentList } from '@trybun/ui/components/attachment-list';
-import { Button } from '@trybun/ui/components/button';
 import { Heading } from '@trybun/ui/components/heading';
 import { toast } from '@trybun/ui/components/toast';
 import { attachmentContentPath } from '@trybun/ui/lib/attachment-path';
@@ -12,6 +11,7 @@ import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
+import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { attachmentStateOf } from '../attachment-state.js';
 import { useDeleteAttachment } from '../mutations.js';
@@ -25,6 +25,7 @@ import { ticketAttachmentsQueryOptions } from '../queries.js';
  */
 export function TicketAttachments({ ticketId }: { ticketId: string }) {
   const t = useTranslations('attachments');
+  const list = useRef<HTMLUListElement>(null);
   const errorMessage = useErrorMessage();
   const attachments = useInfiniteQuery(ticketAttachmentsQueryOptions(browserApiClient, ticketId));
   const deleteAttachment = useDeleteAttachment();
@@ -43,7 +44,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
   }
 
   // A failure replaces the list only when there is nothing to keep – the first read, or a refetch of
-  // a ticket without attachments; a failed **Load more** keeps the files loaded (#434).
+  // a ticket without attachments; a failed **Show more** keeps the files loaded (#434).
   if (attachments.isError && items.length === 0) {
     return (
       <QueryErrorAlert
@@ -68,7 +69,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
       >
         {t('heading')}
       </Heading>
-      <AttachmentList>
+      <AttachmentList ref={list}>
         {items.map((attachment) => {
           const href = attachmentContentPath(attachment.id);
           return (
@@ -79,6 +80,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
               contentType={attachment.contentType}
               href={href}
               state={attachmentStateOf(attachment.status)}
+              loadMoreId={attachment.id}
               {...(attachment.isImage ? { thumbnailUrl: href } : {})}
               {...(attachment.allowedActions.includes('delete')
                 ? { onDelete: () => setPending(attachment) }
@@ -87,24 +89,18 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
           );
         })}
       </AttachmentList>
-      {attachments.isError && !attachments.isFetchingNextPage && (
-        <QueryErrorAlert
-          error={attachments.error}
-          message={errorMessage(attachments.error)}
-          headingLevel={3}
-          offersReload={false}
-        />
-      )}
-      {attachments.hasNextPage && (
-        <Button
-          variant="outline"
-          className="w-full md:w-fit"
-          disabled={attachments.isFetchingNextPage}
-          onClick={() => void attachments.fetchNextPage()}
-        >
-          {t('loadMore')}
-        </Button>
-      )}
+      <QueryLoadMore
+        error={attachments.isError ? attachments.error : null}
+        errorMessage={errorMessage(attachments.error)}
+        headingLevel={3}
+        isFetching={attachments.isFetching}
+        isFetchingNextPage={attachments.isFetchingNextPage}
+        isPaused={attachments.isPaused}
+        hasNextPage={attachments.hasNextPage}
+        onLoadMore={() => void attachments.fetchNextPage()}
+        label={t('loadMore')}
+        list={list}
+      />
       {pending !== null && (
         <LazyConfirmDialog
           title={t('deleteTitle', { name: pending.fileName })}

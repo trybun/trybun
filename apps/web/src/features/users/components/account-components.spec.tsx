@@ -4,6 +4,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { User, UserAction } from '@trybun/contracts/users';
 import { toast } from '@trybun/ui/components/toast';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { createFakeApiClient, laterPagesFail } from '../../../../test/dom/fake-api-client.js';
 import {
@@ -13,6 +14,7 @@ import {
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
+import { loadMoreItems } from '../../../../test/query-state.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 const replace = vi.hoisted(() => vi.fn());
@@ -231,6 +233,40 @@ describe('AccountList', () => {
     });
   });
 
+  it('marks the accounts for the focus after Show more, not the invitations inside an account (§18.5)', async () => {
+    fake.on('GET /api/v1/users', page([user({ pendingInvitationCount: 1 })]));
+    fake.on('GET /api/v1/invitations', {
+      data: {
+        items: [
+          {
+            id: '0199a3f0-0000-7000-8000-000000000020',
+            user: { id: USER_ID, email: 'anna@acme.com', displayName: 'Anna Kowalska' },
+            target: {
+              type: 'project',
+              project: { id: '0199a3f0-0000-7000-8000-000000000010', key: 'CP', name: 'Portal' },
+              role: 'end_user',
+              organization: null,
+            },
+            invitedBy: { id: '0199a3f0-0000-7000-8000-000000000011', displayName: 'Jan Nowak' },
+            state: 'pending',
+            expiresAt: '2026-11-05T09:00:00.000Z',
+            createdAt: '2026-10-29T09:00:00.000Z',
+            allowedActions: ['resend', 'revoke'],
+          },
+        ],
+        nextCursor: null,
+      },
+    });
+    renderInApp(<AccountList />);
+
+    // The invitation is listed inside the account, in both layouts.
+    expect((await screen.findAllByText(/Jan Nowak/)).length).toBeGreaterThan(0);
+    expect(loadMoreItems(document.body.innerHTML)).toEqual([
+      'span[row-title]',
+      'th[table-row-header]',
+    ]);
+  });
+
   it('says so when no account matches', async () => {
     fake.on('GET /api/v1/users', page([]));
     renderInApp(<AccountList />);
@@ -312,7 +348,7 @@ describe('AccountList', () => {
     const events = userEvent.setup();
     renderInApp(<AccountList kind="end_user" state="active" />);
 
-    await events.click(await screen.findByRole('button', { name: 'Load more' }));
+    await events.click(await screen.findByRole('button', { name: 'Show more' }));
     expect((await screen.findAllByText('s@acme.com')).length).toBeGreaterThan(0);
 
     await events.type(screen.getByRole('searchbox'), 'ann');
@@ -325,37 +361,98 @@ describe('AccountList', () => {
     );
   });
 
-  describe('when Load more fails (#434)', () => {
+  it('starts Show more anew for another search, so a read of the old list ends in no status of the new one', async () => {
+    const heldPage = new Promise<never>(() => undefined);
+    fake.on('GET /api/v1/users', (init) => {
+      const query = (init as { params: { query: { cursor?: string; query?: string } } }).params
+        .query;
+      if (query.cursor !== undefined) {
+        return heldPage;
+      }
+      return page([user(query.query === undefined ? {} : { displayName: 'Anna Found' })], 'next');
+    });
+    const events = userEvent.setup();
+    renderInApp(<AccountList kind="end_user" state="active" />);
+    await events.click(await screen.findByRole('button', { name: 'Show more' }));
+    await screen.findByRole('button', { name: 'Loading…' });
+
+    await events.type(screen.getByRole('searchbox'), 'ann');
+
+    expect((await screen.findAllByText('Anna Found')).length).toBeGreaterThan(0);
+    await screen.findByRole('button', { name: 'Show more' });
+    expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
+  });
+
+  it.each([
+    ['kind', { kind: 'team' }],
+    ['state', { state: 'deactivated' }],
+  ] as const)('starts Show more anew for another %s, as for another search', async (_, filter) => {
+    const heldPage = new Promise<never>(() => undefined);
+    fake.on('GET /api/v1/users', (init) => {
+      const query = (init as { params: { query: { cursor?: string; state?: string } } }).params
+        .query;
+      return query.cursor === undefined ? page([user()], 'next') : heldPage;
+    });
+    /** The list with a filter that changes while the list stays, as the URL changes it. */
+    function Filtered() {
+      const [isFiltered, setIsFiltered] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setIsFiltered(true)}>
+            Filter
+          </button>
+          <AccountList kind="end_user" state="active" {...(isFiltered ? filter : {})} />
+        </>
+      );
+    }
+    const events = userEvent.setup();
+    renderInApp(<Filtered />);
+    await events.click(await screen.findByRole('button', { name: 'Show more' }));
+    await screen.findByRole('button', { name: 'Loading…' });
+
+    await events.click(screen.getByRole('button', { name: 'Filter' }));
+
+    await screen.findByRole('button', { name: 'Show more' });
+    expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
+  });
+
+  describe('when Show more fails (#434)', () => {
     beforeEach(() => fake.on('GET /api/v1/users', laterPagesFail([user()])));
     // Back to the route table after a test that answers by its own implementation.
     afterEach(() => fake.client.GET.mockReset());
 
-    it('keeps the loaded accounts and shows the error above Load more', async () => {
+    it('keeps the loaded accounts and shows the error above Show more', async () => {
       const events = userEvent.setup();
       renderInApp(<AccountList />);
 
-      await events.click(await screen.findByRole('button', { name: 'Load more' }));
+      await events.click(await screen.findByRole('button', { name: 'Show more' }));
 
       const alert = await screen.findByRole('alert');
       expect(alert.textContent).toBe('Something went wrong. Try again later.');
       // The rows already loaded stay, in both layouts.
       expect(within(screen.getByRole('list', { name: 'Accounts' })).getByText('anna@acme.com'));
       expect(within(screen.getByRole('table')).getByText('anna@acme.com'));
+      expect(loadMoreItems(document.body.innerHTML)).toEqual([
+        'span[row-title]',
+        'th[table-row-header]',
+      ]);
       // Next to the button, which tries the same page again.
-      expect(alert.nextElementSibling).toBe(screen.getByRole('button', { name: 'Load more' }));
+      expect(
+        alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more' })),
+      ).toBe(true);
     });
 
-    it('takes the error away while Load more reads the page again, so a new failure is announced', async () => {
+    it('takes the error away while Show more reads the page again, so a new failure is announced', async () => {
       let fail: (reply: unknown) => void = () => undefined;
       const events = userEvent.setup();
       renderInApp(<AccountList />);
-      await events.click(await screen.findByRole('button', { name: 'Load more' }));
+      await events.click(await screen.findByRole('button', { name: 'Show more' }));
       await screen.findByRole('alert');
 
       fake.client.GET.mockImplementationOnce(
         () => new Promise((resolve) => (fail = resolve)) as never,
       );
-      await events.click(screen.getByRole('button', { name: 'Load more' }));
+      await events.click(screen.getByRole('button', { name: 'Show more' }));
       expect(screen.queryByRole('alert')).toBeNull();
       expect(screen.getByRole('button', { name: 'Loading…' })).toBeDefined();
 
@@ -379,13 +476,15 @@ describe('AccountList', () => {
       const events = userEvent.setup();
       renderInApp(<AccountList />, { client: new QueryClient(BROWSER_QUERY_CLIENT_CONFIG) });
 
-      await events.click(await screen.findByRole('button', { name: 'Load more' }));
+      await events.click(await screen.findByRole('button', { name: 'Show more' }));
 
       const alert = await screen.findByRole('alert');
       expect(alert.textContent).toContain('Try again in 45 seconds.');
       expect(within(alert).queryByRole('link', { name: 'Reload page' })).toBeNull();
       expect(within(screen.getByRole('table')).getByText('anna@acme.com'));
-      expect(alert.nextElementSibling).toBe(screen.getByRole('button', { name: 'Load more' }));
+      expect(
+        alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more' })),
+      ).toBe(true);
     });
   });
 

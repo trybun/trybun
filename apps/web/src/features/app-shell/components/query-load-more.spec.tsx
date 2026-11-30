@@ -1,0 +1,434 @@
+// @vitest-environment jsdom
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { type ReactElement, useRef } from 'react';
+import { userEvent } from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderInApp } from '../../../../test/dom/render.js';
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+  useInfiniteQuery,
+} from '@tanstack/react-query';
+import { CATALOGUES } from '@trybun/i18n/catalogues';
+import { NextIntlClientProvider } from 'next-intl';
+import { ApiError } from '../../../lib/errors/api-error.js';
+
+vi.mock('next/navigation.js', () => ({
+  usePathname: () => '/tickets',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const { QueryLoadMore } = await import('./query-load-more.js');
+
+const FAILURE = new ApiError(500, 'server.internal_error');
+const REFUSAL = new ApiError(429, 'request.rate_limited', [], 45);
+
+/** A list that is not on the page, as the options of a closed picker. */
+const PICKER = {
+  error: null,
+  errorMessage: 'The tickets could not be loaded.',
+  headingLevel: 3,
+  isFetching: false,
+  isFetchingNextPage: false,
+  isPaused: false,
+  hasNextPage: true,
+  onLoadMore: () => {},
+} as const;
+
+const PAGE = { ...PICKER, list: { current: null } } as const;
+
+afterEach(cleanup);
+
+describe('QueryLoadMore', () => {
+  it('reads the next page with its button', async () => {
+    const onLoadMore = vi.fn();
+    renderInApp(<QueryLoadMore {...PAGE} onLoadMore={onLoadMore} />);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the error of a later page above the button, which reads the page again (#434)', async () => {
+    const onLoadMore = vi.fn();
+    renderInApp(<QueryLoadMore {...PAGE} error={FAILURE} onLoadMore={onLoadMore} />);
+
+    const alert = screen.getByRole('alert');
+    const button = screen.getByRole('button', { name: 'Show more' });
+    expect(alert.textContent).toBe('The tickets could not be loaded.');
+    expect(alert.nextElementSibling?.contains(button)).toBe(true);
+    await userEvent.click(button);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when to try again after a refusal, without Reload page, which would drop the pages read', () => {
+    renderInApp(<QueryLoadMore {...PAGE} error={REFUSAL} />);
+
+    const alert = screen.getByRole('alert');
+    expect(within(alert).getByRole('heading', { level: 3 }).textContent).toBe('Too many requests');
+    expect(alert.textContent).toContain('Try again in 45 seconds.');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('offers Reload page where the same alert also shows the failure of the first page', () => {
+    renderInApp(<QueryLoadMore {...PAGE} error={REFUSAL} offersReload hasNextPage={false} />);
+
+    expect(screen.getByRole('link', { name: 'Reload page' })).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('takes the error away while the page is read again, so a second failure is announced again', () => {
+    renderInApp(<QueryLoadMore {...PAGE} error={FAILURE} isFetching isFetchingNextPage />);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    const button = screen.getByRole('button', { name: 'Loading…' });
+    // Still focusable, so the person keeps their place.
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('keeps the button from cancelling a read of the list in the background', async () => {
+    const onLoadMore = vi.fn();
+    renderInApp(<QueryLoadMore {...PAGE} isFetching onLoadMore={onLoadMore} />);
+
+    const button = screen.getByRole('button', { name: 'Show more' });
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    await userEvent.click(button);
+    expect(onLoadMore).not.toHaveBeenCalled();
+  });
+
+  it('puts its children between the error and the button while there is a next page', () => {
+    renderInApp(
+      <QueryLoadMore {...PAGE} error={FAILURE} label="Show more versions">
+        <p>Every version must be listed.</p>
+      </QueryLoadMore>,
+    );
+
+    const text = screen.getByText('Every version must be listed.');
+    const button = screen.getByRole('button', { name: 'Show more versions' });
+    expect(screen.getByRole('alert').compareDocumentPosition(text)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(text.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('leaves its children out when there is no next page', () => {
+    renderInApp(
+      <QueryLoadMore {...PAGE} hasNextPage={false}>
+        <p>Every version must be listed.</p>
+      </QueryLoadMore>,
+    );
+
+    expect(screen.queryByText('Every version must be listed.')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  describe('at the end of a read', () => {
+    const picker = { current: null };
+    const status = () => document.querySelector('[data-slot="load-more-status"]')?.textContent;
+
+    /** Presses the button and lets its read of a list that is not on the page end with `props`. */
+    async function read(props: { error: Error; itemCount: number }) {
+      const place = { ...PICKER, fallbackFocus: picker, error: props.error };
+      const { rerender } = renderInApp(<QueryLoadMore {...place} itemCount={2} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+      // The person moved on, so the status speaks.
+      (document.activeElement as HTMLElement).blur();
+      const withProviders = (element: ReactElement) =>
+        rerender(
+          <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+            <QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>
+          </NextIntlClientProvider>,
+        );
+      withProviders(<QueryLoadMore {...place} itemCount={2} isFetching isFetchingNextPage />);
+      expect(status()).toBe('Loading…');
+      withProviders(<QueryLoadMore {...place} itemCount={props.itemCount} />);
+    }
+
+    it('says nothing beside the error it shows when the read brought nothing new', async () => {
+      await read({ error: FAILURE, itemCount: 2 });
+
+      expect(status()).toBe('');
+    });
+
+    it('announces a page that came although an error is shown, e.g. one of another query of the list', async () => {
+      await read({ error: FAILURE, itemCount: 5 });
+
+      expect(status()).toBe('3 more items loaded');
+    });
+  });
+
+  it('keeps the error while a read of the list in the background waits for the network: nobody pressed', () => {
+    renderInApp(<QueryLoadMore {...PAGE} error={FAILURE} isPaused />);
+
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy();
+  });
+
+  it('keeps the error of another read while the read of the press waits for the network', async () => {
+    const place = { ...PAGE, error: FAILURE, isErrorOfAnotherRead: true };
+    const { rerender } = renderInApp(<QueryLoadMore {...place} />);
+    const alert = screen.getByRole('alert');
+    await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+
+    rerender(
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+        <QueryClientProvider client={new QueryClient()}>
+          <QueryLoadMore {...place} isPaused />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    await screen.findByRole('button', { name: 'Loading…' });
+    expect(screen.getByRole('alert')).toBe(alert);
+  });
+
+  describe('with a query (TanStack Query)', () => {
+    type NumberPage = { items: number[]; next: number | null };
+
+    /** A list that is not on the page, read by `read`: the reads of a real infinite query. */
+    function Numbers({
+      read,
+      retry = false,
+    }: {
+      read: (page: number) => NumberPage | Promise<NumberPage>;
+      /** Tries a failed read again, as the browser client does for a failure of the network. */
+      retry?: boolean;
+    }) {
+      const picker = useRef<HTMLButtonElement>(null);
+      const numbers = useInfiniteQuery({
+        queryKey: ['numbers'],
+        queryFn: ({ pageParam }) => read(pageParam),
+        // Only a failure of the network, as `retryUnlessRefused` of the browser client.
+        retry: (count, error) => retry && error instanceof TypeError && count < 3,
+        retryDelay: 50,
+        initialPageParam: 0,
+        getNextPageParam: (page) => page.next,
+      });
+      return (
+        <>
+          <button ref={picker} type="button">
+            Choose a number
+          </button>
+          <QueryLoadMore
+            {...PICKER}
+            error={numbers.isError ? numbers.error : null}
+            isFetching={numbers.isFetching}
+            isFetchingNextPage={numbers.isFetchingNextPage}
+            isPaused={numbers.isPaused}
+            hasNextPage={numbers.hasNextPage}
+            onLoadMore={() => void numbers.fetchNextPage()}
+            itemCount={numbers.data?.pages.flatMap((page) => page.items).length ?? 0}
+            fallbackFocus={picker}
+          />
+        </>
+      );
+    }
+    const status = () => document.querySelector('[data-slot="load-more-status"]')?.textContent;
+    const FIRST_PAGE = { items: [1, 2], next: 1 };
+    const OFFLINE = "You're offline – loading resumes when the connection returns.";
+
+    it('keeps reading a page whose read lost the connection, and decides it when the read has continued', async () => {
+      let nextPageReads = 0;
+      renderInApp(
+        <Numbers
+          retry
+          read={(page) => {
+            if (page === 0) {
+              return FIRST_PAGE;
+            }
+            nextPageReads += 1;
+            return nextPageReads === 1
+              ? Promise.reject(new TypeError('Failed to fetch'))
+              : { items: [3, 4], next: null };
+          }}
+        />,
+      );
+      const button = await screen.findByRole('button', { name: 'Show more' });
+      await userEvent.click(button);
+      // The person moves on, so the page is announced.
+      button.blur();
+      act(() => onlineManager.setOnline(false));
+      try {
+        // The read failed on the network and waits for the connection instead of trying again.
+        await waitFor(() => expect(status()).toBe(OFFLINE));
+        expect(button.textContent).toBe('Loading…');
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+      } finally {
+        act(() => onlineManager.setOnline(true));
+      }
+
+      await waitFor(() => expect(status()).toBe('2 more items loaded'));
+      expect(nextPageReads).toBe(2);
+    });
+
+    it('says that nothing new was loaded when another read of the list cancelled the read – once that read has ended', async () => {
+      let firstPageReads = 0;
+      let answerAgain: (page: NumberPage) => void = () => undefined;
+      const { client } = renderInApp(
+        <Numbers
+          read={(page) => {
+            if (page !== 0) {
+              return new Promise<NumberPage>(() => undefined);
+            }
+            firstPageReads += 1;
+            return firstPageReads === 1
+              ? FIRST_PAGE
+              : new Promise<NumberPage>((resolve) => {
+                  answerAgain = resolve;
+                });
+          }}
+        />,
+      );
+      const button = await screen.findByRole('button', { name: 'Show more' });
+      await userEvent.click(button);
+      await screen.findByRole('button', { name: 'Loading…' });
+
+      // A change elsewhere makes the list stale: its read from the first page cancels the page.
+      act(() => void client.invalidateQueries({ queryKey: ['numbers'] }));
+
+      // While that read runs the button takes no press, so nothing tells the person to press.
+      await waitFor(() => expect(button.textContent).toBe('Show more'));
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(status()).toBe('');
+
+      await act(async () => {
+        answerAgain(FIRST_PAGE);
+        await Promise.resolve();
+      });
+
+      await waitFor(() => expect(status()).toBe('Nothing new was loaded. Try again.'));
+      expect(button.getAttribute('aria-disabled')).toBe('false');
+      expect(document.activeElement).toBe(button);
+    });
+
+    it.each([
+      ['nothing new', FIRST_PAGE, 'Nothing new was loaded. Try again.'],
+      ['a record', { items: [1, 2, 3], next: 1 }, '1 more item loaded'],
+    ] as const)(
+      'decides a retry that another read of the list cancelled by what that read brought, although the query keeps its error until then: %s',
+      async (_, again, expected) => {
+        let nextPageReads = 0;
+        let firstPageReads = 0;
+        let answerAgain: (page: NumberPage) => void = () => undefined;
+        const { client } = renderInApp(
+          <Numbers
+            read={(page) => {
+              if (page !== 0) {
+                nextPageReads += 1;
+                return nextPageReads === 1
+                  ? Promise.reject(FAILURE)
+                  : new Promise<NumberPage>(() => undefined);
+              }
+              firstPageReads += 1;
+              return firstPageReads === 1
+                ? FIRST_PAGE
+                : new Promise<NumberPage>((resolve) => {
+                    answerAgain = resolve;
+                  });
+            }}
+          />,
+        );
+        const button = await screen.findByRole('button', { name: 'Show more' });
+        await userEvent.click(button);
+        await screen.findByRole('alert');
+        // The retry, which hangs; the person moves on, so a page would be announced.
+        await userEvent.click(button);
+        await screen.findByRole('button', { name: 'Loading…' });
+        button.blur();
+
+        act(() => void client.invalidateQueries({ queryKey: ['numbers'] }));
+        await waitFor(() => expect(button.textContent).toBe('Show more'));
+        expect(status()).toBe('');
+        await act(async () => {
+          answerAgain({ items: [...again.items], next: again.next });
+          await Promise.resolve();
+        });
+
+        await waitFor(() => expect(status()).toBe(expected));
+        expect(screen.queryByRole('alert')).toBeNull();
+      },
+    );
+
+    it('keeps the error of the earlier failure away while the retry waits for the connection, and shows a second failure anew', async () => {
+      let nextPageReads = 0;
+      renderInApp(
+        <Numbers
+          retry
+          read={(page) => {
+            if (page === 0) {
+              return FIRST_PAGE;
+            }
+            nextPageReads += 1;
+            // The first press fails for good; the retry fails on the network, then for good.
+            return Promise.reject(nextPageReads === 2 ? new TypeError('Failed to fetch') : FAILURE);
+          }}
+        />,
+      );
+      const button = await screen.findByRole('button', { name: 'Show more' });
+      await userEvent.click(button);
+      const first = await screen.findByRole('alert');
+
+      await userEvent.click(button);
+      act(() => onlineManager.setOnline(false));
+      try {
+        await waitFor(() => expect(status()).toBe(OFFLINE));
+        expect(button.textContent).toBe('Loading…');
+        // Nothing failed again: no alert beside the read that waits.
+        expect(screen.queryByRole('alert')).toBeNull();
+      } finally {
+        act(() => onlineManager.setOnline(true));
+      }
+
+      const second = await screen.findByRole('alert');
+      expect(second).not.toBe(first);
+      expect(status()).toBe('');
+    });
+
+    it('decides a press made offline, which a read of the list replaced before it started, as a cancelled read', async () => {
+      const { client } = renderInApp(<Numbers read={() => FIRST_PAGE} />);
+      const button = await screen.findByRole('button', { name: 'Show more' });
+      act(() => onlineManager.setOnline(false));
+      try {
+        await userEvent.click(button);
+        // The read waits for the connection: the button and the status say so, as a list does.
+        expect(button.textContent).toBe('Loading…');
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        expect(status()).toBe(OFFLINE);
+        act(() => void client.invalidateQueries({ queryKey: ['numbers'] }));
+        expect(status()).toBe(OFFLINE);
+      } finally {
+        act(() => onlineManager.setOnline(true));
+      }
+
+      await waitFor(() => expect(status()).toBe('Nothing new was loaded. Try again.'));
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('forgets a failed read: a later read of the list in the background neither speaks nor moves the focus', async () => {
+      const { client } = renderInApp(
+        <Numbers read={(page) => (page === 0 ? FIRST_PAGE : Promise.reject(FAILURE))} />,
+      );
+      const button = await screen.findByRole('button', { name: 'Show more' });
+      await userEvent.click(button);
+      await screen.findByRole('alert');
+      expect(status()).toBe('');
+
+      // E.g. the return to the tab: the list is read again, and this time nothing fails.
+      await act(() => client.invalidateQueries({ queryKey: ['numbers'] }));
+
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+      expect(status()).toBe('');
+      expect(document.activeElement).toBe(button);
+    });
+  });
+
+  it('has its texts in Polish', () => {
+    renderInApp(<QueryLoadMore {...PAGE} />, { locale: 'pl' });
+
+    expect(screen.getByRole('button', { name: 'Pokaż więcej' })).toBeTruthy();
+  });
+});
