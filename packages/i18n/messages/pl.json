@@ -1126,7 +1126,8 @@
       "loading": "Wczytywanie…",
       "loaded": "{count, plural, one {Wczytano # kolejną pozycję} few {Wczytano # kolejne pozycje} many {Wczytano # kolejnych pozycji} other {Wczytano # kolejnej pozycji}}",
       "allShown": "Wszystkie pozycje są pokazane",
-      "notLoaded": "Nie wczytano nic nowego. Spróbuj ponownie."
+      "notLoaded": "Nie wczytano nic nowego. Spróbuj ponownie.",
+      "waitingForConnection": "Brak połączenia z siecią – wczytywanie wznowi się po jego powrocie."
     },
     "markdownEditor": {
       "write": "Pisz",

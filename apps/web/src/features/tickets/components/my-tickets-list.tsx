@@ -100,6 +100,7 @@ export function MyTicketsList({
         headingLevel={headingLevel}
         isFetching={tickets.isFetching}
         isFetchingNextPage={tickets.isFetchingNextPage}
+        isPaused={tickets.isPaused}
         hasNextPage={limit === undefined && tickets.hasNextPage}
         onLoadMore={() => void tickets.fetchNextPage()}
         label={t('loadMore')}

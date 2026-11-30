@@ -618,6 +618,7 @@ describe('PendingInvitationList', () => {
           hasNextPage,
           isFetching: false,
           isFetchingNextPage: false,
+          isPaused: false,
           error: null,
           headingLevel: 4,
           onLoadMore,

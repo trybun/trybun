@@ -223,6 +223,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
         headingLevel={4}
         isFetching={members.isFetching}
         isFetchingNextPage={members.isFetchingNextPage}
+        isPaused={members.isPaused}
         hasNextPage={members.hasNextPage}
         onLoadMore={() => void members.fetchNextPage()}
         list={list}

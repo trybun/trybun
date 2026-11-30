@@ -166,6 +166,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
             offersReload={activeProjects.isLoadingError}
             isFetching={activeProjects.isFetching}
             isFetchingNextPage={activeProjects.isFetchingNextPage}
+            isPaused={activeProjects.isPaused}
             hasNextPage={activeProjects.hasNextPage}
             onLoadMore={() => void activeProjects.fetchNextPage()}
             itemCount={candidates.length}

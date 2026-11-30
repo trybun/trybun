@@ -174,6 +174,7 @@ export function RedactionDialog({
             offersReload={revisions.isLoadingError}
             isFetching={revisions.isFetching}
             isFetchingNextPage={revisions.isFetchingNextPage}
+            isPaused={revisions.isPaused}
             hasNextPage={revisions.hasNextPage}
             onLoadMore={() => void revisions.fetchNextPage()}
             list={list}

@@ -82,6 +82,7 @@ export function OrganizationList({ state }: { state: OrganizationState }) {
         headingLevel={3}
         isFetching={organizations.isFetching}
         isFetchingNextPage={organizations.isFetchingNextPage}
+        isPaused={organizations.isPaused}
         hasNextPage={organizations.hasNextPage}
         onLoadMore={() => void organizations.fetchNextPage()}
         list={list}

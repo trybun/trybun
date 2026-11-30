@@ -72,12 +72,16 @@ describe('ProjectOrganizations', () => {
     // The failed read of the archived organizations is shown, and stays.
     await screen.findByRole('alert');
 
+    const alert = await screen.findByRole('alert');
+
     await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
 
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Beta' })),
     );
-    expect(screen.getByRole('alert')).toBeDefined();
+    // The same alert, never taken away and put back: a new one would be announced with the focus.
+    expect(screen.getByRole('alert')).toBe(alert);
+    expect(alert.isConnected).toBe(true);
     expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
   });
 
@@ -148,5 +152,30 @@ describe('ProjectOrganizations', () => {
     await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
     expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
     expect(document.activeElement).toBe(button);
+  });
+
+  it('says nothing beside the error of the first read of the other organizations, which the section shows itself', async () => {
+    fake.on('GET /api/v1/organizations', (init) => {
+      const query = (init as { params: { query: { state: string; cursor?: string } } }).params
+        .query;
+      if (query.state === 'archived') {
+        return { status: 500, error: {} };
+      }
+      return query.cursor === undefined
+        ? { data: { items: [organization('Acme', 'active')], nextCursor: 'next' } }
+        : new Promise<never>(() => undefined);
+    });
+    const { client } = renderInApp(<ProjectOrganizations projectId={PROJECT_ID} />);
+    await screen.findByRole('alert');
+    const button = await screen.findByRole('button', { name: 'Show more' });
+    await userEvent.click(button);
+    await screen.findByRole('button', { name: 'Loading…' });
+
+    // A change elsewhere: both lists are read again, the page is cancelled, the archived fail again.
+    await act(() => client.invalidateQueries({ queryKey: ['organizations', 'list'] }));
+
+    await screen.findByRole('alert');
+    await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+    expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
   });
 });

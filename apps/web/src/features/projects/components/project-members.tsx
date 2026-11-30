@@ -189,6 +189,7 @@ export function ProjectMembers({ project }: { project: Project }) {
         headingLevel={3}
         isFetching={members.isFetching}
         isFetchingNextPage={members.isFetchingNextPage}
+        isPaused={members.isPaused}
         hasNextPage={members.hasNextPage}
         onLoadMore={() => void members.fetchNextPage()}
         list={list}

@@ -31,6 +31,7 @@ const PICKER = {
   headingLevel: 3,
   isFetching: false,
   isFetchingNextPage: false,
+  isPaused: false,
   hasNextPage: true,
   onLoadMore: () => {},
 } as const;
@@ -163,11 +164,20 @@ describe('QueryLoadMore', () => {
     type NumberPage = { items: number[]; next: number | null };
 
     /** A list that is not on the page, read by `read`: the reads of a real infinite query. */
-    function Numbers({ read }: { read: (page: number) => NumberPage | Promise<NumberPage> }) {
+    function Numbers({
+      read,
+      retry = false,
+    }: {
+      read: (page: number) => NumberPage | Promise<NumberPage>;
+      /** Tries a failed read again, as the browser client does for a failure of the network. */
+      retry?: boolean;
+    }) {
       const picker = useRef<HTMLButtonElement>(null);
       const numbers = useInfiniteQuery({
         queryKey: ['numbers'],
         queryFn: ({ pageParam }) => read(pageParam),
+        retry: retry ? 3 : false,
+        retryDelay: 50,
         initialPageParam: 0,
         getNextPageParam: (page) => page.next,
       });
@@ -181,6 +191,7 @@ describe('QueryLoadMore', () => {
             error={numbers.isError ? numbers.error : null}
             isFetching={numbers.isFetching}
             isFetchingNextPage={numbers.isFetchingNextPage}
+            isPaused={numbers.isPaused}
             hasNextPage={numbers.hasNextPage}
             onLoadMore={() => void numbers.fetchNextPage()}
             itemCount={numbers.data?.pages.flatMap((page) => page.items).length ?? 0}
@@ -191,6 +202,41 @@ describe('QueryLoadMore', () => {
     }
     const status = () => document.querySelector('[data-slot="load-more-status"]')?.textContent;
     const FIRST_PAGE = { items: [1, 2], next: 1 };
+    const OFFLINE = "You're offline – loading resumes when the connection returns.";
+
+    it('keeps reading a page whose read lost the connection, and decides it when the read has continued', async () => {
+      let nextPageReads = 0;
+      renderInApp(
+        <Numbers
+          retry
+          read={(page) => {
+            if (page === 0) {
+              return FIRST_PAGE;
+            }
+            nextPageReads += 1;
+            return nextPageReads === 1
+              ? Promise.reject(new TypeError('Failed to fetch'))
+              : { items: [3, 4], next: null };
+          }}
+        />,
+      );
+      const button = await screen.findByRole('button', { name: 'Show more' });
+      await userEvent.click(button);
+      // The person moves on, so the page is announced.
+      button.blur();
+      act(() => onlineManager.setOnline(false));
+      try {
+        // The read failed on the network and waits for the connection instead of trying again.
+        await waitFor(() => expect(status()).toBe(OFFLINE));
+        expect(button.textContent).toBe('Loading…');
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+      } finally {
+        act(() => onlineManager.setOnline(true));
+      }
+
+      await waitFor(() => expect(status()).toBe('2 more items loaded'));
+      expect(nextPageReads).toBe(2);
+    });
 
     it('says that nothing new was loaded when another read of the list cancelled the read – once that read has ended', async () => {
       let firstPageReads = 0;
@@ -286,9 +332,12 @@ describe('QueryLoadMore', () => {
       act(() => onlineManager.setOnline(false));
       try {
         await userEvent.click(button);
-        expect(button.textContent).toBe('Show more');
+        // The read waits for the connection: the button and the status say so, as a list does.
+        expect(button.textContent).toBe('Loading…');
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        expect(status()).toBe(OFFLINE);
         act(() => void client.invalidateQueries({ queryKey: ['numbers'] }));
-        expect(status()).toBe('');
+        expect(status()).toBe(OFFLINE);
       } finally {
         act(() => onlineManager.setOnline(true));
       }

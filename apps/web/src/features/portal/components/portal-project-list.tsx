@@ -69,6 +69,7 @@ export function PortalProjectList() {
         headingLevel={2}
         isFetching={projects.isFetching}
         isFetchingNextPage={projects.isFetchingNextPage}
+        isPaused={projects.isPaused}
         hasNextPage={projects.hasNextPage}
         onLoadMore={() => void projects.fetchNextPage()}
         label={t('loadMore')}

@@ -420,6 +420,7 @@ function TicketResults({
         headingLevel={2}
         isFetching={tickets.isFetching}
         isFetchingNextPage={tickets.isFetchingNextPage}
+        isPaused={tickets.isPaused}
         hasNextPage={tickets.hasNextPage}
         onLoadMore={() => void tickets.fetchNextPage()}
         list={list}

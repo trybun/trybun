@@ -257,6 +257,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
         headingLevel={3}
         isFetching={accounts.isFetching}
         isFetchingNextPage={accounts.isFetchingNextPage}
+        isPaused={accounts.isPaused}
         hasNextPage={accounts.hasNextPage}
         onLoadMore={() => void accounts.fetchNextPage()}
         list={list}

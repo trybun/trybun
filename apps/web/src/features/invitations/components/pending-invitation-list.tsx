@@ -76,6 +76,8 @@ export function PendingInvitationList({
     /** Whether the list is being read at all, also again in the background. */
     isFetching: boolean;
     isFetchingNextPage: boolean;
+    /** Whether a read of the list waits for the network. */
+    isPaused: boolean;
     error: Error | null;
     headingLevel: RateLimitedHeadingLevel;
     onLoadMore: () => void;
@@ -186,6 +188,7 @@ export function PendingInvitationList({
           headingLevel={paging.headingLevel}
           isFetching={paging.isFetching}
           isFetchingNextPage={paging.isFetchingNextPage}
+          isPaused={paging.isPaused}
           hasNextPage={paging.hasNextPage}
           onLoadMore={paging.onLoadMore}
           list={list}

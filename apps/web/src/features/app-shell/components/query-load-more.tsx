@@ -9,7 +9,7 @@ import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
 type LoadMoreOwnProps =
   ComponentProps<typeof LoadMore> extends infer Props
     ? Props extends unknown
-      ? Omit<Props, 'isLoading' | 'isBusy' | 'hasFailed'>
+      ? Omit<Props, 'isLoading' | 'isBusy' | 'isPaused' | 'hasFailed'>
       : never
     : never;
 
@@ -26,8 +26,9 @@ type LoadMoreOwnProps =
  * a sign). `children` stand between the error and the button, e.g. a sentence on why every page is
  * needed. The records of the list mark what takes the focus with `loadMoreItem` of `@trybun/ui`.
  *
- * `LoadMore` is told that an error is shown, whichever read it is of – also that of another query
- * of a list of two, or an old one that the query keeps until a read succeeds: beside it the status
+ * `LoadMore` is told that an error is shown, whichever read it is of – also one the place shows
+ * itself for another query of a list of two (`hasErrorElsewhere`), or an old one that the query
+ * keeps until a read succeeds: beside it the status
  * says nothing about a read that brought nothing new, and a page that came is announced as usual.
  *
  * A list whose query changes while the button stays – a filter, a search – gives it a `key` of
@@ -40,6 +41,8 @@ export function QueryLoadMore({
   offersReload = false,
   isFetching,
   isFetchingNextPage,
+  isPaused,
+  hasErrorElsewhere = false,
   children,
   ...loadMore
 }: {
@@ -50,6 +53,13 @@ export function QueryLoadMore({
   offersReload?: boolean;
   isFetching: boolean;
   isFetchingNextPage: boolean;
+  /** A read of the list waits for the network (`isPaused` of the query). */
+  isPaused: boolean;
+  /**
+   * The place shows an error of a read of the list itself, e.g. the list of two queries, which
+   * keeps the error of each query in a place of its own.
+   */
+  hasErrorElsewhere?: boolean;
   children?: ReactNode;
 } & LoadMoreOwnProps) {
   const hasText = loadMore.hasNextPage && children !== undefined;
@@ -70,7 +80,8 @@ export function QueryLoadMore({
         <LoadMore
           {...loadMore}
           isLoading={isFetchingNextPage}
-          hasFailed={error !== null}
+          isPaused={isPaused}
+          hasFailed={error !== null || hasErrorElsewhere}
           isBusy={isFetching && !isFetchingNextPage}
         />
       </div>

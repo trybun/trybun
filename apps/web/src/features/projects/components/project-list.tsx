@@ -81,6 +81,7 @@ export function ProjectList({ state }: { state: ProjectState }) {
         headingLevel={2}
         isFetching={projects.isFetching}
         isFetchingNextPage={projects.isFetchingNextPage}
+        isPaused={projects.isPaused}
         hasNextPage={projects.hasNextPage}
         onLoadMore={() => void projects.fetchNextPage()}
         list={list}

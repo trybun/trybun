@@ -108,6 +108,7 @@ function Tickets({
   const [reads, setReads] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
   const [invited, setInvited] = useState(1);
   const ids = [
@@ -118,6 +119,7 @@ function Tickets({
     hasNextPage: page < pages,
     isLoading,
     isBusy,
+    isPaused,
     hasFailed,
     onLoadMore: () => {
       setReads((value) => value + 1);
@@ -185,6 +187,12 @@ function Tickets({
       </button>
       <button type="button" onClick={() => setHasFailed((value) => !value)}>
         An error is shown
+      </button>
+      <button type="button" onClick={() => setIsPaused((value) => !value)}>
+        The connection changes
+      </button>
+      <button type="button" onClick={() => setPage(1)}>
+        The list has pages again
       </button>
       <button type="button" onClick={() => setInvited((value) => value + 1)}>
         An invitation arrives
@@ -481,6 +489,56 @@ export const CancelledRetry: Story = {
   },
 };
 
+// A read that loses the connection waits for it and continues by itself: the button keeps reading,
+// the status says what it waits for, and the page is decided when it has come.
+export const ReadThatWaitsForTheConnection: Story = {
+  play: async () => {
+    await press();
+    demo('The connection changes');
+    demo('The read is cancelled');
+    const button = showMore();
+    await waitFor(() =>
+      expect(status()).toHaveTextContent(
+        "You're offline – loading resumes when the connection returns.",
+      ),
+    );
+    await expect(button).toHaveTextContent('Loading…');
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    await expect(button).toHaveFocus();
+    demo('The connection changes');
+    demo('The read starts');
+    await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(status()).toBeEmptyDOMElement();
+  },
+};
+
+// A list that waits for the connection without a press of this button is not being read by it.
+export const ConnectionLostWithoutAPress: Story = {
+  play: async () => {
+    demo('The connection changes');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(showMore()).toHaveTextContent('Show more');
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
+    await expect(status()).toBeEmptyDOMElement();
+  },
+};
+
+// A read that fails when no page is left: the error is the message, so the status says nothing,
+// and the focus goes to the last record before the button is removed.
+export const FailedReadOfAListThatEnded: Story = {
+  render: () => <Tickets fails />,
+  play: async () => {
+    await press();
+    demo('The list ends');
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    await expect(status()).toBeEmptyDOMElement();
+  },
+};
+
 // A read in the background that takes the place of a read not yet started – the browser was
 // offline – is decided as a cancelled one.
 export const ReadReplacedBeforeItStarted: Story = {
@@ -652,6 +710,26 @@ export const ListThatEndsBeforeTheReadStarts: Story = {
     await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
     await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    // The press is over with its list: what the list gains later is not taken for its page.
+    demo('The list has pages again');
+    demo('Read again in the background');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Show more' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      ),
+    );
+    demo('A record is added elsewhere');
+    await screen.findByText('Ticket 4');
+    demo('Read again in the background');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Show more' })).toHaveAttribute(
+        'aria-disabled',
+        'false',
+      ),
+    );
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(status()).toHaveTextContent('All items are shown');
   },
 };
 

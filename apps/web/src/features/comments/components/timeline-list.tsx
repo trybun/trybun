@@ -68,6 +68,7 @@ export function TimelineList({
         offersReload={timeline.isLoadingError}
         isFetching={timeline.isFetching}
         isFetchingNextPage={timeline.isFetchingNextPage}
+        isPaused={timeline.isPaused}
         hasNextPage={timeline.hasNextPage}
         onLoadMore={() => void timeline.fetchNextPage()}
         list={list}

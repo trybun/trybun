@@ -89,6 +89,10 @@ type Place =
  * - The button is dimmed while it takes no press, to 65 %: its text keeps a contrast of 4.5:1
  *   (5.17:1 on the light theme), as it stays focusable and WCAG has not decided whether such a
  *   control is "inactive" (w3c/wcag#5053).
+ * - `isPaused`: a read of the list waits for the network (the browser is offline). The read of a
+ *   press is then still under way – the button keeps saying so and takes no press – and the
+ *   status says that loading resumes with the connection, as a list says in place of its first
+ *   page. Nothing is decided before the read has continued.
  * - `hasFailed`: the place shows an error of a read of the list. A read that brought nothing new
  *   then says nothing – the error is the message, and the focus stays for the retry. A page that
  *   did bring records is treated as any other: the error is not its own (a list of two queries),
@@ -105,6 +109,7 @@ function LoadMore({
   hasNextPage,
   isLoading,
   isBusy = false,
+  isPaused = false,
   hasFailed = false,
   onLoadMore,
   label,
@@ -116,6 +121,7 @@ function LoadMore({
   hasNextPage: boolean;
   isLoading: boolean;
   isBusy?: boolean;
+  isPaused?: boolean;
   hasFailed?: boolean;
   onLoadMore: () => void;
   label?: ReactNode;
@@ -129,8 +135,13 @@ function LoadMore({
   // The button stays while it has the focus, also when no page is left: the focus is moved first.
   const [hasFocus, setHasFocus] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  /** What was there when the button was pressed, until its read is decided or the next press. */
+  /** What was there when the button was pressed, until its read is decided. */
   const pressed = useRef<{ ids: Set<string>; itemCount: number; hasStarted: boolean } | null>(null);
+  // The same for the render: a press is not decided yet.
+  const [isUndecided, setIsUndecided] = useState(false);
+  // The read of a press waits for the network: it is still being read, and continues by itself.
+  const isWaiting = isPaused && isUndecided;
+  const isReading = isLoading || isWaiting;
 
   useEffect(() => {
     const isStillHere = button.current !== null && document.activeElement === button.current;
@@ -141,11 +152,19 @@ function LoadMore({
         moveFocusTo(target);
       }
     };
+    const decide = () => {
+      pressed.current = null;
+      setIsUndecided(false);
+    };
     const before = pressed.current;
     if (isLoading) {
       if (before !== null) {
         before.hasStarted = true;
       }
+      return;
+    }
+    if (before !== null && isPaused) {
+      // The read waits for the connection, started or not, and continues when it returns.
       return;
     }
     if (before !== null && isBusy) {
@@ -157,10 +176,14 @@ function LoadMore({
       // No read of this button is under way, or its read has not started. When the list has
       // ended meanwhile – a read in the background brought its last page –, the button goes, and
       // the person who rests on it is moved first.
-      if (!hasNextPage && isStillHere) {
-        leaveTheButton(shownItems(list?.current));
-        setHasSpoken(true);
-        setMessage(t('allShown'));
+      if (!hasNextPage) {
+        // A press whose read never started is over with its list.
+        decide();
+        if (isStillHere) {
+          leaveTheButton(shownItems(list?.current));
+          setHasSpoken(true);
+          setMessage(t('allShown'));
+        }
       }
       return;
     }
@@ -175,7 +198,7 @@ function LoadMore({
       // also over an error that the place still shows from an earlier read.
       return;
     }
-    pressed.current = null;
+    decide();
     const firstNew = fresh[0];
     if (isStillHere && firstNew !== undefined) {
       moveFocusTo(firstNew);
@@ -189,13 +212,13 @@ function LoadMore({
     } else if (!hasFailed) {
       setMessage(hasNextPage ? t('notLoaded') : t('allShown'));
     }
-  }, [isLoading, isBusy, hasFailed, hasNextPage, list, itemCount, fallbackFocus, t]);
+  }, [isLoading, isBusy, isPaused, hasFailed, hasNextPage, list, itemCount, fallbackFocus, t]);
 
   return (
     <>
       {(hasNextPage || hasFocus || hasSpoken) && (
         <span data-slot="load-more-status" role="status" className="sr-only">
-          {isLoading ? t('loading') : message}
+          {isWaiting ? t('waitingForConnection') : isLoading ? t('loading') : message}
         </span>
       )}
       {(hasNextPage || hasFocus) && (
@@ -208,7 +231,7 @@ function LoadMore({
             'w-full aria-disabled:pointer-events-none aria-disabled:opacity-65 md:w-fit',
             className,
           )}
-          disabled={isLoading || isBusy || !hasNextPage}
+          disabled={isReading || isBusy || !hasNextPage}
           focusableWhenDisabled
           onFocus={() => setHasFocus(true)}
           // A window that loses the focus blurs the button, which stays the active element.
@@ -221,12 +244,13 @@ function LoadMore({
               itemCount,
               hasStarted: false,
             };
+            setIsUndecided(true);
             setHasSpoken(true);
             setMessage('');
             onLoadMore();
           }}
         >
-          {isLoading ? t('loading') : (label ?? t('show'))}
+          {isReading ? t('loading') : (label ?? t('show'))}
         </Button>
       )}
     </>
