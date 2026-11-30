@@ -44,6 +44,7 @@ export function QueryLoadMore({
   isFetchingNextPage,
   isPaused,
   isErrorOfAnotherRead = false,
+  errorSource,
   hasErrorElsewhere = false,
   children,
   ...loadMore
@@ -63,6 +64,11 @@ export function QueryLoadMore({
    * announced with every page.
    */
   isErrorOfAnotherRead?: boolean;
+  /**
+   * Which query `error` is of, where the place shows the error of one of several: an error of
+   * another query is another alert, so it is announced although its text may be the same.
+   */
+  errorSource?: string;
   /** The place shows another error of a read of the list itself, e.g. that of a first read. */
   hasErrorElsewhere?: boolean;
   children?: ReactNode;
@@ -77,6 +83,7 @@ export function QueryLoadMore({
     <>
       {error !== null && !isReadAgain && (
         <QueryErrorAlert
+          key={errorSource}
           error={error}
           message={errorMessage}
           headingLevel={headingLevel}

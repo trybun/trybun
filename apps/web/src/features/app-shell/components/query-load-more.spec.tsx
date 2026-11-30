@@ -160,6 +160,31 @@ describe('QueryLoadMore', () => {
     });
   });
 
+  it('keeps the error while a read of the list in the background waits for the network: nobody pressed', () => {
+    renderInApp(<QueryLoadMore {...PAGE} error={FAILURE} isPaused />);
+
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy();
+  });
+
+  it('keeps the error of another read while the read of the press waits for the network', async () => {
+    const place = { ...PAGE, error: FAILURE, isErrorOfAnotherRead: true };
+    const { rerender } = renderInApp(<QueryLoadMore {...place} />);
+    const alert = screen.getByRole('alert');
+    await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+
+    rerender(
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+        <QueryClientProvider client={new QueryClient()}>
+          <QueryLoadMore {...place} isPaused />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    await screen.findByRole('button', { name: 'Loading…' });
+    expect(screen.getByRole('alert')).toBe(alert);
+  });
+
   describe('with a query (TanStack Query)', () => {
     type NumberPage = { items: number[]; next: number | null };
 

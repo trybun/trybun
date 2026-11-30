@@ -30,12 +30,13 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
   // keeps them and is shown above its button (#434).
   const list = useRef<HTMLUListElement>(null);
   const loadError = [active, archived].find((query) => query.isLoadingError)?.error ?? null;
-  // One error of a later read is shown above **Show more**, that of the active organizations
-  // first. **Show more** reads the active organizations until all of them are read: an error of
-  // the other query stays while it reads, as the page is not a retry of that query.
-  const failed = [active, archived].find((query) => query.isError && !query.isLoadingError);
+  // **Show more** reads the active organizations until all of them are read. One error of a later
+  // read is shown above it: that of the query it reads first, so its own failure is never hidden
+  // behind an error the other query keeps. An error of the other query stays while a page is
+  // read, as the page is not a retry of that query.
+  const [paged, other] = active.hasNextPage ? [active, archived] : [archived, active];
+  const failed = [paged, other].find((query) => query.isError && !query.isLoadingError);
   const pageError = failed?.error ?? null;
-  const paged = active.hasNextPage ? active : archived;
   const items = [active, archived].flatMap(
     (query) => query.data?.pages.flatMap((page) => page.items) ?? [],
   );
@@ -78,7 +79,8 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
         isFetching={active.isFetching || archived.isFetching}
         isFetchingNextPage={active.isFetchingNextPage || archived.isFetchingNextPage}
         isPaused={paged.isPaused}
-        isErrorOfAnotherRead={failed !== undefined && failed !== paged}
+        isErrorOfAnotherRead={failed === other}
+        errorSource={failed === active ? 'active' : 'archived'}
         hasErrorElsewhere={loadError !== null}
         hasNextPage={active.hasNextPage || archived.hasNextPage}
         onLoadMore={() => void (active.hasNextPage ? active : archived).fetchNextPage()}

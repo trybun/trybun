@@ -92,7 +92,8 @@ type Place =
  * - `isPaused`: a read of the list waits for the network (the browser is offline). The read of a
  *   press is then still under way – the button keeps saying so and takes no press – and the
  *   status says that loading resumes with the connection, as a list says in place of its first
- *   page. Nothing is decided before the read has continued.
+ *   page. A read that brought nothing is not decided before it has continued; a page that has
+ *   come is, as the wait may be that of another query of the list.
  * - `hasFailed`: the place shows an error of a read of the list. A read that brought nothing new
  *   then says nothing – the error is the message, and the focus stays for the retry. A page that
  *   did bring records is treated as any other: the error is not its own (a list of two queries),

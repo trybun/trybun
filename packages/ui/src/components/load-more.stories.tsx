@@ -109,6 +109,7 @@ function Tickets({
   const [isLoading, setIsLoading] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [isReading, setIsReading] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
   const [invited, setInvited] = useState(1);
   const ids = [
@@ -120,6 +121,7 @@ function Tickets({
     isLoading,
     isBusy,
     isPaused,
+    onReadingChange: setIsReading,
     hasFailed,
     onLoadMore: () => {
       setReads((value) => value + 1);
@@ -154,6 +156,7 @@ function Tickets({
         <LoadMore {...shared} list={list} />
       )}
       <output aria-label="Reads">{reads}</output>
+      <output aria-label="Read of the press">{isReading ? 'under way' : 'none'}</output>
       <button
         type="button"
         onClick={() => {
@@ -505,12 +508,40 @@ export const ReadThatWaitsForTheConnection: Story = {
     await expect(button).toHaveTextContent('Loading…');
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).toHaveFocus();
+    // The place is told that the read goes on, so it keeps the error of an earlier failure away.
+    const readOfThePress = screen.getByRole('status', { name: 'Read of the press' });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(readOfThePress).toHaveTextContent('under way');
     demo('The connection changes');
     demo('The read starts');
     await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
+    await expect(readOfThePress).toHaveTextContent('under way');
     arrive();
     await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
     await expect(status()).toBeEmptyDOMElement();
+    await waitFor(() => expect(readOfThePress).toHaveTextContent('none'));
+  },
+};
+
+// A press made while the connection is lost: its read has not started, and waits all the same.
+export const PressWithoutAConnection: Story = {
+  render: () => <Tickets paused />,
+  play: async () => {
+    demo('The connection changes');
+    const button = showMore();
+    button.focus();
+    button.click();
+    await waitFor(() =>
+      expect(status()).toHaveTextContent(
+        "You're offline – loading resumes when the connection returns.",
+      ),
+    );
+    await expect(button).toHaveTextContent('Loading…');
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Read of the press' })).toHaveTextContent(
+        'under way',
+      ),
+    );
   },
 };
 

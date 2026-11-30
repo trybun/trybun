@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { onlineManager } from '@tanstack/react-query';
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { OrganizationSummary } from '@trybun/contracts/organizations';
@@ -70,8 +71,6 @@ describe('ProjectOrganizations', () => {
     isArchivedFailing = true;
     await client.refetchQueries({ queryKey: ['organizations', 'list', 'archived', PROJECT_ID] });
     // The failed read of the archived organizations is shown, and stays.
-    await screen.findByRole('alert');
-
     const alert = await screen.findByRole('alert');
 
     await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
@@ -236,5 +235,74 @@ describe('ProjectOrganizations', () => {
       await Promise.resolve();
     });
     expect(await screen.findByRole('alert')).not.toBe(first);
+  });
+
+  it('announces a failed page of the archived organizations beside an error the active ones keep, and its second failure too', async () => {
+    let isActiveFailing = false;
+    let answerRetry: (reply: { status: number; error: object }) => void = () => undefined;
+    let pageReads = 0;
+    fake.on('GET /api/v1/organizations', (init) => {
+      const query = (init as { params: { query: { state: string; cursor?: string } } }).params
+        .query;
+      if (query.cursor !== undefined) {
+        pageReads += 1;
+        return pageReads === 1
+          ? { status: 500, error: {} }
+          : new Promise<{ status: number; error: object }>((resolve) => {
+              answerRetry = resolve;
+            });
+      }
+      if (query.state === 'active') {
+        return isActiveFailing
+          ? { status: 500, error: {} }
+          : { data: { items: [organization('Acme', 'active')], nextCursor: null } };
+      }
+      return { data: { items: [organization('Old Co', 'archived')], nextCursor: 'next' } };
+    });
+    const { client } = renderInApp(<ProjectOrganizations projectId={PROJECT_ID} />);
+    await screen.findByRole('link', { name: /Old Co/ });
+    // The active organizations are all read, and a later read of them in the background failed.
+    isActiveFailing = true;
+    await client.refetchQueries({ queryKey: ['organizations', 'list', 'active', PROJECT_ID] });
+    const ofActive = await screen.findByRole('alert');
+    const button = screen.getByRole('button', { name: 'Show more' });
+
+    // The page of the archived organizations fails: its error is another alert, so it is heard.
+    await userEvent.click(button);
+    await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+    const ofPage = screen.getByRole('alert');
+    expect(ofPage).not.toBe(ofActive);
+
+    // Its retry takes that alert away, and a second failure brings a new one (#434).
+    await userEvent.click(button);
+    await screen.findByRole('button', { name: 'Loading…' });
+    expect(screen.queryByRole('alert')).toBeNull();
+    await act(async () => {
+      answerRetry({ status: 500, error: {} });
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole('alert')).not.toBe(ofPage);
+  });
+
+  it('keeps reading a page for which the press was made offline', async () => {
+    fake.on('GET /api/v1/organizations', (init) => {
+      const { state } = (init as { params: { query: { state: 'active' | 'archived' } } }).params
+        .query;
+      return { data: { items: [organization(`Co ${state}`, state)], nextCursor: 'next' } };
+    });
+    renderInApp(<ProjectOrganizations projectId={PROJECT_ID} />);
+    await screen.findByRole('link', { name: /Co archived/ });
+    const button = screen.getByRole('button', { name: 'Show more' });
+    act(() => onlineManager.setOnline(false));
+    try {
+      await userEvent.click(button);
+
+      expect(button.textContent).toBe('Loading…');
+      expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe(
+        "You're offline – loading resumes when the connection returns.",
+      );
+    } finally {
+      act(() => onlineManager.setOnline(true));
+    }
   });
 });
