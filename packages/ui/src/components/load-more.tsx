@@ -112,6 +112,7 @@ function LoadMore({
   isPaused = false,
   hasFailed = false,
   onLoadMore,
+  onReadingChange,
   label,
   list,
   itemCount = 0,
@@ -124,6 +125,11 @@ function LoadMore({
   isPaused?: boolean;
   hasFailed?: boolean;
   onLoadMore: () => void;
+  /**
+   * Told whether the read of a press is under way, a wait for the network included: the place
+   * that shows the error of the last read above the button takes it away for that time.
+   */
+  onReadingChange?: (isReading: boolean) => void;
   label?: ReactNode;
   className?: string;
 } & Place) {
@@ -144,6 +150,10 @@ function LoadMore({
   const isReading = isLoading || isWaiting;
 
   useEffect(() => {
+    onReadingChange?.(isReading);
+  }, [isReading, onReadingChange]);
+
+  useEffect(() => {
     const isStillHere = button.current !== null && document.activeElement === button.current;
     /** Where the focus goes from a button that no page is left for. */
     const leaveTheButton = (shown: HTMLElement[]) => {
@@ -161,10 +171,6 @@ function LoadMore({
       if (before !== null) {
         before.hasStarted = true;
       }
-      return;
-    }
-    if (before !== null && isPaused) {
-      // The read waits for the connection, started or not, and continues when it returns.
       return;
     }
     if (before !== null && isBusy) {
@@ -193,9 +199,10 @@ function LoadMore({
       list === undefined
         ? Math.max(itemCount - before.itemCount, 0)
         : new Set(fresh.map(idOf)).size;
-    if (added === 0 && isBusy) {
-      // Another read of the list cancelled the read and is still running: what it brings decides,
-      // also over an error that the place still shows from an earlier read.
+    if (added === 0 && (isBusy || isPaused)) {
+      // Another read of the list cancelled the read and is still running, or the read waits for
+      // the connection and continues when it returns: what comes decides, also over an error
+      // that the place still shows from an earlier read. A page that has come is never held back.
       return;
     }
     decide();

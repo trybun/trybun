@@ -178,4 +178,63 @@ describe('ProjectOrganizations', () => {
     await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
     expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
   });
+
+  it('shows one error when the later reads of both lists fail', async () => {
+    let isFailing = false;
+    fake.on('GET /api/v1/organizations', (init) => {
+      const { state } = (init as { params: { query: { state: 'active' | 'archived' } } }).params
+        .query;
+      return isFailing
+        ? { status: 500, error: {} }
+        : { data: { items: [organization(`Co ${state}`, state)], nextCursor: 'next' } };
+    });
+    const { client } = renderInApp(<ProjectOrganizations projectId={PROJECT_ID} />);
+    await screen.findByRole('link', { name: /Co archived/ });
+
+    // E.g. the return to the tab during an outage: both lists are read again, and both fail.
+    isFailing = true;
+    await act(() => client.invalidateQueries({ queryKey: ['organizations', 'list'] }));
+
+    await screen.findByRole('alert');
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
+
+  it('takes the error of a failed page away while Show more reads that page again, so a second failure is announced (#434)', async () => {
+    let answerRetry: (reply: { status: number; error: object }) => void = () => undefined;
+    let pageReads = 0;
+    fake.on('GET /api/v1/organizations', (init) => {
+      const query = (init as { params: { query: { state: string; cursor?: string } } }).params
+        .query;
+      if (query.cursor === undefined) {
+        return {
+          data: {
+            items: [organization(`Co ${query.state}`, query.state as 'active' | 'archived')],
+            nextCursor: query.state === 'active' ? 'next' : null,
+          },
+        };
+      }
+      pageReads += 1;
+      return pageReads === 1
+        ? { status: 500, error: {} }
+        : new Promise<{ status: number; error: object }>((resolve) => {
+            answerRetry = resolve;
+          });
+    });
+    renderInApp(<ProjectOrganizations projectId={PROJECT_ID} />);
+    await screen.findByRole('link', { name: /Co archived/ });
+    const button = screen.getByRole('button', { name: 'Show more' });
+    await userEvent.click(button);
+    const first = await screen.findByRole('alert');
+
+    await userEvent.click(button);
+    await screen.findByRole('button', { name: 'Loading…' });
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    await act(async () => {
+      answerRetry({ status: 500, error: {} });
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole('alert')).not.toBe(first);
+  });
 });

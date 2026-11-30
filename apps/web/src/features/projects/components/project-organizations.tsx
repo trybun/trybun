@@ -30,20 +30,12 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
   // keeps them and is shown above its button (#434).
   const list = useRef<HTMLUListElement>(null);
   const loadError = [active, archived].find((query) => query.isLoadingError)?.error ?? null;
-  // The error of a later read of either state is shown by the section itself, each in a place of
-  // its own, so it is never taken away and put back – and announced again – because the other
-  // state is read; it is gone only while **Show more** reads its own state again, so a second
-  // failure is announced (#434).
-  const pageErrors = (
-    [
-      ['active', active],
-      ['archived', archived],
-    ] as const
-  ).flatMap(([state, query]) =>
-    query.isError && !query.isLoadingError
-      ? [{ state, error: query.error, isRead: query.isFetchingNextPage }]
-      : [],
-  );
+  // One error of a later read is shown above **Show more**, that of the active organizations
+  // first. **Show more** reads the active organizations until all of them are read: an error of
+  // the other query stays while it reads, as the page is not a retry of that query.
+  const failed = [active, archived].find((query) => query.isError && !query.isLoadingError);
+  const pageError = failed?.error ?? null;
+  const paged = active.hasNextPage ? active : archived;
   const items = [active, archived].flatMap(
     (query) => query.data?.pages.flatMap((page) => page.items) ?? [],
   );
@@ -78,27 +70,16 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
           </ListRow>
         ))}
       </RowList>
-      {pageErrors.map(
-        ({ state, error, isRead }) =>
-          !isRead && (
-            <QueryErrorAlert
-              key={state}
-              error={error}
-              message={errorMessage(error)}
-              headingLevel={3}
-              offersReload={false}
-            />
-          ),
-      )}
       {/* One button for both lists: the active organizations first, then the archived ones. */}
       <QueryLoadMore
-        error={null}
-        errorMessage=""
+        error={pageError}
+        errorMessage={errorMessage(pageError)}
         headingLevel={3}
         isFetching={active.isFetching || archived.isFetching}
         isFetchingNextPage={active.isFetchingNextPage || archived.isFetchingNextPage}
-        isPaused={active.isPaused || archived.isPaused}
-        hasErrorElsewhere={loadError !== null || pageErrors.length > 0}
+        isPaused={paged.isPaused}
+        isErrorOfAnotherRead={failed !== undefined && failed !== paged}
+        hasErrorElsewhere={loadError !== null}
         hasNextPage={active.hasNextPage || archived.hasNextPage}
         onLoadMore={() => void (active.hasNextPage ? active : archived).fetchNextPage()}
         list={list}

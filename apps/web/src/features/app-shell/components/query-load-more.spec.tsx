@@ -176,7 +176,8 @@ describe('QueryLoadMore', () => {
       const numbers = useInfiniteQuery({
         queryKey: ['numbers'],
         queryFn: ({ pageParam }) => read(pageParam),
-        retry: retry ? 3 : false,
+        // Only a failure of the network, as `retryUnlessRefused` of the browser client.
+        retry: (count, error) => retry && error instanceof TypeError && count < 3,
         retryDelay: 50,
         initialPageParam: 0,
         getNextPageParam: (page) => page.next,
@@ -325,6 +326,41 @@ describe('QueryLoadMore', () => {
         expect(screen.queryByRole('alert')).toBeNull();
       },
     );
+
+    it('keeps the error of the earlier failure away while the retry waits for the connection, and shows a second failure anew', async () => {
+      let nextPageReads = 0;
+      renderInApp(
+        <Numbers
+          retry
+          read={(page) => {
+            if (page === 0) {
+              return FIRST_PAGE;
+            }
+            nextPageReads += 1;
+            // The first press fails for good; the retry fails on the network, then for good.
+            return Promise.reject(nextPageReads === 2 ? new TypeError('Failed to fetch') : FAILURE);
+          }}
+        />,
+      );
+      const button = await screen.findByRole('button', { name: 'Show more' });
+      await userEvent.click(button);
+      const first = await screen.findByRole('alert');
+
+      await userEvent.click(button);
+      act(() => onlineManager.setOnline(false));
+      try {
+        await waitFor(() => expect(status()).toBe(OFFLINE));
+        expect(button.textContent).toBe('Loading…');
+        // Nothing failed again: no alert beside the read that waits.
+        expect(screen.queryByRole('alert')).toBeNull();
+      } finally {
+        act(() => onlineManager.setOnline(true));
+      }
+
+      const second = await screen.findByRole('alert');
+      expect(second).not.toBe(first);
+      expect(status()).toBe('');
+    });
 
     it('decides a press made offline, which a read of the list replaced before it started, as a cancelled read', async () => {
       const { client } = renderInApp(<Numbers read={() => FIRST_PAGE} />);

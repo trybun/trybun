@@ -525,6 +525,31 @@ export const ConnectionLostWithoutAPress: Story = {
   },
 };
 
+// Nor is it after a press whose page has come: that read is decided.
+export const ConnectionLostAfterThePage: Story = {
+  play: async () => {
+    await loadPage();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    demo('The connection changes');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(showMore()).toHaveTextContent('Show more');
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
+    await expect(status()).toBeEmptyDOMElement();
+  },
+};
+
+// A page that has come is not held back by a read of the list that waits for the connection –
+// that of another query of a list of two.
+export const PageBesideAWaitForTheConnection: Story = {
+  play: async () => {
+    await press();
+    demo('The connection changes');
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(showMore()).toHaveTextContent('Show more');
+  },
+};
+
 // A read that fails when no page is left: the error is the message, so the status says nothing,
 // and the focus goes to the last record before the button is removed.
 export const FailedReadOfAListThatEnded: Story = {

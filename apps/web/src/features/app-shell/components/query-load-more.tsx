@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadMore } from '@trybun/ui/components/load-more';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { QueryErrorAlert } from './query-error-alert.js';
 import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
 
@@ -9,7 +9,7 @@ import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
 type LoadMoreOwnProps =
   ComponentProps<typeof LoadMore> extends infer Props
     ? Props extends unknown
-      ? Omit<Props, 'isLoading' | 'isBusy' | 'isPaused' | 'hasFailed'>
+      ? Omit<Props, 'isLoading' | 'isBusy' | 'isPaused' | 'hasFailed' | 'onReadingChange'>
       : never
     : never;
 
@@ -27,9 +27,10 @@ type LoadMoreOwnProps =
  * needed. The records of the list mark what takes the focus with `loadMoreItem` of `@trybun/ui`.
  *
  * `LoadMore` is told that an error is shown, whichever read it is of – also one the place shows
- * itself for another query of a list of two (`hasErrorElsewhere`), or an old one that the query
- * keeps until a read succeeds: beside it the status
- * says nothing about a read that brought nothing new, and a page that came is announced as usual.
+ * itself (`hasErrorElsewhere`), or an old one that the query keeps until a read succeeds: beside
+ * it the status says nothing about a read that brought nothing new, and a page that came is
+ * announced as usual. The error is gone for as long as the read of a press is under way, a wait
+ * for the network included, which `LoadMore` reports.
  *
  * A list whose query changes while the button stays – a filter, a search – gives it a `key` of
  * what changes, so a read of the old list never ends in the status of the new one.
@@ -42,6 +43,7 @@ export function QueryLoadMore({
   isFetching,
   isFetchingNextPage,
   isPaused,
+  isErrorOfAnotherRead = false,
   hasErrorElsewhere = false,
   children,
   ...loadMore
@@ -56,16 +58,24 @@ export function QueryLoadMore({
   /** A read of the list waits for the network (`isPaused` of the query). */
   isPaused: boolean;
   /**
-   * The place shows an error of a read of the list itself, e.g. the list of two queries, which
-   * keeps the error of each query in a place of its own.
+   * `error` is of a query that **Show more** does not read now (a list of two queries): it stays
+   * while a page is read, as nothing reads its query again – taken away and put back, it would be
+   * announced with every page.
    */
+  isErrorOfAnotherRead?: boolean;
+  /** The place shows another error of a read of the list itself, e.g. that of a first read. */
   hasErrorElsewhere?: boolean;
   children?: ReactNode;
 } & LoadMoreOwnProps) {
   const hasText = loadMore.hasNextPage && children !== undefined;
+  // `LoadMore` reports the read of a press, which goes on while it waits for the network, when no
+  // page is being fetched. The report comes a render late, so it counts only together with the
+  // wait: a page that has just come must not take the error away for that render.
+  const [isReading, setIsReading] = useState(false);
+  const isReadAgain = !isErrorOfAnotherRead && (isFetchingNextPage || (isReading && isPaused));
   return (
     <>
-      {error !== null && !isFetchingNextPage && (
+      {error !== null && !isReadAgain && (
         <QueryErrorAlert
           error={error}
           message={errorMessage}
@@ -81,6 +91,7 @@ export function QueryLoadMore({
           {...loadMore}
           isLoading={isFetchingNextPage}
           isPaused={isPaused}
+          onReadingChange={setIsReading}
           hasFailed={error !== null || hasErrorElsewhere}
           isBusy={isFetching && !isFetchingNextPage}
         />
