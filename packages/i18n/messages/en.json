@@ -1125,7 +1125,8 @@
       "show": "Show more",
       "loading": "Loading…",
       "loaded": "{count, plural, one {# more item loaded} other {# more items loaded}}",
-      "allShown": "All items are shown"
+      "allShown": "All items are shown",
+      "notLoaded": "Nothing new was loaded. Try again."
     },
     "markdownEditor": {
       "write": "Write",

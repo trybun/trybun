@@ -74,6 +74,9 @@ export function OrganizationList({ state }: { state: OrganizationState }) {
         ))}
       </RowList>
       <QueryLoadMore
+        // A list of another state starts the button anew, or a read of the old list would end in
+        // the status of the new one (§18.5).
+        key={state}
         error={organizations.isError ? organizations.error : null}
         errorMessage={errorMessage(organizations.error)}
         headingLevel={3}

@@ -33,17 +33,67 @@ function records(scope: Page | Locator): Locator {
 }
 
 /**
- * Presses **Show more** with the keyboard until the list has no later page, and checks after each
- * page that the focus is on its first record, with the focus indicator, and that nothing is
- * announced. Returns the record that took the focus first.
+ * The focus indicator of a text that took the focus is whole: neither an ancestor that scrolls or
+ * clips nor the edge of the window cuts a side of it off. A link draws its own indicator, as
+ * everywhere, and is not checked here.
  */
-async function showAllWithTheKeyboard(page: Page, scope: Page | Locator): Promise<Locator> {
+async function expectWholeFocusIndicator(record: Locator): Promise<void> {
+  const cutOffBy = await record.evaluate((element) => {
+    const style = getComputedStyle(element);
+    if (style.outlineStyle === 'none') {
+      return null;
+    }
+    const reach = Math.max(
+      Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset),
+      0,
+    );
+    const box = element.getBoundingClientRect();
+    const indicator = {
+      left: box.left - reach,
+      top: box.top - reach,
+      right: box.right + reach,
+      bottom: box.bottom + reach,
+    };
+    const isInside = (left: number, top: number, right: number, bottom: number) =>
+      indicator.left >= left - 0.5 &&
+      indicator.top >= top - 0.5 &&
+      indicator.right <= right + 0.5 &&
+      indicator.bottom <= bottom + 0.5;
+    for (let parent = element.parentElement; parent !== null; parent = parent.parentElement) {
+      const { overflowX, overflowY } = getComputedStyle(parent);
+      if (overflowX === 'visible' && overflowY === 'visible') {
+        continue;
+      }
+      // The padding box: what the element shows of its content.
+      const outer = parent.getBoundingClientRect();
+      const left = outer.left + parent.clientLeft;
+      const top = outer.top + parent.clientTop;
+      if (!isInside(left, top, left + parent.clientWidth, top + parent.clientHeight)) {
+        return `${parent.tagName.toLowerCase()}.${parent.className}`;
+      }
+    }
+    return isInside(0, 0, window.innerWidth, window.innerHeight) ? null : 'the window';
+  });
+  expect(cutOffBy, 'what cuts the focus indicator off').toBeNull();
+}
+
+/**
+ * Presses **Show more** with the keyboard until the list has no later page – or `pages` times, for
+ * a list that other tests add to –, and checks after each page that the focus is on its first
+ * record, with a whole focus indicator, and that nothing is announced. Returns the record that
+ * took the focus first.
+ */
+async function showMoreWithTheKeyboard(
+  page: Page,
+  scope: Page | Locator,
+  pages = Number.POSITIVE_INFINITY,
+): Promise<Locator> {
   // By its slot: its name is "Loading…" while a page is read.
   const showMore = scope.locator('[data-slot="load-more"]');
   const status = scope.locator('[data-slot="load-more-status"]');
   await expect(showMore).toBeVisible();
   let first: Locator | undefined;
-  for (let pages = 0; pages < 20 && (await showMore.count()) > 0; pages += 1) {
+  for (let read = 0; read < Math.min(pages, 20) && (await showMore.count()) > 0; read += 1) {
     const before = await records(scope).count();
     await showMore.focus();
     await page.keyboard.press('Enter');
@@ -58,11 +108,14 @@ async function showAllWithTheKeyboard(page: Page, scope: Page | Locator): Promis
     }
     const firstNew = records(scope).nth(before);
     await expect(firstNew).toBeFocused();
+    await expectWholeFocusIndicator(firstNew);
     await expect(status).toHaveText('');
     first ??= firstNew;
   }
-  await expect(showMore).toHaveCount(0);
-  // The last page removed the button, and the focus is still on a record.
+  if (pages === Number.POSITIVE_INFINITY) {
+    await expect(showMore).toHaveCount(0);
+  }
+  // Also when the last page removed the button, the focus is still on a record.
   await expect(records(scope).and(page.locator(':focus'))).toHaveCount(1);
   if (first === undefined) {
     throw new Error('The list had no later page');
@@ -151,7 +204,7 @@ test.describe('Show more', () => {
         await expect(accounts.entries).toHaveCount(2, { timeout: 2_000 });
       }).toPass();
 
-      const first = await showAllWithTheKeyboard(page, page);
+      const first = await showMoreWithTheKeyboard(page, page);
       // The name of the account, in the entry of the layout that is shown.
       await expect(accounts.entries.nth(2).locator('[data-load-more-item]')).toHaveCount(1);
       const isTable = (page.viewportSize()?.width ?? 0) >= 768;
@@ -160,8 +213,11 @@ test.describe('Show more', () => {
       } else {
         await expect(first).toHaveAttribute('data-slot', 'row-title');
       }
-      // A text takes the focus for the script only, and showed the focus indicator of §13.4.
-      await expect(first).toHaveAttribute('tabindex', '-1');
+      // A text takes the focus for the script only (`tabindex="-1"`), and only until the focus
+      // leaves it: the name that has it now, not the one that had it first.
+      await expect(page.locator(':focus')).toHaveAttribute('tabindex', '-1');
+      await expect(first).not.toBeFocused();
+      await expect(first).not.toHaveAttribute('tabindex');
     });
 
     test('shows the focus indicator after the keyboard and none after a click', async ({
@@ -203,7 +259,8 @@ test.describe('Show more', () => {
       await expect(records(page)).toHaveCount(3, { timeout: 2_000 });
     }).toPass();
 
-    const first = await showAllWithTheKeyboard(page, page);
+    // Two pages, not all of them: every test that creates a ticket makes this list longer.
+    const first = await showMoreWithTheKeyboard(page, page, 2);
     await expect(first).toHaveRole('link');
     await expect(first).toHaveAttribute('href', /^\/tickets\//);
   });
@@ -235,7 +292,7 @@ test.describe('Show more', () => {
     await expect(activity.getByRole('button', { name: 'Show more' })).toBeVisible();
     await expect(records(activity)).toHaveCount(2);
 
-    const first = await showAllWithTheKeyboard(page, activity);
+    const first = await showMoreWithTheKeyboard(page, activity);
     // The third comment is the first of the second page: its author, not the link of its text.
     const third = activity.getByRole('listitem').filter({ hasText: 'Third with' });
     await expect(third.locator('[data-load-more-item]')).toHaveCount(1);
@@ -264,7 +321,7 @@ test.describe('Show more', () => {
     }).toPass();
     await expect(records(dialog)).toHaveCount(2);
 
-    const first = await showAllWithTheKeyboard(page, dialog);
+    const first = await showMoreWithTheKeyboard(page, dialog);
     await expect(first).toContainText('Dorota Developer');
     // Also after the frames in which the dialog restores a lost focus to itself.
     await page.evaluate(

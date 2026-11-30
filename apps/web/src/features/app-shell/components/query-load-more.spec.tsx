@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { type ReactElement, useRef } from 'react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { QueryClient, QueryClientProvider, useInfiniteQuery } from '@tanstack/react-query';
+import { CATALOGUES } from '@trybun/i18n/catalogues';
+import { NextIntlClientProvider } from 'next-intl';
 import { ApiError } from '../../../lib/errors/api-error.js';
 
 vi.mock('next/navigation.js', () => ({
@@ -15,7 +19,8 @@ const { QueryLoadMore } = await import('./query-load-more.js');
 const FAILURE = new ApiError(500, 'server.internal_error');
 const REFUSAL = new ApiError(429, 'request.rate_limited', [], 45);
 
-const PAGE = {
+/** A list that is not on the page, as the options of a closed picker. */
+const PICKER = {
   error: null,
   errorMessage: 'The tickets could not be loaded.',
   headingLevel: 3,
@@ -23,8 +28,9 @@ const PAGE = {
   isFetchingNextPage: false,
   hasNextPage: true,
   onLoadMore: () => {},
-  list: { current: null },
 } as const;
+
+const PAGE = { ...PICKER, list: { current: null } } as const;
 
 afterEach(cleanup);
 
@@ -111,6 +117,88 @@ describe('QueryLoadMore', () => {
     expect(screen.queryByText('Every version must be listed.')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  describe('at the end of a read', () => {
+    const picker = { current: null };
+    const status = () => document.querySelector('[data-slot="load-more-status"]')?.textContent;
+
+    /** Presses the button and lets its read of a list that is not on the page end with `props`. */
+    async function read(props: { error: Error; hasFailed?: boolean }) {
+      const place = { ...PICKER, itemCount: 2, fallbackFocus: picker };
+      const { rerender } = renderInApp(<QueryLoadMore {...place} {...props} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+      // The person moved on, so the status speaks.
+      (document.activeElement as HTMLElement).blur();
+      const withProviders = (element: ReactElement) =>
+        rerender(
+          <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+            <QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>
+          </NextIntlClientProvider>,
+        );
+      withProviders(<QueryLoadMore {...place} {...props} isFetching isFetchingNextPage />);
+      expect(status()).toBe('Loading…');
+      withProviders(<QueryLoadMore {...place} {...props} itemCount={5} />);
+    }
+
+    it('takes an error that is shown for the failure of the read', async () => {
+      await read({ error: FAILURE });
+
+      expect(status()).toBe('');
+    });
+
+    it('announces the page of a list of several queries although another of them keeps an error', async () => {
+      await read({ error: FAILURE, hasFailed: false });
+
+      expect(status()).toBe('3 more items loaded');
+    });
+  });
+
+  it('says that nothing new was loaded when another read of the list cancels the read (TanStack Query)', async () => {
+    let answerPage: (page: { items: number[]; next: number | null }) => void = () => undefined;
+    function Numbers() {
+      const picker = useRef<HTMLButtonElement>(null);
+      const numbers = useInfiniteQuery({
+        queryKey: ['numbers'],
+        queryFn: ({ pageParam }) =>
+          pageParam === 0
+            ? { items: [1, 2], next: 1 }
+            : new Promise<{ items: number[]; next: number | null }>((resolve) => {
+                answerPage = resolve;
+              }),
+        initialPageParam: 0,
+        getNextPageParam: (page) => page.next,
+      });
+      return (
+        <>
+          <button ref={picker} type="button">
+            Choose a number
+          </button>
+          <QueryLoadMore
+            {...PICKER}
+            isFetching={numbers.isFetching}
+            isFetchingNextPage={numbers.isFetchingNextPage}
+            hasNextPage={numbers.hasNextPage}
+            onLoadMore={() => void numbers.fetchNextPage()}
+            itemCount={numbers.data?.pages.flatMap((page) => page.items).length ?? 0}
+            fallbackFocus={picker}
+          />
+        </>
+      );
+    }
+    const { client } = renderInApp(<Numbers />);
+    const button = await screen.findByRole('button', { name: 'Show more' });
+    await userEvent.click(button);
+    await screen.findByRole('button', { name: 'Loading…' });
+
+    // A change elsewhere makes the list stale: its read from the first page cancels the page.
+    await act(() => client.invalidateQueries({ queryKey: ['numbers'] }));
+
+    const status = document.querySelector('[data-slot="load-more-status"]');
+    await waitFor(() => expect(status?.textContent).toBe('Nothing new was loaded. Try again.'));
+    expect(document.activeElement).toBe(button);
+    expect(button.textContent).toBe('Show more');
+    answerPage({ items: [3], next: null });
   });
 
   it('has its texts in Polish', () => {

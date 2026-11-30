@@ -25,6 +25,9 @@ type LoadMoreOwnProps =
  * guide of TanStack Query; a click is not queued, and `cancelRefetch: false` would drop it without
  * a sign). `children` stand between the error and the button, e.g. a sentence on why every page is
  * needed. The records of the list mark what takes the focus with `loadMoreItem` of `@trybun/ui`.
+ *
+ * A list whose query changes while the button stays – a filter, a search – gives it a `key` of
+ * what changes, so a read of the old list never ends in the status of the new one.
  */
 export function QueryLoadMore({
   error,
@@ -33,6 +36,7 @@ export function QueryLoadMore({
   offersReload = false,
   isFetching,
   isFetchingNextPage,
+  hasFailed,
   children,
   ...loadMore
 }: {
@@ -43,6 +47,11 @@ export function QueryLoadMore({
   offersReload?: boolean;
   isFetching: boolean;
   isFetchingNextPage: boolean;
+  /**
+   * The read of the page failed. By default: `error` is there. A list of several queries passes
+   * `isFetchNextPageError` of them, as `error` may be one that another query keeps.
+   */
+  hasFailed?: boolean;
   children?: ReactNode;
 } & LoadMoreOwnProps) {
   const hasText = loadMore.hasNextPage && children !== undefined;
@@ -63,7 +72,7 @@ export function QueryLoadMore({
         <LoadMore
           {...loadMore}
           isLoading={isFetchingNextPage}
-          hasFailed={error !== null}
+          hasFailed={hasFailed ?? error !== null}
           isBusy={isFetching && !isFetchingNextPage}
         />
       </div>

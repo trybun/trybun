@@ -65,12 +65,13 @@ export function RevisionsDialog({
           <DialogTitle>{t('history.title')}</DialogTitle>
           <DialogDescription>{t('history.description')}</DialogDescription>
         </DialogHeader>
-        <ol ref={list} className="flex max-h-96 flex-col gap-4 overflow-y-auto">
+        {/* The padding keeps the focus indicator of a version inside the scrolling list. */}
+        <ol ref={list} className="-m-1 flex max-h-96 flex-col gap-4 overflow-y-auto p-1">
           {items.map((revision) => (
             <li key={revision.id} className="flex flex-col gap-1 border-b border-border pb-3">
               <Text
                 render={<span />}
-                className="text-muted-foreground"
+                className="self-start text-muted-foreground"
                 {...loadMoreItem(revision.id)}
               >
                 {t('history.writtenBy', {

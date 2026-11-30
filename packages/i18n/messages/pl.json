@@ -1125,7 +1125,8 @@
       "show": "Pokaż więcej",
       "loading": "Wczytywanie…",
       "loaded": "{count, plural, one {Wczytano # kolejną pozycję} few {Wczytano # kolejne pozycje} many {Wczytano # kolejnych pozycji} other {Wczytano # kolejnej pozycji}}",
-      "allShown": "Wszystkie pozycje są pokazane"
+      "allShown": "Wszystkie pozycje są pokazane",
+      "notLoaded": "Nie wczytano nic nowego. Spróbuj ponownie."
     },
     "markdownEditor": {
       "write": "Pisz",

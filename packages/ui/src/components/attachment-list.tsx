@@ -194,6 +194,22 @@ function AttachmentItem({
   }, [announce, fileName, state, status, t]);
 
   const paging = loadMoreId === undefined ? {} : loadMoreItem(loadMoreId);
+  // The name is a text until the check ends, and a link after it – another element. A name that
+  // holds the focus (the first file of a new page, `LoadMore`) hands it to the link, or it would
+  // fall to the document.
+  const hadFocus = useRef(false);
+  const name = (element: HTMLElement | null) => {
+    if (element === null) {
+      return;
+    }
+    if (hadFocus.current) {
+      hadFocus.current = false;
+      element.focus();
+    }
+    return () => {
+      hadFocus.current = document.activeElement === element;
+    };
+  };
   const isAvailable = state === 'available';
   const isRemoved = REMOVED_STATES.has(state);
   const isInlineImage = contentType !== undefined && INLINE_CONTENT_TYPES.has(contentType);
@@ -237,6 +253,7 @@ function AttachmentItem({
           // The `after` element stretches the link over the item: a 44 px target (§2.9). An image
           // opens in a new tab and says so in its accessible name (WCAG G201, §13.3).
           <a
+            ref={name}
             {...paging}
             href={href}
             target={isInlineImage ? '_blank' : undefined}
@@ -254,6 +271,7 @@ function AttachmentItem({
           </a>
         ) : (
           <span
+            ref={name}
             {...paging}
             className={cn('truncate font-medium', isRemoved && 'text-muted-foreground')}
           >

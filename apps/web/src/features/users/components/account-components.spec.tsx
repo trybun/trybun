@@ -232,6 +232,40 @@ describe('AccountList', () => {
     });
   });
 
+  it('marks the accounts for the focus after Show more, not the invitations inside an account (§18.5)', async () => {
+    fake.on('GET /api/v1/users', page([user({ pendingInvitationCount: 1 })]));
+    fake.on('GET /api/v1/invitations', {
+      data: {
+        items: [
+          {
+            id: '0199a3f0-0000-7000-8000-000000000020',
+            user: { id: USER_ID, email: 'anna@acme.com', displayName: 'Anna Kowalska' },
+            target: {
+              type: 'project',
+              project: { id: '0199a3f0-0000-7000-8000-000000000010', key: 'CP', name: 'Portal' },
+              role: 'end_user',
+              organization: null,
+            },
+            invitedBy: { id: '0199a3f0-0000-7000-8000-000000000011', displayName: 'Jan Nowak' },
+            state: 'pending',
+            expiresAt: '2026-11-05T09:00:00.000Z',
+            createdAt: '2026-10-29T09:00:00.000Z',
+            allowedActions: ['resend', 'revoke'],
+          },
+        ],
+        nextCursor: null,
+      },
+    });
+    renderInApp(<AccountList />);
+
+    // The invitation is listed inside the account, in both layouts.
+    expect((await screen.findAllByText(/Jan Nowak/)).length).toBeGreaterThan(0);
+    expect(loadMoreItems(document.body.innerHTML)).toEqual([
+      'span[row-title]',
+      'th[table-row-header]',
+    ]);
+  });
+
   it('says so when no account matches', async () => {
     fake.on('GET /api/v1/users', page([]));
     renderInApp(<AccountList />);
@@ -324,6 +358,28 @@ describe('AccountList', () => {
           .some((call) => JSON.stringify(call.init).includes('"query":"ann"')),
       ).toBe(true),
     );
+  });
+
+  it('starts Show more anew for another search, so a read of the old list ends in no status of the new one', async () => {
+    const heldPage = new Promise<never>(() => undefined);
+    fake.on('GET /api/v1/users', (init) => {
+      const query = (init as { params: { query: { cursor?: string; query?: string } } }).params
+        .query;
+      if (query.cursor !== undefined) {
+        return heldPage;
+      }
+      return page([user(query.query === undefined ? {} : { displayName: 'Anna Found' })], 'next');
+    });
+    const events = userEvent.setup();
+    renderInApp(<AccountList kind="end_user" state="active" />);
+    await events.click(await screen.findByRole('button', { name: 'Show more' }));
+    await screen.findByRole('button', { name: 'Loading…' });
+
+    await events.type(screen.getByRole('searchbox'), 'ann');
+
+    expect((await screen.findAllByText('Anna Found')).length).toBeGreaterThan(0);
+    await screen.findByRole('button', { name: 'Show more' });
+    expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
   });
 
   describe('when Show more fails (#434)', () => {

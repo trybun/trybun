@@ -73,6 +73,9 @@ export function ProjectList({ state }: { state: ProjectState }) {
         ))}
       </RowList>
       <QueryLoadMore
+        // A list of another state starts the button anew, or a read of the old list would end in
+        // the status of the new one (§18.5).
+        key={state}
         error={projects.isError ? projects.error : null}
         errorMessage={errorMessage(projects.error)}
         headingLevel={2}

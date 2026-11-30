@@ -249,6 +249,9 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
           page** (#434); a refused refetch without a next page then shows only the wait, and the next
           refetch – on focus, or after a change – reads the accounts again. */}
       <QueryLoadMore
+        // A list of another query starts the button anew, or a read of the old list would end in
+        // the status of the new one (§18.5).
+        key={JSON.stringify([kind, state, query])}
         error={accounts.isError && !accounts.isLoadingError ? accounts.error : null}
         errorMessage={errorMessage(accounts.error)}
         headingLevel={3}

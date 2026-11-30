@@ -246,6 +246,42 @@ export const StateChanges: Story = {
   },
 };
 
+/** A file of a paged list whose check ends when the story lets it. */
+function CheckedFileDemo() {
+  const [state, setState] = useState<AttachmentState>('checking');
+  return (
+    <>
+      <AttachmentList aria-label="Attachments">
+        <AttachmentItem
+          fileName="report.xlsx"
+          size={24_576}
+          href="#report"
+          state={state}
+          loadMoreId="4"
+        />
+      </AttachmentList>
+      <button type="button" onClick={() => setState('available')}>
+        The check ends
+      </button>
+    </>
+  );
+}
+
+// The name of a file that holds the focus as the first of a new page (`LoadMore`) keeps it when
+// the check ends and the name becomes a link, which is another element.
+export const FocusedNameBecomesALink: Story = {
+  render: () => <CheckedFileDemo />,
+  play: async ({ canvas }) => {
+    const name = canvas.getByText('report.xlsx');
+    name.tabIndex = -1;
+    name.focus();
+    await expect(name).toHaveFocus();
+    canvas.getByRole('button', { name: 'The check ends' }).click();
+    const link = await canvas.findByRole('link', { name: 'report.xlsx' });
+    await waitFor(() => expect(link).toHaveFocus());
+  },
+};
+
 // The texts of the component come from the catalogues, also in Polish (§18.6).
 export const Polish: Story = {
   globals: { locale: 'pl' },

@@ -73,6 +73,8 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
         headingLevel={3}
         isFetching={active.isFetching || archived.isFetching}
         isFetchingNextPage={active.isFetchingNextPage || archived.isFetchingNextPage}
+        // Of the page that was read: an error the other query keeps is no failure of this read.
+        hasFailed={active.isFetchNextPageError || archived.isFetchNextPageError}
         hasNextPage={active.hasNextPage || archived.hasNextPage}
         onLoadMore={() => void (active.hasNextPage ? active : archived).fetchNextPage()}
         list={list}

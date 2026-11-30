@@ -21,10 +21,22 @@ function idOf(item: HTMLElement): string {
   return item.getAttribute(LOAD_MORE_ITEM_ATTRIBUTE) ?? '';
 }
 
-/** Moves the focus to `element`; a text becomes focusable for a script only (`tabindex="-1"`). */
+/**
+ * Moves the focus to `element`. A text becomes focusable for a script only (`tabindex="-1"`), and
+ * only until the focus leaves it: it need not take the focus again, and would otherwise take it on
+ * every click on it (`setFocus` of GOV.UK Frontend). A window that loses the focus keeps the
+ * element as the active one of its document, so the person who returns finds their place.
+ */
 function moveFocusTo(element: HTMLElement) {
   if (element.tabIndex < 0 && !element.hasAttribute('tabindex')) {
     element.tabIndex = -1;
+    const onBlur = () => {
+      if (document.activeElement !== element) {
+        element.removeAttribute('tabindex');
+        element.removeEventListener('blur', onBlur);
+      }
+    };
+    element.addEventListener('blur', onBlur);
   }
   element.focus();
 }
@@ -59,10 +71,15 @@ type Place =
  *   (Primer "Focus management", GitLab Pajamas "Loading more"). Nothing is announced then: the
  *   record that takes the focus is the message, and a status at the same moment can replace it in
  *   a screen reader.
- * - The polite status speaks only where the focus does not land on a new record (WCAG 4.1.3): for
- *   the person who moved on during the read – their focus is left alone –, for a list that is not
- *   on the page, and for a page that showed nothing new. It says how many records came, counted
- *   as shown, or that all are shown.
+ * - The polite status says "Loading…" while the page is read – the changed name of a focused
+ *   button is not announced reliably (Primer, Base UI) – and after it speaks only where the focus
+ *   does not land on a new record (WCAG 4.1.3): for the person who moved on during the read –
+ *   their focus is left alone –, for a list that is not on the page, and for a read that showed
+ *   nothing new. It says how many records came, counted as shown; that all are shown; or, when
+ *   nothing new is shown and a page is still to come – the read was cancelled by another read of
+ *   the list, or every record of the page is already shown or left out –, that nothing new was
+ *   loaded and the button reads again. It keeps its text until the next press: no moment is right
+ *   to empty it by a timer.
  * - The button is removed only after the focus has left it, so the last page never drops the
  *   focus to the document – or, in a dialog, to the dialog itself. When the last page showed
  *   nothing new, the focus goes to the last record.
@@ -137,14 +154,18 @@ function LoadMore({
         moveFocusTo(target);
       }
     }
-    setMessage(added > 0 || hasNextPage ? t('loaded', { count: added }) : t('allShown'));
+    if (added > 0) {
+      setMessage(t('loaded', { count: added }));
+    } else {
+      setMessage(hasNextPage ? t('notLoaded') : t('allShown'));
+    }
   }, [isLoading, hasFailed, hasNextPage, list, itemCount, fallbackFocus, t]);
 
   return (
     <>
       {(hasNextPage || hasBeenPressed) && (
         <span data-slot="load-more-status" role="status" className="sr-only">
-          {message}
+          {isLoading ? t('loading') : message}
         </span>
       )}
       {(hasNextPage || isSettling) && (

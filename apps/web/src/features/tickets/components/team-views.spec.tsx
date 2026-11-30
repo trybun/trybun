@@ -398,6 +398,11 @@ describe('TeamTicketView', () => {
     await user.click(activity.getByRole('button', { name: 'Show more' }));
 
     await activity.findByText('Jan changed the priority: Normal → High');
+    // Each event marks its text for the focus after Show more (§18.5); the opening item, which
+    // no page brings, marks nothing.
+    expect(
+      [...document.querySelectorAll('[data-load-more-item]')].map((mark) => mark.textContent),
+    ).toEqual(['Anna edited the description', 'Jan changed the priority: Normal → High']);
     expect(
       activity
         .getAllByRole('listitem')
