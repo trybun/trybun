@@ -272,6 +272,9 @@ describe('ProjectOrganizations', () => {
     await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
     const ofPage = screen.getByRole('alert');
     expect(ofPage).not.toBe(ofActive);
+    // The alert is the message: no status beside it, and the focus stays for the retry.
+    expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
+    expect(document.activeElement).toBe(button);
 
     // Its retry takes that alert away, and a second failure brings a new one (#434).
     await userEvent.click(button);
@@ -282,6 +285,36 @@ describe('ProjectOrganizations', () => {
       await Promise.resolve();
     });
     expect(await screen.findByRole('alert')).not.toBe(ofPage);
+  });
+
+  it('announces a failed page of the active organizations beside an error the archived ones keep', async () => {
+    let isArchivedFailing = false;
+    fake.on('GET /api/v1/organizations', (init) => {
+      const query = (init as { params: { query: { state: string; cursor?: string } } }).params
+        .query;
+      if (query.state === 'archived') {
+        return isArchivedFailing
+          ? { status: 500, error: {} }
+          : { data: { items: [organization('Old Co', 'archived')], nextCursor: null } };
+      }
+      return query.cursor === undefined
+        ? { data: { items: [organization('Acme', 'active')], nextCursor: 'next' } }
+        : { status: 500, error: {} };
+    });
+    const { client } = renderInApp(<ProjectOrganizations projectId={PROJECT_ID} />);
+    await screen.findByRole('link', { name: /Old Co/ });
+    isArchivedFailing = true;
+    await client.refetchQueries({ queryKey: ['organizations', 'list', 'archived', PROJECT_ID] });
+    const ofArchived = await screen.findByRole('alert');
+    const button = screen.getByRole('button', { name: 'Show more' });
+
+    await userEvent.click(button);
+    await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+
+    // The error of the page is another alert than the one that stood there, so it is heard.
+    await waitFor(() => expect(screen.getByRole('alert')).not.toBe(ofArchived));
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(document.activeElement).toBe(button);
   });
 
   it('keeps reading a page for which the press was made offline', async () => {
