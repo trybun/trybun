@@ -82,6 +82,18 @@ export const Default: Story = {
 
 export const Open: Story = { args: { defaultOpen: true } };
 
+// The item the arrow keys reach has the focus and is the highlighted one. Its background is gone
+// in forced colours, where the check of every story looks for its outline instead (§13.4).
+export const Keyboard: Story = {
+  play: async ({ canvas, userEvent }) => {
+    canvas.getByRole('button', { name: 'Actions' }).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    const item = await screen.findByRole('menuitem', { name: /Edit/ });
+    await waitFor(() => expect(item).toHaveFocus());
+    await expect(item).toHaveAttribute('data-highlighted');
+  },
+};
+
 // Items are 44 px high on phones and tablets (§2.9).
 export const Phone: Story = {
   args: { defaultOpen: true },

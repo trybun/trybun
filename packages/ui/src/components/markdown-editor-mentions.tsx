@@ -316,7 +316,7 @@ export function MentionSuggestionList({
               initialFocus={false}
               finalFocus={false}
               onPointerDown={keepFocus}
-              className="max-h-(--available-height) w-72 max-w-(--available-width) overflow-y-auto overscroll-contain rounded-container border border-border bg-popover p-1 text-sm text-popover-foreground shadow-overlay outline-hidden"
+              className="max-h-(--available-height) w-72 max-w-(--available-width) overflow-y-auto overscroll-contain rounded-container border border-border bg-popover p-1 text-sm text-popover-foreground shadow-overlay focus-unmarked"
             >
               <div id={listId} role="listbox" aria-label={t('mentionList')}>
                 {people.map((person, index) => (
@@ -327,7 +327,7 @@ export function MentionSuggestionList({
                     aria-selected={index === suggestions?.activeIndex}
                     data-highlighted={index === suggestions?.activeIndex ? '' : undefined}
                     onClick={() => choose(person)}
-                    className="flex min-h-11 cursor-default items-center justify-between gap-2 rounded-inner px-2 py-1 select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+                    className="flex min-h-11 cursor-default items-center justify-between gap-2 rounded-inner px-2 py-1 select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:outline-hidden data-highlighted:-outline-offset-2"
                   >
                     <span className="truncate">{person.displayName}</span>
                     <span

@@ -36,6 +36,8 @@ export const Default: Story = {
 
 // A description under the heading and actions beside it; a deeper section continues the outline.
 export const WithDescriptionAndActions: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   args: {
     headingLevel: 3,
     description: 'People who work on the tickets of this project.',
@@ -96,6 +98,16 @@ export const Phone: Story = {
   },
 };
 
-export const Tablet: Story = { ...WithDescriptionAndActions, globals: viewport('tablet') };
+export const Tablet: Story = {
+  ...WithDescriptionAndActions,
+  // Static for the story tests, which do not read the tags through the spread.
+  tags: ['authored-colours'],
+  globals: viewport('tablet'),
+};
 
-export const Desktop: Story = { ...WithDescriptionAndActions, globals: viewport('desktop') };
+export const Desktop: Story = {
+  ...WithDescriptionAndActions,
+  // Static for the story tests, which do not read the tags through the spread.
+  tags: ['authored-colours'],
+  globals: viewport('desktop'),
+};

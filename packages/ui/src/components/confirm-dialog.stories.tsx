@@ -59,6 +59,8 @@ export const ClosedWithEscape: Story = {
 // A change that destroys something has the destructive button; content can stand between the
 // explanation and the answers.
 export const Destructive: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   args: {
     title: 'Delete the project?',
     description: undefined,

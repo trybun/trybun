@@ -267,7 +267,7 @@ function AttachmentItem({
             href={href}
             target={isInlineImage ? '_blank' : undefined}
             rel={isInlineImage ? 'noopener noreferrer' : undefined}
-            className="truncate font-medium text-link underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-container hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            className="truncate font-medium text-link underline-offset-4 focus-unmarked after:absolute after:inset-0 after:rounded-container hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:outline-hidden"
           >
             {fileName}
             {/* The space stays outside the hidden text: some name computations trim a child's text. */}

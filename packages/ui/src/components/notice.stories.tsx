@@ -20,6 +20,8 @@ type Story = StoryObj<typeof meta>;
 
 // The heading of the page, the explanation as reading text and one action.
 export const Default: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   play: async ({ canvas }) => {
     const heading = canvas.getByRole('heading', { level: 1, name: 'Page not found' });
     const text = canvas.getByText('The page does not exist or you have no access to it.');

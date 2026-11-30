@@ -23,6 +23,8 @@ const boxOf = (element: Element) => element.getBoundingClientRect();
 
 // From the tablet width on the button stands beside the text, in the middle of its height.
 export const Desktop: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   globals: viewport('desktop'),
   args: { className: 'max-w-2xl', lang: 'en' },
   play: async ({ canvas }) => {
@@ -63,4 +65,9 @@ export const Phone: Story = {
   },
 };
 
-export const Tablet: Story = { ...Desktop, globals: viewport('tablet') };
+export const Tablet: Story = {
+  ...Desktop,
+  // Static for the story tests, which do not read the tags through the spread.
+  tags: ['authored-colours'],
+  globals: viewport('tablet'),
+};

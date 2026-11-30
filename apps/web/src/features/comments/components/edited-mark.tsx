@@ -18,7 +18,7 @@ export function EditedMark({ onShowHistory }: { onShowHistory?: () => void }) {
   return (
     <button
       type="button"
-      className="min-h-11 type-body text-muted-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:pointer-fine:min-h-0"
+      className="min-h-11 type-body text-muted-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden xl:pointer-fine:min-h-0"
       aria-label={t('showHistory')}
       onClick={onShowHistory}
     >

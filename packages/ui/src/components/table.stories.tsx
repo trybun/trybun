@@ -151,6 +151,8 @@ function SelectableTable() {
 
 /** Selection checkboxes: a selected row has `data-state="selected"` and a checked checkbox. */
 export const WithSelection: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   render: () => <SelectableTable />,
   play: async ({ canvas, userEvent }) => {
     const row = (name: string) => canvas.getByRole('checkbox', { name }).closest('tr');

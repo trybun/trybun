@@ -56,6 +56,8 @@ export const Invalid: Story = {
 // border plus a 1 px ring make the 2 px indicator (#177, 2026-11-27-brand-teal-palette).
 // Without the colour transition, so the computed border is the final one.
 export const Focused: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   args: { className: 'transition-none' },
   play: async ({ canvas, userEvent }) => {
     const input = canvas.getByRole('textbox', { name: 'Title' });
@@ -75,6 +77,8 @@ export const Focused: Story = {
 // An invalid field shows only its thin danger border at rest; on focus the border plus a 1 px ring
 // in the danger colour make the 2 px indicator, so the focused one stands out among invalid fields.
 export const FocusedInvalid: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   ...Invalid,
   args: { ...Invalid.args, className: 'transition-none' },
   play: async ({ canvas, userEvent }) => {
