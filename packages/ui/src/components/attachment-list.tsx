@@ -1,6 +1,7 @@
 'use client';
 
 import { cva } from 'class-variance-authority';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { cn } from '@trybun/ui/lib/utils';
 import {
   FileArchiveIcon,
@@ -159,6 +160,8 @@ interface AttachmentItemProps extends Omit<ComponentProps<'li'>, 'children'> {
   thumbnailUrl?: string;
   /** Shown only when given – the caller passes it when `allowedActions` contains `delete`. */
   onDelete?: () => void;
+  /** The ID of the file in a list read page by page: its name takes the focus (`LoadMore`). */
+  loadMoreId?: string;
 }
 
 /**
@@ -173,6 +176,7 @@ function AttachmentItem({
   state,
   thumbnailUrl,
   onDelete,
+  loadMoreId,
   className,
   ...props
 }: AttachmentItemProps) {
@@ -189,6 +193,7 @@ function AttachmentItem({
     }
   }, [announce, fileName, state, status, t]);
 
+  const paging = loadMoreId === undefined ? {} : loadMoreItem(loadMoreId);
   const isAvailable = state === 'available';
   const isRemoved = REMOVED_STATES.has(state);
   const isInlineImage = contentType !== undefined && INLINE_CONTENT_TYPES.has(contentType);
@@ -232,6 +237,7 @@ function AttachmentItem({
           // The `after` element stretches the link over the item: a 44 px target (§2.9). An image
           // opens in a new tab and says so in its accessible name (WCAG G201, §13.3).
           <a
+            {...paging}
             href={href}
             target={isInlineImage ? '_blank' : undefined}
             rel={isInlineImage ? 'noopener noreferrer' : undefined}
@@ -247,7 +253,10 @@ function AttachmentItem({
             )}
           </a>
         ) : (
-          <span className={cn('truncate font-medium', isRemoved && 'text-muted-foreground')}>
+          <span
+            {...paging}
+            className={cn('truncate font-medium', isRemoved && 'text-muted-foreground')}
+          >
             {fileName}
           </span>
         )}

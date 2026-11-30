@@ -52,7 +52,11 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
       )}
       <RowList ref={list}>
         {items.map((organization) => (
-          <ListRow key={organization.id} href={organizationHref(organization.id)}>
+          <ListRow
+            key={organization.id}
+            loadMoreId={organization.id}
+            href={organizationHref(organization.id)}
+          >
             <RowContent className="flex-row items-center gap-2">
               <RowTitle>{organization.name}</RowTitle>
               {organization.state === 'archived' && (
@@ -71,7 +75,6 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
         isFetchingNextPage={active.isFetchingNextPage || archived.isFetchingNextPage}
         hasNextPage={active.hasNextPage || archived.hasNextPage}
         onLoadMore={() => void (active.hasNextPage ? active : archived).fetchNextPage()}
-        itemCount={items.length}
         list={list}
       />
     </Section>

@@ -6,12 +6,12 @@ import { apiErrorOf } from '../src/lib/errors/api-error.js';
 export const FAILED_READ_MESSAGE = 'Something went wrong. Try again later.';
 
 /**
- * Seeds the state an infinite query is left in when a later page fails (**Load more**, #434): the
+ * Seeds the state an infinite query is left in when a later page fails (**Show more**, #434): the
  * pages already loaded with the status `error`. It leaves out the direction of the failed read, so
  * the query reads as `isRefetchError` rather than `isFetchNextPageError` – the lists treat both
  * alike – because with the direction the optimistic refetch of the stale data on mount would read
  * as `isFetchingNextPage`. For a render-state test on the server; a component test in jsdom
- * presses **Load more** instead, as a mounted query reads the stale data again (`refetchOnMount`).
+ * presses **Show more** instead, as a mounted query reads the stale data again (`refetchOnMount`).
  */
 export function seedFailedLaterPage<Page>(
   client: QueryClient,
@@ -35,4 +35,18 @@ export function expectInOrder(html: string, ...texts: string[]) {
   const indexes = texts.map((text) => html.indexOf(text));
   expect(indexes).not.toContain(-1);
   expect(indexes).toEqual([...indexes].sort((a, b) => a - b));
+}
+
+/**
+ * What `LoadMore` moves the focus to in `html` (§18.5): the elements a list marked with
+ * `loadMoreItem`, in order, each as its tag – with its slot, or else its role, where it has one.
+ */
+export function loadMoreItems(html: string): string[] {
+  return [...html.matchAll(/<(\w+)\b([^>]*\bdata-load-more-item="[^"]+"[^>]*)>/g)].map(
+    ([, tag = '', attributes = '']) => {
+      const kind =
+        /\bdata-slot="([^"]+)"/.exec(attributes)?.[1] ?? /\brole="([^"]+)"/.exec(attributes)?.[1];
+      return kind === undefined ? tag : `${tag}[${kind}]`;
+    },
+  );
 }

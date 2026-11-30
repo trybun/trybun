@@ -57,7 +57,7 @@ export function ProjectList({ state }: { state: ProjectState }) {
     <div className="flex flex-col gap-4">
       <RowList ref={list}>
         {items.map((project) => (
-          <ListRow key={project.id} href={projectSettingsHref(project.id)}>
+          <ListRow key={project.id} loadMoreId={project.id} href={projectSettingsHref(project.id)}>
             <RowContent className="md:flex-row md:items-center md:gap-3">
               <RowTitle>{project.name}</RowTitle>
               <span className="flex items-center gap-2">
@@ -80,7 +80,6 @@ export function ProjectList({ state }: { state: ProjectState }) {
         isFetchingNextPage={projects.isFetchingNextPage}
         hasNextPage={projects.hasNextPage}
         onLoadMore={() => void projects.fetchNextPage()}
-        itemCount={items.length}
         list={list}
       />
     </div>

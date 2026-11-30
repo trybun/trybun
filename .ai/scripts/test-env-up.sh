@@ -678,7 +678,7 @@ cat > "$DESCRIPTOR_TMP" <<EOF
   "platform": "linux",
   "sourceFingerprint": "$CURRENT_FP",
   "startedAt": "$(now)",
-  "notes": "Sign-in goes through Keycloak at localhost:8080: e-mail, password, then a TOTP code of TEST_TOTP_SECRET (all seeded accounts share it; a code is accepted once). The demo dataset has the projects CP, ERP and the archived LEGACY. Build reused: $REUSED_BUILD; boot ${ELAPSED}s; data reset: $([ "$RESET" = 1 ] && echo true || echo false). Per-user rate limit: $RATE_LIMIT_PER_USER requests per minute (TEST_ENV_RATE_LIMIT_PER_USER, default 10000). The data of earlier runs stays until a boot with --reset (before a local E2E run). For a second page of the lists (Load more): sh .ai/scripts/test-env-pages.sh add, and remove afterwards. Stop with: sh .ai/scripts/test-env-down.sh"
+  "notes": "Sign-in goes through Keycloak at localhost:8080: e-mail, password, then a TOTP code of TEST_TOTP_SECRET (all seeded accounts share it; a code is accepted once). The demo dataset has the projects CP, ERP and the archived LEGACY. Build reused: $REUSED_BUILD; boot ${ELAPSED}s; data reset: $([ "$RESET" = 1 ] && echo true || echo false). Per-user rate limit: $RATE_LIMIT_PER_USER requests per minute (TEST_ENV_RATE_LIMIT_PER_USER, default 10000). The data of earlier runs stays until a boot with --reset (before a local E2E run). For a second page of the lists (Show more): sh .ai/scripts/test-env-pages.sh add, and remove afterwards. Stop with: sh .ai/scripts/test-env-down.sh"
 }
 EOF
 flock "$QA_DIR" mv -f "$DESCRIPTOR_TMP" "$DESCRIPTOR"

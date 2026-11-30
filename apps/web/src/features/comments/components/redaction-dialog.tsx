@@ -18,6 +18,7 @@ import {
 import { Field, FieldLabel, FieldLegend, FieldSet, FormError } from '@trybun/ui/components/field';
 import { Text } from '@trybun/ui/components/text';
 import { DATE_TIME } from '@trybun/ui/components/timestamp';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { TriangleAlertIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
@@ -137,6 +138,7 @@ export function RedactionDialog({
               {items.map((revision) => (
                 <Field key={revision.id} orientation="horizontal">
                   <Checkbox
+                    {...loadMoreItem(revision.id)}
                     checked={!kept.has(revision.id)}
                     onCheckedChange={(checked) =>
                       setKept((current) => {
@@ -174,9 +176,7 @@ export function RedactionDialog({
             isFetchingNextPage={revisions.isFetchingNextPage}
             hasNextPage={revisions.hasNextPage}
             onLoadMore={() => void revisions.fetchNextPage()}
-            itemCount={items.length}
             list={list}
-            itemSelector=':scope > [data-slot="field"]'
           >
             <Text className="text-muted-foreground">{t('redaction.loadAll')}</Text>
           </QueryLoadMore>

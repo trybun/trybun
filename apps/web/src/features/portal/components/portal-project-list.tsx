@@ -51,7 +51,12 @@ export function PortalProjectList() {
     <div className="flex flex-col gap-4">
       <RowList ref={list} className="grid gap-3 md:grid-cols-2">
         {items.map((project) => (
-          <ListRow key={project.id} href={portalProjectHref(project.id)} size="reading">
+          <ListRow
+            key={project.id}
+            loadMoreId={project.id}
+            href={portalProjectHref(project.id)}
+            size="reading"
+          >
             <RowContent>
               <RowTitle>{project.name}</RowTitle>
             </RowContent>
@@ -66,7 +71,6 @@ export function PortalProjectList() {
         isFetchingNextPage={projects.isFetchingNextPage}
         hasNextPage={projects.hasNextPage}
         onLoadMore={() => void projects.fetchNextPage()}
-        itemCount={items.length}
         label={t('loadMore')}
         list={list}
       />

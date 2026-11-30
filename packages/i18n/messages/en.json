@@ -1124,7 +1124,8 @@
     "loadMore": {
       "show": "Show more",
       "loading": "Loading…",
-      "loaded": "{count, plural, one {# more item loaded} other {# more items loaded}}"
+      "loaded": "{count, plural, one {# more item loaded} other {# more items loaded}}",
+      "allShown": "All items are shown"
     },
     "markdownEditor": {
       "write": "Write",

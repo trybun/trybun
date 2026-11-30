@@ -5,6 +5,14 @@ import type { ComponentProps, ReactNode } from 'react';
 import { QueryErrorAlert } from './query-error-alert.js';
 import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
 
+/** The props of `LoadMore` that a place passes itself; each kind of place keeps its own set. */
+type LoadMoreOwnProps =
+  ComponentProps<typeof LoadMore> extends infer Props
+    ? Props extends unknown
+      ? Omit<Props, 'isLoading' | 'isBusy' | 'hasFailed'>
+      : never
+    : never;
+
 /**
  * The end of a list that a query reads page by page (§18.5): the error of a later page and, below
  * it, `LoadMore` of `@trybun/ui`, which reads the page again – so the error offers no **Reload
@@ -13,8 +21,10 @@ import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
  *
  * It takes plain values, not the query: `error` is the error to show here or `null` – a list that
  * shows the failure of its first page elsewhere passes `null` for it – and `isFetching` keeps the
- * button from cancelling a read of the list in the background. `children` stand between the error
- * and the button, e.g. a sentence on why every page is needed.
+ * button from cancelling a read of the list in the background (the guard of the "Infinite Queries"
+ * guide of TanStack Query; a click is not queued, and `cancelRefetch: false` would drop it without
+ * a sign). `children` stand between the error and the button, e.g. a sentence on why every page is
+ * needed. The records of the list mark what takes the focus with `loadMoreItem` of `@trybun/ui`.
  */
 export function QueryLoadMore({
   error,
@@ -34,7 +44,7 @@ export function QueryLoadMore({
   isFetching: boolean;
   isFetchingNextPage: boolean;
   children?: ReactNode;
-} & Omit<ComponentProps<typeof LoadMore>, 'isLoading' | 'isBusy'>) {
+} & LoadMoreOwnProps) {
   const hasText = loadMore.hasNextPage && children !== undefined;
   return (
     <>
@@ -53,6 +63,7 @@ export function QueryLoadMore({
         <LoadMore
           {...loadMore}
           isLoading={isFetchingNextPage}
+          hasFailed={error !== null}
           isBusy={isFetching && !isFetchingNextPage}
         />
       </div>

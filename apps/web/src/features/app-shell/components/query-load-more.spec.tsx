@@ -23,7 +23,7 @@ const PAGE = {
   isFetchingNextPage: false,
   hasNextPage: true,
   onLoadMore: () => {},
-  itemCount: 50,
+  list: { current: null },
 } as const;
 
 afterEach(cleanup);

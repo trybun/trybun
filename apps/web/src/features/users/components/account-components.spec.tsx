@@ -13,6 +13,7 @@ import {
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
+import { loadMoreItems } from '../../../../test/query-state.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 const replace = vi.hoisted(() => vi.fn());
@@ -341,6 +342,10 @@ describe('AccountList', () => {
       // The rows already loaded stay, in both layouts.
       expect(within(screen.getByRole('list', { name: 'Accounts' })).getByText('anna@acme.com'));
       expect(within(screen.getByRole('table')).getByText('anna@acme.com'));
+      expect(loadMoreItems(document.body.innerHTML)).toEqual([
+        'span[row-title]',
+        'th[table-row-header]',
+      ]);
       // Next to the button, which tries the same page again.
       expect(
         alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more' })),

@@ -6,6 +6,7 @@ import { Badge } from '@trybun/ui/components/badge';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import {
   Select,
   SelectContent,
@@ -168,7 +169,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
               <ListRow key={user.id}>
                 <div className="flex items-start gap-3">
                   <RowContent>
-                    <RowTitle>{nameOf(user)}</RowTitle>
+                    <RowTitle {...loadMoreItem(user.id)}>{nameOf(user)}</RowTitle>
                     {user.displayName !== null && user.email !== null && (
                       <RowDescription className="truncate">{user.email}</RowDescription>
                     )}
@@ -205,7 +206,10 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
                     <TableRow>
                       {/* A long name or address wraps, so the table never scrolls sideways and
                           the actions of a row stay in view at the tablet width (§2.9). */}
-                      <TableRowHeader className="min-w-28 wrap-anywhere whitespace-normal">
+                      <TableRowHeader
+                        className="min-w-28 wrap-anywhere whitespace-normal"
+                        {...loadMoreItem(user.id)}
+                      >
                         {user.displayName ?? t('noName')}
                       </TableRowHeader>
                       <TableCell className="min-w-28 wrap-anywhere whitespace-normal">
@@ -252,9 +256,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
         isFetchingNextPage={accounts.isFetchingNextPage}
         hasNextPage={accounts.hasNextPage}
         onLoadMore={() => void accounts.fetchNextPage()}
-        itemCount={rows.length}
         list={list}
-        itemSelector=":scope > ul > li, tbody > tr"
       />
     </div>
   );

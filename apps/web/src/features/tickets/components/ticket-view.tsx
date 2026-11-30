@@ -152,14 +152,20 @@ function Timeline({
         : (event.actor.displayName ?? t('unknownPerson'));
     if (event.type === 'sharing_approved') {
       return (
-        <TimelineEvent key={event.id} at={event.createdAt} reading>
+        <TimelineEvent key={event.id} at={event.createdAt} loadMoreId={event.id} reading>
           {t('sharedWithEveryone')}
         </TimelineEvent>
       );
     }
     if (isStatusChange(event)) {
       return (
-        <TimelineEvent key={event.id} at={event.createdAt} reading detail={actor}>
+        <TimelineEvent
+          key={event.id}
+          at={event.createdAt}
+          loadMoreId={event.id}
+          reading
+          detail={actor}
+        >
           {t('statusChanged', { status: tStatuses(publicStatusTo(event)) })}
         </TimelineEvent>
       );
@@ -169,7 +175,7 @@ function Timeline({
       return null;
     }
     return (
-      <TimelineEvent key={event.id} at={event.createdAt} reading>
+      <TimelineEvent key={event.id} at={event.createdAt} loadMoreId={event.id} reading>
         {t(event.type === 'attachment_added' ? 'attachmentAdded' : 'attachmentDeleted', {
           person: actor,
           file,

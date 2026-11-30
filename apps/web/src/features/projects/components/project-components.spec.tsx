@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   expectInOrder,
   FAILED_READ_MESSAGE as FAILED,
+  loadMoreItems,
   seedFailedLaterPage,
 } from '../../../../test/query-state.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
@@ -152,6 +153,7 @@ describe('ProjectList', () => {
     );
 
     expectInOrder(html, 'Customer portal', 'role="alert"', FAILED, 'Show more');
+    expect(loadMoreItems(html)).toEqual(['a[list-row]']);
   });
 
   it('shows the wait without Reload page above Show more when a later page is refused (#433)', () => {
@@ -341,6 +343,7 @@ describe('ProjectMembers', () => {
     );
 
     expectInOrder(html, 'Anna Nowak', 'role="alert"', FAILED, 'Show more');
+    expect(loadMoreItems(html)).toEqual(['span[row-title]']);
   });
 
   it('shows the wait without Reload page above Show more when a later page is refused (#433)', () => {
@@ -502,6 +505,7 @@ describe('ProjectInvitations', () => {
     );
 
     expectInOrder(html, 'ewa@customer.example.com', 'role="alert"', FAILED, 'Show more');
+    expect(loadMoreItems(html)).toEqual(['span[row-title]']);
   });
 
   it('is not shown without pending invitations', () => {
@@ -576,6 +580,7 @@ describe('ProjectOrganizations', () => {
     });
 
     expectInOrder(html, 'Acme', 'role="alert"', FAILED, 'Show more');
+    expect(loadMoreItems(html)).toEqual(['a[list-row]']);
     // Not in place of the rows or their empty state.
     expect(html.match(/role="alert"/g)).toHaveLength(1);
   });

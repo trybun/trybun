@@ -422,9 +422,7 @@ function TicketResults({
         isFetchingNextPage={tickets.isFetchingNextPage}
         hasNextPage={tickets.hasNextPage}
         onLoadMore={() => void tickets.fetchNextPage()}
-        itemCount={items.length}
         list={list}
-        itemSelector="ul > li, tbody > tr"
       />
       {outcome !== null && (
         <LazyBulkChangeResultDialog

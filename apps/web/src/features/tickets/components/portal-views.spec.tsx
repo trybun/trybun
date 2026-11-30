@@ -9,6 +9,7 @@ import { attachmentResponse } from '../../../../test/factories/attachment.factor
 import { createFakeApiClient, laterPagesFail } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
+import { loadMoreItems } from '../../../../test/query-state.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -237,6 +238,7 @@ describe('when Show more fails (#434)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe('Something went wrong. Try again later.');
     expect(screen.getByText('Wrong VAT rate')).toBeDefined();
+    expect(loadMoreItems(document.body.innerHTML)).toEqual(['a[list-row]']);
     expect(
       alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more tickets' })),
     ).toBe(true);
@@ -255,6 +257,7 @@ describe('when Show more fails (#434)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe('Something went wrong. Try again later.');
     expect(screen.getByRole('link', { name: 'Customer portal' })).toBeDefined();
+    expect(loadMoreItems(document.body.innerHTML)).toEqual(['a[list-row]']);
     expect(
       alert.nextElementSibling?.contains(
         screen.getByRole('button', { name: 'Show more projects' }),

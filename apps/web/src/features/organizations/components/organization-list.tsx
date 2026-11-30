@@ -54,7 +54,11 @@ export function OrganizationList({ state }: { state: OrganizationState }) {
     <div className="flex flex-col gap-4">
       <RowList ref={list}>
         {items.map((organization) => (
-          <ListRow key={organization.id} href={organizationHref(organization.id)}>
+          <ListRow
+            key={organization.id}
+            loadMoreId={organization.id}
+            href={organizationHref(organization.id)}
+          >
             <RowContent className="md:flex-row md:items-center md:gap-3">
               <RowTitle>{organization.name}</RowTitle>
               <RowDescription className="min-w-0 flex-1 truncate">
@@ -77,7 +81,6 @@ export function OrganizationList({ state }: { state: OrganizationState }) {
         isFetchingNextPage={organizations.isFetchingNextPage}
         hasNextPage={organizations.hasNextPage}
         onLoadMore={() => void organizations.fetchNextPage()}
-        itemCount={items.length}
         list={list}
       />
     </div>

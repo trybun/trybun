@@ -1124,7 +1124,8 @@
     "loadMore": {
       "show": "Pokaż więcej",
       "loading": "Wczytywanie…",
-      "loaded": "{count, plural, one {Wczytano # kolejną pozycję} few {Wczytano # kolejne pozycje} many {Wczytano # kolejnych pozycji} other {Wczytano # kolejnej pozycji}}"
+      "loaded": "{count, plural, one {Wczytano # kolejną pozycję} few {Wczytano # kolejne pozycje} many {Wczytano # kolejnych pozycji} other {Wczytano # kolejnej pozycji}}",
+      "allShown": "Wszystkie pozycje są pokazane"
     },
     "markdownEditor": {
       "write": "Pisz",

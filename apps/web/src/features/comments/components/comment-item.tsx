@@ -16,6 +16,7 @@ import { Timestamp } from '@trybun/ui/components/timestamp';
 import { toast } from '@trybun/ui/components/toast';
 import { attachmentContentPath } from '@trybun/ui/lib/attachment-path';
 import { cn } from '@trybun/ui/lib/utils';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { EllipsisIcon, LockIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -77,7 +78,12 @@ export function CommentItem({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 type-body">
-          <Text render={<span />} variant="body-strong" className="break-words">
+          <Text
+            render={<span />}
+            variant="body-strong"
+            className="break-words"
+            {...loadMoreItem(comment.id)}
+          >
             {author}
           </Text>
           <Timestamp value={comment.createdAt} className="text-muted-foreground" />

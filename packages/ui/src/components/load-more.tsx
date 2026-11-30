@@ -1,138 +1,174 @@
 'use client';
 
+import { LOAD_MORE_ITEM_ATTRIBUTE } from '@trybun/ui/lib/load-more-item';
 import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Button } from './button.js';
 
-/** The items of `list` that are shown, in document order. */
-function shownItems(list: HTMLElement | null | undefined, selector: string): HTMLElement[] {
+/** The marked elements of `list` that are shown, in document order. */
+function shownItems(list: HTMLElement | null | undefined): HTMLElement[] {
   if (list === null || list === undefined) {
     return [];
   }
-  return [...list.querySelectorAll<HTMLElement>(selector)].filter(
+  return [...list.querySelectorAll<HTMLElement>(`[${LOAD_MORE_ITEM_ATTRIBUTE}]`)].filter(
     // A list rendered twice – a table for wide screens, cards for phones – shows one of them.
     (item) => item.getClientRects().length > 0,
   );
 }
 
-/**
- * Moves the focus to `item`: to the link of the record when the item is or holds one, else to the
- * item itself – never to another control of it, e.g. a button that removes the record.
- */
-function focusItem(item: HTMLElement) {
-  const link = item.matches('a[href]') ? item : item.querySelector<HTMLElement>('a[href]');
-  if (link !== null) {
-    link.focus();
-    return;
-  }
-  item.tabIndex = -1;
-  item.focus();
+function idOf(item: HTMLElement): string {
+  return item.getAttribute(LOAD_MORE_ITEM_ATTRIBUTE) ?? '';
 }
 
+/** Moves the focus to `element`; a text becomes focusable for a script only (`tabindex="-1"`). */
+function moveFocusTo(element: HTMLElement) {
+  if (element.tabIndex < 0 && !element.hasAttribute('tabindex')) {
+    element.tabIndex = -1;
+  }
+  element.focus();
+}
+
+/** Where the new items are: in a list of marked records, or not on the page. */
+type Place =
+  | {
+      /** The element that holds the records, each marked with `loadMoreItem`. */
+      list: RefObject<HTMLElement | null>;
+      itemCount?: never;
+      fallbackFocus?: never;
+    }
+  | {
+      list?: never;
+      /** The number of items read so far, for a list that is not on the page (a closed picker). */
+      itemCount: number;
+      /** What takes the focus when the last page removes the button, e.g. the picker. */
+      fallbackFocus: RefObject<HTMLElement | null>;
+    };
+
 /**
- * The end of a list read page by page: the button that reads the next page. It is the pattern of
- * GitLab Pajamas, Carbon and BBC GEL over the button of the library; no list is numbered, as the
- * API pages by a cursor without a total.
+ * The end of a list read page by page: the button that reads the next page (the "load more"
+ * pattern of GitLab Pajamas and Primer over the button of the library). No list is numbered, as
+ * the API pages by a cursor without a total.
  *
  * - While a page is read the button says so and is `aria-disabled`, not `disabled`: a disabled
  *   button would lose the focus to the document (HTML Standard), and with it the person's place.
- *   `isBusy` does the same without the text, e.g. while the list is read again in the background,
- *   when a click would cancel that read (TanStack Query).
- * - When the page has come, a polite status says how many items it added (WCAG 4.1.3), and the
- *   focus goes to the first of them – they stand above the button, so from the button a keyboard
- *   would have to walk back through all of them (BBC GEL, Primer, GitLab). `list` is the element
- *   that holds the items and `itemSelector` finds them in it. Without `list` the focus stays on
- *   the button; when the last page removes the button, it goes to the status.
- * - The focus is moved only for the person who pressed the button and is still on it.
+ *   `isBusy` does the same without the text, while the list is read again in the background, when
+ *   a click would cancel that read (TanStack Query, "Infinite Queries").
+ * - When the page has come, the focus goes to its first record (`loadMoreItem`) – the new records
+ *   stand above the button, so from the button a keyboard would walk back through all of them
+ *   (Primer "Focus management", GitLab Pajamas "Loading more"). Nothing is announced then: the
+ *   record that takes the focus is the message, and a status at the same moment can replace it in
+ *   a screen reader.
+ * - The polite status speaks only where the focus does not land on a new record (WCAG 4.1.3): for
+ *   the person who moved on during the read – their focus is left alone –, for a list that is not
+ *   on the page, and for a page that showed nothing new. It says how many records came, counted
+ *   as shown, or that all are shown.
+ * - The button is removed only after the focus has left it, so the last page never drops the
+ *   focus to the document – or, in a dialog, to the dialog itself. When the last page showed
+ *   nothing new, the focus goes to the last record.
+ * - `hasFailed`: the read failed; the place shows the error, and the focus stays for the retry.
  *
- * `itemCount` is the number of items read so far. `label` replaces "Show more", e.g. with a noun.
- * The button is as wide as the list on phones; `className` reaches it.
+ * `label` replaces "Show more", e.g. with a noun. The button is as wide as the list on phones;
+ * `className` reaches it.
  */
 function LoadMore({
   hasNextPage,
   isLoading,
   isBusy = false,
+  hasFailed = false,
   onLoadMore,
-  itemCount,
   label,
   list,
-  itemSelector = ':scope > li',
+  itemCount = 0,
+  fallbackFocus,
   className,
 }: {
   hasNextPage: boolean;
   isLoading: boolean;
   isBusy?: boolean;
+  hasFailed?: boolean;
   onLoadMore: () => void;
-  itemCount: number;
   label?: ReactNode;
-  list?: RefObject<HTMLElement | null>;
-  itemSelector?: string;
   className?: string;
-}) {
+} & Place) {
   const t = useTranslations('ui.loadMore');
   const [message, setMessage] = useState('');
   // The status is there from the first button on, so it exists before its text changes (ARIA22),
   // and stays after the last page, when the button is gone; a list of one page has none.
   const [hasBeenPressed, setHasBeenPressed] = useState(false);
-  const status = useRef<HTMLSpanElement>(null);
+  // The button stays until the focus has left it, also when its page was the last.
+  const [isSettling, setIsSettling] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   /** What was there when the button was pressed, until its page has come or failed. */
-  const pressed = useRef<{ itemCount: number; shown: number } | null>(null);
+  const pressed = useRef<{ ids: Set<string>; itemCount: number; hasStarted: boolean } | null>(null);
 
   useEffect(() => {
-    if (isLoading || pressed.current === null) {
-      return;
-    }
     const before = pressed.current;
+    if (before === null) {
+      return;
+    }
+    if (isLoading) {
+      before.hasStarted = true;
+      return;
+    }
+    if (!before.hasStarted) {
+      return;
+    }
     pressed.current = null;
-    const added = itemCount - before.itemCount;
-    if (added <= 0) {
-      // The read failed: its alert says so, and the focus stays on the button for the retry.
+    setIsSettling(false);
+    if (hasFailed) {
       return;
     }
-    setMessage(t('loaded', { count: added }));
-    const active = document.activeElement;
-    const isStillHere = active === null || active === document.body || active === button.current;
-    if (!isStillHere) {
+    const shown = shownItems(list?.current);
+    const fresh = shown.filter((item) => !before.ids.has(idOf(item)));
+    const added =
+      list === undefined
+        ? Math.max(itemCount - before.itemCount, 0)
+        : new Set(fresh.map(idOf)).size;
+    const isStillHere = document.activeElement === button.current;
+    const firstNew = fresh[0];
+    if (isStillHere && firstNew !== undefined) {
+      moveFocusTo(firstNew);
       return;
     }
-    const firstNew = shownItems(list?.current, itemSelector)[before.shown];
-    if (firstNew !== undefined) {
-      focusItem(firstNew);
-    } else if (!hasNextPage) {
-      status.current?.focus();
+    if (isStillHere && !hasNextPage) {
+      const target = fallbackFocus?.current ?? shown.at(-1) ?? list?.current;
+      if (target !== null && target !== undefined) {
+        moveFocusTo(target);
+      }
     }
-  }, [isLoading, itemCount, hasNextPage, list, itemSelector, t]);
+    setMessage(added > 0 || hasNextPage ? t('loaded', { count: added }) : t('allShown'));
+  }, [isLoading, hasFailed, hasNextPage, list, itemCount, fallbackFocus, t]);
 
   return (
     <>
       {(hasNextPage || hasBeenPressed) && (
-        <span
-          ref={status}
-          data-slot="load-more-status"
-          role="status"
-          tabIndex={-1}
-          className="sr-only"
-        >
+        <span data-slot="load-more-status" role="status" className="sr-only">
           {message}
         </span>
       )}
-      {hasNextPage && (
+      {(hasNextPage || isSettling) && (
         <Button
           ref={button}
           data-slot="load-more"
           type="button"
           variant="outline"
-          className={cn('w-full md:w-fit', className)}
-          disabled={isLoading || isBusy}
+          className={cn(
+            'w-full aria-disabled:pointer-events-none aria-disabled:opacity-50 md:w-fit',
+            className,
+          )}
+          disabled={isLoading || isBusy || !hasNextPage}
           focusableWhenDisabled
-          onClick={() => {
+          onClick={(event) => {
+            // Safari does not focus a button on a click, and the focus says who is still here.
+            event.currentTarget.focus();
             pressed.current = {
+              ids: new Set(shownItems(list?.current).map(idOf)),
               itemCount,
-              shown: shownItems(list?.current, itemSelector).length,
+              hasStarted: false,
             };
             setHasBeenPressed(true);
+            setIsSettling(true);
             setMessage('');
             onLoadMore();
           }}

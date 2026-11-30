@@ -463,6 +463,21 @@
 }
 
 /*
+ * The text that takes the focus as the first record of a new page of `LoadMore` – the title of a
+ * row, the row header of a table: the 2 px indicator of a borderless element (§13.4), as a real
+ * outline, so forced colours keep it. `:focus-visible` shows it after a key and not after a click
+ * (Selectors 4). In a table it sits inside the cell, where the scrolling table cannot cut it off.
+ */
+@layer components {
+  [data-load-more-item][tabindex='-1']:focus-visible {
+    @apply rounded-inner outline-2 outline-offset-2 outline-ring outline-solid;
+  }
+  th[data-load-more-item][tabindex='-1']:focus-visible {
+    @apply -outline-offset-2;
+  }
+}
+
+/*
  * Syntax highlighting of code blocks in rendered Markdown (§6.2): the classes of `rehype-highlight`
  * (highlight.js) coloured with theme tokens, so light and dark follow the theme and the strict CSP
  * needs no inline styles (§13.5). Every colour keeps the text contrast of WCAG AA on `sunken`, the background of code blocks.

@@ -80,6 +80,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
               contentType={attachment.contentType}
               href={href}
               state={attachmentStateOf(attachment.status)}
+              loadMoreId={attachment.id}
               {...(attachment.isImage ? { thumbnailUrl: href } : {})}
               {...(attachment.allowedActions.includes('delete')
                 ? { onDelete: () => setPending(attachment) }
@@ -96,7 +97,6 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
         isFetchingNextPage={attachments.isFetchingNextPage}
         hasNextPage={attachments.hasNextPage}
         onLoadMore={() => void attachments.fetchNextPage()}
-        itemCount={items.length}
         label={t('loadMore')}
         list={list}
       />

@@ -1,5 +1,6 @@
 import { Text } from '@trybun/ui/components/text';
 import { Timestamp } from '@trybun/ui/components/timestamp';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import type { ReactNode } from 'react';
 
 /**
@@ -11,17 +12,25 @@ export function TimelineEvent({
   at,
   reading = false,
   detail,
+  loadMoreId,
   children,
 }: {
   /** The moment of the event, an ISO 8601 date and time. */
   at: string;
   reading?: boolean;
   detail?: ReactNode;
+  /** The ID of the event in the timeline: its text takes the focus as the first of a new page. */
+  loadMoreId?: string;
   children: ReactNode;
 }) {
   return (
     <li className="flex flex-col">
-      <Text render={<span />} variant={reading ? 'body-reading' : 'body'} className="break-words">
+      <Text
+        render={<span />}
+        variant={reading ? 'body-reading' : 'body'}
+        className="break-words"
+        {...(loadMoreId === undefined ? {} : loadMoreItem(loadMoreId))}
+      >
         {children}
       </Text>
       <Text render={<span />} className="text-muted-foreground">

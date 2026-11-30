@@ -1,59 +1,151 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useRef, useState } from 'react';
-import { expect, waitFor } from 'storybook/test';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
+import { useRef, useState, type ReactNode } from 'react';
+import { expect, screen, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog.js';
 import { LoadMore } from './load-more.js';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from './table.js';
 
 const PAGE = 3;
 
-/** A list of three pages whose next page comes when the story lets it. */
+type Layout = 'texts' | 'links' | 'table' | 'cardsAndTable' | 'picker';
+
+/** The tickets of the pages read so far, as the layout shows them. */
+function TicketRecords({ layout, ids }: { layout: Layout; ids: readonly number[] }) {
+  const cards = (className?: string) => (
+    <ul aria-label="Tickets" className={`flex flex-col gap-2 ${className ?? ''}`}>
+      {ids.map((id) => (
+        <li key={id} className="rounded-container border border-border p-3 type-body">
+          {layout === 'links' ? (
+            <a
+              href={`#ticket-${id}`}
+              className="inline-flex min-h-11 items-center"
+              {...loadMoreItem(String(id))}
+            >
+              Ticket {id}
+            </a>
+          ) : (
+            <span {...loadMoreItem(String(id))}>Ticket {id}</span>
+          )}
+          <button type="button" className="ml-2 min-h-11 px-2">
+            Remove {id}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+  const table = (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Ticket</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {ids.map((id) => (
+          <TableRow key={id}>
+            <TableRowHeader {...loadMoreItem(String(id))}>Ticket {id}</TableRowHeader>
+            <TableCell>Open</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+  if (layout === 'table') {
+    return table;
+  }
+  if (layout === 'cardsAndTable') {
+    // Both are in the page, as in the lists of the application; one of them is shown.
+    return (
+      <>
+        {cards('md:hidden')}
+        <div className="hidden md:block">{table}</div>
+      </>
+    );
+  }
+  return cards();
+}
+
+/**
+ * A list of `pages` pages whose next page comes when the story lets it. `archived` records stand
+ * after the paged ones, as in a list of two queries; `emptyLastPage` ends with a page of nothing.
+ */
 function Tickets({
-  links = false,
+  layout = 'texts',
+  pages = 3,
   fails = false,
-  withoutList = false,
+  archived = false,
+  emptyLastPage = false,
   label,
 }: {
-  links?: boolean;
+  layout?: Layout;
+  pages?: number;
   fails?: boolean;
-  withoutList?: boolean;
+  archived?: boolean;
+  emptyLastPage?: boolean;
   label?: string;
 }) {
-  const list = useRef<HTMLUListElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLButtonElement>(null);
+  const [page, setPage] = useState(1);
   const [count, setCount] = useState(PAGE);
+  const [reads, setReads] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
+  const ids = [
+    ...Array.from({ length: count }, (_, index) => index + 1),
+    ...(archived ? [101, 102] : []),
+  ];
+  const shared = {
+    hasNextPage: page < pages,
+    isLoading,
+    isBusy,
+    hasFailed,
+    onLoadMore: () => {
+      setReads((value) => value + 1);
+      setHasFailed(false);
+      setIsLoading(true);
+    },
+    ...(label === undefined ? {} : { label }),
+  };
   return (
     <div className="flex max-w-md flex-col gap-4">
-      <ul ref={list} aria-label="Tickets" className="flex flex-col gap-2">
-        {Array.from({ length: count }, (_, index) => (
-          <li key={index} className="rounded-container border border-border p-3 type-body">
-            {links ? (
-              <a href={`#ticket-${index + 1}`} className="inline-flex min-h-11 items-center">
-                Ticket {index + 1}
-              </a>
-            ) : (
-              `Ticket ${index + 1}`
-            )}
-            <button type="button" className="ml-2 min-h-11 px-2">
-              Remove {index + 1}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <LoadMore
-        hasNextPage={count < 3 * PAGE}
-        isLoading={isLoading}
-        isBusy={isBusy}
-        onLoadMore={() => setIsLoading(true)}
-        itemCount={count}
-        {...(withoutList ? {} : { list })}
-        {...(label === undefined ? {} : { label })}
-      />
+      {layout === 'picker' ? (
+        <button ref={picker} type="button" className="min-h-11 border border-border px-3 text-left">
+          Choose a project ({count})
+        </button>
+      ) : (
+        <div ref={list} className="contents">
+          <TicketRecords layout={layout} ids={ids} />
+        </div>
+      )}
+      {layout === 'picker' ? (
+        <LoadMore {...shared} itemCount={count} fallbackFocus={picker} />
+      ) : (
+        <LoadMore {...shared} list={list} />
+      )}
+      <output aria-label="Reads">{reads}</output>
       <button
         type="button"
         onClick={() => {
           setIsLoading(false);
-          if (!fails) {
+          if (fails) {
+            setHasFailed(true);
+            return;
+          }
+          setPage((value) => value + 1);
+          if (!(emptyLastPage && page + 1 === pages)) {
             setCount((value) => value + PAGE);
           }
         }}
@@ -67,10 +159,25 @@ function Tickets({
   );
 }
 
+/** The list in a modal dialog, as the edit history of a comment. */
+function TicketsInADialog({ children }: { children: ReactNode }) {
+  return (
+    <Dialog defaultOpen>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Tickets</DialogTitle>
+          <DialogDescription>The tickets of the project.</DialogDescription>
+        </DialogHeader>
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 const meta = {
   title: 'Components/LoadMore',
   component: LoadMore,
-  args: { hasNextPage: true, isLoading: false, onLoadMore: () => {}, itemCount: PAGE },
+  args: { hasNextPage: true, isLoading: false, onLoadMore: () => {}, list: { current: null } },
   render: () => <Tickets />,
 } satisfies Meta<typeof LoadMore>;
 
@@ -78,140 +185,240 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** Presses the button of the list and lets its page arrive. */
-async function loadPage(canvas: Parameters<NonNullable<Story['play']>>[0]['canvas']) {
-  const button = canvas.getByRole('button', { name: /Show more|Loading/ });
+const showMore = () => screen.getByRole('button', { name: /Show more|Loading/ });
+const status = () => screen.getByRole('status', { name: '' });
+const reads = () => screen.getByRole('status', { name: 'Reads' });
+
+/** Presses the button of the list, as a person on it does. */
+async function press() {
+  const button = showMore();
   button.focus();
   button.click();
   await waitFor(() => expect(button).toHaveTextContent('Loading…'));
-  canvas.getByRole('button', { name: 'The page arrives' }).click();
+}
+
+function arrive() {
+  screen.getByRole('button', { name: 'The page arrives' }).click();
+}
+
+/** Presses the button of the list and lets its page arrive. */
+async function loadPage() {
+  await press();
+  arrive();
 }
 
 // While its page is read the button says so, cannot be pressed again and keeps the focus: it is
 // `aria-disabled`, not `disabled`, which would drop the focus to the document.
 export const Loading: Story = {
-  play: async ({ canvas }) => {
-    const button = canvas.getByRole('button', { name: 'Show more' });
-    await expect(canvas.getByRole('status')).toBeEmptyDOMElement();
-    button.focus();
-    button.click();
-    await waitFor(() => expect(button).toHaveTextContent('Loading…'));
+  play: async () => {
+    const button = showMore();
+    await expect(status()).toBeEmptyDOMElement();
+    // The status is for screen readers only.
+    await expect(status().getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    await press();
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).not.toHaveAttribute('disabled');
     await expect(button).toHaveFocus();
     // It looks disabled and takes no pointer.
     await waitFor(() => expect(getComputedStyle(button).opacity).toBe('0.5'));
     await expect(getComputedStyle(button).pointerEvents).toBe('none');
-    // A second press reads nothing more: the list still has its three items.
+    // A second press reads nothing more.
+    await expect(reads()).toHaveTextContent('1');
     button.click();
-    await expect(canvas.getAllByRole('listitem')).toHaveLength(PAGE);
+    await expect(reads()).toHaveTextContent('1');
   },
 };
 
-// When the page has come, a polite status says how many items it added and the focus is on the
-// first of them – the item itself here, never the button inside it that removes the record.
-export const FocusOnTheFirstNewItem: Story = {
-  play: async ({ canvas }) => {
-    await loadPage(canvas);
-    await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(2 * PAGE));
-    await waitFor(() =>
-      expect(canvas.getByRole('status')).toHaveTextContent('3 more items loaded'),
-    );
-    const firstNew = canvas.getAllByRole('listitem')[PAGE]!;
-    await expect(firstNew).toHaveFocus();
+// When the page has come, the focus is on the name of its first record – never on the button
+// inside it that removes the record – with the focus indicator of the library, and nothing is
+// announced: the record is the message.
+export const FocusOnTheFirstNewRecord: Story = {
+  play: async () => {
+    await loadPage();
+    const firstNew = await screen.findByText('Ticket 4');
+    await waitFor(() => expect(firstNew).toHaveFocus());
     await expect(firstNew).toHaveAttribute('tabindex', '-1');
-    await expect(firstNew).toHaveTextContent('Ticket 4');
+    await expect(status()).toBeEmptyDOMElement();
+    await waitFor(() => expect(getComputedStyle(firstNew).outlineStyle).toBe('solid'));
+    await expect(getComputedStyle(firstNew).outlineWidth).toBe('2px');
     // The button is back for the next page.
-    const button = canvas.getByRole('button', { name: 'Show more' });
-    await expect(button).toHaveAttribute('aria-disabled', 'false');
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
   },
 };
 
-// A record with a link takes the focus on its link.
+// A record with a link takes the focus on its link, which keeps its own tab stop.
 export const FocusOnTheLinkOfTheRecord: Story = {
-  render: () => <Tickets links />,
-  play: async ({ canvas }) => {
-    await loadPage(canvas);
-    await waitFor(() => expect(canvas.getByRole('link', { name: 'Ticket 4' })).toHaveFocus());
+  render: () => <Tickets layout="links" />,
+  play: async () => {
+    await loadPage();
+    const link = await screen.findByRole('link', { name: 'Ticket 4' });
+    await waitFor(() => expect(link).toHaveFocus());
+    await expect(link).not.toHaveAttribute('tabindex');
   },
 };
 
-// The last page removes the button; the focus is on the first new item, not lost to the document.
+// In a table the row header of the first new row takes the focus; its indicator is inside the cell.
+export const TableRows: Story = {
+  render: () => <Tickets layout="table" />,
+  play: async () => {
+    await loadPage();
+    const header = await screen.findByRole('rowheader', { name: 'Ticket 4' });
+    await waitFor(() => expect(header).toHaveFocus());
+    await waitFor(() => expect(getComputedStyle(header).outlineOffset).toBe('-2px'));
+  },
+};
+
+// A list rendered as cards and as a table: the focus goes to the one that is shown.
+export const CardsAndTableOnDesktop: Story = {
+  render: () => <Tickets layout="cardsAndTable" />,
+  globals: viewport('desktop'),
+  play: async () => {
+    await loadPage();
+    const header = await screen.findByRole('rowheader', { name: 'Ticket 4' });
+    await waitFor(() => expect(header).toHaveFocus());
+  },
+};
+
+export const CardsAndTableOnAPhone: Story = {
+  render: () => <Tickets layout="cardsAndTable" />,
+  globals: viewport('phone'),
+  play: async () => {
+    await loadPage();
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2 * PAGE));
+    await waitFor(() => expect(document.activeElement).toHaveTextContent('Ticket 4'));
+    await expect(document.activeElement?.closest('li')).not.toBeNull();
+  },
+};
+
+// New records that come before records already shown – a list of two queries – are found by
+// their IDs, not by their place: the focus is on the first of them.
+export const NewRecordsBeforeOldOnes: Story = {
+  render: () => <Tickets archived />,
+  play: async () => {
+    await loadPage();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(screen.getAllByRole('listitem').at(-1)).toHaveTextContent('Ticket 102');
+  },
+};
+
+// The last page removes the button only after the focus has left it: the focus is on the first new
+// record, not lost to the document.
 export const LastPage: Story = {
-  play: async ({ canvas }) => {
-    await loadPage(canvas);
-    await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(2 * PAGE));
-    await loadPage(canvas);
-    await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(3 * PAGE));
-    await expect(canvas.queryByRole('button', { name: 'Show more' })).toBeNull();
-    await expect(canvas.getAllByRole('listitem')[2 * PAGE]).toHaveFocus();
-    await expect(canvas.getByRole('status')).toHaveTextContent('3 more items loaded');
-    await expect(document.activeElement).not.toBe(document.body);
+  play: async () => {
+    await loadPage();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await loadPage();
+    await waitFor(() => expect(screen.getByText('Ticket 7')).toHaveFocus());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    await expect(screen.getByText('Ticket 7')).toHaveFocus();
+    await expect(status()).toBeEmptyDOMElement();
   },
 };
 
-// Without a list the focus stays on the button, and goes to the status when the button is gone.
-export const WithoutAList: Story = {
-  render: () => <Tickets withoutList label="Show more projects" />,
-  play: async ({ canvas }) => {
-    const button = canvas.getByRole('button', { name: 'Show more projects' });
+// In a modal dialog the last page leaves the focus on the first new record, not on the dialog.
+export const LastPageInADialog: Story = {
+  render: () => (
+    <TicketsInADialog>
+      <Tickets pages={2} />
+    </TicketsInADialog>
+  ),
+  play: async () => {
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeVisible());
+    await loadPage();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    // Also after the frame in which the dialog restores a lost focus to itself.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(screen.getByText('Ticket 4')).toHaveFocus();
+  },
+};
+
+// A last page that shows nothing new: the focus goes to the last record, and the status says that
+// all are shown.
+export const LastPageWithNothingNew: Story = {
+  render: () => <Tickets pages={2} emptyLastPage />,
+  play: async () => {
+    await loadPage();
+    await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
+    await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
+    await expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+  },
+};
+
+// A list that is not on the page – the options of a closed picker: the focus stays on the button
+// and the status says how many came; the last page leaves the focus on the picker.
+export const ListOutOfThePage: Story = {
+  render: () => <Tickets layout="picker" label="Show more projects" />,
+  play: async () => {
+    const button = screen.getByRole('button', { name: 'Show more projects' });
     button.focus();
     button.click();
-    canvas.getByRole('button', { name: 'The page arrives' }).click();
-    await waitFor(() =>
-      expect(canvas.getByRole('status')).toHaveTextContent('3 more items loaded'),
-    );
+    await waitFor(() => expect(button).toHaveTextContent('Loading…'));
+    arrive();
+    await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
     await expect(button).toHaveFocus();
     button.click();
-    canvas.getByRole('button', { name: 'The page arrives' }).click();
-    await waitFor(() => expect(canvas.queryByRole('button', { name: /Show more/ })).toBeNull());
-    await waitFor(() => expect(canvas.getByRole('status')).toHaveFocus());
+    // A press empties the status, so the same text is announced again.
+    await waitFor(() => expect(status()).toBeEmptyDOMElement());
+    await waitFor(() => expect(button).toHaveTextContent('Loading…'));
+    arrive();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Choose a project (9)' })).toHaveFocus(),
+    );
+    await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
+    await expect(screen.queryByRole('button', { name: /Show more/ })).toBeNull();
   },
 };
 
-// A page that fails adds nothing: no status, and the focus stays on the button for the retry.
+// A page that fails says nothing here – the place shows the error – and the focus stays on the
+// button for the retry.
 export const FailedPage: Story = {
   render: () => <Tickets fails />,
-  play: async ({ canvas }) => {
-    await loadPage(canvas);
-    const button = canvas.getByRole('button', { name: 'Show more' });
+  play: async () => {
+    await loadPage();
+    const button = showMore();
     await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'false'));
     await expect(button).toHaveFocus();
-    await expect(canvas.getByRole('status')).toBeEmptyDOMElement();
-    await expect(canvas.getAllByRole('listitem')).toHaveLength(PAGE);
+    await expect(status()).toBeEmptyDOMElement();
+    await expect(screen.getAllByRole('listitem')).toHaveLength(PAGE);
   },
 };
 
-// The focus is moved only for the person who is still on the button.
+// The focus of a person who moved on during the read is left alone; the status tells them how
+// many records came.
 export const FocusElsewhere: Story = {
-  play: async ({ canvas }) => {
-    const button = canvas.getByRole('button', { name: 'Show more' });
-    button.focus();
-    button.click();
-    const elsewhere = canvas.getByRole('button', { name: 'Remove 1' });
+  play: async () => {
+    await press();
+    const elsewhere = screen.getByRole('button', { name: 'Remove 1' });
     elsewhere.focus();
-    canvas.getByRole('button', { name: 'The page arrives' }).click();
-    await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(2 * PAGE));
+    arrive();
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2 * PAGE));
+    await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
     await expect(elsewhere).toHaveFocus();
-    await expect(canvas.getByRole('status')).toHaveTextContent('3 more items loaded');
   },
 };
 
 // While the list is read again in the background the button cannot be pressed, and keeps its text.
 export const BusyInTheBackground: Story = {
-  play: async ({ canvas }) => {
-    canvas.getByRole('button', { name: 'Read again in the background' }).click();
-    const button = canvas.getByRole('button', { name: 'Show more' });
+  play: async () => {
+    screen.getByRole('button', { name: 'Read again in the background' }).click();
+    const button = screen.getByRole('button', { name: 'Show more' });
     await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
     button.click();
     await expect(button).toHaveTextContent('Show more');
+    await expect(reads()).toHaveTextContent('0');
   },
 };
 
 // A list of one page has no button and no status.
 export const OnePage: Story = {
   render: () => (
-    <LoadMore hasNextPage={false} isLoading={false} onLoadMore={() => {}} itemCount={2} />
+    <LoadMore
+      hasNextPage={false}
+      isLoading={false}
+      onLoadMore={() => {}}
+      list={{ current: null }}
+    />
   ),
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('button')).toBeNull();

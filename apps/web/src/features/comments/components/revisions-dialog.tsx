@@ -13,6 +13,7 @@ import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Markdown, type MarkdownProps } from '@trybun/ui/components/markdown';
 import { Text } from '@trybun/ui/components/text';
 import { DATE_TIME } from '@trybun/ui/components/timestamp';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -67,7 +68,11 @@ export function RevisionsDialog({
         <ol ref={list} className="flex max-h-96 flex-col gap-4 overflow-y-auto">
           {items.map((revision) => (
             <li key={revision.id} className="flex flex-col gap-1 border-b border-border pb-3">
-              <Text render={<span />} className="text-muted-foreground">
+              <Text
+                render={<span />}
+                className="text-muted-foreground"
+                {...loadMoreItem(revision.id)}
+              >
                 {t('history.writtenBy', {
                   person:
                     revision.author === null
@@ -95,7 +100,6 @@ export function RevisionsDialog({
           isFetchingNextPage={revisions.isFetchingNextPage}
           hasNextPage={revisions.hasNextPage}
           onLoadMore={() => void revisions.fetchNextPage()}
-          itemCount={items.length}
           list={list}
         />
       </DialogContent>

@@ -4,6 +4,7 @@ import { INVITATION_VALIDITY_DAYS, type Invitation } from '@trybun/contracts/inv
 import { Button } from '@trybun/ui/components/button';
 import { DATE } from '@trybun/ui/components/timestamp';
 import { toast } from '@trybun/ui/components/toast';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useFormatter, useTranslations } from 'next-intl';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { ApiError } from '../../../lib/errors/api-error.js';
@@ -137,7 +138,11 @@ export function PendingInvitationList({
         {invitations.map((invitation) => (
           <ListRow key={invitation.id}>
             <RowContent>
-              <RowTitle>{titleOf(invitation)}</RowTitle>
+              {/* Marked only as a paged list of its own: inside an account of the paged
+                  accounts its rows would count as accounts. */}
+              <RowTitle {...(paging === undefined ? {} : loadMoreItem(invitation.id))}>
+                {titleOf(invitation)}
+              </RowTitle>
               <RowDescription>
                 {[detailOf?.(invitation), invitedByOf(invitation)]
                   .filter((part) => part !== undefined)
@@ -183,7 +188,6 @@ export function PendingInvitationList({
           isFetchingNextPage={paging.isFetchingNextPage}
           hasNextPage={paging.hasNextPage}
           onLoadMore={paging.onLoadMore}
-          itemCount={invitations.length}
           list={list}
         />
       )}

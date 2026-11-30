@@ -18,7 +18,7 @@ import {
 import { toast } from '@trybun/ui/components/toast';
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { LoadingStatus } from '../../app-shell/components/loading-status.js';
@@ -49,6 +49,11 @@ export function OrganizationProjects({ organization }: { organization: Organizat
   const projectIds = organization.projects.map((project) => project.id);
   const activeItems = activeProjects.data?.pages.flatMap((page) => page.items) ?? [];
   const candidates = activeItems.filter((project) => !projectIds.includes(project.id));
+  // The picker, or the text that stands in for it: what the last page leaves the focus on.
+  const picker = useRef<HTMLElement>(null);
+  const setPicker = (element: HTMLElement | null) => {
+    picker.current = element;
+  };
   const chosen = candidates.find((project) => project.id === projectId);
 
   const change = (ids: string[], message: string, onSuccess?: () => void) =>
@@ -110,7 +115,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
           ) : activeProjects.isLoadingError ? null : activeProjects.isSuccess &&
             candidates.length === 0 &&
             !activeProjects.hasNextPage ? (
-            <EmptyText>{t('noCandidates')}</EmptyText>
+            <EmptyText ref={setPicker}>{t('noCandidates')}</EmptyText>
           ) : (
             <div className="flex flex-col gap-3 md:flex-row md:items-end">
               <Field className="md:flex-1">
@@ -123,7 +128,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
                   value={chosen === undefined ? null : chosen.id}
                   onValueChange={(value) => setProjectId(value)}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger ref={setPicker} className="w-full">
                     <SelectValue placeholder={t('choose')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -151,8 +156,9 @@ export function OrganizationProjects({ organization }: { organization: Organizat
               </Button>
             </div>
           )}
-          {/* No `list`: the pages fill the options of the picker above, which is closed; the
-              focus stays on the button and the status says how many came. */}
+          {/* No `list`: the pages fill the options of the picker above, which is closed. The focus
+              stays on the button and the status says how many projects the picker gained; the
+              last page leaves the focus on the picker. */}
           <QueryLoadMore
             error={activeProjects.isError ? activeProjects.error : null}
             errorMessage={errorMessage(activeProjects.error)}
@@ -162,7 +168,8 @@ export function OrganizationProjects({ organization }: { organization: Organizat
             isFetchingNextPage={activeProjects.isFetchingNextPage}
             hasNextPage={activeProjects.hasNextPage}
             onLoadMore={() => void activeProjects.fetchNextPage()}
-            itemCount={activeItems.length}
+            itemCount={candidates.length}
+            fallbackFocus={picker}
             label={t('loadMore')}
           />
         </div>

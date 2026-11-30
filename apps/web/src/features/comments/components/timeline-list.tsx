@@ -70,7 +70,6 @@ export function TimelineList({
         isFetchingNextPage={timeline.isFetchingNextPage}
         hasNextPage={timeline.hasNextPage}
         onLoadMore={() => void timeline.fetchNextPage()}
-        itemCount={items.length}
         list={list}
         label={showMoreLabel}
       />

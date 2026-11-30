@@ -1,4 +1,5 @@
 import { useRender } from '@base-ui/react/use-render';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { cn } from '@trybun/ui/lib/utils';
 import { ChevronRightIcon } from 'lucide-react';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
@@ -32,11 +33,13 @@ const CARD_CLASS_NAME = cn(
 function RowLink({
   render,
   size,
+  loadMoreId,
   className,
   children,
 }: {
   render: ReactElement;
   size: RowSize;
+  loadMoreId: string | undefined;
   className: string | undefined;
   children: ReactNode;
 }) {
@@ -44,6 +47,7 @@ function RowLink({
     defaultTagName: 'a',
     render,
     props: {
+      ...(loadMoreId === undefined ? {} : loadMoreItem(loadMoreId)),
       className: cn(
         CARD_CLASS_NAME,
         size === 'reading' ? 'min-h-20 p-4' : 'min-h-11 p-3',
@@ -78,6 +82,8 @@ function RowLink({
  * - `compact` keeps a row without a link on one line on every width, for a short record with one
  *   action (a domain, a project of an organization).
  * - `size="reading"` is a row of reading text: a 16 px title in a roomier card (§2.9).
+ * - `loadMoreId` is the ID of the record in a list read page by page: its link takes the focus
+ *   as the first of a new page (`LoadMore`). A row without a link marks its `RowTitle` itself.
  *
  * The classes of the place win over those of the size (`className` is merged last). The size
  * reaches the title through `data-size`, not a context, so the row works in a Server Component.
@@ -87,15 +93,17 @@ function ListRow({
   render,
   size = 'default',
   compact = false,
+  loadMoreId,
   className,
   children,
 }: { size?: RowSize; className?: string; children: ReactNode } & (
-  { render: ReactElement; compact?: never } | { render?: undefined; compact?: boolean }
+  | { render: ReactElement; compact?: never; loadMoreId?: string }
+  | { render?: undefined; compact?: boolean; loadMoreId?: never }
 )) {
   if (render !== undefined) {
     return (
       <li data-slot="list-row-item">
-        <RowLink render={render} size={size} className={className}>
+        <RowLink render={render} size={size} loadMoreId={loadMoreId} className={className}>
           {children}
         </RowLink>
       </li>

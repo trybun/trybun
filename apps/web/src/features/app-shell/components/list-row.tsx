@@ -18,18 +18,24 @@ export function ListRow({
   href,
   size,
   compact,
+  loadMoreId,
   className,
   children,
 }: { size?: RowSize; className?: string; children: ReactNode } & (
-  | { href: ComponentProps<typeof Link>['href']; compact?: never }
-  | { href?: undefined; compact?: boolean }
+  | { href: ComponentProps<typeof Link>['href']; compact?: never; loadMoreId?: string }
+  | { href?: undefined; compact?: boolean; loadMoreId?: never }
 )) {
   return href === undefined ? (
     <UiListRow size={size} compact={compact} className={className}>
       {children}
     </UiListRow>
   ) : (
-    <UiListRow size={size} className={className} render={<Link href={href} />}>
+    <UiListRow
+      size={size}
+      loadMoreId={loadMoreId}
+      className={className}
+      render={<Link href={href} />}
+    >
       {children}
     </UiListRow>
   );

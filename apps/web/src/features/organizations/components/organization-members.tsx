@@ -15,6 +15,7 @@ import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
 import { DATE } from '@trybun/ui/components/timestamp';
 import { toast } from '@trybun/ui/components/toast';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { UserPlusIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState, useRef } from 'react';
@@ -187,7 +188,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
           <ListRow key={member.user.id}>
             <RowContent>
               <span className="flex min-w-0 items-center gap-2">
-                <RowTitle>{nameOf(member)}</RowTitle>
+                <RowTitle {...loadMoreItem(member.user.id)}>{nameOf(member)}</RowTitle>
                 {member.user.state !== 'active' && (
                   <Badge variant="outline">{t(`states.${member.user.state}`)}</Badge>
                 )}
@@ -224,7 +225,6 @@ export function OrganizationMembers({ organization }: { organization: Organizati
         isFetchingNextPage={members.isFetchingNextPage}
         hasNextPage={members.hasNextPage}
         onLoadMore={() => void members.fetchNextPage()}
-        itemCount={items.length}
         list={list}
       />
       {pendingMove !== null && (

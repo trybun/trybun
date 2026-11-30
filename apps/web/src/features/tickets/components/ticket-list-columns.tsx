@@ -15,6 +15,7 @@ import { TableCellLabel } from '@trybun/ui/components/table';
 import { Text } from '@trybun/ui/components/text';
 import { Timestamp } from '@trybun/ui/components/timestamp';
 import { cn } from '@trybun/ui/lib/utils';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
@@ -164,6 +165,7 @@ export function useTicketColumns(organizationsExist: boolean) {
               <Link
                 href={ticketHref(row.original)}
                 className="line-clamp-2 type-body-strong hover:underline focus-visible:underline"
+                {...loadMoreItem(row.original.id)}
               >
                 {row.original.title}
               </Link>

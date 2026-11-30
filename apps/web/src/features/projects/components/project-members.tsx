@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from '@trybun/ui/components/select';
 import { toast } from '@trybun/ui/components/toast';
+import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useTranslations } from 'next-intl';
 import { useState, useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -129,7 +130,7 @@ export function ProjectMembers({ project }: { project: Project }) {
         {items.map((member) => (
           <ListRow key={member.user.id}>
             <RowContent>
-              <RowTitle>{nameOf(member)}</RowTitle>
+              <RowTitle {...loadMoreItem(member.user.id)}>{nameOf(member)}</RowTitle>
               {member.user.githubLogin !== null && (
                 <RowDescription className="truncate">@{member.user.githubLogin}</RowDescription>
               )}
@@ -190,7 +191,6 @@ export function ProjectMembers({ project }: { project: Project }) {
         isFetchingNextPage={members.isFetchingNextPage}
         hasNextPage={members.hasNextPage}
         onLoadMore={() => void members.fetchNextPage()}
-        itemCount={items.length}
         list={list}
       />
       {/* After the error and **Show more** of the members: before them, the member list's **Show
