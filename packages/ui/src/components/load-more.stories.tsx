@@ -183,6 +183,9 @@ function Tickets({
       <button type="button" onClick={() => setPage(pages)}>
         The list ends
       </button>
+      <button type="button" onClick={() => setHasFailed((value) => !value)}>
+        An error is shown
+      </button>
       <button type="button" onClick={() => setInvited((value) => value + 1)}>
         An invitation arrives
       </button>
@@ -447,6 +450,52 @@ export const FailedPage: Story = {
     await expect(button).toHaveFocus();
     await expect(status()).toBeEmptyDOMElement();
     await expect(screen.getAllByRole('listitem')).toHaveLength(PAGE);
+  },
+};
+
+// An error that the place shows is not that of a page that came – it is of another query of the
+// list, or an old one –: the page is treated as any other.
+export const PageBesideAnError: Story = {
+  play: async () => {
+    await press();
+    demo('An error is shown');
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+  },
+};
+
+// A retry that another read of the list cancels is decided when that read has ended, although
+// the error of the earlier failure is shown until then: here that read succeeds.
+export const CancelledRetry: Story = {
+  play: async () => {
+    await press();
+    demo('An error is shown');
+    demo('Read again in the background');
+    demo('The read is cancelled');
+    await waitFor(() => expect(showMore()).toHaveTextContent('Show more'));
+    await expect(status()).toBeEmptyDOMElement();
+    demo('An error is shown');
+    demo('Read again in the background');
+    await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
+    await expect(showMore()).toHaveFocus();
+  },
+};
+
+// A read in the background that takes the place of a read not yet started – the browser was
+// offline – is decided as a cancelled one.
+export const ReadReplacedBeforeItStarted: Story = {
+  render: () => <Tickets paused />,
+  play: async () => {
+    const button = showMore();
+    button.focus();
+    button.click();
+    await waitFor(() => expect(reads()).toHaveTextContent('1'));
+    demo('Read again in the background');
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    await expect(status()).toBeEmptyDOMElement();
+    demo('Read again in the background');
+    await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
+    await expect(button).toHaveFocus();
   },
 };
 

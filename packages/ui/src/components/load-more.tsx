@@ -89,7 +89,10 @@ type Place =
  * - The button is dimmed while it takes no press, to 65 %: its text keeps a contrast of 4.5:1
  *   (5.17:1 on the light theme), as it stays focusable and WCAG has not decided whether such a
  *   control is "inactive" (w3c/wcag#5053).
- * - `hasFailed`: the read failed; the place shows the error, and the focus stays for the retry.
+ * - `hasFailed`: the place shows an error of a read of the list. A read that brought nothing new
+ *   then says nothing – the error is the message, and the focus stays for the retry. A page that
+ *   did bring records is treated as any other: the error is not its own (a list of two queries),
+ *   or an old one that the library keeps until a read succeeds.
  *
  * The place always gives the focus somewhere to go: `list` is the element of the records, which
  * takes the focus itself when it holds no marked record, and a place without a list passes
@@ -126,7 +129,7 @@ function LoadMore({
   // The button stays while it has the focus, also when no page is left: the focus is moved first.
   const [hasFocus, setHasFocus] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  /** What was there when the button was pressed, until its page has come or failed. */
+  /** What was there when the button was pressed, until its read is decided or the next press. */
   const pressed = useRef<{ ids: Set<string>; itemCount: number; hasStarted: boolean } | null>(null);
 
   useEffect(() => {
@@ -145,6 +148,11 @@ function LoadMore({
       }
       return;
     }
+    if (before !== null && isBusy) {
+      // A read in the background before the read of the press has started – the browser was
+      // offline – has taken its place.
+      before.hasStarted = true;
+    }
     if (before === null || !before.hasStarted) {
       // No read of this button is under way, or its read has not started. When the list has
       // ended meanwhile – a read in the background brought its last page –, the button goes, and
@@ -156,10 +164,6 @@ function LoadMore({
       }
       return;
     }
-    if (hasFailed) {
-      pressed.current = null;
-      return;
-    }
     const shown = shownItems(list?.current);
     const fresh = shown.filter((item) => !before.ids.has(idOf(item)));
     const added =
@@ -167,7 +171,8 @@ function LoadMore({
         ? Math.max(itemCount - before.itemCount, 0)
         : new Set(fresh.map(idOf)).size;
     if (added === 0 && isBusy) {
-      // Another read of the list cancelled the read and is still running: what it brings decides.
+      // Another read of the list cancelled the read and is still running: what it brings decides,
+      // also over an error that the place still shows from an earlier read.
       return;
     }
     pressed.current = null;
@@ -181,7 +186,7 @@ function LoadMore({
     }
     if (added > 0) {
       setMessage(t('loaded', { count: added }));
-    } else {
+    } else if (!hasFailed) {
       setMessage(hasNextPage ? t('notLoaded') : t('allShown'));
     }
   }, [isLoading, isBusy, hasFailed, hasNextPage, list, itemCount, fallbackFocus, t]);

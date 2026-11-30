@@ -4,7 +4,12 @@ import { type ReactElement, useRef } from 'react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderInApp } from '../../../../test/dom/render.js';
-import { QueryClient, QueryClientProvider, useInfiniteQuery } from '@tanstack/react-query';
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+  useInfiniteQuery,
+} from '@tanstack/react-query';
 import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { NextIntlClientProvider } from 'next-intl';
 import { ApiError } from '../../../lib/errors/api-error.js';
@@ -124,9 +129,9 @@ describe('QueryLoadMore', () => {
     const status = () => document.querySelector('[data-slot="load-more-status"]')?.textContent;
 
     /** Presses the button and lets its read of a list that is not on the page end with `props`. */
-    async function read(props: { error: Error; hasFailed?: boolean }) {
-      const place = { ...PICKER, itemCount: 2, fallbackFocus: picker };
-      const { rerender } = renderInApp(<QueryLoadMore {...place} {...props} />);
+    async function read(props: { error: Error; itemCount: number }) {
+      const place = { ...PICKER, fallbackFocus: picker, error: props.error };
+      const { rerender } = renderInApp(<QueryLoadMore {...place} itemCount={2} />);
       await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
       // The person moved on, so the status speaks.
       (document.activeElement as HTMLElement).blur();
@@ -136,19 +141,19 @@ describe('QueryLoadMore', () => {
             <QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>
           </NextIntlClientProvider>,
         );
-      withProviders(<QueryLoadMore {...place} {...props} isFetching isFetchingNextPage />);
+      withProviders(<QueryLoadMore {...place} itemCount={2} isFetching isFetchingNextPage />);
       expect(status()).toBe('Loading…');
-      withProviders(<QueryLoadMore {...place} {...props} itemCount={5} />);
+      withProviders(<QueryLoadMore {...place} itemCount={props.itemCount} />);
     }
 
-    it('takes an error that is shown for the failure of the read', async () => {
-      await read({ error: FAILURE });
+    it('says nothing beside the error it shows when the read brought nothing new', async () => {
+      await read({ error: FAILURE, itemCount: 2 });
 
       expect(status()).toBe('');
     });
 
-    it('announces the page of a list of several queries although another of them keeps an error', async () => {
-      await read({ error: FAILURE, hasFailed: false });
+    it('announces a page that came although an error is shown, e.g. one of another query of the list', async () => {
+      await read({ error: FAILURE, itemCount: 5 });
 
       expect(status()).toBe('3 more items loaded');
     });
@@ -224,6 +229,71 @@ describe('QueryLoadMore', () => {
 
       await waitFor(() => expect(status()).toBe('Nothing new was loaded. Try again.'));
       expect(button.getAttribute('aria-disabled')).toBe('false');
+      expect(document.activeElement).toBe(button);
+    });
+
+    it.each([
+      ['nothing new', FIRST_PAGE, 'Nothing new was loaded. Try again.'],
+      ['a record', { items: [1, 2, 3], next: 1 }, '1 more item loaded'],
+    ] as const)(
+      'decides a retry that another read of the list cancelled by what that read brought, although the query keeps its error until then: %s',
+      async (_, again, expected) => {
+        let nextPageReads = 0;
+        let firstPageReads = 0;
+        let answerAgain: (page: NumberPage) => void = () => undefined;
+        const { client } = renderInApp(
+          <Numbers
+            read={(page) => {
+              if (page !== 0) {
+                nextPageReads += 1;
+                return nextPageReads === 1
+                  ? Promise.reject(FAILURE)
+                  : new Promise<NumberPage>(() => undefined);
+              }
+              firstPageReads += 1;
+              return firstPageReads === 1
+                ? FIRST_PAGE
+                : new Promise<NumberPage>((resolve) => {
+                    answerAgain = resolve;
+                  });
+            }}
+          />,
+        );
+        const button = await screen.findByRole('button', { name: 'Show more' });
+        await userEvent.click(button);
+        await screen.findByRole('alert');
+        // The retry, which hangs; the person moves on, so a page would be announced.
+        await userEvent.click(button);
+        await screen.findByRole('button', { name: 'Loading…' });
+        button.blur();
+
+        act(() => void client.invalidateQueries({ queryKey: ['numbers'] }));
+        await waitFor(() => expect(button.textContent).toBe('Show more'));
+        expect(status()).toBe('');
+        await act(async () => {
+          answerAgain({ items: [...again.items], next: again.next });
+          await Promise.resolve();
+        });
+
+        await waitFor(() => expect(status()).toBe(expected));
+        expect(screen.queryByRole('alert')).toBeNull();
+      },
+    );
+
+    it('decides a press made offline, which a read of the list replaced before it started, as a cancelled read', async () => {
+      const { client } = renderInApp(<Numbers read={() => FIRST_PAGE} />);
+      const button = await screen.findByRole('button', { name: 'Show more' });
+      act(() => onlineManager.setOnline(false));
+      try {
+        await userEvent.click(button);
+        expect(button.textContent).toBe('Show more');
+        act(() => void client.invalidateQueries({ queryKey: ['numbers'] }));
+        expect(status()).toBe('');
+      } finally {
+        act(() => onlineManager.setOnline(true));
+      }
+
+      await waitFor(() => expect(status()).toBe('Nothing new was loaded. Try again.'));
       expect(document.activeElement).toBe(button);
     });
 

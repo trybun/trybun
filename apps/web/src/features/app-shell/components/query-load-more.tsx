@@ -26,6 +26,10 @@ type LoadMoreOwnProps =
  * a sign). `children` stand between the error and the button, e.g. a sentence on why every page is
  * needed. The records of the list mark what takes the focus with `loadMoreItem` of `@trybun/ui`.
  *
+ * `LoadMore` is told that an error is shown, whichever read it is of – also that of another query
+ * of a list of two, or an old one that the query keeps until a read succeeds: beside it the status
+ * says nothing about a read that brought nothing new, and a page that came is announced as usual.
+ *
  * A list whose query changes while the button stays – a filter, a search – gives it a `key` of
  * what changes, so a read of the old list never ends in the status of the new one.
  */
@@ -36,7 +40,6 @@ export function QueryLoadMore({
   offersReload = false,
   isFetching,
   isFetchingNextPage,
-  hasFailed,
   children,
   ...loadMore
 }: {
@@ -47,11 +50,6 @@ export function QueryLoadMore({
   offersReload?: boolean;
   isFetching: boolean;
   isFetchingNextPage: boolean;
-  /**
-   * The read of the page failed. By default: `error` is there. A list of several queries passes
-   * whether the query it read last has an error, as `error` may be one that another query keeps.
-   */
-  hasFailed?: boolean;
   children?: ReactNode;
 } & LoadMoreOwnProps) {
   const hasText = loadMore.hasNextPage && children !== undefined;
@@ -72,7 +70,7 @@ export function QueryLoadMore({
         <LoadMore
           {...loadMore}
           isLoading={isFetchingNextPage}
-          hasFailed={hasFailed ?? error !== null}
+          hasFailed={error !== null}
           isBusy={isFetching && !isFetchingNextPage}
         />
       </div>
