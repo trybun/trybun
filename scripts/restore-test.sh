@@ -209,7 +209,7 @@ step 'The database container starts as postgres and its image has no gosu (#643)
 # "absent" must come from the container, so a failed exec does not pass. A gosu outside PATH is
 # not seen here; the image scan of the release reports it (only usr/local/bin/gosu is accepted).
 [ "$(docker compose exec -T postgres sh -c 'command -v gosu || echo absent')" = absent ] ||
-  fail 'the database image contains gosu.'
+  fail 'the database image contains gosu, or its container could not be asked.'
 
 step 'A scheduled backup, then one of ./trybun'
 # The service keeps running after its daily backup; the backup of ./trybun must not wait for it.
