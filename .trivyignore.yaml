@@ -4,22 +4,24 @@
 # ships a fix (Dependabot updates the digest).
 vulnerabilities:
   # libxml2 of Debian 13 in the base image pgvector/pgvector of ghcr.io/trybun/postgres (#480): a
-  # use after free while parsing the internal DTD subset, a denial of service. Debian has no fixed
-  # version for trixie and plans no advisory ("no-dsa, minor issue"); only NVD rates it critical
-  # (the CNA, Canonical: medium; Red Hat: moderate). PostgreSQL parses XML only for a role that
-  # can run SQL (`'…'::xml`, xmlparse): Trybun stores no XML and calls no XML function, the database
-  # is reachable only on the internal network, and only the roles of the application and of
-  # Keycloak can log in. Renewed by the maintainer on 2026-12-01.
+  # use after free while parsing the internal DTD subset. Reported as a denial of service (CVE
+  # description; Red Hat: moderate, 5.9); the CNA (Canonical) scores it 7.0 high with an impact on
+  # confidentiality, NVD 9.8 critical. Debian has no fixed version for trixie and plans no advisory
+  # ("no-dsa, minor issue"). PostgreSQL parses XML only for a role that can run SQL (`'…'::xml`,
+  # xmlparse): Trybun stores no XML and calls no XML function, in an installation (compose.yaml) the
+  # database is reachable only on the internal network, and only the roles of the application (a
+  # superuser, #642) and of Keycloak can log in. Renewed by the maintainer on 2026-12-01.
   - id: CVE-2026-6653
     purls:
       - pkg:deb/debian/libxml2
     expired_at: 2026-12-31
-    statement: No fixed version in Debian 13 (no-dsa); a denial of service that needs SQL access to the internal database.
+    statement: No fixed version in Debian 13 (no-dsa); reachable only with SQL access to the internal database.
   # Go standard library compiled into gosu of the base image of ghcr.io/trybun/postgres (#481); the
   # flaw is in crypto/tls, which gosu (switching the user at container start) does not use. A false
-  # positive by the Go version of the binary: gosu rebuilds for no vulnerability that does not
+  # positive by the Go version of the binary: gosu is not rebuilt for vulnerabilities that do not
   # apply to it (its SECURITY.md; tianon/gosu#176), and gosu 1.20 of the newer base images is built
-  # with the same Go 1.24.6. Renewed by the maintainer on 2026-12-01.
+  # with the same Go 1.24.6. No base image will ship a fix: the entry stays until gosu is removed
+  # from the image (#643). Renewed by the maintainer on 2026-12-01.
   - id: CVE-2025-68121
     paths:
       - usr/local/bin/gosu
