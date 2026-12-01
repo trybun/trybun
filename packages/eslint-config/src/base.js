@@ -94,7 +94,13 @@ export const base = defineConfig(
       // Without a parser for TypeScript, import-x cannot read dependencies, e.g. for no-cycle.
       'import-x/extensions': ['.ts', '.tsx', '.js', '.mjs'],
       'import-x/parsers': { '@typescript-eslint/parser': ['.ts', '.tsx'] },
-      'import-x/resolver-next': [createTypeScriptImportResolver({ alwaysTryTypes: true })],
+      // Without `nodePath: false` the resolver also searches NODE_PATH, which the command shims of
+      // pnpm set to the folder that links every workspace package and every hoisted dependency. An
+      // import then resolves to a package the importing package does not declare, but only when
+      // ESLint is started through pnpm: Node.js (for `import`) and TypeScript never read NODE_PATH.
+      'import-x/resolver-next': [
+        createTypeScriptImportResolver({ alwaysTryTypes: true, nodePath: false }),
+      ],
     },
     rules: {
       'no-console': 'error',
