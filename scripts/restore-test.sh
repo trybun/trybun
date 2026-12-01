@@ -203,6 +203,12 @@ until docker exec "$s3" wget -q -O /dev/null http://127.0.0.1:8333/healthz 2>/de
 
 install_server restore-test
 
+step 'The database container starts as postgres and its image has no gosu (#643)'
+[ "$(docker compose exec -T postgres id -un)" = postgres ] ||
+  fail 'the database container does not start as the user postgres.'
+! docker compose exec -T postgres sh -c 'command -v gosu' >/dev/null ||
+  fail 'the database image contains gosu.'
+
 step 'A scheduled backup, then one of ./trybun'
 # The service keeps running after its daily backup; the backup of ./trybun must not wait for it.
 printf 'TRYBUN_BACKUP_TIME=%s\n' "$(date -u -d '+2 minutes' +%H:%M)" >>.env

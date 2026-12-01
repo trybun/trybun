@@ -16,3 +16,14 @@ vulnerabilities:
       - pkg:deb/debian/libxml2
     expired_at: 2026-12-31
     statement: No fixed version in Debian 13 (no-dsa); reachable only with SQL access to the internal database.
+  # Go standard library compiled into gosu of the base image of ghcr.io/trybun/postgres (#481); the
+  # flaw is in crypto/tls, which gosu (switching the user at container start) does not use. A false
+  # positive by the Go version of the binary: gosu is not rebuilt for vulnerabilities that do not
+  # apply to it (its SECURITY.md; tianon/gosu#176). The image has no gosu since #643; the entry is
+  # for the published images up to 0.4.0, which the daily scan still checks, and is removed once
+  # a release without gosu is published (#646). Renewed by the maintainer on 2026-12-01.
+  - id: CVE-2025-68121
+    paths:
+      - usr/local/bin/gosu
+    expired_at: 2026-12-31
+    statement: gosu does not use crypto/tls; its maintainer treats the finding as a false positive and does not rebuild.

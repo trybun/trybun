@@ -226,10 +226,6 @@ describe('database image (docker/postgres/Dockerfile)', () => {
     // The last USER instruction decides who the container starts as.
     expect(finalStage.match(/^USER .+$/gm)?.at(-1)).toBe('USER postgres');
   });
-
-  it('accepts no risk for gosu any more', () => {
-    expect(readFileSync('.trivyignore.yaml', 'utf8')).not.toContain('gosu');
-  });
 });
 
 describe('daily image scan (.github/workflows/image-scan.yml)', () => {
