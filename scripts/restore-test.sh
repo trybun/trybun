@@ -206,7 +206,9 @@ install_server restore-test
 step 'The database container starts as postgres and its image has no gosu (#643)'
 [ "$(docker compose exec -T postgres id -un)" = postgres ] ||
   fail 'the database container does not start as the user postgres.'
-! docker compose exec -T postgres sh -c 'command -v gosu' >/dev/null ||
+# "absent" must come from the container, so a failed exec does not pass. A gosu outside PATH is
+# not seen here; the image scan of the release reports it (only usr/local/bin/gosu is accepted).
+[ "$(docker compose exec -T postgres sh -c 'command -v gosu || echo absent')" = absent ] ||
   fail 'the database image contains gosu.'
 
 step 'A scheduled backup, then one of ./trybun'
