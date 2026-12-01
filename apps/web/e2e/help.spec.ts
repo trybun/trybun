@@ -124,7 +124,10 @@ test.describe('help', () => {
     const help = new HelpPage(page);
     await help.goto();
 
-    await expectFocusOutlineInForcedColours(page, help.results.first());
+    // The list renders again when the page hydrates, which takes the focus off its link.
+    await expect(async () => {
+      await expectFocusOutlineInForcedColours(page, help.results.first());
+    }).toPass({ timeout: 15_000 });
   });
 
   test('has touch targets of at least 44 px', async ({ page }) => {

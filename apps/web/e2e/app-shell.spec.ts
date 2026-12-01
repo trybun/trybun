@@ -142,6 +142,9 @@ test.describe('application shell', () => {
     await expect(skip).toBeVisible();
     await expect(skip).toHaveCSS('padding-left', '12px');
     await expect(skip).toHaveCSS('padding-top', '8px');
+    // Its focus indicator is the ring alone, without the outline of the browser beside it.
+    await expect(skip).toHaveCSS('outline-style', 'none');
+    await expect(skip).not.toHaveCSS('box-shadow', 'none');
   });
 
   test('has no serious accessibility violations', async ({ page }) => {

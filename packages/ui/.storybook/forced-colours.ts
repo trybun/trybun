@@ -202,11 +202,6 @@ export function expectFocusIndicatorInForcedColours(element: Element): void {
   findings.throwIfAny();
 }
 
-/** The top-level parts of the page, popups first: they are added to the end of the body. */
-function partsPopupsFirst(): Element[] {
-  return [...document.body.children].reverse();
-}
-
 /**
  * The check of every story, after its own test: nothing has an outline at rest, where it would
  * look like the focus; the highlighted item of a menu or a list has one; and so has the element
@@ -214,9 +209,11 @@ function partsPopupsFirst(): Element[] {
  * itself or on its `::after`, in the colour of the system for the selection, and not cut off.
  *
  * The stops are focused by script, not reached with the Tab key: the walk of a key ends at a
- * popup that traps the focus and never sees what stands before the element it starts from. The
- * stops of a popup come first, as the popup closes when the focus leaves it. What cannot take
- * the focus – behind a modal dialog, disabled – is not a stop.
+ * popup that traps the focus and never sees what stands before the element it starts from. They
+ * are the links, the controls and the elements with a `tabindex` – not a box that the browser
+ * makes a stop only because it scrolls. What cannot take the focus – behind a modal dialog,
+ * disabled – is not a stop. An indicator counts when it is there, not when it can be seen: an
+ * outline on a hidden or empty box passes (#628).
  */
 export function checkForcedColours(): void {
   const findings = new Findings();
@@ -224,16 +221,14 @@ export function checkForcedColours(): void {
   if (document.activeElement) {
     findings.expectFocus(document.activeElement);
   }
-  const stops = partsPopupsFirst().flatMap((part) =>
-    [...(part.matches(FOCUSABLE) ? [part] : []), ...part.querySelectorAll(FOCUSABLE)].filter(
-      (element): element is HTMLElement =>
-        element instanceof HTMLElement &&
-        element.tabIndex >= 0 &&
-        !element.hasAttribute('data-base-ui-focus-guard'),
-    ),
+  const stops = [...document.body.querySelectorAll(FOCUSABLE)].filter(
+    (element): element is HTMLElement =>
+      element instanceof HTMLElement &&
+      element.tabIndex >= 0 &&
+      !element.hasAttribute('data-base-ui-focus-guard'),
   );
   for (const stop of stops) {
-    if (!stop.isConnected || !isVisible(stop)) {
+    if (!isVisible(stop)) {
       continue;
     }
     stop.focus();

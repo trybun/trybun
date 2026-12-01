@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ArrowRightIcon, PlusIcon, TrashIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { expect, fn } from 'storybook/test';
+import { IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Button } from './button.js';
 
@@ -73,8 +74,13 @@ const overview = (args: Args) => (
 
 export const Default: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
+    const button = canvas.getByRole('button', { name: 'Save' });
+    await userEvent.click(button);
     await expect(args.onClick).toHaveBeenCalledOnce();
+    // In forced colours the outline of the focus does not move in over a transition (§13.4).
+    if (IS_FORCED_COLOURS) {
+      await expect(getComputedStyle(button).transitionProperty).toBe('none');
+    }
   },
 };
 
