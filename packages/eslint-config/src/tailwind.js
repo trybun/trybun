@@ -105,20 +105,23 @@ const BRAND_ACCENT_SHAPES_ONLY =
   'The brand accent (Gold) is only for the fill or stroke of the mark and illustrations, never text, buttons or statuses.';
 
 /**
- * `outline-none` with any variant: it removes the outline in every mode, and beside a focus ring –
- * a box shadow, which forced colours (Windows contrast themes) remove – it leaves no focus
- * indicator at all (§13.4, #610).
+ * An outline removed in every mode, with any variant: `outline-none`, `outline-0` or an arbitrary
+ * `outline` property. Beside a focus ring – a box shadow, which forced colours (Windows contrast
+ * themes) remove – it leaves no focus indicator at all (§13.4, #610).
  */
-export const OUTLINE_REMOVED = '^(?:[^:]*:)*!?outline-none!?$';
+export const OUTLINE_REMOVED =
+  '(?:^|:)!?(?:outline-(?:none|0)|\\[outline(?:-style|-width|-color)?:.*\\])!?$';
 
 const OUTLINE_REMOVED_MESSAGE =
   'Forced colours remove the focus ring: use `focus-visible:outline-hidden` beside the ring, or `focus-unmarked` on an element that takes the focus by script and shows none.';
 
 /**
- * `outline-hidden` without a variant: in forced colours it draws an outline at rest, which looks
- * like the focus indicator on every such element.
+ * `outline-hidden` without the state that shows the ring or the highlight (`focus-visible:`,
+ * `focus:`, `data-highlighted:`, alone or among other variants): in forced colours it draws an
+ * outline at rest, which looks like the focus indicator on every such element.
  */
-export const OUTLINE_AT_REST = '^!?outline-hidden!?$';
+export const OUTLINE_AT_REST =
+  '^(?!(?:.*:)?(?:focus-visible|focus|data-highlighted):(?:.*:)?!?outline-hidden!?$)(?:.*:)?!?outline-hidden!?$';
 
 const OUTLINE_AT_REST_MESSAGE =
   'In forced colours `outline-hidden` draws an outline at rest: set it with the state that shows the ring or the highlight (`focus-visible:`, `focus:`, `data-highlighted:`), or use `focus-unmarked`.';

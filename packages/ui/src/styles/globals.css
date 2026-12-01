@@ -549,12 +549,15 @@
 
 /*
  * Forced colours (Windows contrast themes): the outline that stands in for the focus ring, and
- * for the background of the highlighted item of a menu or a list, takes the colour the system
- * uses for the selection – the borders of all controls have the colour of the text there, and an
+ * for the background of the highlighted item of a menu or a list, has the colour the system uses
+ * for the selection – the borders of all controls have the colour of the text there, and an
  * outline of that colour would be one more line among them (as the focus of the radios and
- * checkboxes of GOV.UK Frontend, Carbon, React Aria and Fluent). Outside every layer, so that it
- * wins over the transparent outline of `outline-hidden`, a utility; a system colour is kept by
- * the forced colours (CSS Color Adjustment 1, §3.1).
+ * checkboxes of GOV.UK Frontend, Carbon, React Aria and Fluent). Chromium gives that colour to
+ * the transparent outline of a focused element by itself (measured); the rule is what gives it to
+ * a highlighted item, which has no focus, and to the `::after` that draws the indicator of a
+ * card. `:focus-visible` itself is listed for browsers that were not checked (Firefox). Outside
+ * every layer, so that it wins over the transparent outline of `outline-hidden`, a utility; a
+ * system colour is kept by the forced colours (CSS Color Adjustment 1, §3.1).
  */
 @media (forced-colors: active) {
   :focus-visible,

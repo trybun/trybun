@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { PencilIcon, TrashIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
+import { checkForcedColoursNow } from '../../.storybook/forced-colours.js';
 import { expect, fn, screen, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import { Button } from './button.js';
@@ -82,15 +83,31 @@ export const Default: Story = {
 
 export const Open: Story = { args: { defaultOpen: true } };
 
-// The item the arrow keys reach has the focus and is the highlighted one. Its background is gone
-// in forced colours, where the check of every story looks for its outline instead (§13.4).
+// The item the arrow keys reach has the focus and is the highlighted one, whatever its kind. Its
+// background is gone in forced colours, where an outline marks it instead – on that item alone
+// (§13.4); the run in forced colours checks it at every step.
 export const Keyboard: Story = {
   play: async ({ canvas, userEvent }) => {
     canvas.getByRole('button', { name: 'Actions' }).focus();
     await userEvent.keyboard('{ArrowDown}');
-    const item = await screen.findByRole('menuitem', { name: /Edit/ });
-    await waitFor(() => expect(item).toHaveFocus());
-    await expect(item).toHaveAttribute('data-highlighted');
+    const kinds: [role: string, name: RegExp][] = [
+      ['menuitem', /Edit/],
+      ['menuitemcheckbox', /Watching/],
+      ['menuitem', /Move to/],
+      ['menuitemradio', /Normal/],
+      ['menuitemradio', /High/],
+      ['menuitem', /Delete/],
+      // A disabled item is reached too, so that a screen reader can read it.
+      ['menuitem', /Merge/],
+      ['menuitem', /Help for this view/],
+    ];
+    for (const [role, name] of kinds) {
+      const item = await screen.findByRole(role, { name });
+      await waitFor(() => expect(item).toHaveFocus());
+      await expect(item).toHaveAttribute('data-highlighted');
+      checkForcedColoursNow();
+      await userEvent.keyboard('{ArrowDown}');
+    }
   },
 };
 
