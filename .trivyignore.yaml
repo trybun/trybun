@@ -19,9 +19,10 @@ vulnerabilities:
   # Go standard library compiled into gosu of the base image of ghcr.io/trybun/postgres (#481); the
   # flaw is in crypto/tls, which gosu (switching the user at container start) does not use. A false
   # positive by the Go version of the binary: gosu is not rebuilt for vulnerabilities that do not
-  # apply to it (its SECURITY.md; tianon/gosu#176), and gosu 1.20 of the newer base images is built
-  # with the same Go 1.24.6. No base image will ship a fix: the entry stays until gosu is removed
-  # from the image (#643). Renewed by the maintainer on 2026-12-01.
+  # apply to it (its SECURITY.md; tianon/gosu#176). The image has no gosu since #643; the entry is
+  # for the published image of the current series (tag 0.4), which the daily scan still checks,
+  # and is removed once a release without gosu is published (#646). Its expiry blocks no release:
+  # the scan of a release checks the newly built image. Renewed by the maintainer on 2026-12-01.
   - id: CVE-2025-68121
     paths:
       - usr/local/bin/gosu
