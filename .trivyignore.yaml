@@ -1,7 +1,8 @@
 # Accepted risks of the image scans of the release and of the daily image scan (Rule 10, §2.10):
-# each with the image path, the reason, and an expiry date after which it blocks the release again
-# and the daily scan reports it as a code scanning alert. Remove an entry as soon as the base image
-# ships a fix (Dependabot updates the digest).
+# each with the affected package or path, the reason, and an expiry date after which it blocks the
+# release again and the daily scan reports it as a code scanning alert. Remove an entry as soon as
+# the scanned image has the fix (a base image: Dependabot updates the digest; a published image:
+# the release that ships the fix).
 vulnerabilities:
   # libxml2 of Debian 13 in the base image pgvector/pgvector of ghcr.io/trybun/postgres (#480): a
   # use after free while parsing the internal DTD subset. Reported as a denial of service (CVE
