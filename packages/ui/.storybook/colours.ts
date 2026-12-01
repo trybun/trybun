@@ -1,4 +1,5 @@
-// Colour helpers for the story tests: the computed value of a token and the WCAG 2 contrast ratio.
+// Colour helpers for the story tests: the computed value of a token, the WCAG 2 contrast ratio and
+// the colour an element is seen on.
 
 /** The computed `rgb()` value of a colour token, for comparing with computed styles. */
 export function tokenColor(token: string): string {
@@ -28,4 +29,20 @@ export function tokenContrast(foreground: string, background: string): number {
     luminance(tokenColor(background)),
   ].sort((a, b) => b - a) as [number, number];
   return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * The colour an element is seen on: its own background, or that of the nearest ancestor that has
+ * one. For the test of a story that says a line or a mark can be seen – a colour that is not
+ * transparent can still be the one of the ground.
+ */
+export function backgroundBehind(element: Element): string {
+  for (let box: Element | null = element; box; box = box.parentElement) {
+    const color = getComputedStyle(box).backgroundColor;
+    if (color !== 'rgba(0, 0, 0, 0)') {
+      return color;
+    }
+  }
+  // Nothing has a background: the canvas of the page.
+  return 'rgb(255, 255, 255)';
 }

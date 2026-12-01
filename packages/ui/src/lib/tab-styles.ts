@@ -16,7 +16,7 @@ import { cn } from '@trybun/ui/lib/utils';
  * and padding in its place, as the tabs of the WAI-ARIA APG and the service navigation of GOV.UK
  * have. And the line of the current item is twice as thick there, as the colour of the text,
  * which marks it otherwise, is gone, and on a tab that is a button the line has the colour of
- * the line under the row (§13.4). The border and the padding are 4 px together in that mode on
+ * the line under the row while the tab has no focus (§13.4). The border and the padding are 4 px together in that mode on
  * every item, so no text moves between them.
  *
  * The classes are written through `cn`, so the lint and Prettier check them like those of a

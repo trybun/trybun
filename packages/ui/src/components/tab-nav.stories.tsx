@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useRef } from 'react';
 import { expect, waitFor } from 'storybook/test';
+import { backgroundBehind } from '../../.storybook/colours.js';
 import { IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { TabNav, TabNavLink } from './tab-nav.js';
@@ -86,7 +87,7 @@ async function expectMark(current: Element, other: Element) {
   } else {
     await expect(mark.borderBottomWidth).toBe('2px');
     await expect(mark.borderBottomColor).not.toBe(TRANSPARENT);
-    await expect(mark.borderBottomColor).not.toBe(mark.backgroundColor);
+    await expect(mark.borderBottomColor).not.toBe(backgroundBehind(current));
     await expect(rest.borderBottomWidth).toBe('2px');
     await expect(rest.borderBottomColor).toBe(TRANSPARENT);
     await expect(mark.paddingBottom).toBe('0px');
@@ -94,14 +95,11 @@ async function expectMark(current: Element, other: Element) {
     await expect(mark.color).not.toBe(rest.color);
   }
   // The labels of both stand at the same height.
-  const top = (element: Element) =>
-    element.firstChild instanceof Text
-      ? (() => {
-          const range = document.createRange();
-          range.selectNodeContents(element);
-          return range.getBoundingClientRect().top - element.getBoundingClientRect().top;
-        })()
-      : 0;
+  const top = (element: Element) => {
+    const label = document.createRange();
+    label.selectNodeContents(element);
+    return label.getBoundingClientRect().top - element.getBoundingClientRect().top;
+  };
   await expect(top(current)).toBe(top(other));
 }
 
@@ -137,6 +135,12 @@ export const Default: Story = {
     // colours remove it; the check after the story looks at the outline that stands in for it.
     if (!IS_FORCED_COLOURS) {
       await expect(getComputedStyle(other).boxShadow).toContain('inset');
+      // The focus gives a link no line: the ring ends above the place of the line, which stays
+      // transparent, so a focused link does not look like the current one.
+      // Read after two frames: a colour that changed would be on its way by then.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await expect(getComputedStyle(other).borderBottomWidth).toBe('2px');
+      await expect(getComputedStyle(other).borderBottomColor).toBe(TRANSPARENT);
     }
   },
 };

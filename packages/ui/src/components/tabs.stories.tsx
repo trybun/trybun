@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps } from 'react';
 import { expect, fn, waitFor } from 'storybook/test';
+import { backgroundBehind } from '../../.storybook/colours.js';
 import { IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs.js';
@@ -33,13 +34,17 @@ const tabs = (args: Args) => (
   </Tabs>
 );
 
-/** The line under a tab: its bottom border, when it has a width and a colour that can be seen. */
+/**
+ * The line under a tab: its bottom border, when it has a width and a colour that can be seen –
+ * not transparent and not the colour of what the tab stands on.
+ */
 function lineOf(tab: HTMLElement): string {
   const style = getComputedStyle(tab);
   const isDrawn =
     style.borderBottomStyle === 'solid' &&
     style.borderBottomWidth !== '0px' &&
-    style.borderBottomColor !== 'rgba(0, 0, 0, 0)';
+    style.borderBottomColor !== 'rgba(0, 0, 0, 0)' &&
+    style.borderBottomColor !== backgroundBehind(tab);
   return isDrawn ? style.borderBottomWidth : 'none';
 }
 
