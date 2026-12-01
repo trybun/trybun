@@ -21,7 +21,9 @@ overrides:
   # @ts-morph/common 0.27 still requires ^10 (eslint, typescript-eslint and @nestjs/cli moved to 11);
   # it calls only minimatch(), unchanged in 11 (11 removed makeRe, hence
   # eslint-plugin-import-x 4.18.1). minimatch 9.0.9 came only with glob 10.5.0, overridden below.
-  minimatch@10.2.6: 11.0.4
+  # The target is 11.0.9 since GHSA-cf2h-pxjq-68xw (high, 11.0.0–11.0.6: quadratic compile time),
+  # GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 (moderate, up to 11.0.7).
+  minimatch@10.2.6: 11.0.9
   # GHSA-3g3m-2fjr-6pw4, glob >=9.0.0 <13.0.7 and 14.0.0–14.0.1: AbortSignal cancellation bypass
   # (moderate), and GHSA-qxr8-q827-836c, glob >=13.0.5 <=14.0.5: `ignore` patterns without the brace
   # expansion limit (moderate); 13.0.7 fixes only the first, so both keys point to 14.
