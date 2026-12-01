@@ -20,3 +20,10 @@ FROM pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db62
 COPY --from=dictionary /dictionary/polish.affix /dictionary/polish.dict /dictionary/README_pl_PL.txt /usr/share/postgresql/18/tsearch_data/
 # Run once, when the data volume is initialized.
 COPY initdb/ /docker-entrypoint-initdb.d/
+# The entry point of the base image changes to the user `postgres` with gosu only when it starts as
+# root; started as `postgres` it never calls gosu, so the binary is removed (scanners report the
+# Go standard library compiled into it, #481, #643) and the database does not start as root. A
+# data volume that an earlier image initialized as root starts unchanged: its data directory
+# already belongs to `postgres`.
+RUN rm /usr/local/bin/gosu
+USER postgres

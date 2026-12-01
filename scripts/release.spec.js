@@ -216,6 +216,22 @@ describe('accepted risks of the image scan (.trivyignore.yaml)', () => {
   });
 });
 
+describe('database image (docker/postgres/Dockerfile)', () => {
+  const finalStage = readFileSync('docker/postgres/Dockerfile', 'utf8')
+    .split(/^FROM /m)
+    .at(-1);
+
+  it('removes gosu and starts as the user postgres, which never calls it (#643)', () => {
+    expect(finalStage).toMatch(/^RUN rm \/usr\/local\/bin\/gosu$/m);
+    // The last USER instruction decides who the container starts as.
+    expect(finalStage.match(/^USER .+$/gm)?.at(-1)).toBe('USER postgres');
+  });
+
+  it('accepts no risk for gosu any more', () => {
+    expect(readFileSync('.trivyignore.yaml', 'utf8')).not.toContain('gosu');
+  });
+});
+
 describe('daily image scan (.github/workflows/image-scan.yml)', () => {
   const workflow = readFileSync('.github/workflows/image-scan.yml', 'utf8');
 
