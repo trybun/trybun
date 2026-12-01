@@ -73,8 +73,21 @@ export const States: Story = {
     await expect(on.track).not.toBe(off.track);
     await expect(off.isThumbVisible).toBe(true);
     await expect(on.isThumbVisible).toBe(true);
+    const edges = canvas
+      .getAllByRole('switch')
+      .map(
+        (toggle) =>
+          getComputedStyle(toggle.querySelector('[data-slot="switch-thumb"]')!).borderTopColor,
+      );
     if (IS_FORCED_COLOURS) {
       await expect(on.track).toBe(computed('Highlight'));
+      // The edge of the thumb is drawn in both states.
+      for (const edge of edges) {
+        await expect(edge).not.toMatch(/^rgba\(.*, 0\)$/);
+      }
+    } else {
+      // Outside forced colours the thumb has no edge that can be seen.
+      await expect(edges).toEqual(['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
     }
   },
 };
