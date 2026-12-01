@@ -7,7 +7,11 @@ minimumReleaseAge: 10080
 # Security fixes skip the cooldown (§2.10); each entry pins one exact fixed version (`name@1.2.3`,
 # no `||` alternatives, which the daily advisory audit cannot check) and is removed once that version
 # is older than 7 days or no longer in the lockfile – the daily advisory audit reports it then.
-minimumReleaseAgeExclude: []
+minimumReleaseAgeExclude:
+  # GHSA-ghv9-86vm-4v8m, cross-spawn >=7.0.0 <7.1.0: command injection on Windows when spawning batch
+  # files (critical). 7.1.2 and not 7.1.0: 7.1.1 fixes a second injection (GHSA-w3gc-668g-rf8f) and
+  # 7.1.2 a regression of 7.1.0 for batch files found in PATH.
+  - cross-spawn@7.1.2
 
 # Security fixes for transitive dependencies: each key pins the exact vulnerable version
 # (`name@1.2.3`), which pnpm replaces for every dependent whose range includes it. Remove an entry
