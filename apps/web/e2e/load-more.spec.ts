@@ -250,16 +250,18 @@ test.describe('Show more', () => {
   test('moves the focus to the link of the first new ticket of the list', async ({ page }) => {
     await readInPagesOf(page, 3, /^\/api\/v1\/tickets$/);
     // The server reads every view of the list, so the browser reads it only when it reads it
-    // again: here for the person who returns to the tab after more than the minute the list
-    // stays fresh.
-    await page.clock.install();
+    // again. Here the clock of the browser is past the minute a list stays fresh (`staleTime` of
+    // the query client) before the page loads: the list the server rendered is stale when it
+    // mounts, and the browser reads it again, now in pages of three (#650).
+    const read = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname === '/api/v1/tickets',
+    );
+    await page.clock.install({ time: Date.now() + 61_000 });
     await page.goto('/tickets?view=custom');
-    await expect(records(page).first()).toBeVisible();
-    await expect(async () => {
-      await page.clock.fastForward(61_000);
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-      await expect(records(page)).toHaveCount(3, { timeout: 2_000 });
-    }).toPass();
+    expect((await read).ok()).toBe(true);
+    await expect(records(page)).toHaveCount(3);
 
     // Two pages, not all of them: every test that creates a ticket makes this list longer.
     const first = await showMoreWithTheKeyboard(page, page, 2);
