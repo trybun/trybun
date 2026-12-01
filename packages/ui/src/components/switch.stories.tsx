@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
+import { computed, IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Field, FieldDescription, FieldLabel } from './field.js';
 import { Switch } from './switch.js';
@@ -35,6 +36,46 @@ export const Checked: Story = {
   args: { defaultChecked: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('switch')).toBeChecked();
+  },
+};
+
+/** The fill of the track, and whether the thumb can be told from it: by its fill or its edge. */
+function markOf(toggle: HTMLElement) {
+  const track = getComputedStyle(toggle).backgroundColor;
+  const thumb = getComputedStyle(toggle.querySelector('[data-slot="switch-thumb"]')!);
+  const hasEdge = thumb.borderTopWidth === '1px' && !/^rgba\(.*, 0\)$/.test(thumb.borderTopColor);
+  return {
+    track,
+    isThumbVisible: thumb.backgroundColor !== track || (hasEdge && thumb.borderTopColor !== track),
+  };
+}
+
+// On and off differ by the fill of the track, not only by the place of the thumb, and the thumb
+// can be seen in both – also in forced colours, which remove the backgrounds and the shadow: the
+// track of a switch that is on has the colour of the system for the selection there, and the
+// thumb an edge (§13.4). The test runs in every mode.
+export const States: Story = {
+  render: (args) => (
+    <div className="flex flex-col gap-3">
+      <Field orientation="horizontal">
+        <Switch {...args} />
+        <FieldLabel>Off</FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Switch {...args} defaultChecked />
+        <FieldLabel>On</FieldLabel>
+      </Field>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const off = markOf(canvas.getByRole('switch', { name: 'Off' }));
+    const on = markOf(canvas.getByRole('switch', { name: 'On' }));
+    await expect(on.track).not.toBe(off.track);
+    await expect(off.isThumbVisible).toBe(true);
+    await expect(on.isThumbVisible).toBe(true);
+    if (IS_FORCED_COLOURS) {
+      await expect(on.track).toBe(computed('Highlight'));
+    }
   },
 };
 

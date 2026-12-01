@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps } from 'react';
 import { expect, fn, waitFor } from 'storybook/test';
+import { IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs.js';
 
@@ -32,14 +33,30 @@ const tabs = (args: Args) => (
   </Tabs>
 );
 
+/** The line under a tab: the width of the border of its `::after`, if it has that element. */
+function markOf(tab: HTMLElement): string {
+  const mark = getComputedStyle(tab, '::after');
+  return mark.content === 'none' ? 'none' : `${mark.borderBottomStyle} ${mark.borderBottomWidth}`;
+}
+
+// Only the selected tab has the line, in every mode: nothing keeps its place on the other tabs
+// with a transparent border, which forced colours would draw under each of them. There the line
+// is thicker, as it has the colour of the line under the row (§13.4).
 export const Default: Story = {
   render: tabs,
   play: async ({ args, canvas, userEvent }) => {
-    await expect(canvas.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await userEvent.click(canvas.getByRole('tab', { name: 'Members' }));
+    const overview = canvas.getByRole('tab', { name: 'Overview' });
+    const members = canvas.getByRole('tab', { name: 'Members' });
+    const line = IS_FORCED_COLOURS ? 'solid 4px' : 'solid 2px';
+    await expect(overview).toHaveAttribute('aria-selected', 'true');
+    await expect(markOf(overview)).toBe(line);
+    await expect(markOf(members)).toBe('none');
+    for (const tab of canvas.getAllByRole('tab')) {
+      await expect(getComputedStyle(tab).borderBottomWidth).toBe('0px');
+    }
+    await userEvent.click(members);
+    await expect(markOf(members)).toBe(line);
+    await expect(markOf(overview)).toBe('none');
     await expect(args.onValueChange).toHaveBeenCalledWith('members', expect.anything());
     // The previous panel stays in the document until its exit transition ends.
     await waitFor(() => expect(canvas.getByRole('tabpanel')).toHaveTextContent('Members panel'));
