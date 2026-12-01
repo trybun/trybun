@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useRef } from 'react';
 import { expect, waitFor } from 'storybook/test';
+import { backgroundBehind } from '../../.storybook/colours.js';
+import { IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { TabNav, TabNavLink } from './tab-nav.js';
 import { Tabs, TabsList, TabsTrigger } from './tabs.js';
@@ -40,15 +42,22 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** The properties that make the look of a tab. */
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+/**
+ * The properties that make the look of a tab. Forced colours replace the colours – a link and a
+ * button get different ones –, so there the look is compared without them.
+ */
 function lookOf(element: Element) {
   const style = getComputedStyle(element);
+  const colourOf = (colour: string) => (IS_FORCED_COLOURS ? 'forced' : colour);
   return {
     height: style.height,
     paddingInline: `${style.paddingLeft} ${style.paddingRight}`,
+    paddingBottom: style.paddingBottom,
     font: `${style.fontSize}/${style.lineHeight} ${style.fontWeight}`,
-    color: style.color,
-    borderBottom: `${style.borderBottomWidth} ${style.borderBottomColor}`,
+    color: colourOf(style.color),
+    borderBottom: `${style.borderBottomStyle} ${style.borderBottomWidth} ${colourOf(style.borderBottomColor)}`,
     marginBottom: style.marginBottom,
     gap: style.columnGap,
     transition: style.transitionProperty,
@@ -56,10 +65,46 @@ function lookOf(element: Element) {
   };
 }
 
+/**
+ * The mark of the current item against an item that is not the current one (§13.4).
+ *
+ * Outside forced colours: a line of 2 px in a colour that can be seen, and the colour of the
+ * text. The other item keeps the place of the line with a transparent border of the same width:
+ * the focus ring, which is inside the item, ends above it and never looks like the line.
+ *
+ * In forced colours, which draw a transparent border and give every item one colour: the other
+ * item has a border of no width, and padding in its place; the line of the current item is 4 px.
+ * Border and padding are 4 px together on both, so the text of the current item does not move.
+ */
+async function expectMark(current: Element, other: Element) {
+  const [mark, rest] = [getComputedStyle(current), getComputedStyle(other)];
+  await expect(mark.borderBottomStyle).toBe('solid');
+  if (IS_FORCED_COLOURS) {
+    await expect(mark.borderBottomWidth).toBe('4px');
+    await expect(mark.paddingBottom).toBe('0px');
+    await expect(rest.borderBottomWidth).toBe('0px');
+    await expect(rest.paddingBottom).toBe('4px');
+  } else {
+    await expect(mark.borderBottomWidth).toBe('2px');
+    await expect(mark.borderBottomColor).not.toBe(TRANSPARENT);
+    await expect(mark.borderBottomColor).not.toBe(backgroundBehind(current));
+    await expect(rest.borderBottomWidth).toBe('2px');
+    await expect(rest.borderBottomColor).toBe(TRANSPARENT);
+    await expect(mark.paddingBottom).toBe('0px');
+    await expect(rest.paddingBottom).toBe('0px');
+    await expect(mark.color).not.toBe(rest.color);
+  }
+  // The labels of both stand at the same height.
+  const top = (element: Element) => {
+    const label = document.createRange();
+    label.selectNodeContents(element);
+    return label.getBoundingClientRect().top - element.getBoundingClientRect().top;
+  };
+  await expect(top(current)).toBe(top(other));
+}
+
 // Navigation: a landmark with a list of links, each a stop of the Tab key; no tab roles.
 export const Default: Story = {
-  // Its test reads colours as they are written, which forced colours replace.
-  tags: ['authored-colours'],
   play: async ({ canvas, userEvent }) => {
     const nav = canvas.getByRole('navigation', { name: 'Sections' });
     await expect(nav.querySelectorAll('ul > li > a')).toHaveLength(SECTIONS.length);
@@ -70,9 +115,7 @@ export const Default: Story = {
     await expect(current).toHaveAttribute('aria-current', 'page');
     const other = canvas.getByRole('link', { name: 'About' });
     await expect(other).not.toHaveAttribute('aria-current');
-    // The mark of the current link: the line in the primary colour and the colour of text.
-    await expect(lookOf(current).borderBottom).not.toBe(lookOf(other).borderBottom);
-    await expect(lookOf(current).color).not.toBe(lookOf(other).color);
+    await expectMark(current, other);
 
     // The component marks the current link for the style from the same input as `aria-current`.
     await expect(current).toHaveAttribute('data-active');
@@ -88,34 +131,34 @@ export const Default: Story = {
     }
     await userEvent.keyboard('{ArrowLeft}');
     await expect(other).toHaveFocus();
-    // The focus ring is inside the link, where the scrolling bar cannot cut it off.
-    await expect(getComputedStyle(other).boxShadow).toContain('inset');
+    // The focus ring is inside the link, where the scrolling bar cannot cut it off. Forced
+    // colours remove it; the check after the story looks at the outline that stands in for it.
+    if (!IS_FORCED_COLOURS) {
+      await expect(getComputedStyle(other).boxShadow).toContain('inset');
+      // The focus gives a link no line: the ring ends above the place of the line, which stays
+      // transparent, so a focused link does not look like the current one.
+      // Read after two frames: a colour that changed would be on its way by then.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await expect(getComputedStyle(other).borderBottomWidth).toBe('2px');
+      await expect(getComputedStyle(other).borderBottomColor).toBe(TRANSPARENT);
+    }
   },
 };
 
 // On a page inside a section the link of the section is the current item of the set.
 export const NestedPage: Story = {
-  // Its test reads colours as they are written, which forced colours replace.
-  tags: ['authored-colours'],
   render: () => <Sections current="Organizations" nested />,
   play: async ({ canvas }) => {
     const section = canvas.getByRole('link', { name: 'Organizations' });
     await expect(section).toHaveAttribute('aria-current', 'true');
     // It carries the mark of the current item: the line and the colour of text.
     await expect(section).toHaveAttribute('data-active');
-    await expect(lookOf(section).borderBottom).not.toBe(
-      lookOf(canvas.getByRole('link', { name: 'About' })).borderBottom,
-    );
-    await expect(lookOf(section).color).not.toBe(
-      lookOf(canvas.getByRole('link', { name: 'About' })).color,
-    );
+    await expectMark(section, canvas.getByRole('link', { name: 'About' }));
   },
 };
 
 // One look with `Tabs`: the same sizes, text and marks, for the current and the other items.
 export const SameLookAsTabs: Story = {
-  // Its test reads colours as they are written, which forced colours replace.
-  tags: ['authored-colours'],
   render: () => (
     <div className="flex flex-col gap-6">
       <Sections />
@@ -242,8 +285,6 @@ export const Tablet: Story = {
 
 // Compact on a desktop with a precise pointer, as tabs are.
 export const Desktop: Story = {
-  // Its test reads colours as they are written, which forced colours replace.
-  tags: ['authored-colours'],
   ...SameLookAsTabs,
   globals: viewport('desktop'),
   play: async (context) => {

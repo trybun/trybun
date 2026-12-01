@@ -5,6 +5,10 @@ import { cn } from '@trybun/ui/lib/utils';
 
 // The track is 24 px high; the `after` element extends the hit area to 44 px on phones and
 // tablets (§2.9). On desktop with a precise pointer the track is the hit area.
+// Forced colours remove the backgrounds and the shadow, which are the thumb and the mark of the
+// state: there the transparent borders of the track and of the thumb are drawn, and the track of
+// a switch that is on is filled with the colour of the system for the selection, by a rule of
+// `globals.css` (§13.4).
 function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
   return (
     <SwitchPrimitive.Root
@@ -17,7 +21,7 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
-        className="pointer-events-none block size-5 translate-x-0.5 rounded-full bg-background shadow-raised transition-transform data-checked:translate-x-5.5"
+        className="pointer-events-none block size-5 translate-x-0.5 rounded-full border border-transparent bg-background shadow-raised transition-transform data-checked:translate-x-5.5"
       />
     </SwitchPrimitive.Root>
   );

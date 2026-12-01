@@ -50,10 +50,25 @@ export const Default: Story = {
   },
 };
 
+// The dot of the checked option is drawn by a border, which forced colours keep – a background
+// is removed there – and in a colour that is not the one of the circle around it (§13.4). The
+// test runs in every mode, the forced colours among them.
 export const Checked: Story = {
   args: { defaultValue: 'Everyone' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('radio', { name: 'Everyone' })).toBeChecked();
+    const checked = canvas.getByRole('radio', { name: 'Everyone' });
+    await expect(checked).toBeChecked();
+    const dot = checked.querySelector('[data-slot="radio-group-indicator"] > span');
+    const style = getComputedStyle(dot!);
+    await expect(style.borderTopStyle).toBe('solid');
+    await expect(style.borderTopWidth).toBe('4px');
+    await expect(style.width).toBe('8px');
+    await expect(style.borderTopColor).not.toBe(getComputedStyle(checked).backgroundColor);
+    await expect(
+      canvas
+        .getByRole('radio', { name: 'Only me' })
+        .querySelector('[data-slot="radio-group-indicator"]'),
+    ).toBeNull();
   },
 };
 

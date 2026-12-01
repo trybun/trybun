@@ -42,8 +42,11 @@ function outlineOf(element: Element): Outline | undefined {
   return undefined;
 }
 
-/** A colour as the browser computes it, here the system colours of the forced palette. */
-function computed(colour: string): string {
+/**
+ * A colour as the browser computes it, here the system colours of the forced palette – also for
+ * the test of a story that expects one of them (`Highlight`).
+ */
+export function computed(colour: string): string {
   const probe = document.createElement('div');
   probe.style.color = colour;
   document.body.append(probe);

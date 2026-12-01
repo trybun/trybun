@@ -565,4 +565,14 @@
   [data-highlighted] {
     outline-color: Highlight;
   }
+
+  /*
+   * A switch that is on: forced colours remove the fill of its track, which is the mark of the
+   * state, and only the place of the thumb would be left. The track gets the same colour of the
+   * system (as the switches of Carbon, Fluent, Spectrum and React Aria); the thumb, whose
+   * background becomes the one of the page, stands out on it.
+   */
+  [data-slot='switch'][data-checked] {
+    background-color: Highlight;
+  }
 }

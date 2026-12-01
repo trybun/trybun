@@ -18,6 +18,8 @@ function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
 // (§2.9). On desktop with a precise pointer the circle is the hit area. Inside a choice card – a
 // `FieldLabel` around a `Field` – the whole card is the hit area and shows the focus; the card
 // rules are important, because the group selector is weaker than `focus-visible:*`.
+// The dot is drawn by a border, not by a background: forced colours remove a background, and a
+// checked radio button would look like one that is not (§13.4).
 function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
   return (
     <RadioPrimitive.Root
@@ -32,7 +34,7 @@ function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
         data-slot="radio-group-indicator"
         className="flex size-4 items-center justify-center"
       >
-        <span className="absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary-foreground" />
+        <span className="absolute top-1/2 left-1/2 size-0 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-primary-foreground" />
       </RadioPrimitive.Indicator>
     </RadioPrimitive.Root>
   );
