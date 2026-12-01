@@ -22,11 +22,12 @@ overrides:
   # it calls only minimatch(), unchanged in 11 (11 removed makeRe, hence
   # eslint-plugin-import-x 4.18.1). minimatch 9.0.9 came only with glob 10.5.0, overridden below.
   minimatch@10.2.6: 11.0.4
-  # GHSA-3g3m-2fjr-6pw4, glob >=9.0.0 <=14.0.1: AbortSignal cancellation bypass (moderate), and
-  # GHSA-qxr8-q827-836c, glob >=13.0.5 <=14.0.5: `ignore` patterns without the brace expansion limit
-  # (moderate). testcontainers 12.2.2 (archiver-utils: glob.sync) requires glob ^10 and
-  # @storybook/react-vite 10.6.7 (react-docgen-typescript plugin: globSync) requires ^13; both
-  # functions are unchanged in 14.
+  # GHSA-3g3m-2fjr-6pw4, glob >=9.0.0 <13.0.7 and 14.0.0–14.0.1: AbortSignal cancellation bypass
+  # (moderate), and GHSA-qxr8-q827-836c, glob >=13.0.5 <=14.0.5: `ignore` patterns without the brace
+  # expansion limit (moderate); 13.0.7 fixes only the first, so both keys point to 14.
+  # archiver-utils 5.0.2 (testcontainers 12.2.2 > archiver 7; glob.sync) requires glob ^10 and
+  # @joshwooding/vite-plugin-react-docgen-typescript 0.7.0 (@storybook/react-vite 10.6.7; globSync)
+  # requires ^13; both functions are unchanged in 14.
   glob@10.5.0: 14.0.6
   glob@13.0.6: 14.0.6
   # GHSA-7589-6fvf-x4pw, effect <=3.22.0: ReDoS in the Schema.TemplateLiteral compiled regex (high).
