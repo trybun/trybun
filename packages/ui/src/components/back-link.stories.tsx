@@ -15,6 +15,8 @@ type Story = StoryObj<typeof meta>;
 
 // A link named by the parent page, with a chevron that is hidden from assistive technologies.
 export const Default: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   globals: viewport('desktop'),
   args: { className: 'mb-2', lang: 'en' },
   play: async ({ canvas, userEvent }) => {
@@ -72,4 +74,8 @@ export const Phone: Story = {
 
 export const Tablet: Story = { ...Phone, globals: viewport('tablet') };
 
-export const Desktop: Story = { ...Default };
+export const Desktop: Story = {
+  ...Default,
+  // Static for the story tests, which do not read the tags through the spread.
+  tags: ['authored-colours'],
+};

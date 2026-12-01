@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps } from 'react';
+import { checkForcedColoursNow } from '../../.storybook/forced-colours.js';
 import { expect, screen, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import {
@@ -67,6 +68,42 @@ export const WithValue: Story = { args: { defaultValue: 'normal' } };
 export const Disabled: Story = { args: { disabled: true, defaultValue: 'normal' } };
 
 export const Open: Story = { args: { defaultOpen: true, defaultValue: 'normal' } };
+
+const MANY = Array.from({ length: 40 }, (_, index) => ({
+  value: `option-${index + 1}`,
+  label: `Option ${index + 1}`,
+}));
+
+// A list longer than the screen scrolls, and the arrow keys bring the highlighted option to the
+// edge of what is shown. Its mark in forced colours, an outline, is inside the option, so the
+// edge cannot cut it off (§13.4); the run in forced colours checks it at every step.
+export const LongList: Story = {
+  args: { items: MANY },
+  render: (args) => (
+    <Select {...args}>
+      <SelectTrigger aria-label="Option" className="w-48">
+        <SelectValue placeholder="Choose an option" />
+      </SelectTrigger>
+      <SelectContent>
+        {MANY.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    canvas.getByRole('combobox', { name: 'Option' }).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    const listbox = await screen.findByRole('listbox');
+    for (let step = 0; step < 30; step += 1) {
+      await userEvent.keyboard('{ArrowDown}');
+      await waitFor(() => expect(listbox.querySelector('[data-highlighted]')).not.toBeNull());
+      checkForcedColoursNow();
+    }
+  },
+};
 
 // Options are 44 px high on phones and tablets (§2.9).
 export const Phone: Story = {

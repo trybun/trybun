@@ -58,6 +58,8 @@ function lookOf(element: Element) {
 
 // Navigation: a landmark with a list of links, each a stop of the Tab key; no tab roles.
 export const Default: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   play: async ({ canvas, userEvent }) => {
     const nav = canvas.getByRole('navigation', { name: 'Sections' });
     await expect(nav.querySelectorAll('ul > li > a')).toHaveLength(SECTIONS.length);
@@ -93,6 +95,8 @@ export const Default: Story = {
 
 // On a page inside a section the link of the section is the current item of the set.
 export const NestedPage: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   render: () => <Sections current="Organizations" nested />,
   play: async ({ canvas }) => {
     const section = canvas.getByRole('link', { name: 'Organizations' });
@@ -110,6 +114,8 @@ export const NestedPage: Story = {
 
 // One look with `Tabs`: the same sizes, text and marks, for the current and the other items.
 export const SameLookAsTabs: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   render: () => (
     <div className="flex flex-col gap-6">
       <Sections />
@@ -236,6 +242,8 @@ export const Tablet: Story = {
 
 // Compact on a desktop with a precise pointer, as tabs are.
 export const Desktop: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   ...SameLookAsTabs,
   globals: viewport('desktop'),
   play: async (context) => {

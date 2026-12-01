@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { CircleCheckIcon, ClockIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
+import { expect } from 'storybook/test';
+import { IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Badge } from './badge.js';
 
@@ -69,8 +71,24 @@ export const Variants: Story = { render: variants };
 
 export const WithIcon: Story = { render: withIcons };
 
+// A badge that is a link shows the focus as every element with a ring: the ring alone, without
+// the outline of the browser beside it. Forced colours remove the ring and show the outline,
+// which does not move in over a transition (§13.4).
 export const AsLink: Story = {
   args: { render: <a href="#tickets" />, children: '12 open tickets', variant: 'outline' },
+  play: async ({ canvas, userEvent }) => {
+    const link = canvas.getByRole('link', { name: '12 open tickets' });
+    await userEvent.tab();
+    await expect(link).toHaveFocus();
+    const style = getComputedStyle(link);
+    if (IS_FORCED_COLOURS) {
+      await expect(style.outlineStyle).toBe('solid');
+      await expect(style.transitionProperty).toBe('none');
+    } else {
+      await expect(style.outlineStyle).toBe('none');
+      await expect(style.boxShadow).not.toBe('none');
+    }
+  },
 };
 
 export const Phone: Story = { render: overview, globals: viewport('phone') };

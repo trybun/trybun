@@ -30,6 +30,8 @@ const boxOf = (element: Element) => element.getBoundingClientRect();
 
 // From 20 rem on, every term has its column and its value stands beside it.
 export const Wide: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   play: async ({ canvasElement }) => {
     const list = canvasElement.querySelector('dl')!;
     const terms = [...list.querySelectorAll('dt')];

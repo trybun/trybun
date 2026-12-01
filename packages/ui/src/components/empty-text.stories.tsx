@@ -16,6 +16,8 @@ type Story = StoryObj<typeof meta>;
 
 // Muted UI text in place of a list; props and classes of the place reach the paragraph.
 export const Default: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   args: { id: 'empty', className: 'px-2' },
   render: (args) => (
     <div className="flex flex-col gap-2">

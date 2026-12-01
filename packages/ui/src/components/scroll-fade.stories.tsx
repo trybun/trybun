@@ -18,7 +18,8 @@ function Bar({ current, labels = SECTIONS }: { current?: string; labels?: readon
               <a
                 href={`#${SECTIONS[index]}`}
                 aria-current={label === current ? 'page' : undefined}
-                className="flex min-h-11 items-center px-3 text-sm font-medium whitespace-nowrap"
+                // The focus indicator is inside the link, where the scrolling bar cannot cut it off.
+                className="flex min-h-11 items-center px-3 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2"
               >
                 {label}
               </a>

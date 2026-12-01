@@ -18,6 +18,8 @@ type Story = StoryObj<typeof meta>;
 // hover is not asserted, nor its absence: the pointer of the story runner rests wherever an
 // earlier story left it.
 export const Default: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   globals: viewport('desktop'),
   play: async ({ canvas, userEvent }) => {
     const link = canvas.getByRole('link', { name: 'How visibility works' });
@@ -82,4 +84,8 @@ export const Phone: Story = {
 
 export const Tablet: Story = { ...Phone, globals: viewport('tablet') };
 
-export const Desktop: Story = { ...Default };
+export const Desktop: Story = {
+  ...Default,
+  // Static for the story tests, which do not read the tags through the spread.
+  tags: ['authored-colours'],
+};

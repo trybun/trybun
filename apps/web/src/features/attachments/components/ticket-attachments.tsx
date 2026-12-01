@@ -65,7 +65,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
         id="ticket-attachments"
         ref={heading}
         tabIndex={-1}
-        className="outline-none"
+        className="focus-unmarked"
       >
         {t('heading')}
       </Heading>

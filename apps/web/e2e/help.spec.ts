@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { seriousViolations } from './accessibility.js';
 import { navigateInApp } from './client-navigation.js';
+import { expectFocusOutlineInForcedColours, forcesColours } from './forced-colours.js';
 import { AppShellPage } from './pages/app-shell.page.js';
 import { HelpPage } from './pages/help.page.js';
 import { MANAGER_STORAGE_STATE } from './storage-state.js';
@@ -116,6 +117,17 @@ test.describe('help', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
     await expect(page).toHaveTitle('Page not found – Trybun');
+  });
+
+  test('shows the keyboard focus of a topic link in forced colours', async ({ page }) => {
+    test.skip(!forcesColours(test.info().project.name), 'Only Chromium forces the colours.');
+    const help = new HelpPage(page);
+    await help.goto();
+
+    // The list renders again when the page hydrates, which takes the focus off its link.
+    await expect(async () => {
+      await expectFocusOutlineInForcedColours(page, help.results.first());
+    }).toPass({ timeout: 15_000 });
   });
 
   test('has touch targets of at least 44 px', async ({ page }) => {

@@ -2,6 +2,7 @@ import { withThemeByClassName } from '@storybook/addon-themes';
 import type { Decorator, Preview } from '@storybook/react-vite';
 import { CATALOGUES, LOCALES, type Locale } from '@trybun/i18n/catalogues';
 import { NextIntlClientProvider } from 'next-intl';
+import { checkForcedColours } from './forced-colours.js';
 import { VIEWPORTS } from './viewports.js';
 import './preview.css';
 
@@ -16,6 +17,8 @@ const withMessages: Decorator = (story, { globals }) => {
 };
 
 const preview: Preview = {
+  // The story tests in forced colours check every story after its own test (vitest.config.ts).
+  ...(import.meta.env.STORYBOOK_FORCED_COLOURS ? { afterEach: checkForcedColours } : {}),
   decorators: [
     withMessages,
     withThemeByClassName({ themes: { light: '', dark: 'dark' }, defaultTheme: 'light' }),
@@ -36,7 +39,8 @@ const preview: Preview = {
     viewport: { options: VIEWPORTS },
     // Every story fails its test on an accessibility violation (§13.4).
     a11y: {
-      test: 'error',
+      // axe-core does not support forced colours; that run checks the focus indicators instead.
+      test: import.meta.env.STORYBOOK_FORCED_COLOURS ? 'off' : 'error',
       // The focus guards of Base UI popups (visually hidden, `aria-hidden`, focusable) move the
       // focus back into the popup and are never read; axe reports them as `aria-hidden-focus`.
       context: { include: ['body'], exclude: ['[data-base-ui-focus-guard]'] },

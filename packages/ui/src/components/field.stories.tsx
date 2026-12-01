@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps } from 'react';
+import { expectFocusIndicatorInForcedColours } from '../../.storybook/forced-colours.js';
 import { expect } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import { Button } from './button.js';
@@ -123,6 +124,8 @@ export const FormRefused: Story = {
     await expect(error).toHaveFocus();
     await expect(error).toHaveAttribute('tabindex', '-1');
     await expect(canvas.queryByRole('alert')).not.toBeInTheDocument();
+    // The error shows the focus it takes, also where the ring is gone.
+    expectFocusIndicatorInForcedColours(error);
   },
 };
 

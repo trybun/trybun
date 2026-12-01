@@ -130,7 +130,9 @@ function TableSortButton({ className, children, ...props }: ComponentProps<typeo
       variant="ghost"
       size="sm"
       className={cn(
-        '-mx-2 h-auto min-h-11 px-2 py-1 text-left text-sm xl:pointer-fine:h-auto xl:pointer-fine:min-h-7',
+        // In forced colours the outline is inside the button: the table scrolls sideways and
+        // would cut off an outline around a button of its first row (§13.4).
+        '-mx-2 h-auto min-h-11 px-2 py-1 text-left text-sm focus-visible:-outline-offset-2 xl:pointer-fine:h-auto xl:pointer-fine:min-h-7',
         className,
       )}
       {...props}

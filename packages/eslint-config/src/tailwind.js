@@ -105,6 +105,28 @@ const BRAND_ACCENT_SHAPES_ONLY =
   'The brand accent (Gold) is only for the fill or stroke of the mark and illustrations, never text, buttons or statuses.';
 
 /**
+ * An outline removed in every mode, with any variant: `outline-none`, `outline-0` or an arbitrary
+ * `outline` property. Beside a focus ring – a box shadow, which forced colours (Windows contrast
+ * themes) remove – it leaves no focus indicator at all (§13.4, #610).
+ */
+export const OUTLINE_REMOVED =
+  '(?:^|:)!?(?:outline-(?:none|0)|\\[outline(?:-style|-width|-color)?:.*\\])!?$';
+
+const OUTLINE_REMOVED_MESSAGE =
+  'Forced colours remove the focus ring: use `focus-visible:outline-hidden` beside the ring, or `focus-unmarked` on an element that takes the focus by script and shows none.';
+
+/**
+ * `outline-hidden` without the state that shows the ring or the highlight (`focus-visible:`,
+ * `focus:`, `data-highlighted:`, alone or among other variants): in forced colours it draws an
+ * outline at rest, which looks like the focus indicator on every such element.
+ */
+export const OUTLINE_AT_REST =
+  '^(?!(?:.*:)?(?:focus-visible|focus|data-highlighted):(?:.*:)?!?outline-hidden!?$)(?:.*:)?!?outline-hidden!?$';
+
+const OUTLINE_AT_REST_MESSAGE =
+  'In forced colours `outline-hidden` draws an outline at rest: set it with the state that shows the ring or the highlight (`focus-visible:`, `focus:`, `data-highlighted:`), or use `focus-unmarked`.';
+
+/**
  * The correctness rules of eslint-plugin-better-tailwindcss and the ban on arbitrary values.
  * Class order is left to the Prettier plugin of Tailwind CSS.
  * @param {{ entryPoint: string }} options `entryPoint` is the CSS file with the theme
@@ -127,6 +149,8 @@ export function tailwind({ entryPoint }) {
               { pattern: ARBITRARY_TOKEN_VALUE, message: TOKENS_ONLY },
               { pattern: LITERAL_COLOUR, message: TOKENS_ONLY },
               { pattern: BRAND_ACCENT_OUTSIDE_SHAPES, message: BRAND_ACCENT_SHAPES_ONLY },
+              { pattern: OUTLINE_REMOVED, message: OUTLINE_REMOVED_MESSAGE },
+              { pattern: OUTLINE_AT_REST, message: OUTLINE_AT_REST_MESSAGE },
             ],
           },
         ],

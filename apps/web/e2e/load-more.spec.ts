@@ -1,4 +1,5 @@
 import { type Locator, type Page, expect, request, test } from '@playwright/test';
+import { expectFocusOutlineInForcedColours, forcesColours } from './forced-colours.js';
 import { AccountsPage } from './pages/accounts.page.js';
 import { TicketPage } from './pages/ticket.page.js';
 import {
@@ -314,10 +315,16 @@ test.describe('Show more', () => {
     const ticket = new TicketPage(page);
     await ticket.goto(identifier);
 
+    const mark = ticket.activity.getByRole('button', { name: 'edited – show the edit history' });
+    // The mark has no story: its focus indicator in forced colours is checked here (§13.4).
+    if (forcesColours(testInfo.project.name)) {
+      await expectFocusOutlineInForcedColours(page, mark);
+    }
+
     // The server-rendered mark does nothing before the hydration.
     const dialog = page.getByRole('dialog', { name: 'Edit history' });
     await expect(async () => {
-      await ticket.activity.getByRole('button', { name: 'edited – show the edit history' }).click();
+      await mark.click();
       await expect(dialog).toBeVisible({ timeout: 2_000 });
     }).toPass();
     await expect(records(dialog)).toHaveCount(2);

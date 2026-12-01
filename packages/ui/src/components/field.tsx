@@ -254,7 +254,7 @@ function FormError({
       data-slot="form-error"
       // A keyboard user sees where focus went, as on the error summary of GOV.UK.
       className={cn(
-        'rounded-inner text-sm text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+        'rounded-inner text-sm text-destructive focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden',
         className,
       )}
       {...props}

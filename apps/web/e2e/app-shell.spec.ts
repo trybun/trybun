@@ -1,5 +1,6 @@
 import { expect, type Locator, test } from '@playwright/test';
 import { seriousViolations } from './accessibility.js';
+import { forcesColours } from './forced-colours.js';
 import { AppShellPage } from './pages/app-shell.page.js';
 import { ProductTourPage } from './pages/product-tour.page.js';
 import { expectTouchTarget, minimumTargetSize } from './touch-targets.js';
@@ -25,6 +26,69 @@ test.describe('application shell', () => {
     expect(html).toContain('Home');
     // A text of the `projects` namespace (§18.5): only the project views pass it to the browser.
     expect(html.includes('No projects yet.'), 'a text of the project views').toBe(false);
+  });
+
+  // Forced colours (Windows contrast themes) remove the focus ring, a box shadow: an outline in
+  // the colour of the system for the selection is the indicator then, and only the focused
+  // element has one (§13.4, #610). The parts of the shell have no story, so they are checked here.
+  test('shows the keyboard focus of the header and the navigation in forced colours', async ({
+    page,
+  }, testInfo) => {
+    test.skip(!forcesColours(testInfo.project.name), 'Only Chromium forces the colours.');
+    await page.emulateMedia({ forcedColors: 'active' });
+    // The menus of the header replace their placeholders while the page hydrates, and a walk
+    // that meets that moment loses its place: it starts again from a fresh page.
+    await expect(async () => {
+      await shell.goto();
+      const stops: string[] = [];
+      for (let stop = 0; stop < 30; stop += 1) {
+        await page.keyboard.press('Tab');
+        const focused = await page.evaluate(() => {
+          const computed = (colour: string) => {
+            const probe = document.createElement('div');
+            probe.style.color = colour;
+            document.body.append(probe);
+            const value = getComputedStyle(probe).color;
+            probe.remove();
+            return value;
+          };
+          const hasOutline = (element: Element) => {
+            const style = getComputedStyle(element);
+            return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+          };
+          const element = document.activeElement!;
+          const part = element.closest('header, nav');
+          return {
+            name: `${part?.tagName.toLowerCase() ?? 'page'}: ${(element.getAttribute('aria-label') ?? element.textContent).trim()}`,
+            isInShell: part !== null || element.matches('a[href="#main"]'),
+            hasOutline: hasOutline(element),
+            outlineColour: getComputedStyle(element).outlineColor,
+            selectionColour: computed('Highlight'),
+            // A colour that is written must not come back, or nothing is forced.
+            isForcing: computed('rgb(255, 0, 0)') !== 'rgb(255, 0, 0)',
+            outlinedAtRest: [...document.querySelectorAll('header *, nav *')]
+              .filter((other) => other !== element && hasOutline(other))
+              .map((other) => other.textContent.trim()),
+          };
+        });
+        if (!focused.isInShell) {
+          break;
+        }
+        expect(focused.isForcing, 'the colours are forced').toBe(true);
+        expect(focused.hasOutline, `the outline of "${focused.name}"`).toBe(true);
+        expect(focused.outlineColour, `the outline of "${focused.name}"`).toBe(
+          focused.selectionColour,
+        );
+        expect(focused.outlinedAtRest, `outlines at rest beside "${focused.name}"`).toEqual([]);
+        stops.push(focused.name);
+      }
+      // The walk went through the header and through the navigation the viewport shows. On a
+      // phone the navigation is below the page: Home has nothing that takes the focus before it.
+      expect(stops).toContain('page: Skip to main content');
+      expect(stops.filter((name) => name.startsWith('header: ')).length).toBeGreaterThanOrEqual(3);
+      expect(stops).toContain('nav: Home');
+      expect(stops.filter((name) => name.startsWith('nav: ')).length).toBeGreaterThanOrEqual(3);
+    }).toPass({ timeout: 30_000 });
   });
 
   test('fits the viewport without horizontal scroll', async () => {
@@ -78,6 +142,9 @@ test.describe('application shell', () => {
     await expect(skip).toBeVisible();
     await expect(skip).toHaveCSS('padding-left', '12px');
     await expect(skip).toHaveCSS('padding-top', '8px');
+    // Its focus indicator is the ring alone, without the outline of the browser beside it.
+    await expect(skip).toHaveCSS('outline-style', 'none');
+    await expect(skip).not.toHaveCSS('box-shadow', 'none');
   });
 
   test('has no serious accessibility violations', async ({ page }) => {

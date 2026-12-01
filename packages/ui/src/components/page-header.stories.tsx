@@ -23,6 +23,8 @@ const boxOf = (element: Element) => element.getBoundingClientRect();
 
 // From the tablet width on the actions stand beside the heading, at its first line.
 export const Default: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   globals: viewport('desktop'),
   play: async ({ canvas }) => {
     const heading = canvas.getByRole('heading', { level: 1, name: 'Projects' });
@@ -86,7 +88,12 @@ export const Phone: Story = {
   },
 };
 
-export const Tablet: Story = { ...Default, globals: viewport('tablet') };
+export const Tablet: Story = {
+  ...Default,
+  // Static for the story tests, which do not read the tags through the spread.
+  tags: ['authored-colours'],
+  globals: viewport('tablet'),
+};
 
 // A long title beside the actions wraps in its own column; the actions keep their width and place.
 export const Desktop: Story = {

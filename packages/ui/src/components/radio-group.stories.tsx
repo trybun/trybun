@@ -125,6 +125,8 @@ export const ChoiceCards: Story = {
 
 // The card shows the focus; the radio inside draws no ring of its own (#177).
 export const ChoiceCardsKeyboard: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   ...ChoiceCards,
   args: { defaultValue: 'anna' },
   play: async ({ canvas, userEvent }) => {

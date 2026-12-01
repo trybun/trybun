@@ -18,6 +18,8 @@ const boxOf = (element: Element) => element.getBoundingClientRect();
 
 // Rows that link to their records: the whole card is the link, with a chevron at its end.
 export const Links: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   globals: viewport('desktop'),
   render: () => (
     <RowList aria-label="Projects" className="max-w-xl">
@@ -268,4 +270,8 @@ export const ReadingPhone: Story = {
 
 export const Tablet: Story = { ...WithActions, globals: viewport('tablet') };
 
-export const Desktop: Story = { ...Links };
+export const Desktop: Story = {
+  ...Links,
+  // Static for the story tests, which do not read the tags through the spread.
+  tags: ['authored-colours'],
+};

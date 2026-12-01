@@ -382,6 +382,18 @@
 }
 
 /*
+ * An element that draws no outline of its own, in any mode: one that takes the focus by script and
+ * shows none (a heading, the main region, the popup of a dialog or a menu), or one whose focus
+ * indicator is drawn by another box (the `::after` that covers a card). Everything else that takes
+ * the focus removes the outline only while it is focused, with `focus-visible:outline-hidden`
+ * beside its ring: forced colours (Windows contrast themes) remove the ring, a box shadow, and
+ * show the outline instead. `outline-none` is not used – the lint rejects it (§13.4, #610).
+ */
+@utility focus-unmarked {
+  outline-style: none;
+}
+
+/*
  * Bottom padding of a spacing step plus the safe area of phones with a home indicator (§2.9),
  * for elements at the bottom edge of the screen: `pb-safe-offset-4`.
  */
@@ -436,9 +448,10 @@
  *
  * The shape is a component default, so a target's own radius (`rounded-full`) still wins. The ring
  * sits in the utilities layer, after Tailwind's utilities: at equal specificity the later rule wins,
- * so `outline-none` of a target such as `Button` cannot remove it (#186) – a component layer loses
- * to every utility. `outline-solid` is explicit because `outline-none` also sets the style variable
- * `outline-3` reads.
+ * so a target such as `Button`, which hides its outline while it has the focus
+ * (`focus-visible:outline-hidden`), cannot remove it (#186) – a component layer loses to every
+ * utility, and the selector with `:focus` is as specific as that utility with its variant.
+ * `outline-solid` is explicit because the utility also sets the style variable `outline-3` reads.
  *
  * A target at an edge of the screen (the bottom navigation of phones) is marked `inset` by the
  * tour: its ring sits inside the border, where the edge cannot cut it off (#196).
@@ -454,10 +467,12 @@
 }
 
 @layer utilities {
-  [data-tour-highlighted] {
+  [data-tour-highlighted],
+  [data-tour-highlighted]:focus {
     @apply outline-3 outline-offset-2 outline-ring outline-solid;
   }
-  [data-tour-highlighted='inset'] {
+  [data-tour-highlighted='inset'],
+  [data-tour-highlighted='inset']:focus {
     @apply -outline-offset-3;
   }
 }
@@ -529,5 +544,25 @@
     .hljs-strong {
       @apply font-semibold;
     }
+  }
+}
+
+/*
+ * Forced colours (Windows contrast themes): the outline that stands in for the focus ring, and
+ * for the background of the highlighted item of a menu or a list, has the colour the system uses
+ * for the selection – the borders of all controls have the colour of the text there, and an
+ * outline of that colour would be one more line among them (as the focus of the radios and
+ * checkboxes of GOV.UK Frontend, Carbon, React Aria and Fluent). Chromium gives that colour to
+ * the transparent outline of a focused element by itself (measured); the rule is what gives it to
+ * a highlighted item, which has no focus, and to the `::after` that draws the indicator of a
+ * card. `:focus-visible` itself is listed for browsers that were not checked (Firefox). Outside
+ * every layer, so that it wins over the transparent outline of `outline-hidden`, a utility; a
+ * system colour is kept by the forced colours (CSS Color Adjustment 1, §3.1).
+ */
+@media (forced-colors: active) {
+  :focus-visible,
+  :focus-visible::after,
+  [data-highlighted] {
+    outline-color: Highlight;
   }
 }

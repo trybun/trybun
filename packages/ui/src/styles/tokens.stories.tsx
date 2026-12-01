@@ -167,6 +167,8 @@ type Story = StoryObj<typeof meta>;
  * ring (1.4.11).
  */
 export const Contrast: Story = {
+  // Its test reads colours as they are written, which forced colours replace.
+  tags: ['authored-colours'],
   play: async () => {
     for (const pair of PAIRS) {
       await expect(
