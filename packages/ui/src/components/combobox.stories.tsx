@@ -153,8 +153,8 @@ export const Phone: Story = {
 
 export const Tablet: Story = { args: Open.args, globals: viewport('tablet'), play: Phone.play };
 
-// The input and its button have the size of the token `control`; the options change in step 5b
-// of #581.
+// The input and its button have the size of the token `control`, the options that of the token
+// `menu-item`.
 export const Desktop: Story = {
   args: Open.args,
   globals: viewport('desktop'),
@@ -165,6 +165,14 @@ export const Desktop: Story = {
     const trigger = canvas.getByText('Show options').closest('button');
     await expect(trigger?.getBoundingClientRect().width).toBe(size);
     await expect(trigger?.getBoundingClientRect().height).toBe(size);
+    const options = await screen.findAllByRole('option');
+    // The popup zooms in when it opens, so the sizes are final only after its motion.
+    await waitFor(async () => {
+      for (const option of options) {
+        await expect(getComputedStyle(option).minHeight).toBe(`${size}px`);
+        await expect(option.getBoundingClientRect().height).toBe(size);
+      }
+    });
   },
 };
 
@@ -399,17 +407,26 @@ export const PickerTablet: Story = {
   play: PickerPhone.play,
 };
 
-// The trigger and the search input have the size of the token `control`.
+// The trigger and the search input have the size of the token `control`, the checkbox options
+// that of the token `menu-item`.
 export const PickerDesktop: Story = {
   args: PickerOpen.args,
   render: Picker.render,
   globals: viewport('desktop'),
   tags: ['touch'],
   play: async () => {
+    const size = desktopSize(32);
     const input = await screen.findByRole('combobox', { name: 'Search projects' });
     const trigger = screen.getByText('Project', { selector: 'button' });
-    await expect(trigger.getBoundingClientRect().height).toBe(desktopSize(32));
+    await expect(trigger.getBoundingClientRect().height).toBe(size);
+    const options = screen.getAllByRole('option');
     // The popup zooms in when it opens, so the sizes are final only after its motion.
-    await waitFor(() => expect(input.getBoundingClientRect().height).toBe(desktopSize(32)));
+    await waitFor(async () => {
+      await expect(input.getBoundingClientRect().height).toBe(size);
+      for (const option of options) {
+        await expect(getComputedStyle(option).minHeight).toBe(`${size}px`);
+        await expect(option.getBoundingClientRect().height).toBe(size);
+      }
+    });
   },
 };
