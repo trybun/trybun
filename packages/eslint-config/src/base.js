@@ -123,7 +123,7 @@ export const base = defineConfig(
           message: 'Read the environment only in the configuration module (§18.3).',
         },
       ],
-      // Parsing the dependencies in node_modules for cycles takes seconds per package and can find
+      // Parsing the dependencies in node_modules for cycles costs up to 6 s per package and can find
       // none: a dependency never imports the code of this repository.
       'import-x/no-cycle': ['error', { ignoreExternal: true }],
       'import-x/no-relative-packages': 'error',
