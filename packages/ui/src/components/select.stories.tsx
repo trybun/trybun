@@ -126,13 +126,22 @@ export const Phone: Story = {
 
 export const Tablet: Story = { args: Open.args, globals: viewport('tablet'), play: Phone.play };
 
-// The trigger has the size of the token `control`; the options change in step 5b of #581.
+// The trigger has the size of the token `control`, the options that of the token `menu-item`.
 export const Desktop: Story = {
   args: Open.args,
   globals: viewport('desktop'),
   tags: ['touch'],
   play: async () => {
+    const size = desktopSize(32);
     const trigger = document.querySelector('[data-slot="select-trigger"]');
-    await expect(trigger?.getBoundingClientRect().height).toBe(desktopSize(32));
+    await expect(trigger?.getBoundingClientRect().height).toBe(size);
+    const options = await screen.findAllByRole('option');
+    // After the opening animation of the popup.
+    await waitFor(async () => {
+      for (const option of options) {
+        await expect(getComputedStyle(option).minHeight).toBe(`${size}px`);
+        await expect(option.getBoundingClientRect().height).toBe(size);
+      }
+    });
   },
 };
