@@ -170,6 +170,21 @@ test.describe('application shell', () => {
       test.skip(test.info().project.name !== 'desktop', 'the desktop choice of the navigation');
     });
 
+    test('sizes the items of the side navigation with the token', async ({ page }) => {
+      const home = shell.navigation.getByRole('link', { name: 'Home' });
+      // Exactly the size of the token `nav-item`: compact on `xl` with a mouse, 44 px below `xl`.
+      for (const [width, size] of [
+        [1280, 32],
+        [1024, 44],
+      ] as const) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect
+          .poll(() => home.evaluate((link) => getComputedStyle(link).minHeight))
+          .toBe(`${size}px`);
+        await expect.poll(async () => (await home.boundingBox())?.height).toBe(size);
+      }
+    });
+
     test('collapses the side navigation to icons and remembers it in this browser', async ({
       page,
     }) => {
