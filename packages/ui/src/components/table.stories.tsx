@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, within } from 'storybook/test';
 import { tokenColor } from '../../.storybook/colours.js';
+import { desktopSize, IS_TOUCH } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Checkbox } from './checkbox.js';
 import {
@@ -391,9 +392,23 @@ export const Tablet: Story = {
   play: async ({ canvasElement }) => expectTouchTargets(canvasElement),
 };
 
+// Compact with a precise pointer: the sort buttons are at least the token `control-sm`, which is a
+// minimum (the line of text, the padding and the border make them 30 px); with a touch screen
+// every target keeps 44 px.
 export const Desktop: Story = {
   render: () => <Overview />,
   globals: viewport('desktop'),
+  tags: ['touch'],
+  play: async ({ canvasElement }) => {
+    if (IS_TOUCH) {
+      await expectTouchTargets(canvasElement);
+      return;
+    }
+    for (const button of within(canvasElement).getAllByRole('button')) {
+      await expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(28);
+      await expect(button.getBoundingClientRect().height).toBeLessThan(44);
+    }
+  },
 };
 
 const LIMITED_TICKETS = [
@@ -483,6 +498,7 @@ export const LabelLimitTablet: Story = {
 export const LabelLimitDesktop: Story = {
   render: () => <LabelLimitTable />,
   globals: viewport('desktop'),
+  tags: ['touch'],
   // Compact with a precise pointer on a desktop.
-  play: async ({ canvasElement }) => expectLabelLimit(canvasElement, 28),
+  play: async ({ canvasElement }) => expectLabelLimit(canvasElement, desktopSize(28)),
 };

@@ -126,10 +126,7 @@ export function AddMemberDialog({ projectId }: { projectId: string }) {
               >
                 {addModeSchema.options.map((value) => (
                   // A 44 px touch target below the desktop with a precise pointer (§2.9).
-                  <FieldLabel
-                    key={value}
-                    className="min-h-11 justify-center xl:pointer-fine:min-h-0"
-                  >
+                  <FieldLabel key={value} className="min-h-target justify-center">
                     <Field orientation="horizontal">
                       <RadioGroupItem value={value} />
                       <FieldTitle>

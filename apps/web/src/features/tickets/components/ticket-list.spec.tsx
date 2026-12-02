@@ -257,7 +257,7 @@ describe('TicketList', () => {
       const button = within(table).getByRole('button', { name });
       expect(button.getAttribute('data-slot'), name).toBe('table-sort-button');
       expect(button.getAttribute('class')?.split(' '), name).toEqual(
-        expect.arrayContaining(['min-h-11', 'xl:pointer-fine:h-auto', 'xl:pointer-fine:min-h-7']),
+        expect.arrayContaining(['h-auto', 'min-h-control-sm']),
       );
     }
   });
@@ -491,7 +491,8 @@ describe('TicketList', () => {
           'shrink',
           'whitespace-normal',
           'wrap-anywhere',
-          'xl:pointer-fine:h-auto',
+          'h-auto',
+          'min-h-control-sm',
         ]),
       );
       expect(action.className.split(' ')).not.toContain('shrink-0');

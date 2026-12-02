@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
+import { desktopSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Field, FieldDescription, FieldError, FieldLabel } from './field.js';
 import { PasswordInput } from './password-input.js';
@@ -83,22 +84,26 @@ export const Phone: Story = {
   play: async ({ canvas }) => {
     const input = canvas.getByLabelText('Password');
     const toggle = canvas.getByRole('button', { name: 'Show password' });
-    await expect(input.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    await expect(input.getBoundingClientRect().height).toBe(44);
     await expect(getComputedStyle(input).fontSize).toBe('16px');
-    await expect(toggle.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
-    await expect(toggle.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    await expect(toggle.getBoundingClientRect().width).toBe(44);
+    await expect(toggle.getBoundingClientRect().height).toBe(44);
     await expect(toggle.getBoundingClientRect().right).toBe(input.getBoundingClientRect().right);
   },
 };
 
 export const Tablet: Story = { globals: viewport('tablet'), play: Phone.play };
 
-// The toggle stays inside the compact input on desktop.
+// The input and the toggle have the size of the token `control`; the toggle stays inside the
+// input.
 export const Desktop: Story = {
   globals: viewport('desktop'),
+  tags: ['touch'],
   play: async ({ canvas }) => {
     const input = canvas.getByLabelText('Password').getBoundingClientRect();
     const toggle = canvas.getByRole('button', { name: 'Show password' }).getBoundingClientRect();
+    await expect(input.height).toBe(desktopSize(32));
+    await expect(toggle.width).toBe(desktopSize(32));
     await expect(toggle.right).toBe(input.right);
     await expect(toggle.height).toBeLessThanOrEqual(input.height);
   },

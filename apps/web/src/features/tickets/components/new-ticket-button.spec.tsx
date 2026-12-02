@@ -21,7 +21,7 @@ describe('NewTicketButton', () => {
     const link = screen.getByRole('link', { name });
     expect(link.getAttribute('href')).toBe('/tickets/new');
     // An icon with a 44 px target on phones, the text from the tablet width on (§2.9).
-    expect(link.className).toMatch(/(^| )h-11( |$)/);
+    expect(link.className).toMatch(/(^| )h-control( |$)/);
     expect(link.className).toMatch(/(^| )w-11( |$)/);
     expect(screen.getByText(name).className).toContain('sr-only md:not-sr-only');
   });

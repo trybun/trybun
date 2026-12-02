@@ -3,12 +3,13 @@ import { ArrowRightIcon, PlusIcon, TrashIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { expect, fn } from 'storybook/test';
 import { IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
+import { desktopSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Button } from './button.js';
 
 const VARIANTS = ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'] as const;
-const SIZES = ['xs', 'sm', 'default', 'lg'] as const;
-const ICON_SIZES = ['icon-xs', 'icon-sm', 'icon', 'icon-lg'] as const;
+const SIZES = ['sm', 'default', 'lg'] as const;
+const ICON_SIZES = ['icon-sm', 'icon'] as const;
 
 const meta = {
   title: 'Components/Button',
@@ -176,7 +177,7 @@ export const Phone: Story = {
   globals: viewport('phone'),
   play: async ({ canvas }) => {
     for (const button of canvas.getAllByRole('button')) {
-      await expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      await expect(button.getBoundingClientRect().height).toBe(44);
     }
   },
 };
@@ -187,7 +188,22 @@ export const Tablet: Story = {
   play: Phone.play,
 };
 
+// The sizes of the tokens `control` and `control-sm`; `lg` keeps its own compact size.
 export const Desktop: Story = {
   render: overview,
   globals: viewport('desktop'),
+  tags: ['touch'],
+  play: async ({ canvas }) => {
+    const height = (button: HTMLElement) => button.getBoundingClientRect().height;
+    for (const button of canvas.getAllByRole('button', { name: 'default' })) {
+      await expect(height(button)).toBe(desktopSize(32));
+    }
+    await expect(height(canvas.getByRole('button', { name: 'sm' }))).toBe(desktopSize(28));
+    await expect(height(canvas.getByRole('button', { name: 'lg' }))).toBe(desktopSize(36));
+    const [iconSm, icon] = canvas.getAllByRole('button', { name: 'Delete' });
+    await expect(iconSm?.getBoundingClientRect().width).toBe(desktopSize(28));
+    await expect(height(iconSm!)).toBe(desktopSize(28));
+    await expect(icon?.getBoundingClientRect().width).toBe(desktopSize(32));
+    await expect(height(icon!)).toBe(desktopSize(32));
+  },
 };

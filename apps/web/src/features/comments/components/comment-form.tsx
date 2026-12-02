@@ -167,7 +167,7 @@ function NewCommentForm({
                 onValueChange={(next) => field.onChange(commentKindSchema.parse(next))}
               >
                 {(['internal', 'public'] as const).map((option) => (
-                  <FieldLabel key={option} className="min-h-11 xl:pointer-fine:min-h-0">
+                  <FieldLabel key={option} className="min-h-target">
                     <Field orientation="horizontal">
                       <RadioGroupItem value={option} />
                       <FieldTitle>

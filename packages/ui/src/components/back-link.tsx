@@ -20,7 +20,7 @@ function BackLink({ className, children, render, ...props }: useRender.Component
     props: mergeProps<'a'>(
       {
         className: cn(
-          'flex min-h-11 w-fit items-center gap-1 rounded-inner type-body-strong text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden xl:pointer-fine:min-h-0',
+          'flex min-h-target w-fit items-center gap-1 rounded-inner type-body-strong text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden',
           className,
         ),
         children: (

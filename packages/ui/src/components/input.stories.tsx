@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps } from 'react';
 import { expect } from 'storybook/test';
 import { tokenColor } from '../../.storybook/colours.js';
+import { desktopSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Input } from './input.js';
 
@@ -99,11 +100,19 @@ export const Phone: Story = {
   globals: viewport('phone'),
   play: async ({ canvas }) => {
     const input = canvas.getByRole('textbox', { name: 'Title' });
-    await expect(input.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    await expect(input.getBoundingClientRect().height).toBe(44);
     await expect(getComputedStyle(input).fontSize).toBe('16px');
   },
 };
 
 export const Tablet: Story = { globals: viewport('tablet'), play: Phone.play };
 
-export const Desktop: Story = { globals: viewport('desktop') };
+// The size of the token `control`.
+export const Desktop: Story = {
+  globals: viewport('desktop'),
+  tags: ['touch'],
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('textbox', { name: 'Title' });
+    await expect(input.getBoundingClientRect().height).toBe(desktopSize(32));
+  },
+};

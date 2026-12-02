@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
+import { desktopSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Text } from './text.js';
 import { TextLink } from './text-link.js';
@@ -28,7 +29,8 @@ export const Default: Story = {
     const style = getComputedStyle(link);
     await expect(style.fontSize).toBe('14px');
     await expect(style.fontWeight).toBe('500');
-    await expect(Math.round(link.getBoundingClientRect().height)).toBe(20);
+    // The height of the text with a precise pointer; the token `target` keeps 44 px for touch.
+    await expect(Math.round(link.getBoundingClientRect().height)).toBe(desktopSize(20));
     await expect(style.borderRadius).not.toBe('0px');
     await expect(style.textUnderlineOffset).toBe('4px');
     // As wide as its text, so the click target does not run across the page.
@@ -87,5 +89,5 @@ export const Tablet: Story = { ...Phone, globals: viewport('tablet') };
 export const Desktop: Story = {
   ...Default,
   // Static for the story tests, which do not read the tags through the spread.
-  tags: ['authored-colours'],
+  tags: ['authored-colours', 'touch'],
 };

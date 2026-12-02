@@ -30,7 +30,7 @@ function TextLink({
           'rounded-inner font-medium text-link underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden',
           inline
             ? 'underline'
-            : 'flex min-h-11 w-fit items-center type-body-strong hover:underline xl:pointer-fine:min-h-0',
+            : 'flex min-h-target w-fit items-center type-body-strong hover:underline',
           className,
         ),
       },

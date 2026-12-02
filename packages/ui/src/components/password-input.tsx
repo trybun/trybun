@@ -24,7 +24,7 @@ function PasswordInput({
       <Input
         type={isVisible ? 'text' : 'password'}
         disabled={disabled}
-        className={cn('pr-11 xl:pointer-fine:pr-8 [&::-ms-reveal]:hidden', className)}
+        className={cn('pr-control [&::-ms-reveal]:hidden', className)}
         {...props}
       />
       <Button
