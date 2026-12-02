@@ -41,7 +41,7 @@ export function VisibilityChoice({
       >
         {options.map((option) => (
           // A 44 px touch target below the desktop with a precise pointer (§2.9).
-          <FieldLabel key={option} className="min-h-11 justify-center xl:pointer-fine:min-h-0">
+          <FieldLabel key={option} className="min-h-target justify-center">
             <Field orientation="horizontal">
               <RadioGroupItem value={option} />
               <FieldTitle>{t(`visibilities.${option}`)}</FieldTitle>

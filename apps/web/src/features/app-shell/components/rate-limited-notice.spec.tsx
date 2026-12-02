@@ -63,7 +63,7 @@ describe('RateLimitedNotice', () => {
     const page = await html(45);
 
     expect(page).toMatch(
-      /<a href="\/admin\/accounts\?kind=team" class="[^"]*\bh-11\b[^"]*">Reload page<\/a>/,
+      /<a href="\/admin\/accounts\?kind=team" class="[^"]*\bh-control\b[^"]*">Reload page<\/a>/,
     );
   });
 

@@ -24,7 +24,10 @@ function PasswordInput({
       <Input
         type={isVisible ? 'text' : 'password'}
         disabled={disabled}
-        className={cn('pr-11 xl:pointer-fine:pr-8 [&::-ms-reveal]:hidden', className)}
+        // The space of the toggle. `Input` sets `xl:pointer-fine:px-2.5`, which Tailwind writes after
+        // the plain utilities, so a plain `pr-control` alone would lose to it on desktop with a
+        // precise pointer; the variant keeps the token there too.
+        className={cn('pr-control xl:pointer-fine:pr-control [&::-ms-reveal]:hidden', className)}
         {...props}
       />
       <Button

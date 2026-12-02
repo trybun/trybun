@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps, ReactNode } from 'react';
 import { expect, fn, screen, waitFor } from 'storybook/test';
+import { desktopSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Button } from './button.js';
 import { Field, FieldError, FieldLabel } from './field.js';
@@ -136,13 +137,11 @@ export const Phone: Story = {
   args: Open.args,
   globals: viewport('phone'),
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByLabelText('Time zone').getBoundingClientRect().height,
-    ).toBeGreaterThanOrEqual(44);
+    await expect(canvas.getByLabelText('Time zone').getBoundingClientRect().height).toBe(44);
     // The open list hides the rest of the page from assistive technology, so by its text.
     const trigger = canvas.getByText('Show options').closest('button');
-    await expect(trigger?.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
-    await expect(trigger?.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    await expect(trigger?.getBoundingClientRect().width).toBe(44);
+    await expect(trigger?.getBoundingClientRect().height).toBe(44);
     const options = await screen.findAllByRole('option');
     await waitFor(async () => {
       for (const option of options) {
@@ -154,7 +153,20 @@ export const Phone: Story = {
 
 export const Tablet: Story = { args: Open.args, globals: viewport('tablet'), play: Phone.play };
 
-export const Desktop: Story = { args: Open.args, globals: viewport('desktop') };
+// The input and its button have the size of the token `control`; the options change in step 5b
+// of #581.
+export const Desktop: Story = {
+  args: Open.args,
+  globals: viewport('desktop'),
+  tags: ['touch'],
+  play: async ({ canvas }) => {
+    const size = desktopSize(32);
+    await expect(canvas.getByLabelText('Time zone').getBoundingClientRect().height).toBe(size);
+    const trigger = canvas.getByText('Show options').closest('button');
+    await expect(trigger?.getBoundingClientRect().width).toBe(size);
+    await expect(trigger?.getBoundingClientRect().height).toBe(size);
+  },
+};
 
 // A picker of several values: a button opens the popup with the search input on top and a
 // checkbox list (`multiple`) – the filter of the ticket list (§8.1).
@@ -387,8 +399,17 @@ export const PickerTablet: Story = {
   play: PickerPhone.play,
 };
 
+// The trigger and the search input have the size of the token `control`.
 export const PickerDesktop: Story = {
   args: PickerOpen.args,
   render: Picker.render,
   globals: viewport('desktop'),
+  tags: ['touch'],
+  play: async () => {
+    const input = await screen.findByRole('combobox', { name: 'Search projects' });
+    const trigger = screen.getByText('Project', { selector: 'button' });
+    await expect(trigger.getBoundingClientRect().height).toBe(desktopSize(32));
+    // The popup zooms in when it opens, so the sizes are final only after its motion.
+    await waitFor(() => expect(input.getBoundingClientRect().height).toBe(desktopSize(32)));
+  },
 };

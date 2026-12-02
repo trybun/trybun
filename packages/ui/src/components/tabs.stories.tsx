@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { expect, fn, waitFor } from 'storybook/test';
 import { backgroundBehind } from '../../.storybook/colours.js';
 import { IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
+import { desktopSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs.js';
 
@@ -115,7 +116,7 @@ export const Phone: Story = {
   globals: viewport('phone'),
   play: async ({ canvas, canvasElement }) => {
     for (const tab of canvas.getAllByRole('tab')) {
-      await expect(tab.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      await expect(tab.getBoundingClientRect().height).toBe(44);
     }
     const list = canvas.getByRole('tablist');
     await expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
@@ -156,7 +157,14 @@ export const Tablet: Story = {
   },
 };
 
+// The size of the token `control`.
 export const Desktop: Story = {
   render: tabs,
   globals: viewport('desktop'),
+  tags: ['touch'],
+  play: async ({ canvas }) => {
+    for (const tab of canvas.getAllByRole('tab')) {
+      await expect(tab.getBoundingClientRect().height).toBe(desktopSize(32));
+    }
+  },
 };

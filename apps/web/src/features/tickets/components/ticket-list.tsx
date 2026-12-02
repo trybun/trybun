@@ -131,7 +131,7 @@ function TicketViewPicker({
  * lines, also at the compact desktop size, as the time zone button of the account settings does.
  */
 const SHARING_ACTION_CLASS = cn(
-  'h-auto min-h-11 shrink py-2 text-center wrap-anywhere whitespace-normal xl:pointer-fine:h-auto xl:pointer-fine:min-h-7 xl:pointer-fine:py-1',
+  'h-auto min-h-control-sm shrink py-2 text-center wrap-anywhere whitespace-normal xl:pointer-fine:py-1',
 );
 
 /** The actions on a pending sharing request (S1-13 Q11), by its `allowedActions`. */

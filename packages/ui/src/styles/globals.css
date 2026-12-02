@@ -127,6 +127,23 @@
   --shadow-modal: 0 2px 4px rgb(21 33 32 / 0.06), 0 16px 40px -8px rgb(21 33 32 / 0.2);
   /* Gold: a brand accent for the mark and illustrations only, never text, buttons or statuses. */
   --brand-accent: var(--gold);
+  /*
+   * Sizes of what a person touches or clicks (§2.9, design-system foundations, Density and sizing):
+   * 44 px for touch, compact only on `xl` with a fine pointer (the rule below). Not utilities, only
+   * the source of the `--spacing-*` tokens in `@theme inline`.
+   */
+  --control-height: 2.75rem;
+  --control-sm-height: 2.75rem;
+  --target-min: 2.75rem;
+}
+
+/* Compact sizes: the same condition as Tailwind's `xl:pointer-fine:` variant (80rem, a fine pointer). */
+@media (width >= 80rem) and (pointer: fine) {
+  :root {
+    --control-height: 2rem;
+    --control-sm-height: 1.75rem;
+    --target-min: 0px;
+  }
 }
 
 .dark {
@@ -304,6 +321,16 @@
   --radius-control: 0.375rem;
   --radius-container: 0.5rem;
   --radius-dialog: 0.75rem;
+
+  /*
+   * Size tokens on Tailwind's spacing scale, so `h-control`, `min-h-target` and `size-control-sm`
+   * exist. Each points at a variable of `:root` that one media rule switches, so a component needs
+   * no `xl:pointer-fine:` variant for its size. Components that use these names take `cn` from
+   * `@trybun/ui/lib/utils`, which merges them.
+   */
+  --spacing-control: var(--control-height);
+  --spacing-control-sm: var(--control-sm-height);
+  --spacing-target: var(--target-min);
 }
 
 /*

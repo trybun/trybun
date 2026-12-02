@@ -27,6 +27,9 @@ describe('cn', () => {
     ],
     ['two role shadows', ['shadow-overlay', 'shadow-modal'], 'shadow-modal'],
     ['a role shadow and none', ['shadow-overlay', 'shadow-none'], 'shadow-none'],
+    ['a size token and a later auto height', ['h-control', 'h-auto'], 'h-auto'],
+    ['a fixed height and a later size token', ['h-8', 'h-control'], 'h-control'],
+    ['a size token and a later minimum', ['min-h-target', 'min-h-0'], 'min-h-0'],
     ['two text styles', ['type-body', 'type-caption'], 'type-caption'],
     ['prose and a later text style', ['type-body-prose', 'type-body-strong'], 'type-body-strong'],
     [

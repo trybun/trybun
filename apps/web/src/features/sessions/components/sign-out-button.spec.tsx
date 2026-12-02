@@ -18,7 +18,7 @@ describe('SignOutButton', () => {
 
     const button = screen.getByRole('button', { name: 'Sign out' });
     expect(button.className).toMatch(/(^| )bg-primary( |$)/);
-    expect(button.className).toMatch(/(^| )h-11( |$)/);
+    expect(button.className).toMatch(/(^| )h-control( |$)/);
   });
 
   it('is a secondary button with the outline variant (#384)', () => {
@@ -28,7 +28,7 @@ describe('SignOutButton', () => {
     expect(className).toMatch(/(^| )border-border( |$)/);
     expect(className).not.toMatch(/(^| )bg-primary( |$)/);
     // The touch target of every button (Rule 9).
-    expect(className).toMatch(/(^| )h-11( |$)/);
+    expect(className).toMatch(/(^| )h-control( |$)/);
   });
 
   it('ends the session and returns to the start page', async () => {

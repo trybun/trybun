@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps } from 'react';
 import { checkForcedColoursNow } from '../../.storybook/forced-colours.js';
 import { expect, screen, waitFor } from 'storybook/test';
+import { desktopSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import {
   Select,
@@ -105,11 +106,14 @@ export const LongList: Story = {
   },
 };
 
-// Options are 44 px high on phones and tablets (§2.9).
+// The trigger and the options are 44 px high on phones and tablets (§2.9).
 export const Phone: Story = {
   args: Open.args,
   globals: viewport('phone'),
   play: async () => {
+    // The open list hides the rest of the page from assistive technology, so by its slot.
+    const trigger = document.querySelector('[data-slot="select-trigger"]');
+    await expect(trigger?.getBoundingClientRect().height).toBe(44);
     const options = await screen.findAllByRole('option');
     // After the opening animation of the popup.
     await waitFor(async () => {
@@ -122,4 +126,13 @@ export const Phone: Story = {
 
 export const Tablet: Story = { args: Open.args, globals: viewport('tablet'), play: Phone.play };
 
-export const Desktop: Story = { args: Open.args, globals: viewport('desktop') };
+// The trigger has the size of the token `control`; the options change in step 5b of #581.
+export const Desktop: Story = {
+  args: Open.args,
+  globals: viewport('desktop'),
+  tags: ['touch'],
+  play: async () => {
+    const trigger = document.querySelector('[data-slot="select-trigger"]');
+    await expect(trigger?.getBoundingClientRect().height).toBe(desktopSize(32));
+  },
+};

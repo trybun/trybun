@@ -23,14 +23,11 @@ const buttonVariants = cva(
       },
       size: {
         default:
-          'h-11 gap-1.5 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 xl:pointer-fine:h-8 xl:pointer-fine:px-2.5 xl:pointer-fine:has-data-[icon=inline-end]:pr-2 xl:pointer-fine:has-data-[icon=inline-start]:pl-2',
-        xs: "h-11 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 xl:pointer-fine:h-6 xl:pointer-fine:px-2 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-11 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 xl:pointer-fine:h-7 [&_svg:not([class*='size-'])]:size-3.5",
+          'h-control gap-1.5 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 xl:pointer-fine:px-2.5 xl:pointer-fine:has-data-[icon=inline-end]:pr-2 xl:pointer-fine:has-data-[icon=inline-start]:pl-2',
+        sm: "h-control-sm gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         lg: 'h-11 gap-1.5 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 xl:pointer-fine:h-9',
-        icon: 'size-11 xl:pointer-fine:size-8',
-        'icon-xs': "size-11 xl:pointer-fine:size-6 [&_svg:not([class*='size-'])]:size-3",
-        'icon-sm': 'size-11 xl:pointer-fine:size-7',
-        'icon-lg': 'size-11 xl:pointer-fine:size-9',
+        icon: 'size-control',
+        'icon-sm': 'size-control-sm',
       },
     },
     defaultVariants: {

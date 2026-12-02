@@ -28,7 +28,7 @@ describe('EditedMark', () => {
 
     expect(html).toMatch(/^<button type="button"[^>]*aria-label="edited – show the edit history"/);
     expect(html).toContain('>edited</button>');
-    expect(html).toContain('min-h-11');
+    expect(html).toContain('min-h-target');
     expect(html).toContain('focus-visible:ring-2');
   });
 });

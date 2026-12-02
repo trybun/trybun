@@ -198,7 +198,7 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
               <Button
                 type="button"
                 variant="outline"
-                className="h-auto min-h-11 w-full py-2 whitespace-normal md:w-fit xl:pointer-fine:h-auto xl:pointer-fine:min-h-8 xl:pointer-fine:py-1"
+                className="h-auto min-h-control w-full py-2 whitespace-normal md:w-fit xl:pointer-fine:py-1"
                 onClick={() => field.onChange(deviceTimeZone)}
               >
                 {t('useDeviceTimeZone', { timeZone: deviceTimeZone })}
