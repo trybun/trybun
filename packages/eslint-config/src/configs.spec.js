@@ -801,6 +801,19 @@ describe('lint rules', () => {
     expect(await ruleIds(config, fixture, filePath, code)).toEqual([]);
   });
 
+  // The command shims of pnpm set NODE_PATH to the folder that links every workspace package (the
+  // tests always run with it, see vitest.config.js). A resolver that read it would take the imports
+  // of the cases out of the fixtures, and `import-x/no-cycle` would parse the real packages and
+  // their dependencies in a test.
+  it('does not resolve an import of a fixture to a package of the repository (#625)', async () => {
+    const cwd = join(FIXTURES, 'web');
+    const file = join(cwd, 'src/app/(team)/tickets/[id]/page.tsx');
+    const eslint = new ESLint({ cwd, overrideConfigFile: true, overrideConfig: web });
+    const { settings } = await eslint.calculateConfigForFile(file);
+    const [resolver] = settings['import-x/resolver-next'];
+    expect(resolver.resolve('@trybun/ui/components/back-link', file)).toEqual({ found: false });
+  });
+
   it('reports a dependency cycle between modules', async () => {
     expect(await ruleIdsOfFile(server, 'server', 'src/modules/cycles/cycle-a.ts')).toContain(
       'import-x/no-cycle',
