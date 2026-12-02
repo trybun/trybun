@@ -44,10 +44,10 @@ test.describe('account settings', () => {
 
     await settings.timeZone.fill('Warsaw');
     await expect(page.getByRole('option', { name: 'Europe/Warsaw' })).toBeVisible();
-    // Options are compact only on a desktop with a precise pointer (§18.6).
-    if (testInfo.project.name !== 'desktop') {
-      await expectTouchTarget(page.getByRole('option', { name: 'Europe/Warsaw' }), 44);
-    }
+    await expectTouchTarget(
+      page.getByRole('option', { name: 'Europe/Warsaw' }),
+      minimumTargetSize(testInfo),
+    );
   });
 });
 
