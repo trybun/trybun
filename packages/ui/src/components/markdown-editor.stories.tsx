@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
-import { desktopSize } from '../../.storybook/touch.js';
+import { desktopSize, expectItemSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Field, FieldDescription, FieldError, FieldLabel } from './field.js';
 import { Input } from './input.js';
@@ -640,10 +640,7 @@ async function checkMentionTargets(
   await typeInto(textarea, 'Hi @');
   await findSuggestions();
   await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(3));
-  for (const option of screen.getAllByRole('option')) {
-    await expect(getComputedStyle(option).minHeight).toBe(`${size}px`);
-    await expect(option.getBoundingClientRect().height).toBe(size);
-  }
+  await expectItemSize(screen.getAllByRole('option'), size);
   const popup = document.querySelector<HTMLElement>('[data-slot=mention-suggestions]')!;
   await waitFor(() => expect(popup).toHaveAttribute('data-side', side));
   const popupBox = popup.getBoundingClientRect();

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps, ReactNode } from 'react';
 import { expect, fn, screen, waitFor } from 'storybook/test';
-import { desktopSize } from '../../.storybook/touch.js';
+import { desktopSize, expectItemSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Button } from './button.js';
 import { Field, FieldError, FieldLabel } from './field.js';
@@ -142,12 +142,7 @@ export const Phone: Story = {
     const trigger = canvas.getByText('Show options').closest('button');
     await expect(trigger?.getBoundingClientRect().width).toBe(44);
     await expect(trigger?.getBoundingClientRect().height).toBe(44);
-    const options = await screen.findAllByRole('option');
-    await waitFor(async () => {
-      for (const option of options) {
-        await expect(option.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-      }
-    });
+    await expectItemSize(await screen.findAllByRole('option'), 44);
   },
 };
 
@@ -165,14 +160,7 @@ export const Desktop: Story = {
     const trigger = canvas.getByText('Show options').closest('button');
     await expect(trigger?.getBoundingClientRect().width).toBe(size);
     await expect(trigger?.getBoundingClientRect().height).toBe(size);
-    const options = await screen.findAllByRole('option');
-    // The popup zooms in when it opens, so the sizes are final only after its motion.
-    await waitFor(async () => {
-      for (const option of options) {
-        await expect(getComputedStyle(option).minHeight).toBe(`${size}px`);
-        await expect(option.getBoundingClientRect().height).toBe(size);
-      }
-    });
+    await expectItemSize(await screen.findAllByRole('option'), size);
   },
 };
 
@@ -390,13 +378,10 @@ export const PickerPhone: Story = {
     const trigger = screen.getByText('Project', { selector: 'button' });
     await expect(trigger.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     // The popup zooms in when it opens, so the sizes are final only after its motion.
-    const options = screen.getAllByRole('option');
     await waitFor(async () => {
       await expect(input.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-      for (const option of options) {
-        await expect(option.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-      }
     });
+    await expectItemSize(screen.getAllByRole('option'), 44);
   },
 };
 
@@ -419,14 +404,9 @@ export const PickerDesktop: Story = {
     const input = await screen.findByRole('combobox', { name: 'Search projects' });
     const trigger = screen.getByText('Project', { selector: 'button' });
     await expect(trigger.getBoundingClientRect().height).toBe(size);
-    const options = screen.getAllByRole('option');
-    // The popup zooms in when it opens, so the sizes are final only after its motion.
     await waitFor(async () => {
       await expect(input.getBoundingClientRect().height).toBe(size);
-      for (const option of options) {
-        await expect(getComputedStyle(option).minHeight).toBe(`${size}px`);
-        await expect(option.getBoundingClientRect().height).toBe(size);
-      }
     });
+    await expectItemSize(screen.getAllByRole('option'), size);
   },
 };
