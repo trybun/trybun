@@ -1,8 +1,9 @@
-import { rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { library } from './library.js';
 import { nestjs } from './nestjs.js';
 import { nextjs } from './nextjs.js';
@@ -818,6 +819,65 @@ describe('lint rules', () => {
     expect(await ruleIdsOfFile(server, 'server', 'src/modules/cycles/cycle-a.ts')).toContain(
       'import-x/no-cycle',
     );
+  });
+
+  // `ignoreExternal` makes `import-x/no-cycle` skip an import by package name that resolves outside
+  // the package of the linted file, which includes the other workspace packages;
+  // `import-x/internal-regex` keeps them. The two packages are linked the way pnpm links a declared
+  // workspace dependency.
+  describe('a dependency cycle between two @trybun packages', () => {
+    let workspace;
+
+    beforeAll(async () => {
+      // The resolver returns real paths, and `no-cycle` compares them with the linted file: the
+      // temporary folder may be reached through a link (`/var` on macOS, a short name on Windows).
+      workspace = await realpath(await mkdtemp(join(tmpdir(), 'trybun-eslint-cycle-')));
+      const packages = [
+        [
+          'first',
+          'a',
+          "import { b } from '@trybun/second/b';\nexport const a = (): number => b() + 1;\n",
+        ],
+        [
+          'second',
+          'b',
+          "import { a } from '@trybun/first/a';\nexport const b = (): number => (a ? 1 : 0);\n",
+        ],
+      ];
+      await mkdir(join(workspace, 'node_modules/@trybun'), { recursive: true });
+      for (const [name, file, code] of packages) {
+        await mkdir(join(workspace, name, 'src'), { recursive: true });
+        await writeFile(
+          join(workspace, name, 'package.json'),
+          JSON.stringify({
+            name: `@trybun/${name}`,
+            type: 'module',
+            exports: { './*': './src/*.ts' },
+          }),
+        );
+        await writeFile(join(workspace, name, 'src', `${file}.ts`), code);
+        // A junction needs no privilege on Windows; other systems ignore the type.
+        await symlink(
+          join(workspace, name),
+          join(workspace, 'node_modules/@trybun', name),
+          'junction',
+        );
+      }
+    });
+
+    afterAll(async () => {
+      if (workspace) await rm(workspace, { recursive: true, force: true });
+    });
+
+    it('is reported', async () => {
+      const eslint = new ESLint({
+        cwd: workspace,
+        overrideConfigFile: true,
+        overrideConfig: [...library(), withoutTypes],
+      });
+      const [result] = await eslint.lintFiles([join(workspace, 'first/src/a.ts')]);
+      expect(result.messages.map((message) => message.ruleId)).toContain('import-x/no-cycle');
+    });
   });
 
   it.each([
