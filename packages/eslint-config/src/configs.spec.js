@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ESLint } from 'eslint';
@@ -821,14 +821,17 @@ describe('lint rules', () => {
     );
   });
 
-  // `ignoreExternal` makes `import-x/no-cycle` skip every file outside the package of the linted
-  // file, which includes the other workspace packages; `import-x/internal-regex` keeps them. The two
-  // packages are linked the way pnpm links a declared workspace dependency.
+  // `ignoreExternal` makes `import-x/no-cycle` skip an import by package name that resolves outside
+  // the package of the linted file, which includes the other workspace packages;
+  // `import-x/internal-regex` keeps them. The two packages are linked the way pnpm links a declared
+  // workspace dependency.
   describe('a dependency cycle between two @trybun packages', () => {
     let workspace;
 
     beforeAll(async () => {
-      workspace = await mkdtemp(join(tmpdir(), 'trybun-eslint-cycle-'));
+      // The resolver returns real paths, and `no-cycle` compares them with the linted file: the
+      // temporary folder may be reached through a link (`/var` on macOS, a short name on Windows).
+      workspace = await realpath(await mkdtemp(join(tmpdir(), 'trybun-eslint-cycle-')));
       const packages = [
         [
           'first',
@@ -863,7 +866,7 @@ describe('lint rules', () => {
     });
 
     afterAll(async () => {
-      await rm(workspace, { recursive: true, force: true });
+      if (workspace) await rm(workspace, { recursive: true, force: true });
     });
 
     it('is reported', async () => {
