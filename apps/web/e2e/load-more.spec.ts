@@ -252,13 +252,15 @@ test.describe('Show more', () => {
     // The server reads every view of the list, so the browser reads it only when it reads it
     // again. Here the clock of the browser is past the minute a list stays fresh (`staleTime` of
     // the query client) before the page loads: the list the server rendered is stale when it
-    // mounts, and the browser reads it again, now in pages of three (#650).
+    // mounts, and the browser reads it again, now in pages of three (#650). Ten minutes, not just
+    // over one, are a margin: the server stamps the list with its own clock, which is the clock
+    // of the runner, and Playwright starts the clock of the page a little behind the time given.
     const read = page.waitForResponse(
       (response) =>
         response.request().method() === 'GET' &&
         new URL(response.url()).pathname === '/api/v1/tickets',
     );
-    await page.clock.install({ time: Date.now() + 61_000 });
+    await page.clock.install({ time: Date.now() + 10 * 60_000 });
     await page.goto('/tickets?view=custom');
     expect((await read).ok()).toBe(true);
     await expect(records(page)).toHaveCount(3);
