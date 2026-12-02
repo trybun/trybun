@@ -3,11 +3,11 @@ import { createCn } from 'cn/config';
 /**
  * `cn` that knows the role names of the theme (`globals.css`): the radii `rounded-inner`,
  * `-control`, `-container` and `-dialog`, the shadows `shadow-raised`, `-overlay` and `-modal`, the
- * sizes `control`, `control-sm`, `menu-item` and `target` (`h-control`, `min-h-target`,
- * `min-h-menu-item`, `pr-control`), and the text styles `type-*`. The plain `cn` of the `cn`
- * package keeps an unknown name next to a conflicting class, and reads `type-body` as a text
- * colour, so a caller's `className` would no longer win (§18.6). Every component of `@trybun/ui`
- * and of the web application imports `cn` from here, never from `cn` directly.
+ * sizes `control`, `control-sm`, `menu-item`, `nav-item` and `target` (`h-control`, `min-h-target`,
+ * `min-h-menu-item`, `min-h-nav-item`, `pr-control`), and the text styles `type-*`. The plain `cn`
+ * of the `cn` package keeps an unknown name next to a conflicting class, and reads `type-body` as a
+ * text colour, so a caller's `className` would no longer win (§18.6). Every component of
+ * `@trybun/ui` and of the web application imports `cn` from here, never from `cn` directly.
  *
  * A text style sets size, line height, weight and letter spacing, so a later `type-*` replaces an
  * earlier one and any of those four. A later `font-medium` or `leading-none` stays next to it and
@@ -18,7 +18,7 @@ export const cn = createCn<'type'>({
     theme: {
       radius: ['inner', 'control', 'container', 'dialog'],
       shadow: ['raised', 'overlay', 'modal'],
-      spacing: ['control', 'control-sm', 'menu-item', 'target'],
+      spacing: ['control', 'control-sm', 'menu-item', 'nav-item', 'target'],
     },
     classGroups: {
       type: [
