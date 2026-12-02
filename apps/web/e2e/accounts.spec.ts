@@ -139,10 +139,10 @@ test.describe('accounts of the Administrator', () => {
 
     await accounts.actionsOf('Marek Manager').click();
     await expect(page.getByRole('menuitem', { name: 'Deactivate' })).toBeVisible();
-    // Menu items are compact only on a desktop with a precise pointer (§18.6).
-    if (testInfo.project.name !== 'desktop') {
-      await expectTouchTarget(page.getByRole('menuitem', { name: 'Deactivate' }), 44);
-    }
+    await expectTouchTarget(
+      page.getByRole('menuitem', { name: 'Deactivate' }),
+      minimumTargetSize(testInfo),
+    );
   });
 
   test('invites an address, copies the link, sees the pending invitation and revokes it', async ({

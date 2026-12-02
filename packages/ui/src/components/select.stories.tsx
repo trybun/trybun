@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps } from 'react';
 import { checkForcedColoursNow } from '../../.storybook/forced-colours.js';
 import { expect, screen, waitFor } from 'storybook/test';
-import { desktopSize } from '../../.storybook/touch.js';
+import { desktopSize, expectItemSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import {
   Select,
@@ -114,25 +114,21 @@ export const Phone: Story = {
     // The open list hides the rest of the page from assistive technology, so by its slot.
     const trigger = document.querySelector('[data-slot="select-trigger"]');
     await expect(trigger?.getBoundingClientRect().height).toBe(44);
-    const options = await screen.findAllByRole('option');
-    // After the opening animation of the popup.
-    await waitFor(async () => {
-      for (const option of options) {
-        await expect(option.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-      }
-    });
+    await expectItemSize(await screen.findAllByRole('option'), 44);
   },
 };
 
 export const Tablet: Story = { args: Open.args, globals: viewport('tablet'), play: Phone.play };
 
-// The trigger has the size of the token `control`; the options change in step 5b of #581.
+// The trigger has the size of the token `control`, the options that of the token `menu-item`.
 export const Desktop: Story = {
   args: Open.args,
   globals: viewport('desktop'),
   tags: ['touch'],
   play: async () => {
+    const size = desktopSize(32);
     const trigger = document.querySelector('[data-slot="select-trigger"]');
-    await expect(trigger?.getBoundingClientRect().height).toBe(desktopSize(32));
+    await expect(trigger?.getBoundingClientRect().height).toBe(size);
+    await expectItemSize(await screen.findAllByRole('option'), size);
   },
 };

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { PencilIcon, TrashIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { checkForcedColoursNow } from '../../.storybook/forced-colours.js';
+import { desktopSize, expectItemSize } from '../../.storybook/touch.js';
 import { expect, fn, screen, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import { Button } from './button.js';
@@ -120,12 +121,7 @@ export const Phone: Story = {
     const items = ['menuitem', 'menuitemcheckbox', 'menuitemradio'].flatMap((role) =>
       screen.getAllByRole(role),
     );
-    // After the zoom-in animation of the popup.
-    await waitFor(async () => {
-      for (const item of items) {
-        await expect(item.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-      }
-    });
+    await expectItemSize(items, 44);
   },
 };
 
@@ -135,4 +131,16 @@ export const Tablet: Story = {
   play: Phone.play,
 };
 
-export const Desktop: Story = { args: { defaultOpen: true }, globals: viewport('desktop') };
+// Items have the height of the token `menu-item`: 32 px compact, 44 px with a touch screen (§2.9).
+export const Desktop: Story = {
+  args: { defaultOpen: true },
+  globals: viewport('desktop'),
+  tags: ['touch'],
+  play: async () => {
+    await screen.findAllByRole('menuitem');
+    const items = ['menuitem', 'menuitemcheckbox', 'menuitemradio'].flatMap((role) =>
+      screen.getAllByRole(role),
+    );
+    await expectItemSize(items, desktopSize(32));
+  },
+};

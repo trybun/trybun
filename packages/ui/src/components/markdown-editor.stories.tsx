@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
+import { desktopSize, expectItemSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Field, FieldDescription, FieldError, FieldLabel } from './field.js';
 import { Input } from './input.js';
@@ -627,14 +628,19 @@ export const MentionPolish: Story = {
   },
 };
 
-/** Every row is a 44 px target (Rule 9); on phones the list opens above the line of the `@`. */
-async function checkMentionTargets(textarea: HTMLTextAreaElement, side: 'top' | 'bottom') {
+/**
+ * Every row has the height of the token `menu-item`: 44 px for touch (Rule 9), 32 px compact. On
+ * phones the list opens above the line of the `@`.
+ */
+async function checkMentionTargets(
+  textarea: HTMLTextAreaElement,
+  side: 'top' | 'bottom',
+  size: number,
+) {
   await typeInto(textarea, 'Hi @');
   await findSuggestions();
   await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(3));
-  for (const option of screen.getAllByRole('option')) {
-    await expect(option.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-  }
+  await expectItemSize(screen.getAllByRole('option'), size);
   const popup = document.querySelector<HTMLElement>('[data-slot=mention-suggestions]')!;
   await waitFor(() => expect(popup).toHaveAttribute('data-side', side));
   const popupBox = popup.getBoundingClientRect();
@@ -652,7 +658,7 @@ export const MentionPhone: Story = {
     const textarea = canvas.getByRole<HTMLTextAreaElement>('textbox', { name: 'Description' });
     textarea.focus();
     textarea.setSelectionRange(textarea.value.length, textarea.value.length);
-    await checkMentionTargets(textarea, 'top');
+    await checkMentionTargets(textarea, 'top', 44);
   },
 };
 
@@ -660,14 +666,19 @@ export const MentionTablet: Story = {
   globals: viewport('tablet'),
   args: { onMentionSearch: searchPeople },
   play: async ({ canvas }) => {
-    await checkMentionTargets(canvas.getByRole('textbox', { name: 'Description' }), 'bottom');
+    await checkMentionTargets(canvas.getByRole('textbox', { name: 'Description' }), 'bottom', 44);
   },
 };
 
 export const MentionDesktop: Story = {
   globals: viewport('desktop'),
   args: { onMentionSearch: searchPeople },
+  tags: ['touch'],
   play: async ({ canvas }) => {
-    await checkMentionTargets(canvas.getByRole('textbox', { name: 'Description' }), 'bottom');
+    await checkMentionTargets(
+      canvas.getByRole('textbox', { name: 'Description' }),
+      'bottom',
+      desktopSize(32),
+    );
   },
 };

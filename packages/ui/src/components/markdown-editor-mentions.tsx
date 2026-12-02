@@ -327,7 +327,7 @@ export function MentionSuggestionList({
                     aria-selected={index === suggestions?.activeIndex}
                     data-highlighted={index === suggestions?.activeIndex ? '' : undefined}
                     onClick={() => choose(person)}
-                    className="flex min-h-11 cursor-default items-center justify-between gap-2 rounded-inner px-2 py-1 select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:outline-hidden data-highlighted:-outline-offset-2"
+                    className="flex min-h-menu-item cursor-default items-center justify-between gap-2 rounded-inner px-2 py-1.5 select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:outline-hidden data-highlighted:-outline-offset-2"
                   >
                     <span className="truncate">{person.displayName}</span>
                     <span
