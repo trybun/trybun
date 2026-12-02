@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { PencilIcon, TrashIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { checkForcedColoursNow } from '../../.storybook/forced-colours.js';
+import { desktopSize } from '../../.storybook/touch.js';
 import { expect, fn, screen, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import { Button } from './button.js';
@@ -135,4 +136,23 @@ export const Tablet: Story = {
   play: Phone.play,
 };
 
-export const Desktop: Story = { args: { defaultOpen: true }, globals: viewport('desktop') };
+// Items have the height of the token `menu-item`: 32 px compact, 44 px with a touch screen (§2.9).
+export const Desktop: Story = {
+  args: { defaultOpen: true },
+  globals: viewport('desktop'),
+  tags: ['touch'],
+  play: async () => {
+    await screen.findAllByRole('menuitem');
+    const items = ['menuitem', 'menuitemcheckbox', 'menuitemradio'].flatMap((role) =>
+      screen.getAllByRole(role),
+    );
+    const size = desktopSize(32);
+    // After the zoom-in animation of the popup.
+    await waitFor(async () => {
+      for (const item of items) {
+        await expect(getComputedStyle(item).minHeight).toBe(`${size}px`);
+        await expect(item.getBoundingClientRect().height).toBe(size);
+      }
+    });
+  },
+};
