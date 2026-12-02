@@ -89,6 +89,8 @@ export const Phone: Story = {
     await expect(toggle.getBoundingClientRect().width).toBe(44);
     await expect(toggle.getBoundingClientRect().height).toBe(44);
     await expect(toggle.getBoundingClientRect().right).toBe(input.getBoundingClientRect().right);
+    // The text stops before the toggle.
+    await expect(getComputedStyle(input).paddingRight).toBe('44px');
   },
 };
 
@@ -104,6 +106,9 @@ export const Desktop: Story = {
     const toggle = canvas.getByRole('button', { name: 'Show password' }).getBoundingClientRect();
     await expect(input.height).toBe(desktopSize(32));
     await expect(toggle.width).toBe(desktopSize(32));
+    // The text stops before the toggle.
+    const field = canvas.getByLabelText('Password');
+    await expect(getComputedStyle(field).paddingRight).toBe(`${desktopSize(32)}px`);
     await expect(toggle.right).toBe(input.right);
     await expect(toggle.height).toBeLessThanOrEqual(input.height);
   },

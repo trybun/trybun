@@ -392,9 +392,9 @@ export const Tablet: Story = {
   play: async ({ canvasElement }) => expectTouchTargets(canvasElement),
 };
 
-// Compact with a precise pointer: the sort buttons are at least the token `control-sm`, which is a
-// minimum (the line of text, the padding and the border make them 30 px); with a touch screen
-// every target keeps 44 px.
+// Compact with a precise pointer: the minimum height of the sort buttons is the token `control-sm`
+// (the line of text, the padding and the border make them 30 px); with a touch screen every target
+// keeps 44 px.
 export const Desktop: Story = {
   render: () => <Overview />,
   globals: viewport('desktop'),
@@ -405,7 +405,7 @@ export const Desktop: Story = {
       return;
     }
     for (const button of within(canvasElement).getAllByRole('button')) {
-      await expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(28);
+      await expect(getComputedStyle(button).minHeight).toBe('28px');
       await expect(button.getBoundingClientRect().height).toBeLessThan(44);
     }
   },
