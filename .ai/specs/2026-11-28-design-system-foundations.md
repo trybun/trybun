@@ -177,7 +177,7 @@ The binary model of §2.9 and §18.6 stays: compact only on `xl` with a fine poi
 |---|---|---|---|
 | `--spacing-control` (button, input, select, icon button) | 44 | 32 | 32 |
 | `--spacing-control-sm` | 44 | 28 | 28 (Button `sm` and `icon-sm`, Select `sm`) |
-| `--spacing-menu-item` | 44 | 32 | 28 |
+| `--spacing-menu-item` | 44 | 32 | 28 (mention options 44) |
 | `--spacing-nav-item` (side navigation) | 44 | 32 | 36 |
 | `--spacing-row` (table and list row) | 44 | 40 | about 36 for one line; the rows of the ticket list are about 57, as the labels of its narrow columns wrap to two lines (#295) |
 | `--spacing-target` (minimum of a link or label as high as its text) | 44 | none (0) | none |
