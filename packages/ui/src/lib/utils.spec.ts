@@ -30,6 +30,7 @@ describe('cn', () => {
     ['a size token and a later auto height', ['h-control', 'h-auto'], 'h-auto'],
     ['a fixed height and a later size token', ['h-8', 'h-control'], 'h-control'],
     ['a size token and a later minimum', ['min-h-target', 'min-h-0'], 'min-h-0'],
+    ['a fixed minimum and a later item token', ['min-h-11', 'min-h-menu-item'], 'min-h-menu-item'],
     ['two text styles', ['type-body', 'type-caption'], 'type-caption'],
     ['prose and a later text style', ['type-body-prose', 'type-body-strong'], 'type-body-strong'],
     [
