@@ -1,7 +1,8 @@
 # Accepted risks of the image scans of the release and of the daily image scan (Rule 10, §2.10):
-# each with the image path, the reason, and an expiry date after which it blocks the release again
-# and the daily scan reports it as a code scanning alert. Remove an entry as soon as the base image
-# ships a fix (Dependabot updates the digest).
+# each with the affected package or path, the reason, and an expiry date after which it blocks the
+# release again and the daily scan reports it as a code scanning alert. Remove an entry as soon as
+# the scanned image has the fix (a base image: Dependabot updates the digest; a published image:
+# the release that ships the fix).
 vulnerabilities:
   # libxml2 of Debian 13 in the base image pgvector/pgvector of ghcr.io/trybun/postgres (#480): a
   # use after free while parsing the internal DTD subset. Reported as a denial of service (CVE
@@ -28,3 +29,16 @@ vulnerabilities:
       - usr/local/bin/gosu
     expired_at: 2026-12-31
     statement: gosu does not use crypto/tls; its maintainer treats the finding as a false positive and does not rebuild.
+  # cross-spawn 7.0.6 in the published image ghcr.io/trybun/server of the current series (tag 0.4;
+  # prisma → @prisma/dev → foreground-child → cross-spawn), GHSA-ghv9-86vm-4v8m (#638): a command
+  # injection when a batch file is started on Windows. The vulnerable code escapes commands for
+  # cmd.exe and runs only when process.platform is win32; the image runs on Linux, so it is never
+  # executed there. The image of main has cross-spawn 7.1.2 since #636; the entry is limited to
+  # the version 7.0.6, so any other version is reported, and is removed once 0.5.0 is published
+  # and the slot `current` of the daily scan moves to 0.5 (#638). Its expiry blocks no release:
+  # the scan of a release checks the newly built image. Accepted by the maintainer on 2026-12-01.
+  - id: CVE-2026-137199
+    purls:
+      - pkg:npm/cross-spawn@7.0.6
+    expired_at: 2026-12-31
+    statement: Windows-only code path (cmd.exe escaping); the image runs on Linux and never executes it.
