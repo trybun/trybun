@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { base } from './base.js';
 import { library } from './library.js';
 import { nestjs } from './nestjs.js';
 import { nextjs } from './nextjs.js';
@@ -802,18 +801,17 @@ describe('lint rules', () => {
     expect(await ruleIds(config, fixture, filePath, code)).toEqual([]);
   });
 
-  // Vitest runs through a command shim of pnpm, whose NODE_PATH leads to every workspace package.
-  // A resolver that read it would take the imports of the cases out of the fixtures, and
-  // `import-x/no-cycle` would parse the real packages and their dependencies in a test.
-  it('does not resolve an import of a fixture to a package of the repository (#625)', () => {
-    const [resolver] = base.find((config) => config.settings?.['import-x/resolver-next']).settings[
-      'import-x/resolver-next'
-    ];
-    const resolved = resolver.resolve(
-      '@trybun/ui/components/back-link',
-      join(FIXTURES, 'web/src/app/(team)/tickets/[id]/page.tsx'),
-    );
-    expect(resolved).toEqual({ found: false });
+  // The command shims of pnpm set NODE_PATH to the folder that links every workspace package (the
+  // tests always run with it, see vitest.config.js). A resolver that read it would take the imports
+  // of the cases out of the fixtures, and `import-x/no-cycle` would parse the real packages and
+  // their dependencies in a test.
+  it('does not resolve an import of a fixture to a package of the repository (#625)', async () => {
+    const cwd = join(FIXTURES, 'web');
+    const file = join(cwd, 'src/app/(team)/tickets/[id]/page.tsx');
+    const eslint = new ESLint({ cwd, overrideConfigFile: true, overrideConfig: web });
+    const { settings } = await eslint.calculateConfigForFile(file);
+    const [resolver] = settings['import-x/resolver-next'];
+    expect(resolver.resolve('@trybun/ui/components/back-link', file)).toEqual({ found: false });
   });
 
   it('reports a dependency cycle between modules', async () => {
