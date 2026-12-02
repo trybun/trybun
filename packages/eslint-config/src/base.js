@@ -101,6 +101,10 @@ export const base = defineConfig(
       'import-x/resolver-next': [
         createTypeScriptImportResolver({ alwaysTryTypes: true, nodePath: false }),
       ],
+      // The workspace packages are internal: `no-cycle` skips external modules (`ignoreExternal`
+      // below), and import-x counts every file outside the linted package as external, so without
+      // this a cycle across two `@trybun/*` packages would no longer be reported.
+      'import-x/internal-regex': '^@trybun/',
     },
     rules: {
       'no-console': 'error',
@@ -118,7 +122,9 @@ export const base = defineConfig(
           message: 'Read the environment only in the configuration module (§18.3).',
         },
       ],
-      'import-x/no-cycle': 'error',
+      // Parsing the dependencies in node_modules for cycles costs 5–6 s per package and can find
+      // none: a dependency never imports the code of this repository.
+      'import-x/no-cycle': ['error', { ignoreExternal: true }],
       'import-x/no-relative-packages': 'error',
       'import-x/no-default-export': 'error',
       '@typescript-eslint/naming-convention': [
