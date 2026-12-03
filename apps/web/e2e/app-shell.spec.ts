@@ -108,7 +108,8 @@ test.describe('application shell', () => {
       // The bottom navigation of phones (§2.9).
       expect((box?.y ?? 0) + (box?.height ?? 0)).toBe(viewport?.height);
     } else {
-      // The side navigation from the tablet width on.
+      // The side navigation of the desktop project. The tablet project (656 px) is below `md` and
+      // shows the bottom navigation, which also starts at x = 0 (.ai/memory/e2e.md).
       expect(box?.x).toBe(0);
     }
   });
@@ -155,7 +156,7 @@ test.describe('application shell', () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test('has touch targets of at least 44 px', async () => {
+  test('has touch targets of the minimum size of the device', async () => {
     const minimum = minimumTargetSize(test.info());
     for (const target of [
       shell.accountMenu,
@@ -168,6 +169,36 @@ test.describe('application shell', () => {
   test.describe('on desktop', () => {
     test.beforeEach(() => {
       test.skip(test.info().project.name !== 'desktop', 'the desktop choice of the navigation');
+    });
+
+    test('sizes the items of the side navigation with the token', async ({ page }) => {
+      const home = shell.navigation.getByRole('link', { name: 'Home' });
+      // Exactly the size of the token `nav-item`: compact on `xl` with a mouse, 44 px below `xl`.
+      for (const [width, size] of [
+        [1280, 32],
+        [1024, 44],
+      ] as const) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(home).toHaveCSS('min-height', `${size}px`);
+        await expect.poll(async () => (await home.boundingBox())?.height).toBe(size);
+      }
+    });
+
+    // A touch screen at the desktop width (a tablet in landscape, a touch laptop) keeps 44 px: only
+    // `hasTouch` makes Chromium stop matching `(pointer: fine)`.
+    test('keeps the items of the side navigation 44 px with a touch screen', async ({
+      browser,
+    }, testInfo) => {
+      const context = await browser.newContext({ ...testInfo.project.use, hasTouch: true });
+      try {
+        const touchShell = new AppShellPage(await context.newPage());
+        await touchShell.goto();
+        const home = touchShell.navigation.getByRole('link', { name: 'Home' });
+        await expect(home).toHaveCSS('min-height', '44px');
+        await expect.poll(async () => (await home.boundingBox())?.height).toBe(44);
+      } finally {
+        await context.close();
+      }
     });
 
     test('collapses the side navigation to icons and remembers it in this browser', async ({
@@ -185,10 +216,11 @@ test.describe('application shell', () => {
         'false',
       );
       // The labels stay the accessible names of the icons.
-      await expect(shell.navigation.getByRole('link', { name: 'Home' })).toHaveAttribute(
-        'aria-current',
-        'page',
-      );
+      const home = shell.navigation.getByRole('link', { name: 'Home' });
+      await expect(home).toHaveAttribute('aria-current', 'page');
+      // A collapsed item keeps the compact size of the token: its icon and `py-1.5`.
+      await expect(home).toHaveCSS('min-height', '32px');
+      await expect.poll(async () => (await home.boundingBox())?.height).toBe(32);
       expect(await main.evaluate((element) => element.clientWidth)).toBe(expandedMainWidth + 176);
       // The icon of the toggle stands in the column of the icons of the links.
       expect(await iconCentre(shell.navigationToggle('Expand navigation'))).toBe(
