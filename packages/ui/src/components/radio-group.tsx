@@ -18,10 +18,11 @@ function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
 // (§2.9) and to 24 px on desktop with a precise pointer, so an unlabelled radio button meets WCAG
 // 2.5.8 by its size (#658). It has a fixed size and is centred on the circle, not set by insets: an
 // inset counts from inside the border, and browsers round a border down to whole device pixels (CSS
-// Values 4), so at 150 % a 1 px border is 0.67 px and an inset area would grow. Inside a choice card
-// – a `FieldLabel` around a `Field` – the whole card is the hit area and shows the focus; the card
-// rules are important, because the group selector is weaker than `focus-visible:*`. The dot is drawn by a border, not by a background: forced colours remove a
-// background, and a checked radio button would look like one that is not (§13.4).
+// Values 4), so at 150 % a 1 px border is 0.67 px and an inset area would grow. Inside a choice
+// card – a `FieldLabel` around a `Field` – the whole card is the hit area and shows the focus; the
+// card rules are important, because the group selector is weaker than `focus-visible:*`. The dot is
+// drawn by a border, not by a background: forced colours remove a background, and a checked radio
+// button would look like one that is not (§13.4).
 function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
   return (
     <RadioPrimitive.Root
