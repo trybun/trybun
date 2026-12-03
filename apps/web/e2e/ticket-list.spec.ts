@@ -653,8 +653,8 @@ test.describe('the ticket list', () => {
 
   // An unlabelled checkbox is a 24 px target with a mouse and a 44 px one with touch, so it meets
   // WCAG 2.5.8 by its size (#658): a press beside the box selects, on a card and in a row. In the
-  // table the hit area of the select-all checkbox stops before the sort button of the next header,
-  // so the edge of the button sorts.
+  // table the hit area of the select-all checkbox ends 4 px before the sort button of the next
+  // header with every pointer, so a press on the first pixel of the button sorts.
   for (const { project, viewport } of [
     { project: 'phone', viewport: null },
     { project: 'tablet', viewport: NARROWEST_TABLET },
@@ -689,12 +689,14 @@ test.describe('the ticket list', () => {
         if (project === 'phone') return;
 
         // A press on the select-all checkbox would change the selection and leave the order. The
-        // first whole pixel of the button: a tap is rounded to whole pixels, and with touch the hit
-        // area of the checkbox ends on the edge of the button.
+        // first pixel of the button: Playwright counts a `position` from inside the border, whose
+        // width it reads with `parseInt` (1 px with a mouse, 0 for the 0.8 px WebKit draws on the
+        // tablet), so the same width is taken off. An action of the locator resolves the box when
+        // it presses, after the bulk-action bar has moved the header down.
         const button = page.locator('thead [data-slot=table-sort-button]').first();
-        const box = await button.boundingBox();
-        if (box === null) throw new Error('the sort button is not laid out');
-        await press(box.x + 1, box.y + box.height / 2);
+        const border = await button.evaluate((node) => getComputedStyle(node).borderLeftWidth);
+        const edge = { position: { x: -parseInt(border, 10), y: 8 } };
+        await (isTouch ? button.tap(edge) : button.click(edge));
         await expect(page).toHaveURL(/[?&]sort=/);
       });
     });

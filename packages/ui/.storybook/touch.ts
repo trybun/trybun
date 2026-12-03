@@ -33,29 +33,41 @@ export async function expectItemSize(items: readonly Element[], size: number): P
   });
 }
 
+/** How far from the centre of a control `hitAreaOf` looks, in CSS pixels, on each side. */
+const HIT_AREA_REACH = 40;
+
 /**
- * The hit area of a control: the box of the points where `elementFromPoint` returns the control
- * or an element inside it – its `after` element included – scanned every half pixel around its
- * centre, after scrolling it into view. Unlike the size of the `after` element it is what a
- * pointer really hits, after the elements around the control have taken their share.
+ * The hit area of a control: the box of the pixels at which `elementFromPoint` returns the control
+ * or an element inside it – its `after` element included – after scrolling it into view. Unlike
+ * the size of the `after` element it is what a pointer really hits, after the elements around the
+ * control have taken their share. Each pixel is sampled at its top-left corner: Chromium's
+ * `elementFromPoint` also returns an element for a point less than 1 px before its left or top
+ * edge (measured for #658), so a sample at the centre of the pixel before the edge would count it.
+ * The edges are exact on whole pixels; an edge between pixels is off by less than 1 px. Only pixels
+ * up to `HIT_AREA_REACH` from the centre are scanned, so an area larger than 80 px is cut off.
  */
-export function hitAreaOf(target: Element): { width: number; height: number; right: number } {
+export function hitAreaOf(target: Element): {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+} {
   target.scrollIntoView({ block: 'center', inline: 'center' });
   const box = target.getBoundingClientRect();
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  let [left, right, top, bottom] = [x, x, y, y];
-  for (let dx = -40; dx <= 40; dx += 0.5) {
-    for (let dy = -40; dy <= 40; dy += 0.5) {
-      const hit = document.elementFromPoint(x + dx, y + dy);
+  const [x0, y0] = [Math.floor(box.x + box.width / 2), Math.floor(box.y + box.height / 2)];
+  let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let x = x0 - HIT_AREA_REACH; x < x0 + HIT_AREA_REACH; x++) {
+    for (let y = y0 - HIT_AREA_REACH; y < y0 + HIT_AREA_REACH; y++) {
+      const hit = document.elementFromPoint(x, y);
       if (hit && target.contains(hit)) {
-        left = Math.min(left, x + dx);
-        right = Math.max(right, x + dx + 0.5);
-        top = Math.min(top, y + dy);
-        bottom = Math.max(bottom, y + dy + 0.5);
+        left = Math.min(left, x);
+        right = Math.max(right, x + 1);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + 1);
       }
     }
   }
-  return { width: right - left, height: bottom - top, right };
+  return { left, right, top, bottom };
 }
 
 /**

@@ -399,11 +399,11 @@ async function expectWrappedRow(canvasElement: HTMLElement, size: number) {
 }
 
 /**
- * The hit area of the select-all checkbox ends before the sort button of the next header, so a
- * click on the edge of the button sorts instead of selecting (WCAG 2.5.8, #658): 4 px apart with
- * a precise pointer, touching with touch, where the 44 px hit area is the 44 px cell.
+ * The hit area of the select-all checkbox ends at least 4 px before the sort button of the next
+ * header, for every pointer, so a press on the edge of the button sorts instead of selecting
+ * (WCAG 2.5.8, #658).
  */
-async function expectSortButtonClear(canvas: HTMLElement, gap: number) {
+async function expectSortButtonClear(canvas: HTMLElement) {
   const headers = [...canvas.querySelectorAll<HTMLElement>('thead [role="checkbox"]')];
   const pairs = headers.flatMap((checkbox) => {
     const button = checkbox
@@ -414,7 +414,7 @@ async function expectSortButtonClear(canvas: HTMLElement, gap: number) {
   await expect(pairs).not.toHaveLength(0);
   for (const { checkbox, button } of pairs) {
     const { right } = hitAreaOf(checkbox);
-    await expect(button.getBoundingClientRect().left - right).toBeGreaterThanOrEqual(gap);
+    await expect(button.getBoundingClientRect().left - right).toBeGreaterThanOrEqual(4);
   }
 }
 
@@ -423,7 +423,7 @@ export const Phone: Story = {
   globals: viewport('phone'),
   play: async ({ canvasElement }) => {
     await expectTouchTargets(canvasElement);
-    await expectSortButtonClear(canvasElement, 0);
+    await expectSortButtonClear(canvasElement);
     await expectRowHeight(canvasElement, 44);
     // The table scrolls inside its container instead of widening the page.
     const container = canvasElement.querySelector<HTMLElement>('[data-slot="table-container"]');
@@ -437,7 +437,7 @@ export const Tablet: Story = {
   globals: viewport('tablet'),
   play: async ({ canvasElement }) => {
     await expectTouchTargets(canvasElement);
-    await expectSortButtonClear(canvasElement, 0);
+    await expectSortButtonClear(canvasElement);
     await expectRowHeight(canvasElement, 44);
   },
 };
@@ -454,7 +454,7 @@ export const Desktop: Story = {
     for (const checkbox of within(canvasElement).getAllByRole('checkbox')) {
       await expectHitArea(checkbox, desktopSize(24));
     }
-    await expectSortButtonClear(canvasElement, IS_TOUCH ? 0 : 4);
+    await expectSortButtonClear(canvasElement);
     if (IS_TOUCH) {
       await expectTouchTargets(canvasElement);
       return;
