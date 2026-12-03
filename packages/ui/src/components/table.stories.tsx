@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, within } from 'storybook/test';
 import { tokenColor } from '../../.storybook/colours.js';
-import { desktopSize, IS_TOUCH } from '../../.storybook/touch.js';
+import { desktopSize, expectHitArea, hitAreaOf, IS_TOUCH } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Checkbox } from './checkbox.js';
 import {
@@ -362,9 +362,7 @@ function Overview() {
 async function expectTouchTargets(canvas: HTMLElement) {
   const scope = within(canvas);
   for (const checkbox of scope.getAllByRole('checkbox')) {
-    const hit = getComputedStyle(checkbox, '::after');
-    await expect(parseFloat(hit.height)).toBeGreaterThanOrEqual(44);
-    await expect(parseFloat(hit.width)).toBeGreaterThanOrEqual(44);
+    await expectHitArea(checkbox, 44);
     const cell = checkbox.closest('td, th');
     await expect(cell?.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     await expect(cell?.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
@@ -400,11 +398,32 @@ async function expectWrappedRow(canvasElement: HTMLElement, size: number) {
   }
 }
 
+/**
+ * The hit area of the select-all checkbox ends before the sort button of the next header, so a
+ * click on the edge of the button sorts instead of selecting (WCAG 2.5.8, #658): 4 px apart with
+ * a precise pointer, touching with touch, where the 44 px hit area is the 44 px cell.
+ */
+async function expectSortButtonClear(canvas: HTMLElement, gap: number) {
+  const headers = [...canvas.querySelectorAll<HTMLElement>('thead [role="checkbox"]')];
+  const pairs = headers.flatMap((checkbox) => {
+    const button = checkbox
+      .closest('tr')
+      ?.querySelector<HTMLElement>('[data-slot="table-sort-button"]');
+    return button ? [{ checkbox, button }] : [];
+  });
+  await expect(pairs).not.toHaveLength(0);
+  for (const { checkbox, button } of pairs) {
+    const { right } = hitAreaOf(checkbox);
+    await expect(button.getBoundingClientRect().left - right).toBeGreaterThanOrEqual(gap);
+  }
+}
+
 export const Phone: Story = {
   render: () => <Overview />,
   globals: viewport('phone'),
   play: async ({ canvasElement }) => {
     await expectTouchTargets(canvasElement);
+    await expectSortButtonClear(canvasElement, 0);
     await expectRowHeight(canvasElement, 44);
     // The table scrolls inside its container instead of widening the page.
     const container = canvasElement.querySelector<HTMLElement>('[data-slot="table-container"]');
@@ -418,6 +437,7 @@ export const Tablet: Story = {
   globals: viewport('tablet'),
   play: async ({ canvasElement }) => {
     await expectTouchTargets(canvasElement);
+    await expectSortButtonClear(canvasElement, 0);
     await expectRowHeight(canvasElement, 44);
   },
 };
@@ -431,6 +451,10 @@ export const Desktop: Story = {
   tags: ['touch'],
   play: async ({ canvasElement }) => {
     await expectRowHeight(canvasElement, desktopSize(40));
+    for (const checkbox of within(canvasElement).getAllByRole('checkbox')) {
+      await expectHitArea(checkbox, desktopSize(24));
+    }
+    await expectSortButtonClear(canvasElement, IS_TOUCH ? 0 : 4);
     if (IS_TOUCH) {
       await expectTouchTargets(canvasElement);
       return;

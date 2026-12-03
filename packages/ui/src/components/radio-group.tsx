@@ -15,17 +15,18 @@ function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
 }
 
 // The circle is 16 px; the `after` element extends the hit area to 44 px on phones and tablets
-// (§2.9). On desktop with a precise pointer the circle is the hit area. Inside a choice card – a
-// `FieldLabel` around a `Field` – the whole card is the hit area and shows the focus; the card
-// rules are important, because the group selector is weaker than `focus-visible:*`.
-// The dot is drawn by a border, not by a background: forced colours remove a background, and a
-// checked radio button would look like one that is not (§13.4).
+// (§2.9) and to 24 px on desktop with a precise pointer, so an unlabelled radio button meets WCAG
+// 2.5.8 by its size (#658). The element is laid out inside the 1 px border, so 15 and 5 px insets.
+// Inside a choice card – a `FieldLabel` around a `Field` – the whole card is the hit area and shows
+// the focus; the card rules are important, because the group selector is weaker than
+// `focus-visible:*`. The dot is drawn by a border, not by a background: forced colours remove a
+// background, and a checked radio button would look like one that is not (§13.4).
 function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
   return (
     <RadioPrimitive.Root
       data-slot="radio-group-item"
       className={cn(
-        'group/radio-group-item peer relative flex aspect-square size-4 shrink-0 rounded-full border border-input group-has-[:focus-visible]/field-label:ring-0! group-has-[:focus-visible]/field-label:ring-offset-0! group-has-[:focus-visible]/field-label:not-data-checked:border-input! after:absolute after:-inset-4 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive aria-invalid:aria-checked:border-primary xl:pointer-fine:after:content-none data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary data-disabled:cursor-not-allowed data-disabled:opacity-50',
+        'group/radio-group-item peer relative flex aspect-square size-4 shrink-0 rounded-full border border-input group-has-[:focus-visible]/field-label:ring-0! group-has-[:focus-visible]/field-label:ring-offset-0! group-has-[:focus-visible]/field-label:not-data-checked:border-input! after:absolute after:-inset-3.75 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive aria-invalid:aria-checked:border-primary xl:pointer-fine:after:-inset-1.25 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary data-disabled:cursor-not-allowed data-disabled:opacity-50',
         className,
       )}
       {...props}

@@ -32,3 +32,40 @@ export async function expectItemSize(items: readonly Element[], size: number): P
     }
   });
 }
+
+/**
+ * The hit area of a control: the box of the points where `elementFromPoint` returns the control
+ * or an element inside it – its `after` element included – scanned every half pixel around its
+ * centre, after scrolling it into view. Unlike the size of the `after` element it is what a
+ * pointer really hits, after the elements around the control have taken their share.
+ */
+export function hitAreaOf(target: Element): { width: number; height: number; right: number } {
+  target.scrollIntoView({ block: 'center', inline: 'center' });
+  const box = target.getBoundingClientRect();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  let [left, right, top, bottom] = [x, x, y, y];
+  for (let dx = -40; dx <= 40; dx += 0.5) {
+    for (let dy = -40; dy <= 40; dy += 0.5) {
+      const hit = document.elementFromPoint(x + dx, y + dy);
+      if (hit && target.contains(hit)) {
+        left = Math.min(left, x + dx);
+        right = Math.max(right, x + dx + 0.5);
+        top = Math.min(top, y + dy);
+        bottom = Math.max(bottom, y + dy + 0.5);
+      }
+    }
+  }
+  return { width: right - left, height: bottom - top, right };
+}
+
+/**
+ * Checks that the `after` element, which is the hit area of a checkbox or a radio button, is
+ * `size` square: 44 px for touch, 24 px on a desktop with a precise pointer, so an unlabelled
+ * control meets WCAG 2.5.8 by its size (#658). It is laid out on the padding box, inside the 1 px
+ * border, so an inset of 4 px would give only 22 px.
+ */
+export async function expectHitArea(target: Element, size: number): Promise<void> {
+  const hit = getComputedStyle(target, '::after');
+  await expect(parseFloat(hit.width)).toBe(size);
+  await expect(parseFloat(hit.height)).toBe(size);
+}

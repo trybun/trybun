@@ -651,6 +651,55 @@ test.describe('the ticket list', () => {
     });
   }
 
+  // An unlabelled checkbox is a 24 px target with a mouse and a 44 px one with touch, so it meets
+  // WCAG 2.5.8 by its size (#658): a press beside the box selects, on a card and in a row. In the
+  // table the hit area of the select-all checkbox stops before the sort button of the next header,
+  // so the edge of the button sorts.
+  for (const { project, viewport } of [
+    { project: 'phone', viewport: null },
+    { project: 'tablet', viewport: NARROWEST_TABLET },
+    { project: 'desktop', viewport: null },
+  ] as const) {
+    test.describe(`on a ${viewport ? `${viewport.width} px ` : ''}${project}`, () => {
+      if (viewport) test.use({ viewport });
+
+      test('selects a ticket beside its box and sorts from the edge of the sort button', async ({
+        page,
+      }, testInfo) => {
+        test.skip(testInfo.project.name !== project, 'one device per width');
+        const isTouch = project !== 'desktop';
+        // Half of the hit area less the 16 px box: the last pixel of the hit area beside the box.
+        const margin = isTouch ? 14 : 4;
+        const press = (x: number, y: number) =>
+          isTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+        await page.goto('/tickets?type=bug&priority=critical');
+        const checkbox = page
+          .getByRole('checkbox', { name: /^Select [A-Z][A-Z0-9]*-\d+$/ })
+          .first();
+        await expect(checkbox).not.toBeChecked();
+        // A server-rendered checkbox ignores a press before the hydration, so it is repeated.
+        await expect(async () => {
+          const box = await checkbox.boundingBox();
+          if (box === null) throw new Error('the checkbox is not laid out');
+          if (!(await checkbox.isChecked())) {
+            await press(box.x - margin + 0.5, box.y + box.height / 2);
+          }
+          await expect(checkbox).toBeChecked({ timeout: 2_000 });
+        }).toPass();
+        if (project === 'phone') return;
+
+        // A press on the select-all checkbox would change the selection and leave the order. The
+        // first whole pixel of the button: a tap is rounded to whole pixels, and with touch the hit
+        // area of the checkbox ends on the edge of the button.
+        const button = page.locator('thead [data-slot=table-sort-button]').first();
+        const box = await button.boundingBox();
+        if (box === null) throw new Error('the sort button is not laid out');
+        await press(box.x + 1, box.y + box.height / 2);
+        await expect(page).toHaveURL(/[?&]sort=/);
+      });
+    });
+  }
+
   test('lists a ticket changed by someone else as a conflict and keeps it selected', async ({
     page,
     baseURL,

@@ -138,9 +138,9 @@ type TableSortDirection = 'ascending' | 'descending' | 'none';
 const TableSortContext = createContext<TableSortDirection>('none');
 
 // The cell of a checkbox is 44 px on phones and tablets, so the 44 px hit area of the checkbox
-// stays inside its own row and column (§2.9); compact on desktop with a precise pointer, where
-// the padding on both sides keeps the 16 px box 24 px clear of a sort button in the next header
-// (WCAG 2.5.8 target size).
+// stays inside its own row and column (§2.9); compact on desktop with a precise pointer, where the
+// 8 px padding keeps the 24 px hit area 4 px clear of a sort button in the next header, so a click
+// on the edge of the button sorts (WCAG 2.5.8 target size, #658).
 const CHECKBOX_CELL_CLASS_NAME = cn(
   '[&:has([role=checkbox])]:h-11 [&:has([role=checkbox])]:w-11 [&:has([role=checkbox])]:px-3.5 xl:pointer-fine:[&:has([role=checkbox])]:h-auto xl:pointer-fine:[&:has([role=checkbox])]:w-auto xl:pointer-fine:[&:has([role=checkbox])]:px-2',
 );
