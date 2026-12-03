@@ -244,8 +244,8 @@ describe('TicketList', () => {
       expect.arrayContaining([
         'max-lg:table-label-share-4',
         'xl:table-label-share-5',
-        '2xl:table-label-share-7',
-        '[--table-label-reserved:15rem]',
+        '2xl:table-label-share-6',
+        'table-label-reserved-60',
       ]),
     );
     // Status, priority, type, assignee, project and last update: a label as wide as its text up to
@@ -265,6 +265,32 @@ describe('TicketList', () => {
       expect(button.getAttribute('class')?.split(' '), name).toEqual(
         expect.arrayContaining(['h-auto', 'min-h-control-sm']),
       );
+    }
+  });
+
+  it('shares the width from `2xl` on among the columns that exist (#581)', async () => {
+    for (const hasOrganizations of [false, true]) {
+      answerList([ticket(1)]);
+      const { unmount } = renderInApp(
+        <TicketList
+          state={stateOfView('custom')}
+          currentUserId={ME}
+          organizationsExist={hasOrganizations}
+        />,
+      );
+      await screen.findAllByRole('link', { name: 'Ticket 1' });
+      // Seven narrow columns with the organization, six without it.
+      const classes = screen.getByRole('table').getAttribute('class')?.split(' ');
+      const [present, absent] = hasOrganizations
+        ? ['2xl:table-label-share-7', '2xl:table-label-share-6']
+        : ['2xl:table-label-share-6', '2xl:table-label-share-7'];
+      expect(classes, String(hasOrganizations)).toContain(present);
+      expect(classes, String(hasOrganizations)).not.toContain(absent);
+      expect(
+        screen.queryAllByRole('columnheader', { name: 'Organization' }),
+        String(hasOrganizations),
+      ).toHaveLength(hasOrganizations ? 1 : 0);
+      unmount();
     }
   });
 

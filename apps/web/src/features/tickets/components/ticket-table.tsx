@@ -82,16 +82,26 @@ export function TicketTable({
   rowActions?: (ticket: TicketListItem) => React.ReactNode;
 }) {
   const t = useTranslations('tickets.list');
+  // Without organizations the table has no organization column (§8.1), so one narrow column less
+  // shares the width from `2xl` on.
+  const hasOrganizationColumn = table
+    .getAllLeafColumns()
+    .some((column) => column.id === 'organization');
   return (
     // The labels of the narrow columns take the width of their text and wrap only beyond their
     // share of the table's width (#295, #581 step 5d-1), so a short value stays on one line and a
     // long one – often a translation – cannot widen the table. The share divides the width less
     // the checkbox (44 px with touch), the identifier (83 px) and the narrowest title (112 px),
     // 239 ≤ 240 px, among the narrow columns visible at a width: four below `lg`, five from `xl`
-    // (project and organization hidden), seven from `2xl`. A large tablet (`lg` to `xl`) has no
+    // (project and organization hidden), seven from `2xl` – six without organizations. A large tablet (`lg` to `xl`) has no
     // limit: its labels wrap at their spaces, which leaves the title more room than a share would
     // (8 instead of 7 demo tickets at 1024 × 768 px), and its four columns fit in every language.
-    <Table className="[--table-label-reserved:15rem] max-lg:table-label-share-4 xl:table-label-share-5 2xl:table-label-share-7">
+    <Table
+      className={cn(
+        'table-label-reserved-60 max-lg:table-label-share-4 xl:table-label-share-5',
+        hasOrganizationColumn ? '2xl:table-label-share-7' : '2xl:table-label-share-6',
+      )}
+    >
       <TableCaption visuallyHidden>{t('title')}</TableCaption>
       <TableHeader>
         {table.getHeaderGroups().map((group) => (

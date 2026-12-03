@@ -45,7 +45,8 @@ export const SORT_OF_COLUMN: Readonly<Partial<Record<string, TicketListSort>>> =
  * identifier may wrap, so the table fits the content area from the tablet width on and nothing –
  * above all the row actions in the title cell – hides behind horizontal scrolling. The title
  * takes the remaining width; the labels of the other columns take the width of their text up to
- * the limit of `TicketTable`. Tablets hide type, project and organization, and the title cell
+ * the limit of `TicketTable` – except on a large tablet (`lg` to `xl`), where they wrap at their
+ * spaces. Tablets hide type, project and organization, and the title cell
  * shows the type below the title; the type is a column from the desktop width (`xl`) on, project
  * and organization from `2xl` on, so that from 1280 to 1535 px the remaining labels fit on one line
  * (#581, step 5d).

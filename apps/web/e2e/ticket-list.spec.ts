@@ -60,6 +60,9 @@ const ONE_LINE_LABEL_LOCALES: ReadonlySet<string> = new Set(['en', 'pl']);
 /** A critical bug of the demo dataset. */
 const SAFARI_TITLE = 'Sign-in page crashes on Safari';
 
+/** The demo dataset is months old: a row updated within a day was changed by a test. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** A question of the demo dataset. */
 const QUESTION_TITLE = 'How do I change the e-mail address of my account?';
 
@@ -292,6 +295,7 @@ test.describe('the ticket list', () => {
         // title more room than a share of the width would (#581, step 5d-1).
         test('leaves the labels without a limit', async ({ page }) => {
           test.skip(test.info().project.name !== 'tablet', 'one tablet width');
+          test.skip(locale !== TEST_LOCALES[0], 'the limit does not depend on the language');
           await page.goto('/tickets?type=bug&priority=critical');
           const label = page
             .getByRole('table')
@@ -323,8 +327,9 @@ test.describe('the ticket list', () => {
             page,
           }) => {
             test.skip(test.info().project.name !== 'desktop', 'one desktop width');
-            // On a full-HD desktop every label of the demo dataset fits its share; at the narrower
-            // widths the labels of one row are checked.
+            // On a full-HD desktop every label of the demo dataset fits its share – the rows that
+            // no test changed: tests running in parallel create and change tickets with values of
+            // their own; at the narrower widths the labels of one row are checked.
             const isFullHd = viewport === FULL_HD_DESKTOP;
             await page.goto(
               isFullHd ? '/tickets?view=custom' : '/tickets?type=bug&priority=critical',
@@ -340,19 +345,26 @@ test.describe('the ticket list', () => {
               });
             }
             const rows = isFullHd
-              ? table.locator('tbody')
+              ? table.locator('tbody tr')
               : table
                   .getByRole('row')
                   .filter({ has: page.getByRole('link', { name: SAFARI_TITLE }) });
-            const labels = rows.locator('[data-slot=table-cell-label]').filter({ visible: true });
-            await expect(labels.first()).toBeVisible();
-            if (ONE_LINE_LABEL_LOCALES.has(locale)) {
+            await expect(rows.first()).toBeVisible();
+            const changedSince = Date.now() - DAY_MS;
+            let checked = 0;
+            for (const row of await rows.all()) {
+              const updated = await row.locator('time').first().getAttribute('datetime');
+              if (isFullHd && Date.parse(updated ?? '') > changedSince) continue;
+              checked += 1;
+              if (!ONE_LINE_LABEL_LOCALES.has(locale)) continue;
+              const labels = row.locator('[data-slot=table-cell-label]').filter({ visible: true });
               for (const label of await labels.all()) {
                 await expect
                   .poll(heightOf(label), { message: `one line: ${await label.textContent()}` })
                   .toBeLessThan(26);
               }
             }
+            expect(checked, 'demo rows checked').toBeGreaterThan(0);
             expect(await horizontalOverflow(page.locator('[data-slot=table-container]'))).toBe(0);
           });
         });
@@ -591,7 +603,7 @@ test.describe('the ticket list', () => {
         const api = await teamApi(baseURL ?? '');
         try {
           const projectId = await projectIdOf(api, 'Customer portal');
-          const word = `${Date.now()}${'0123456789'.repeat(4)}`;
+          const word = `${crypto.randomUUID().replaceAll('-', '')}${'0123456789'.repeat(2)}`;
           await createTicket(api, projectId, `Order ${word} missing`);
           await page.goto(`/tickets?projectId=${projectId}&sort=createdAt&order=desc`);
           await expect(page.getByRole('link', { name: new RegExp(word) })).toBeVisible();

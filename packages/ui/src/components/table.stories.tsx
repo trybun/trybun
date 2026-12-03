@@ -436,7 +436,7 @@ const LABEL_LIMIT_RESERVED_PX = 112;
  */
 function LabelLimitTable() {
   return (
-    <div style={{ width: LABEL_LIMIT_CONTAINER_PX }}>
+    <div className="w-80">
       <LabelLimitTableRows />
     </div>
   );
@@ -444,7 +444,7 @@ function LabelLimitTable() {
 
 function LabelLimitTableRows() {
   return (
-    <Table className="table-label-share-2 [--table-label-reserved:7rem]">
+    <Table className="table-label-reserved-28 table-label-share-2">
       <TableCaption>Tickets in the label limit</TableCaption>
       <TableHeader>
         <TableRow>
