@@ -45,6 +45,12 @@ const ONE_LINE_TYPE_LOCALES: ReadonlySet<string> = new Set(['en', 'pl']);
 const WIDE_DESKTOP = { width: 1536, height: 864 } as const;
 
 /**
+ * A full-HD desktop: the labels take their share of a wider table, so a value that wraps at the
+ * narrowest `2xl` width stays on one line (#581, step 5d-1).
+ */
+const FULL_HD_DESKTOP = { width: 1920, height: 1080 } as const;
+
+/**
  * The languages whose labels of the demo ticket's row fit on one line on a desktop, where every
  * label takes the width of its text up to its limit (#581, step 5d); in another language a longer
  * label may wrap in the cell, and only the overflow is checked.
@@ -286,7 +292,7 @@ test.describe('the ticket list', () => {
       // A desktop shows the type from `xl` on and the project and organization from `2xl` on; in
       // between the remaining labels keep their text on one line instead of wrapping at every
       // space (#581, step 5d).
-      for (const viewport of [null, WIDE_DESKTOP]) {
+      for (const viewport of [null, WIDE_DESKTOP, FULL_HD_DESKTOP]) {
         const width = viewport?.width ?? DESKTOP_BREAKPOINT_PX;
         test.describe(`on a desktop ${width} px wide`, () => {
           if (viewport !== null) test.use({ viewport });
@@ -304,7 +310,12 @@ test.describe('the ticket list', () => {
             page,
           }) => {
             test.skip(test.info().project.name !== 'desktop', 'one desktop width');
-            await page.goto('/tickets?type=bug&priority=critical');
+            // On a full-HD desktop every label of the demo dataset fits its share; at the narrower
+            // widths the labels of one row are checked.
+            const isFullHd = viewport === FULL_HD_DESKTOP;
+            await page.goto(
+              isFullHd ? '/tickets?view=custom' : '/tickets?type=bug&priority=critical',
+            );
             const table = page.getByRole('table');
             const isWide = viewport !== null;
             for (const name of [list.columns.status, list.columns.type, list.columns.assignee]) {
@@ -315,10 +326,12 @@ test.describe('the ticket list', () => {
                 visible: isWide,
               });
             }
-            const row = table
-              .getByRole('row')
-              .filter({ has: page.getByRole('link', { name: SAFARI_TITLE }) });
-            const labels = row.locator('[data-slot=table-cell-label]').filter({ visible: true });
+            const rows = isFullHd
+              ? table.locator('tbody')
+              : table
+                  .getByRole('row')
+                  .filter({ has: page.getByRole('link', { name: SAFARI_TITLE }) });
+            const labels = rows.locator('[data-slot=table-cell-label]').filter({ visible: true });
             await expect(labels.first()).toBeVisible();
             if (ONE_LINE_LABEL_LOCALES.has(locale)) {
               for (const label of await labels.all()) {

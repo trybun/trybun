@@ -237,15 +237,15 @@ describe('TicketList', () => {
     await screen.findAllByRole('link', { name: 'Ticket 1' });
     const table = screen.getByRole('table');
     const row = within(table).getAllByRole('row')[1]!;
-    // The table limits its narrow columns at every width (`table-label-limit-*` of `@trybun/ui`),
-    // by the share of each column of the content area; the size of the layout is checked in E2E
-    // and in the stories of the table.
+    // The table limits its narrow columns at every width by their share of its width
+    // (`table-label-share-*` of `@trybun/ui`): as many shares as narrow columns are visible; the
+    // size of the layout is checked in E2E and in the stories of the table.
     expect(table.getAttribute('class')?.split(' ')).toEqual(
       expect.arrayContaining([
-        'table-label-limit-21',
-        'lg:table-label-limit-27',
-        'xl:table-label-limit-34',
-        '2xl:table-label-limit-32',
+        'table-label-share-4',
+        'xl:table-label-share-5',
+        '2xl:table-label-share-7',
+        '[--table-label-reserved:15rem]',
       ]),
     );
     // Status, priority, type, assignee, project and last update: a label as wide as its text up to
