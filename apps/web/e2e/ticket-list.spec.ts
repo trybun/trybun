@@ -38,6 +38,19 @@ const DESKTOP_BREAKPOINT_PX = 1280;
  */
 const ONE_LINE_TYPE_LOCALES: ReadonlySet<string> = new Set(['en', 'pl']);
 
+/**
+ * The `2xl` breakpoint of Tailwind (96rem): the table shows the project and organization columns
+ * from it on (#581, step 5d). The narrowest width with every column.
+ */
+const WIDE_DESKTOP = { width: 1536, height: 864 } as const;
+
+/**
+ * The languages whose labels of the demo ticket's row fit on one line on a desktop, where every
+ * label takes the width of its text up to its limit (#581, step 5d); in another language a longer
+ * label may wrap in the cell, and only the overflow is checked.
+ */
+const ONE_LINE_LABEL_LOCALES: ReadonlySet<string> = new Set(['en', 'pl']);
+
 /** A critical bug of the demo dataset. */
 const SAFARI_TITLE = 'Sign-in page crashes on Safari';
 
@@ -269,6 +282,55 @@ test.describe('the ticket list', () => {
           });
         }
       });
+
+      // A desktop shows the type from `xl` on and the project and organization from `2xl` on; in
+      // between the remaining labels keep their text on one line instead of wrapping at every
+      // space (#581, step 5d).
+      for (const viewport of [null, WIDE_DESKTOP]) {
+        const width = viewport?.width ?? DESKTOP_BREAKPOINT_PX;
+        test.describe(`on a desktop ${width} px wide`, () => {
+          if (viewport !== null) test.use({ viewport });
+
+          if (viewport !== null) {
+            for (const view of [...predefinedViewSchema.options, 'custom'] as const) {
+              test(`fits the view "${view}" without horizontal scrolling`, async ({ page }) => {
+                test.skip(test.info().project.name !== 'desktop', 'one desktop width');
+                await expectListFits(page, view, list.title, list.empty[view]);
+              });
+            }
+          }
+
+          test('shows the columns of its width and the labels of a row on one line', async ({
+            page,
+          }) => {
+            test.skip(test.info().project.name !== 'desktop', 'one desktop width');
+            await page.goto('/tickets?type=bug&priority=critical');
+            const table = page.getByRole('table');
+            const isWide = viewport !== null;
+            for (const name of [list.columns.status, list.columns.type, list.columns.assignee]) {
+              await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible();
+            }
+            for (const name of [list.columns.project, list.columns.organization]) {
+              await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible({
+                visible: isWide,
+              });
+            }
+            const row = table
+              .getByRole('row')
+              .filter({ has: page.getByRole('link', { name: SAFARI_TITLE }) });
+            const labels = row.locator('[data-slot=table-cell-label]').filter({ visible: true });
+            await expect(labels.first()).toBeVisible();
+            if (ONE_LINE_LABEL_LOCALES.has(locale)) {
+              for (const label of await labels.all()) {
+                await expect
+                  .poll(heightOf(label), { message: `one line: ${await label.textContent()}` })
+                  .toBeLessThan(26);
+              }
+            }
+            expect(await horizontalOverflow(page.locator('[data-slot=table-container]'))).toBe(0);
+          });
+        });
+      }
 
       test.describe('on the narrowest tablet', () => {
         test.use({ viewport: NARROWEST_TABLET });

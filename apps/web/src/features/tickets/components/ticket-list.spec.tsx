@@ -228,7 +228,7 @@ describe('TicketList', () => {
     });
   });
 
-  it('limits the labels of the narrow columns, so a long translation wraps (#295)', async () => {
+  it('limits the labels of the narrow columns, so a long translation wraps (#295, #581)', async () => {
     answerList([ticket(1, { status: 'waiting_for_requester', assignee: null })]);
     renderInApp(
       <TicketList state={stateOfView('custom')} currentUserId={ME} organizationsExist={false} />,
@@ -237,13 +237,19 @@ describe('TicketList', () => {
     await screen.findAllByRole('link', { name: 'Ticket 1' });
     const table = screen.getByRole('table');
     const row = within(table).getAllByRole('row')[1]!;
-    // The table limits its narrow columns on tablets and narrow desktops (`table-label-limit-*` of
-    // `@trybun/ui`); the size of the layout is checked in E2E and in the stories of the table.
+    // The table limits its narrow columns at every width (`table-label-limit-*` of `@trybun/ui`),
+    // by the share of each column of the content area; the size of the layout is checked in E2E
+    // and in the stories of the table.
     expect(table.getAttribute('class')?.split(' ')).toEqual(
-      expect.arrayContaining(['max-lg:table-label-limit-21', 'xl:max-2xl:table-label-limit-21']),
+      expect.arrayContaining([
+        'table-label-limit-21',
+        'lg:table-label-limit-27',
+        'xl:table-label-limit-34',
+        '2xl:table-label-limit-32',
+      ]),
     );
-    // Status, priority, type, assignee, project and last update: a label at most 84 px wide that
-    // wraps a long word instead of widening the table.
+    // Status, priority, type, assignee, project and last update: a label as wide as its text up to
+    // the limit, which wraps a longer text instead of widening the table.
     for (const text of ['Waiting for requester', 'High', 'Bug', 'Unassigned', 'ERP system']) {
       const label = within(row)
         .getAllByText(text)

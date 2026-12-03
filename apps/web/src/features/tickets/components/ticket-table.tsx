@@ -83,11 +83,15 @@ export function TicketTable({
 }) {
   const t = useTranslations('tickets.list');
   return (
-    // The narrow columns are limited where they would not fit otherwise (#295): the tablet widths
-    // below `lg` (four narrow columns) and the desktop widths from `xl` to `2xl` (seven). With the
-    // cell padding a column is then at most 100 px wide (44 + 83 + 112 + 4 × 100 ≤ 656 px at
-    // 768 px; 32 + 83 + 112 + 7 × 100 ≤ 992 px at 1280 px), so the table fits in every language.
-    <Table className="max-lg:table-label-limit-21 xl:max-2xl:table-label-limit-21">
+    // The labels of the narrow columns take the width of their text and wrap only beyond a limit
+    // (#295, #581 step 5d), so a short value stays on one line and a long one – often a
+    // translation – cannot widen the table. The limit is the share of each narrow column of the
+    // content area, less the checkbox, the identifier and the narrowest title (with the 16 px cell
+    // padding): below `lg` four columns, 44 + 83 + 112 + 4 × 100 ≤ 656 px at 768 px; from `lg`
+    // four, 44 + 83 + 112 + 4 × 124 ≤ 736 px at 1024 px; from `xl` five (project and organization
+    // hidden), 32 + 83 + 112 + 5 × 152 ≤ 992 px at 1280 px; from `2xl` seven,
+    // 32 + 83 + 112 + 7 × 144 ≤ 1248 px at 1536 px. So the table fits in every language.
+    <Table className="table-label-limit-21 lg:table-label-limit-27 xl:table-label-limit-34 2xl:table-label-limit-32">
       <TableCaption visuallyHidden>{t('title')}</TableCaption>
       <TableHeader>
         {table.getHeaderGroups().map((group) => (
