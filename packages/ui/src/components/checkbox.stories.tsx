@@ -89,6 +89,7 @@ export const ChoiceCard: Story = {
 // precise pointer, so an unlabelled checkbox meets WCAG 2.5.8 by its size (#658).
 export const Phone: Story = {
   globals: viewport('phone'),
+  tags: ['hit-area'],
   play: async ({ canvas }) => {
     await expectHitArea(canvas.getByRole('checkbox', { name: 'Assign to me' }), 44);
   },
@@ -96,12 +97,13 @@ export const Phone: Story = {
 
 export const Tablet: Story = {
   globals: viewport('tablet'),
+  tags: ['hit-area'],
   play: Phone.play,
 };
 
 export const Desktop: Story = {
   globals: viewport('desktop'),
-  tags: ['touch'],
+  tags: ['touch', 'hit-area'],
   play: async ({ canvas }) => {
     await expectHitArea(canvas.getByRole('checkbox', { name: 'Assign to me' }), desktopSize(24));
   },

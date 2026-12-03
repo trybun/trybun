@@ -4,7 +4,7 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig, mergeConfig, type ViteUserConfig } from 'vitest/config';
 import viteConfig from './vite.config.js';
 
-type ContextOptions = NonNullable<NonNullable<Parameters<typeof playwright>[0]>['contextOptions']>;
+type ProviderOptions = NonNullable<Parameters<typeof playwright>[0]>;
 
 /** A run of the story tests besides the plain one of each theme. */
 interface Run {
@@ -12,7 +12,9 @@ interface Run {
   /** The stories it takes, by tag. */
   tags: { include?: string[]; exclude?: string[] };
   /** The browser context of Playwright that sets its condition. */
-  contextOptions: ContextOptions;
+  contextOptions?: ProviderOptions['contextOptions'];
+  /** The launch of Chromium that sets its condition, when a browser context cannot. */
+  launchOptions?: ProviderOptions['launchOptions'];
 }
 
 const RUNS = {
@@ -31,6 +33,16 @@ const RUNS = {
     name: 'ui-stories-touch',
     tags: { include: ['touch'] },
     contextOptions: { hasTouch: true },
+  },
+  // A display at 150 % (Windows), where a CSS pixel is 1.5 device pixels and browsers round a
+  // 1 px border down to 0.67 px (CSS Values 4): only the stories tagged `hit-area`, which check
+  // that the hit area of a checkbox or a radio button keeps its size and its distance (#658). The
+  // device scale factor of a browser context (`deviceScaleFactor`) does not round the border in
+  // Chromium, so the run starts Chromium at that scale.
+  fractionalPixelRatio: {
+    name: 'ui-stories-fractional-pixel-ratio',
+    tags: { include: ['hit-area'] },
+    launchOptions: { args: ['--force-device-scale-factor=1.5'] },
   },
 } satisfies Record<string, Run>;
 
@@ -60,7 +72,11 @@ function storyTests(theme: 'light' | 'dark', run?: keyof typeof RUNS): ViteUserC
       browser: {
         enabled: true,
         headless: true,
-        provider: playwright(special ? { contextOptions: special.contextOptions } : undefined),
+        provider: playwright(
+          special
+            ? { contextOptions: special.contextOptions, launchOptions: special.launchOptions }
+            : undefined,
+        ),
         instances: [{ browser: 'chromium' }],
       },
     },
@@ -75,6 +91,7 @@ export default defineConfig({
       storyTests('dark'),
       storyTests('light', 'forcedColours'),
       storyTests('light', 'touch'),
+      storyTests('light', 'fractionalPixelRatio'),
     ],
   },
 });

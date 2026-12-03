@@ -167,6 +167,7 @@ export const ChoiceCardsKeyboard: Story = {
 // precise pointer, so an unlabelled radio button meets WCAG 2.5.8 by its size (#658).
 export const Phone: Story = {
   globals: viewport('phone'),
+  tags: ['hit-area'],
   play: async ({ canvas }) => {
     await expectHitArea(canvas.getByRole('radio', { name: 'Everyone' }), 44);
   },
@@ -174,12 +175,13 @@ export const Phone: Story = {
 
 export const Tablet: Story = {
   globals: viewport('tablet'),
+  tags: ['hit-area'],
   play: Phone.play,
 };
 
 export const Desktop: Story = {
   globals: viewport('desktop'),
-  tags: ['touch'],
+  tags: ['touch', 'hit-area'],
   play: async ({ canvas }) => {
     await expectHitArea(canvas.getByRole('radio', { name: 'Everyone' }), desktopSize(24));
   },

@@ -421,6 +421,7 @@ async function expectSortButtonClear(canvas: HTMLElement) {
 export const Phone: Story = {
   render: () => <Overview />,
   globals: viewport('phone'),
+  tags: ['hit-area'],
   play: async ({ canvasElement }) => {
     await expectTouchTargets(canvasElement);
     await expectSortButtonClear(canvasElement);
@@ -435,6 +436,7 @@ export const Phone: Story = {
 export const Tablet: Story = {
   render: () => <Overview />,
   globals: viewport('tablet'),
+  tags: ['hit-area'],
   play: async ({ canvasElement }) => {
     await expectTouchTargets(canvasElement);
     await expectSortButtonClear(canvasElement);
@@ -448,7 +450,7 @@ export const Tablet: Story = {
 export const Desktop: Story = {
   render: () => <Overview />,
   globals: viewport('desktop'),
-  tags: ['touch'],
+  tags: ['touch', 'hit-area'],
   play: async ({ canvasElement }) => {
     await expectRowHeight(canvasElement, desktopSize(40));
     for (const checkbox of within(canvasElement).getAllByRole('checkbox')) {
