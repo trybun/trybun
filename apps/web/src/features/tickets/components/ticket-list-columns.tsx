@@ -162,12 +162,14 @@ export function useTicketColumns(organizationsExist: boolean) {
           // Tablets hide the type column, so the title cell shows the type below the title until
           // the desktop width (§8.1). The title column takes the free width and is at least 112 px
           // wide, so the type stays on one line in English and Polish; a longer translation wraps
-          // in the cell instead of widening the table (#295).
+          // in the cell instead of widening the table (#295). A word of the title longer than the
+          // column – an order number, a pasted address – breaks inside it for the same reason
+          // (`overflow-wrap: anywhere` lowers the column's min-content width; `break-word` would not).
           cell: ({ row }) => (
             <div className="flex flex-col gap-0.5">
               <Link
                 href={ticketHref(row.original)}
-                className="line-clamp-2 type-body-strong hover:underline focus-visible:underline"
+                className="line-clamp-2 type-body-strong wrap-anywhere hover:underline focus-visible:underline"
                 {...loadMoreItem(row.original.id)}
               >
                 {row.original.title}

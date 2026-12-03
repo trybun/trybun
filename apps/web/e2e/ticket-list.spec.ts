@@ -573,6 +573,39 @@ test.describe('the ticket list', () => {
     ).toBeVisible();
   });
 
+  // A word longer than the title column – an order number, a pasted address – breaks inside the
+  // cell instead of widening the table (S1-13, §2.9), at the narrowest width of each layout.
+  for (const { project, viewport } of [
+    { project: 'tablet', viewport: NARROWEST_TABLET },
+    { project: 'tablet', viewport: LARGE_TABLET },
+    { project: 'desktop', viewport: null },
+  ] as const) {
+    test.describe(`on a ${viewport ? `${viewport.width} px ` : ''}${project}`, () => {
+      if (viewport) test.use({ viewport });
+
+      test('breaks a long word of a title instead of scrolling sideways', async ({
+        page,
+        baseURL,
+      }, testInfo) => {
+        test.skip(testInfo.project.name !== project, 'one device per width');
+        const api = await teamApi(baseURL ?? '');
+        try {
+          const projectId = await projectIdOf(api, 'Customer portal');
+          const word = `${Date.now()}${'0123456789'.repeat(4)}`;
+          await createTicket(api, projectId, `Order ${word} missing`);
+          await page.goto(`/tickets?projectId=${projectId}&sort=createdAt&order=desc`);
+          await expect(page.getByRole('link', { name: new RegExp(word) })).toBeVisible();
+          expect(
+            await horizontalOverflow(page.locator('[data-slot=table-container]')),
+            'the table scrolls sideways',
+          ).toBe(0);
+        } finally {
+          await api.dispose();
+        }
+      });
+    });
+  }
+
   test('lists a ticket changed by someone else as a conflict and keeps it selected', async ({
     page,
     baseURL,
