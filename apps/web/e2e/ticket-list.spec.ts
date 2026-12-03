@@ -380,6 +380,35 @@ test.describe('the ticket list', () => {
           });
         }
 
+        // The table measures the columns outside the label shares (§18.6): a project key of ten
+        // characters and the text spacing of WCAG 1.4.12 widen the identifier, and the shares of
+        // the narrow columns shrink instead of the table scrolling sideways. The key is written
+        // into the page, as the demo projects have short keys.
+        test.describe('with a long project key and wide text spacing', () => {
+          test.use({ bypassCSP: true });
+
+          test('measures the identifier and fits without horizontal scrolling', async ({
+            page,
+          }) => {
+            test.skip(test.info().project.name !== 'tablet', 'one tablet width');
+            await page.goto('/tickets?view=custom');
+            const container = page.locator('[data-slot=table-container]');
+            const identifier = container.locator('tbody [data-slot=identifier]').first();
+            await expect(identifier).toBeVisible();
+            await identifier.evaluate((element) => {
+              element.textContent = 'WAREHOUSE1-12345';
+            });
+            await expect.poll(() => horizontalOverflow(container), 'a long key').toBe(0);
+            await page.addStyleTag({
+              content:
+                '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }',
+            });
+            await expect.poll(() => horizontalOverflow(container), 'wide text spacing').toBe(0);
+            // The key stays whole on one line.
+            expect(await identifier.evaluate((element) => element.getClientRects().length)).toBe(1);
+          });
+        });
+
         // The type labels below the title do not widen the table (§8.1).
         for (const { url, title, type } of [
           {

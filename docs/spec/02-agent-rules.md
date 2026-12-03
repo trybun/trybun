@@ -110,7 +110,7 @@ Per Rule 1:
   - long class lists live inside `@trybun/ui` components, never copied across views; component variants use class-variance-authority, classes are combined with `cn` (the shadcn/ui package),
   - class order is sorted automatically (official Prettier plugin for Tailwind CSS); a class string outside `className` is written so that the lint and Prettier read it ([§18.6](18-code-patterns.md#186-ui-components), "Class strings outside `className`"),
   - dark mode is implemented through the tokens, not with separate classes in every component,
-  - no inline `style` attributes and no other styling approach (CSS-in-JS, separate CSS files per component) is mixed in.
+  - no inline `style` attributes and no other styling approach (CSS-in-JS, separate CSS files per component) is mixed in. The one exception is a length that only the rendered page knows: a component of `@trybun/ui` may measure it and set it as a CSS variable with `style.setProperty`, which its classes then read – as Base UI sets `--drawer-height` – e.g. the label reserve of the `Table` ([§18.6](18-code-patterns.md#186-ui-components)); a feature never does.
 - Components contain no hard-coded texts. All texts come from translation resources ([§13.1](13-non-functional.md)).
 - Accessibility ([§13.4](13-non-functional.md)) is built into the component, not added at the call site.
 - On the backend, reusability means shared monorepo packages (e.g. validation schemas, types, status mapping) and NestJS modules with clearly defined interfaces.

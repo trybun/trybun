@@ -258,6 +258,15 @@ describe('TicketList', () => {
       expect(label, text).not.toBeNull();
     }
     expect(row.querySelector('time')?.closest('[data-slot="table-cell-label"]')).not.toBeNull();
+    // The table measures the columns outside the shares: the checkbox and the identifier at their
+    // width, the title at its narrowest (§18.6).
+    const headers = within(table).getAllByRole('columnheader');
+    expect(headers.map((header) => header.getAttribute('data-label-reserve'))).toEqual([
+      'width',
+      'width',
+      'min-width',
+      ...headers.slice(3).map(() => null),
+    ]);
     // The sort buttons of the headers wrap too and keep their touch target.
     for (const name of ['ID', 'Status', 'Priority', 'Updated']) {
       const button = within(table).getByRole('button', { name });

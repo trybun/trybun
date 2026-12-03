@@ -2,7 +2,14 @@
 
 import { cn } from '@trybun/ui/lib/utils';
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react';
-import { createContext, use, type ComponentProps } from 'react';
+import {
+  createContext,
+  use,
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+  type RefObject,
+} from 'react';
 import { Button } from '@trybun/ui/components/button';
 
 // A presentational table (§18.6): the feature renders rows and wires sorting and selection (e.g.
@@ -11,8 +18,14 @@ import { Button } from '@trybun/ui/components/button';
 // `table-label-share-*` divides among the narrow columns; a container on the `<table>` itself
 // would be ignored (CSS Containment: no size containment of a table box).
 function Table({ className, ...props }: ComponentProps<'table'>) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  useLabelReserve(containerRef);
   return (
-    <div data-slot="table-container" className="@container/table relative w-full overflow-x-auto">
+    <div
+      ref={containerRef}
+      data-slot="table-container"
+      className="@container/table relative w-full overflow-x-auto"
+    >
       <table
         data-slot="table"
         className={cn('w-full caption-bottom text-sm', className)}
@@ -20,6 +33,54 @@ function Table({ className, ...props }: ComponentProps<'table'>) {
       />
     </div>
   );
+}
+
+/**
+ * The width of a column outside the label shares (§18.6), measured on its header: `width` – the
+ * rendered width of a column that keeps its content on one line (a checkbox, an identifier);
+ * `min-width` – the narrowest width of the full-width column.
+ */
+type TableLabelReserve = 'width' | 'min-width';
+
+/**
+ * Measures the reserved width of the label shares (`table-label-share-*`): the sum of the header
+ * cells with `labelReserve`, set as `--table-label-reserved` on the table. A fixed reserve cannot
+ * know the width of an identifier – a project key of up to ten characters – or of a text with the
+ * spacing of WCAG 1.4.12, and the table then overflowed; no CSS in current browsers lets the limit
+ * of one column follow the rendered width of another, so the table measures it. The value is a
+ * measured length, not a style: the class `table-label-reserved-<n>` is the reserve on the server
+ * and before the first measurement. A hidden column adds nothing; the measurement follows the
+ * size of the measured headers and of the container.
+ */
+function useLabelReserve(containerRef: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    const table = container?.querySelector<HTMLTableElement>(':scope > table');
+    const heads = table?.tHead?.rows[0]
+      ? [...table.tHead.rows[0].cells].filter((cell) => cell.dataset.labelReserve)
+      : [];
+    if (!container || !table || heads.length === 0) return;
+    const measure = () => {
+      let reserved = 0;
+      for (const head of heads) {
+        if (head.getClientRects().length === 0) continue;
+        reserved +=
+          head.dataset.labelReserve === 'min-width'
+            ? parseFloat(getComputedStyle(head).minWidth) || 0
+            : head.getBoundingClientRect().width;
+      }
+      table.style.setProperty('--table-label-reserved', `${Math.ceil(reserved)}px`);
+    };
+    measure();
+    // Without `ResizeObserver` (jsdom) the first measurement stays, as in `ScrollFade`.
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    for (const head of heads) {
+      if (head.dataset.labelReserve === 'width') observer.observe(head);
+    }
+    return () => observer.disconnect();
+  });
 }
 
 function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
@@ -81,17 +142,23 @@ const CHECKBOX_CELL_CLASS_NAME = cn(
 
 /**
  * A column header (`th scope="col"`). With `sortDirection` the column is sortable: the header
- * carries `aria-sort` and a `TableSortButton` inside it shows the direction.
+ * carries `aria-sort` and a `TableSortButton` inside it shows the direction. With `labelReserve`
+ * the column is outside the label shares of the table and its width is measured (§18.6).
  */
 function TableHead({
   className,
   sortDirection,
+  labelReserve,
   children,
   ...props
-}: ComponentProps<'th'> & { sortDirection?: TableSortDirection }) {
+}: ComponentProps<'th'> & {
+  sortDirection?: TableSortDirection;
+  labelReserve?: TableLabelReserve;
+}) {
   return (
     <th
       data-slot="table-head"
+      data-label-reserve={labelReserve}
       scope="col"
       aria-sort={sortDirection}
       className={cn(
@@ -133,8 +200,10 @@ function TableSortButton({ className, children, ...props }: ComponentProps<typeo
       size="sm"
       className={cn(
         // In forced colours the outline is inside the button: the table scrolls sideways and
-        // would cut off an outline around a button of its first row (§13.4).
-        '-mx-2 h-auto min-h-control-sm px-2 py-1 text-left text-sm focus-visible:-outline-offset-2',
+        // would cut off an outline around a button of its first row (§13.4). Only the colours
+        // change smoothly: the width follows the label share of the table, which a transition of
+        // every property would animate for 150 ms on each resize of the table (#581).
+        '-mx-2 h-auto min-h-control-sm px-2 py-1 text-left text-sm transition-colors focus-visible:-outline-offset-2',
         className,
       )}
       {...props}
@@ -213,5 +282,6 @@ export {
   TableCellLabel,
   TableCaption,
   TableSortButton,
+  type TableLabelReserve,
   type TableSortDirection,
 };

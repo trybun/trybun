@@ -448,8 +448,9 @@
  * column leaves every other column only its min-content width, so a long word – often a
  * translation – would widen the table. Each narrow column gets an equal share of the width of the
  * table's container (`100cqi` of `@container/table`, which a media query or `vw` cannot give: they
- * ignore a sidebar and a classic scroll bar) less the reserved width (`table-label-reserved-<n>`,
- * on the spacing scale, which sets `--table-label-reserved`), the width of the other
+ * ignore a sidebar and a classic scroll bar) less the reserved width `--table-label-reserved` –
+ * measured by the `Table` from its headers with `labelReserve`, else `table-label-reserved-<n>` on
+ * the spacing scale, the reserve on the server and before the first measurement – the width of the other
  * columns at their narrowest, and less the 16 px of its cell padding. A `TableCellLabel` is at most
  * that wide and a `TableSortButton` that much plus the cell padding it overlaps: a box with
  * `width: max-content` and a `max-width` contributes `min(max-content, limit)`, so a short label
