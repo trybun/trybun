@@ -32,3 +32,53 @@ export async function expectItemSize(items: readonly Element[], size: number): P
     }
   });
 }
+
+/** How far from the centre of a control `hitAreaOf` looks, in CSS pixels, on each side. */
+const HIT_AREA_REACH = 40;
+
+/**
+ * The hit area of a control: the box of the pixels at which `elementFromPoint` returns the control
+ * or an element inside it – its `after` element included – after scrolling it into view. Unlike
+ * the size of the `after` element it is what a pointer really hits, after the elements around the
+ * control have taken their share. Each pixel is sampled at its top-left corner: Chromium's
+ * `elementFromPoint` also returns an element for a point less than 1 px before its left or top
+ * edge (measured for #658), so a sample at the centre of the pixel before the edge would count it.
+ * The edges are exact on whole pixels; an edge between pixels is off by less than 1 px. Only pixels
+ * up to `HIT_AREA_REACH` from the centre are scanned, so an area larger than 80 px is cut off.
+ */
+export function hitAreaOf(target: Element): {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+} {
+  target.scrollIntoView({ block: 'center', inline: 'center' });
+  const box = target.getBoundingClientRect();
+  const [x0, y0] = [Math.floor(box.x + box.width / 2), Math.floor(box.y + box.height / 2)];
+  let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let x = x0 - HIT_AREA_REACH; x < x0 + HIT_AREA_REACH; x++) {
+    for (let y = y0 - HIT_AREA_REACH; y < y0 + HIT_AREA_REACH; y++) {
+      const hit = document.elementFromPoint(x, y);
+      if (hit && target.contains(hit)) {
+        left = Math.min(left, x);
+        right = Math.max(right, x + 1);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + 1);
+      }
+    }
+  }
+  return { left, right, top, bottom };
+}
+
+/**
+ * Checks that the `after` element, which is the hit area of a checkbox or a radio button, is
+ * `size` square: 44 px for touch, 24 px on a desktop with a precise pointer, so an unlabelled
+ * control meets WCAG 2.5.8 by its size (#658). It has a fixed size centred on the control, as a
+ * border is rounded to whole device pixels (0.67 px at 150 %) and an area set by insets would grow;
+ * the run at that scale (`ui-stories-fractional-pixel-ratio`) takes the stories tagged `hit-area`.
+ */
+export async function expectHitArea(target: Element, size: number): Promise<void> {
+  const hit = getComputedStyle(target, '::after');
+  await expect(parseFloat(hit.width)).toBe(size);
+  await expect(parseFloat(hit.height)).toBe(size);
+}

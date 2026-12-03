@@ -651,6 +651,57 @@ test.describe('the ticket list', () => {
     });
   }
 
+  // An unlabelled checkbox is a 24 px target with a mouse and a 44 px one with touch, so it meets
+  // WCAG 2.5.8 by its size (#658): a press beside the box selects, on a card and in a row. In the
+  // table the hit area of the select-all checkbox ends 4 px before the sort button of the next
+  // header with every pointer, so a press on the first pixel of the button sorts.
+  for (const { project, viewport } of [
+    { project: 'phone', viewport: null },
+    { project: 'tablet', viewport: NARROWEST_TABLET },
+    { project: 'desktop', viewport: null },
+  ] as const) {
+    test.describe(`on a ${viewport ? `${viewport.width} px ` : ''}${project}`, () => {
+      if (viewport) test.use({ viewport });
+
+      test('selects a ticket beside its box and sorts from the edge of the sort button', async ({
+        page,
+      }, testInfo) => {
+        test.skip(testInfo.project.name !== project, 'one device per width');
+        const isTouch = project !== 'desktop';
+        // Half of the hit area less the 16 px box: the last pixel of the hit area beside the box.
+        const margin = isTouch ? 14 : 4;
+        const press = (x: number, y: number) =>
+          isTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+        await page.goto('/tickets?type=bug&priority=critical');
+        const checkbox = page
+          .getByRole('checkbox', { name: /^Select [A-Z][A-Z0-9]*-\d+$/ })
+          .first();
+        await expect(checkbox).not.toBeChecked();
+        // A server-rendered checkbox ignores a press before the hydration, so it is repeated.
+        await expect(async () => {
+          const box = await checkbox.boundingBox();
+          if (box === null) throw new Error('the checkbox is not laid out');
+          if (!(await checkbox.isChecked())) {
+            await press(box.x - margin + 0.5, box.y + box.height / 2);
+          }
+          await expect(checkbox).toBeChecked({ timeout: 2_000 });
+        }).toPass();
+        if (project === 'phone') return;
+
+        // A press on the select-all checkbox would change the selection and leave the order. The
+        // first pixel of the button: Playwright counts a `position` from inside the border, whose
+        // width it reads with `parseInt` (1 px with a mouse, 0 for the 0.8 px WebKit draws on the
+        // tablet), so the same width is taken off. An action of the locator resolves the box when
+        // it presses, after the bulk-action bar has moved the header down.
+        const button = page.locator('thead [data-slot=table-sort-button]').first();
+        const border = await button.evaluate((node) => getComputedStyle(node).borderLeftWidth);
+        const edge = { position: { x: -parseInt(border, 10), y: 8 } };
+        await (isTouch ? button.tap(edge) : button.click(edge));
+        await expect(page).toHaveURL(/[?&]sort=/);
+      });
+    });
+  }
+
   test('lists a ticket changed by someone else as a conflict and keeps it selected', async ({
     page,
     baseURL,
