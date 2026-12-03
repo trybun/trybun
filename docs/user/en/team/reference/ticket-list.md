@@ -8,7 +8,7 @@ Select **Tickets** in the main navigation to open the list of the tickets of all
 
 ## Table and cards
 
-On a tablet or a computer the list is a table with the columns **ID** (the identifier), **Title**, **Status**, **Priority**, **Type**, **Assignee**, **Project**, **Organization** and **Updated** (how long ago the ticket changed). Tablets hide **Type**, **Project** and **Organization** and show the type below the title instead, and **Organization** is shown only once organizations exist.
+On a tablet or a computer the list is a table with the columns **ID** (the identifier), **Title**, **Status**, **Priority**, **Type**, **Assignee**, **Project**, **Organization** and **Updated** (how long ago the ticket changed). Tablets hide **Type**, **Project** and **Organization** and show the type below the title instead. On a computer with a narrower window, such as a laptop, **Project** and **Organization** are hidden too; the ticket's project and organization show in the ticket and in the filters. **Organization** is shown only once organizations exist.
 
 On a phone every ticket is a card with its identifier and type (for example `ERP-12 · Bug`), title, status, priority and assignee, and a checkbox to select it.
 
