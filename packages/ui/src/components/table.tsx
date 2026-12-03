@@ -93,11 +93,14 @@ function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
   );
 }
 
+// A row of the body is at least the row token high (`h-row`: 40 px compact, 44 px with touch,
+// design-system foundations, Density and sizing); the height of a table row is a minimum, so a
+// row whose labels wrap grows with them and nothing is clipped (WCAG 1.4.12).
 function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
   return (
     <tbody
       data-slot="table-body"
-      className={cn('[&_tr:last-child]:border-0', className)}
+      className={cn('[&_tr:last-child]:border-0 [&>tr]:h-row', className)}
       {...props}
     />
   );

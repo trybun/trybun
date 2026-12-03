@@ -357,6 +357,10 @@ test.describe('the ticket list', () => {
               if (isFullHd && Date.parse(updated ?? '') > changedSince) continue;
               checked += 1;
               if (!ONE_LINE_LABEL_LOCALES.has(locale)) continue;
+              // A one-line row is the row token high: 40 px on a desktop with a mouse (#581, 5d-2).
+              if (isFullHd) {
+                await expect.poll(heightOf(row), { message: 'the row token' }).toBe(40);
+              }
               const labels = row.locator('[data-slot=table-cell-label]').filter({ visible: true });
               for (const label of await labels.all()) {
                 await expect
