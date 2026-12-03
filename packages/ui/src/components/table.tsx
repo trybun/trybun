@@ -7,10 +7,12 @@ import { Button } from '@trybun/ui/components/button';
 
 // A presentational table (§18.6): the feature renders rows and wires sorting and selection (e.g.
 // TanStack Table) itself. The container scrolls sideways, so a wide table never widens the page
-// on a 360 px phone (§2.9).
+// on a 360 px phone (§2.9). It is the size container `table`, whose width the label limit of
+// `table-label-share-*` divides among the narrow columns; a container on the `<table>` itself
+// would be ignored (CSS Containment: no size containment of a table box).
 function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div data-slot="table-container" className="@container/table relative w-full overflow-x-auto">
       <table
         data-slot="table"
         className={cn('w-full caption-bottom text-sm', className)}
@@ -117,7 +119,7 @@ const SORT_ICONS = {
 /**
  * The button of a sortable column header, inside a `TableHead` with `sortDirection`. Its
  * accessible name is the column name; the direction is announced through `aria-sort`. In the
- * label limit of the table (`table-label-limit-*`) its label wraps and the button grows with its
+ * label limit of the table (`table-label-share-*`) its label wraps and the button grows with its
  * lines, keeping its touch target – 44 px, compact on a desktop with a precise pointer (§2.9).
  */
 function TableSortButton({ className, children, ...props }: ComponentProps<typeof Button>) {
@@ -174,7 +176,7 @@ function TableRowHeader({ className, ...props }: ComponentProps<'th'>) {
 
 /**
  * The label of a cell or a header that cannot be sorted in a narrow column: in the label limit of
- * the table (`table-label-limit-*`) it is at most the limit wide and wraps; elsewhere it is plain
+ * the table (`table-label-share-*`) it is at most the limit wide and wraps; elsewhere it is plain
  * text.
  */
 function TableCellLabel({ className, ...props }: ComponentProps<'span'>) {

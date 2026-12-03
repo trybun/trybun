@@ -443,25 +443,33 @@
 
 /*
  * The width limit of the narrow columns of a table with a full-width column (§18.6), set on the
- * `Table`, e.g. `max-lg:table-label-limit-21`. The full-width column leaves every other column
- * only its min-content width, so a long word – often a translation – would widen the table. In
- * the limit, a `TableCellLabel` is at most the given width and a `TableSortButton` that much plus
- * the cell padding it overlaps: a box with `width: max-content` and a `max-width` contributes
- * `min(max-content, limit)`, so a short label stays on one line and a longer one wraps
- * (hyphenated where the browser knows the page's language, else at any character). The limit
- * applies to every label and sort button inside the table, a nested table included.
+ * `Table` as the number of narrow columns that share its width, e.g.
+ * `table-label-share-4 xl:table-label-share-5 [--table-label-reserved:15rem]`. The full-width
+ * column leaves every other column only its min-content width, so a long word – often a
+ * translation – would widen the table. Each narrow column gets an equal share of the width of the
+ * table's container (`100cqi` of `@container/table`, which a media query or `vw` cannot give: they
+ * ignore a sidebar and a classic scroll bar) less `--table-label-reserved`, the width of the other
+ * columns at their narrowest, and less the 16 px of its cell padding. A `TableCellLabel` is at most
+ * that wide and a `TableSortButton` that much plus the cell padding it overlaps: a box with
+ * `width: max-content` and a `max-width` contributes `min(max-content, limit)`, so a short label
+ * stays on one line and a longer one wraps (hyphenated where the browser knows the page's
+ * language, else at any character). The limit applies to every label and sort button inside the
+ * table, a nested table included.
  */
-@utility table-label-limit-* {
+@utility table-label-share-* {
+  --table-label-limit: calc(
+    (100cqi - var(--table-label-reserved, 0px)) / --value(integer) - var(--spacing) * 4
+  );
   & [data-slot='table-cell-label'] {
     display: block;
     width: max-content;
-    max-width: calc(var(--spacing) * --value(integer));
+    max-width: var(--table-label-limit);
     hyphens: auto;
     overflow-wrap: anywhere;
   }
   & [data-slot='table-sort-button'] {
     width: max-content;
-    max-width: calc(var(--spacing) * --value(integer) + var(--spacing) * 4);
+    max-width: calc(var(--table-label-limit) + var(--spacing) * 4);
     white-space: normal;
     hyphens: auto;
     overflow-wrap: anywhere;

@@ -421,15 +421,30 @@ const LIMITED_TICKETS = [
   { identifier: 'TRY-7', title: 'Add a dark theme', status: 'Internationalization' },
 ];
 
+/** The width of the container of the label-limit stories, narrower than every viewport. */
+const LABEL_LIMIT_CONTAINER_PX = 320;
+
+/** The reserved width of the label-limit table: its title column at its narrowest (`min-w-28`). */
+const LABEL_LIMIT_RESERVED_PX = 112;
+
 /**
- * A table with a full-width title column and narrow columns in the label limit (§18.6), set for
- * the phone and tablet widths and the narrow desktop widths as in the ticket list: a long header
- * and long cell labels wrap within 84 px – the sort button within 100 px – instead of
- * widening the table, while a short label stays on one line.
+ * A table with a full-width title column and two narrow columns in the label limit (§18.6), as in
+ * the ticket list: each narrow column's share of the width of the table's container,
+ * (320 − 112) / 2 − 16 = 88 px, so a long header and long cell labels wrap within 88 px – the sort
+ * button within 104 px – instead of widening the table, while a short label stays on one line. The
+ * container is narrower than the viewport, so the limit is the container's, not the window's.
  */
 function LabelLimitTable() {
   return (
-    <Table className="max-lg:table-label-limit-21 xl:max-2xl:table-label-limit-21">
+    <div style={{ width: LABEL_LIMIT_CONTAINER_PX }}>
+      <LabelLimitTableRows />
+    </div>
+  );
+}
+
+function LabelLimitTableRows() {
+  return (
+    <Table className="table-label-share-2 [--table-label-reserved:7rem]">
       <TableCaption>Tickets in the label limit</TableCaption>
       <TableHeader>
         <TableRow>
@@ -459,14 +474,18 @@ function LabelLimitTable() {
   );
 }
 
-// The table fits its container in every viewport: the labels stay within the limit, a short one
-// on a single line, and the sort button keeps its touch target (§2.9).
+// The table fits its container in every viewport: the labels stay within the share of the
+// container's width, a short one on a single line, and the sort button keeps its touch target
+// (§2.9).
 async function expectLabelLimit(canvasElement: HTMLElement, minButtonHeight: number) {
   const container = canvasElement.querySelector<HTMLElement>('[data-slot="table-container"]');
+  await expect(container?.clientWidth).toBe(LABEL_LIMIT_CONTAINER_PX);
   await expect(container?.scrollWidth).toBeLessThanOrEqual(container?.clientWidth ?? 0);
+  const limit = (LABEL_LIMIT_CONTAINER_PX - LABEL_LIMIT_RESERVED_PX) / 2 - 16;
   const labels = canvasElement.querySelectorAll<HTMLElement>('[data-slot="table-cell-label"]');
   for (const label of labels) {
-    await expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(84);
+    await expect(parseFloat(getComputedStyle(label).maxWidth)).toBeCloseTo(limit, 1);
+    await expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(limit);
   }
   const short = within(canvasElement).getByText('New');
   await expect(short.getClientRects()).toHaveLength(1);
@@ -475,7 +494,7 @@ async function expectLabelLimit(canvasElement: HTMLElement, minButtonHeight: num
   );
   const button = within(canvasElement).getByRole('button', { name: 'Identification' });
   const box = button.getBoundingClientRect();
-  await expect(box.width).toBeLessThanOrEqual(100);
+  await expect(box.width).toBeLessThanOrEqual(limit + 16);
   await expect(box.height).toBeGreaterThanOrEqual(minButtonHeight);
   // The long word wraps inside the button, which grows with its lines instead of overflowing.
   await expect(box.height).toBeGreaterThan(minButtonHeight);
