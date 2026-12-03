@@ -42,10 +42,14 @@ export const SORT_OF_COLUMN: Readonly<Partial<Record<string, TicketListSort>>> =
 
 /**
  * The classes of the columns (§2.9): the text of every column but the checkbox and the
- * identifier wraps, so the table fits the content area from the tablet width on and nothing –
+ * identifier may wrap, so the table fits the content area from the tablet width on and nothing –
  * above all the row actions in the title cell – hides behind horizontal scrolling. The title
- * takes the remaining width. Tablets hide type, project and organization; they are shown from
- * the desktop width on. Until then the title cell shows the type below the title.
+ * takes the remaining width; the labels of the other columns take the width of their text up to
+ * the limit of `TicketTable` – except on a large tablet (`lg` to `xl`), where they wrap at their
+ * spaces. Tablets hide type, project and organization, and the title cell
+ * shows the type below the title; the type is a column from the desktop width (`xl`) on, project
+ * and organization from `2xl` on, so that from 1280 to 1535 px the remaining labels fit on one line
+ * (#581, step 5d).
  */
 export const COLUMN_CLASS: Readonly<Partial<Record<string, string>>> = {
   title: cn('w-full min-w-28 whitespace-normal'),
@@ -53,8 +57,8 @@ export const COLUMN_CLASS: Readonly<Partial<Record<string, string>>> = {
   priority: cn('whitespace-normal'),
   type: cn('hidden whitespace-normal xl:table-cell'),
   assignee: cn('whitespace-normal'),
-  project: cn('hidden whitespace-normal xl:table-cell'),
-  organization: cn('hidden whitespace-normal xl:table-cell'),
+  project: cn('hidden whitespace-normal 2xl:table-cell'),
+  organization: cn('hidden whitespace-normal 2xl:table-cell'),
   updated: cn('whitespace-normal'),
 };
 
@@ -159,12 +163,14 @@ export function useTicketColumns(organizationsExist: boolean) {
           // Tablets hide the type column, so the title cell shows the type below the title until
           // the desktop width (§8.1). The title column takes the free width and is at least 112 px
           // wide, so the type stays on one line in English and Polish; a longer translation wraps
-          // in the cell instead of widening the table (#295).
+          // in the cell instead of widening the table (#295). A word of the title longer than the
+          // column – an order number, a pasted address – breaks inside it for the same reason
+          // (`overflow-wrap: anywhere` lowers the column's min-content width; `break-word` would not).
           cell: ({ row }) => (
             <div className="flex flex-col gap-0.5">
               <Link
                 href={ticketHref(row.original)}
-                className="line-clamp-2 type-body-strong hover:underline focus-visible:underline"
+                className="line-clamp-2 type-body-strong wrap-anywhere hover:underline focus-visible:underline"
                 {...loadMoreItem(row.original.id)}
               >
                 {row.original.title}

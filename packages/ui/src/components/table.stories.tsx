@@ -421,15 +421,30 @@ const LIMITED_TICKETS = [
   { identifier: 'TRY-7', title: 'Add a dark theme', status: 'Internationalization' },
 ];
 
+/** The width of the container of the label-limit stories, narrower than every viewport. */
+const LABEL_LIMIT_CONTAINER_PX = 320;
+
+/** The reserved width of the label-limit table: its title column at its narrowest (`min-w-28`). */
+const LABEL_LIMIT_RESERVED_PX = 112;
+
 /**
- * A table with a full-width title column and narrow columns in the label limit (§18.6), set for
- * the phone and tablet widths and the narrow desktop widths as in the ticket list: a long header
- * and long cell labels wrap within 84 px – the sort button within 100 px – instead of
- * widening the table, while a short label stays on one line.
+ * A table with a full-width title column and two narrow columns in the label limit (§18.6), as in
+ * the ticket list: each narrow column's share of the width of the table's container,
+ * (320 − 112) / 2 − 16 = 88 px, so a long header and long cell labels wrap within 88 px – the sort
+ * button within 104 px – instead of widening the table, while a short label stays on one line. The
+ * container is narrower than the viewport, so the limit is the container's, not the window's.
  */
 function LabelLimitTable() {
   return (
-    <Table className="max-lg:table-label-limit-21 xl:max-2xl:table-label-limit-21">
+    <div className="w-80">
+      <LabelLimitTableRows />
+    </div>
+  );
+}
+
+function LabelLimitTableRows() {
+  return (
+    <Table className="table-label-share-2 table-label-reserved-28">
       <TableCaption>Tickets in the label limit</TableCaption>
       <TableHeader>
         <TableRow>
@@ -459,14 +474,18 @@ function LabelLimitTable() {
   );
 }
 
-// The table fits its container in every viewport: the labels stay within the limit, a short one
-// on a single line, and the sort button keeps its touch target (§2.9).
+// The table fits its container in every viewport: the labels stay within the share of the
+// container's width, a short one on a single line, and the sort button keeps its touch target
+// (§2.9).
 async function expectLabelLimit(canvasElement: HTMLElement, minButtonHeight: number) {
   const container = canvasElement.querySelector<HTMLElement>('[data-slot="table-container"]');
+  await expect(container?.clientWidth).toBe(LABEL_LIMIT_CONTAINER_PX);
   await expect(container?.scrollWidth).toBeLessThanOrEqual(container?.clientWidth ?? 0);
+  const limit = (LABEL_LIMIT_CONTAINER_PX - LABEL_LIMIT_RESERVED_PX) / 2 - 16;
   const labels = canvasElement.querySelectorAll<HTMLElement>('[data-slot="table-cell-label"]');
   for (const label of labels) {
-    await expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(84);
+    await expect(parseFloat(getComputedStyle(label).maxWidth)).toBeCloseTo(limit, 1);
+    await expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(limit);
   }
   const short = within(canvasElement).getByText('New');
   await expect(short.getClientRects()).toHaveLength(1);
@@ -475,7 +494,9 @@ async function expectLabelLimit(canvasElement: HTMLElement, minButtonHeight: num
   );
   const button = within(canvasElement).getByRole('button', { name: 'Identification' });
   const box = button.getBoundingClientRect();
-  await expect(box.width).toBeLessThanOrEqual(100);
+  await expect(box.width).toBeLessThanOrEqual(limit + 16);
+  // Its width follows the share at once: only its colours have a transition.
+  await expect(getComputedStyle(button).transitionProperty).not.toMatch(/\ball\b|width/);
   await expect(box.height).toBeGreaterThanOrEqual(minButtonHeight);
   // The long word wraps inside the button, which grows with its lines instead of overflowing.
   await expect(box.height).toBeGreaterThan(minButtonHeight);
@@ -501,4 +522,63 @@ export const LabelLimitDesktop: Story = {
   tags: ['touch'],
   // Compact with a precise pointer on a desktop.
   play: async ({ canvasElement }) => expectLabelLimit(canvasElement, desktopSize(28)),
+};
+
+/**
+ * A table whose reserve is measured (§18.6): the identifier column keeps its text on one line, so
+ * a long project key makes it wider than the fixed reserve of the class assumes (only the title,
+ * 112 px). The table measures the identifier header and the narrowest title and sets the reserve,
+ * so the narrow column's share shrinks and the table still fits its 320 px container.
+ */
+function LabelReserveTable() {
+  return (
+    <div className="w-80">
+      <Table className="table-label-share-1 table-label-reserved-28">
+        <TableCaption>Tickets with a measured reserve</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead labelReserve="width">ID</TableHead>
+            <TableHead labelReserve="min-width" className="w-full min-w-28 whitespace-normal">
+              Title
+            </TableHead>
+            <TableHead className="whitespace-normal">
+              <TableCellLabel>Current status</TableCellLabel>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {LIMITED_TICKETS.map((ticket, index) => (
+            <TableRow key={ticket.identifier}>
+              <TableCell>{index === 0 ? 'WAREHOUSE1-12345' : ticket.identifier}</TableCell>
+              <TableCell className="whitespace-normal">{ticket.title}</TableCell>
+              <TableCell className="whitespace-normal">
+                <TableCellLabel>{ticket.status}</TableCellLabel>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+export const LabelReserveMeasured: Story = {
+  render: () => <LabelReserveTable />,
+  globals: viewport('tablet'),
+  play: async ({ canvasElement }) => {
+    const container = canvasElement.querySelector<HTMLElement>('[data-slot="table-container"]')!;
+    const table = canvasElement.querySelector<HTMLElement>('[data-slot="table"]')!;
+    const identifier = within(canvasElement).getByRole('columnheader', { name: 'ID' });
+    const reserved = Math.ceil(identifier.getBoundingClientRect().width + 112);
+    // The identifier is wider than the class's reserve assumes, and the table measured it.
+    await expect(identifier.getBoundingClientRect().width).toBeGreaterThan(100);
+    await expect(table.style.getPropertyValue('--table-label-reserved')).toBe(`${reserved}px`);
+    const limit = LABEL_LIMIT_CONTAINER_PX - reserved - 16;
+    for (const label of canvasElement.querySelectorAll<HTMLElement>(
+      '[data-slot="table-cell-label"]',
+    )) {
+      await expect(parseFloat(getComputedStyle(label).maxWidth)).toBeCloseTo(limit, 1);
+    }
+    await expect(container.scrollWidth).toBeLessThanOrEqual(container.clientWidth);
+  },
 };

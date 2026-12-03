@@ -38,8 +38,30 @@ const DESKTOP_BREAKPOINT_PX = 1280;
  */
 const ONE_LINE_TYPE_LOCALES: ReadonlySet<string> = new Set(['en', 'pl']);
 
+/**
+ * The `2xl` breakpoint of Tailwind (96rem): the table shows the project and organization columns
+ * from it on (#581, step 5d). The narrowest width with every column.
+ */
+const WIDE_DESKTOP = { width: 1536, height: 864 } as const;
+
+/**
+ * A full-HD desktop: the labels take their share of a wider table, so a value that wraps at the
+ * narrowest `2xl` width stays on one line (#581, step 5d-1).
+ */
+const FULL_HD_DESKTOP = { width: 1920, height: 1080 } as const;
+
+/**
+ * The languages whose labels of the demo ticket's row fit on one line on a desktop, where every
+ * label takes the width of its text up to its limit (#581, step 5d); in another language a longer
+ * label may wrap in the cell, and only the overflow is checked.
+ */
+const ONE_LINE_LABEL_LOCALES: ReadonlySet<string> = new Set(['en', 'pl']);
+
 /** A critical bug of the demo dataset. */
 const SAFARI_TITLE = 'Sign-in page crashes on Safari';
+
+/** The demo dataset is months old: a row updated within a day was changed by a test. */
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** A question of the demo dataset. */
 const QUESTION_TITLE = 'How do I change the e-mail address of my account?';
@@ -268,7 +290,85 @@ test.describe('the ticket list', () => {
             await expectListFits(page, view, list.title, list.empty[view]);
           });
         }
+
+        // No label limit between `lg` and `xl`: the labels wrap at their spaces and leave the
+        // title more room than a share of the width would (#581, step 5d-1).
+        test('leaves the labels without a limit', async ({ page }) => {
+          test.skip(test.info().project.name !== 'tablet', 'one tablet width');
+          test.skip(locale !== TEST_LOCALES[0], 'the limit does not depend on the language');
+          await page.goto('/tickets?type=bug&priority=critical');
+          const label = page
+            .getByRole('table')
+            .locator('tbody [data-slot=table-cell-label]')
+            .filter({ visible: true })
+            .first();
+          await expect(label).toHaveCSS('max-width', 'none');
+        });
       });
+
+      // A desktop shows the type from `xl` on and the project and organization from `2xl` on; in
+      // between the remaining labels keep their text on one line instead of wrapping at every
+      // space (#581, step 5d).
+      for (const viewport of [null, WIDE_DESKTOP, FULL_HD_DESKTOP]) {
+        const width = viewport?.width ?? DESKTOP_BREAKPOINT_PX;
+        test.describe(`on a desktop ${width} px wide`, () => {
+          if (viewport !== null) test.use({ viewport });
+
+          if (viewport !== null) {
+            for (const view of [...predefinedViewSchema.options, 'custom'] as const) {
+              test(`fits the view "${view}" without horizontal scrolling`, async ({ page }) => {
+                test.skip(test.info().project.name !== 'desktop', 'one desktop width');
+                await expectListFits(page, view, list.title, list.empty[view]);
+              });
+            }
+          }
+
+          test('shows the columns of its width and the labels of a row on one line', async ({
+            page,
+          }) => {
+            test.skip(test.info().project.name !== 'desktop', 'one desktop width');
+            // On a full-HD desktop every label of the demo dataset fits its share – the rows that
+            // no test changed: tests running in parallel create and change tickets with values of
+            // their own; at the narrower widths the labels of one row are checked.
+            const isFullHd = viewport === FULL_HD_DESKTOP;
+            await page.goto(
+              isFullHd ? '/tickets?view=custom' : '/tickets?type=bug&priority=critical',
+            );
+            const table = page.getByRole('table');
+            const isWide = viewport !== null;
+            for (const name of [list.columns.status, list.columns.type, list.columns.assignee]) {
+              await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible();
+            }
+            for (const name of [list.columns.project, list.columns.organization]) {
+              await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible({
+                visible: isWide,
+              });
+            }
+            const rows = isFullHd
+              ? table.locator('tbody tr')
+              : table
+                  .getByRole('row')
+                  .filter({ has: page.getByRole('link', { name: SAFARI_TITLE }) });
+            await expect(rows.first()).toBeVisible();
+            const changedSince = Date.now() - DAY_MS;
+            let checked = 0;
+            for (const row of await rows.all()) {
+              const updated = await row.locator('time').first().getAttribute('datetime');
+              if (isFullHd && Date.parse(updated ?? '') > changedSince) continue;
+              checked += 1;
+              if (!ONE_LINE_LABEL_LOCALES.has(locale)) continue;
+              const labels = row.locator('[data-slot=table-cell-label]').filter({ visible: true });
+              for (const label of await labels.all()) {
+                await expect
+                  .poll(heightOf(label), { message: `one line: ${await label.textContent()}` })
+                  .toBeLessThan(26);
+              }
+            }
+            expect(checked, 'demo rows checked').toBeGreaterThan(0);
+            expect(await horizontalOverflow(page.locator('[data-slot=table-container]'))).toBe(0);
+          });
+        });
+      }
 
       test.describe('on the narrowest tablet', () => {
         test.use({ viewport: NARROWEST_TABLET });
@@ -279,6 +379,35 @@ test.describe('the ticket list', () => {
             await expectListFits(page, view, list.title, list.empty[view]);
           });
         }
+
+        // The table measures the columns outside the label shares (§18.6): a project key of ten
+        // characters and the text spacing of WCAG 1.4.12 widen the identifier, and the shares of
+        // the narrow columns shrink instead of the table scrolling sideways. The key is written
+        // into the page, as the demo projects have short keys.
+        test.describe('with a long project key and wide text spacing', () => {
+          test.use({ bypassCSP: true });
+
+          test('measures the identifier and fits without horizontal scrolling', async ({
+            page,
+          }) => {
+            test.skip(test.info().project.name !== 'tablet', 'one tablet width');
+            await page.goto('/tickets?view=custom');
+            const container = page.locator('[data-slot=table-container]');
+            const identifier = container.locator('tbody [data-slot=identifier]').first();
+            await expect(identifier).toBeVisible();
+            await identifier.evaluate((element) => {
+              element.textContent = 'WAREHOUSE1-12345';
+            });
+            await expect.poll(() => horizontalOverflow(container), 'a long key').toBe(0);
+            await page.addStyleTag({
+              content:
+                '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }',
+            });
+            await expect.poll(() => horizontalOverflow(container), 'wide text spacing').toBe(0);
+            // The key stays whole on one line.
+            expect(await identifier.evaluate((element) => element.getClientRects().length)).toBe(1);
+          });
+        });
 
         // The type labels below the title do not widen the table (§8.1).
         for (const { url, title, type } of [
@@ -484,6 +613,39 @@ test.describe('the ticket list', () => {
       page.getByRole('button', { name: `Change filter Assignee: ${person}` }),
     ).toBeVisible();
   });
+
+  // A word longer than the title column – an order number, a pasted address – breaks inside the
+  // cell instead of widening the table (S1-13, §2.9), at the narrowest width of each layout.
+  for (const { project, viewport } of [
+    { project: 'tablet', viewport: NARROWEST_TABLET },
+    { project: 'tablet', viewport: LARGE_TABLET },
+    { project: 'desktop', viewport: null },
+  ] as const) {
+    test.describe(`on a ${viewport ? `${viewport.width} px ` : ''}${project}`, () => {
+      if (viewport) test.use({ viewport });
+
+      test('breaks a long word of a title instead of scrolling sideways', async ({
+        page,
+        baseURL,
+      }, testInfo) => {
+        test.skip(testInfo.project.name !== project, 'one device per width');
+        const api = await teamApi(baseURL ?? '');
+        try {
+          const projectId = await projectIdOf(api, 'Customer portal');
+          const word = `${crypto.randomUUID().replaceAll('-', '')}${'0123456789'.repeat(2)}`;
+          await createTicket(api, projectId, `Order ${word} missing`);
+          await page.goto(`/tickets?projectId=${projectId}&sort=createdAt&order=desc`);
+          await expect(page.getByRole('link', { name: new RegExp(word) })).toBeVisible();
+          expect(
+            await horizontalOverflow(page.locator('[data-slot=table-container]')),
+            'the table scrolls sideways',
+          ).toBe(0);
+        } finally {
+          await api.dispose();
+        }
+      });
+    });
+  }
 
   test('lists a ticket changed by someone else as a conflict and keeps it selected', async ({
     page,

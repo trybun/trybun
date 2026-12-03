@@ -228,7 +228,7 @@ describe('TicketList', () => {
     });
   });
 
-  it('limits the labels of the narrow columns, so a long translation wraps (#295)', async () => {
+  it('limits the labels of the narrow columns, so a long translation wraps (#295, #581)', async () => {
     answerList([ticket(1, { status: 'waiting_for_requester', assignee: null })]);
     renderInApp(
       <TicketList state={stateOfView('custom')} currentUserId={ME} organizationsExist={false} />,
@@ -237,13 +237,19 @@ describe('TicketList', () => {
     await screen.findAllByRole('link', { name: 'Ticket 1' });
     const table = screen.getByRole('table');
     const row = within(table).getAllByRole('row')[1]!;
-    // The table limits its narrow columns on tablets and narrow desktops (`table-label-limit-*` of
-    // `@trybun/ui`); the size of the layout is checked in E2E and in the stories of the table.
+    // The table limits its narrow columns at every width by their share of its width
+    // (`table-label-share-*` of `@trybun/ui`): as many shares as narrow columns are visible; the
+    // size of the layout is checked in E2E and in the stories of the table.
     expect(table.getAttribute('class')?.split(' ')).toEqual(
-      expect.arrayContaining(['max-lg:table-label-limit-21', 'xl:max-2xl:table-label-limit-21']),
+      expect.arrayContaining([
+        'max-lg:table-label-share-4',
+        'xl:table-label-share-5',
+        '2xl:table-label-share-6',
+        'table-label-reserved-60',
+      ]),
     );
-    // Status, priority, type, assignee, project and last update: a label at most 84 px wide that
-    // wraps a long word instead of widening the table.
+    // Status, priority, type, assignee, project and last update: a label as wide as its text up to
+    // the limit, which wraps a longer text instead of widening the table.
     for (const text of ['Waiting for requester', 'High', 'Bug', 'Unassigned', 'ERP system']) {
       const label = within(row)
         .getAllByText(text)
@@ -252,6 +258,15 @@ describe('TicketList', () => {
       expect(label, text).not.toBeNull();
     }
     expect(row.querySelector('time')?.closest('[data-slot="table-cell-label"]')).not.toBeNull();
+    // The table measures the columns outside the shares: the checkbox and the identifier at their
+    // width, the title at its narrowest (§18.6).
+    const headers = within(table).getAllByRole('columnheader');
+    expect(headers.map((header) => header.getAttribute('data-label-reserve'))).toEqual([
+      'width',
+      'width',
+      'min-width',
+      ...headers.slice(3).map(() => null),
+    ]);
     // The sort buttons of the headers wrap too and keep their touch target.
     for (const name of ['ID', 'Status', 'Priority', 'Updated']) {
       const button = within(table).getByRole('button', { name });
@@ -259,6 +274,32 @@ describe('TicketList', () => {
       expect(button.getAttribute('class')?.split(' '), name).toEqual(
         expect.arrayContaining(['h-auto', 'min-h-control-sm']),
       );
+    }
+  });
+
+  it('shares the width from `2xl` on among the columns that exist (#581)', async () => {
+    for (const hasOrganizations of [false, true]) {
+      answerList([ticket(1)]);
+      const { unmount } = renderInApp(
+        <TicketList
+          state={stateOfView('custom')}
+          currentUserId={ME}
+          organizationsExist={hasOrganizations}
+        />,
+      );
+      await screen.findAllByRole('link', { name: 'Ticket 1' });
+      // Seven narrow columns with the organization, six without it.
+      const classes = screen.getByRole('table').getAttribute('class')?.split(' ');
+      const [present, absent] = hasOrganizations
+        ? ['2xl:table-label-share-7', '2xl:table-label-share-6']
+        : ['2xl:table-label-share-6', '2xl:table-label-share-7'];
+      expect(classes, String(hasOrganizations)).toContain(present);
+      expect(classes, String(hasOrganizations)).not.toContain(absent);
+      expect(
+        screen.queryAllByRole('columnheader', { name: 'Organization' }),
+        String(hasOrganizations),
+      ).toHaveLength(hasOrganizations ? 1 : 0);
+      unmount();
     }
   });
 

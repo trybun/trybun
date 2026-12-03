@@ -13,6 +13,7 @@ import {
   TableRow,
   TableRowHeader,
   TableSortButton,
+  type TableLabelReserve,
   type TableSortDirection,
 } from '@trybun/ui/components/table';
 import { cn } from '@trybun/ui/lib/utils';
@@ -66,6 +67,17 @@ function SelectAllCheckbox({ table }: { table: TicketTableInstance }) {
 }
 
 /**
+ * The columns outside the label shares, whose width the table measures (§18.6): the checkbox and
+ * the identifier – a project key has up to ten characters – at their width, the title at its
+ * narrowest.
+ */
+const LABEL_RESERVE: Readonly<Partial<Record<string, TableLabelReserve>>> = {
+  select: 'width',
+  identifier: 'width',
+  title: 'min-width',
+};
+
+/**
  * The list as a table on tablets and desktops (§8.1, §18.5): rendered from the table's row model
  * and selection, like the cards of phones. A sortable column's header is a button with
  * `aria-sort`; `onSort` changes the URL.
@@ -82,12 +94,27 @@ export function TicketTable({
   rowActions?: (ticket: TicketListItem) => React.ReactNode;
 }) {
   const t = useTranslations('tickets.list');
+  // Without organizations the table has no organization column (§8.1), so one narrow column less
+  // shares the width from `2xl` on.
+  const hasOrganizationColumn = table
+    .getAllLeafColumns()
+    .some((column) => column.id === 'organization');
   return (
-    // The narrow columns are limited where they would not fit otherwise (#295): the tablet widths
-    // below `lg` (four narrow columns) and the desktop widths from `xl` to `2xl` (seven). With the
-    // cell padding a column is then at most 100 px wide (44 + 83 + 112 + 4 × 100 ≤ 656 px at
-    // 768 px; 32 + 83 + 112 + 7 × 100 ≤ 992 px at 1280 px), so the table fits in every language.
-    <Table className="max-lg:table-label-limit-21 xl:max-2xl:table-label-limit-21">
+    // The labels of the narrow columns take the width of their text and wrap only beyond their
+    // share of the table's width (#295, #581 step 5d-1), so a short value stays on one line and a
+    // long one – often a translation – cannot widen the table. The share divides the width less
+    // the checkbox, the identifier and the narrowest title, measured by the table (`labelReserve`;
+    // 240 px – 44 + 83 + 112 for the demo keys – on the server and before the first measurement),
+    // among the narrow columns visible at a width: four below `lg`, five from `xl`
+    // (project and organization hidden), seven from `2xl` – six without organizations. A large tablet (`lg` to `xl`) has no
+    // limit: its labels wrap at their spaces, which leaves the title more room than a share would
+    // (8 instead of 7 demo tickets at 1024 × 768 px), and its four columns fit in every language.
+    <Table
+      className={cn(
+        'table-label-reserved-60 max-lg:table-label-share-4 xl:table-label-share-5',
+        hasOrganizationColumn ? '2xl:table-label-share-7' : '2xl:table-label-share-6',
+      )}
+    >
       <TableCaption visuallyHidden>{t('title')}</TableCaption>
       <TableHeader>
         {table.getHeaderGroups().map((group) => (
@@ -98,6 +125,7 @@ export function TicketTable({
                 <TableHead
                   key={header.id}
                   sortDirection={direction}
+                  labelReserve={LABEL_RESERVE[header.column.id]}
                   className={COLUMN_CLASS[header.column.id]}
                 >
                   {header.column.id === 'select' ? (
