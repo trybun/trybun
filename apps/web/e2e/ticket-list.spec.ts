@@ -287,6 +287,19 @@ test.describe('the ticket list', () => {
             await expectListFits(page, view, list.title, list.empty[view]);
           });
         }
+
+        // No label limit between `lg` and `xl`: the labels wrap at their spaces and leave the
+        // title more room than a share of the width would (#581, step 5d-1).
+        test('leaves the labels without a limit', async ({ page }) => {
+          test.skip(test.info().project.name !== 'tablet', 'one tablet width');
+          await page.goto('/tickets?type=bug&priority=critical');
+          const label = page
+            .getByRole('table')
+            .locator('tbody [data-slot=table-cell-label]')
+            .filter({ visible: true })
+            .first();
+          await expect(label).toHaveCSS('max-width', 'none');
+        });
       });
 
       // A desktop shows the type from `xl` on and the project and organization from `2xl` on; in

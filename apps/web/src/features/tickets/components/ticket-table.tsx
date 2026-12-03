@@ -87,9 +87,11 @@ export function TicketTable({
     // share of the table's width (#295, #581 step 5d-1), so a short value stays on one line and a
     // long one – often a translation – cannot widen the table. The share divides the width less
     // the checkbox (44 px with touch), the identifier (83 px) and the narrowest title (112 px),
-    // 239 ≤ 240 px, among the narrow columns visible at a width: four below `xl`, five from `xl`
-    // (project and organization hidden), seven from `2xl`.
-    <Table className="table-label-share-4 [--table-label-reserved:15rem] xl:table-label-share-5 2xl:table-label-share-7">
+    // 239 ≤ 240 px, among the narrow columns visible at a width: four below `lg`, five from `xl`
+    // (project and organization hidden), seven from `2xl`. A large tablet (`lg` to `xl`) has no
+    // limit: its labels wrap at their spaces, which leaves the title more room than a share would
+    // (8 instead of 7 demo tickets at 1024 × 768 px), and its four columns fit in every language.
+    <Table className="[--table-label-reserved:15rem] max-lg:table-label-share-4 xl:table-label-share-5 2xl:table-label-share-7">
       <TableCaption visuallyHidden>{t('title')}</TableCaption>
       <TableHeader>
         {table.getHeaderGroups().map((group) => (

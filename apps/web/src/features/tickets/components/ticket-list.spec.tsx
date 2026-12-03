@@ -242,7 +242,7 @@ describe('TicketList', () => {
     // size of the layout is checked in E2E and in the stories of the table.
     expect(table.getAttribute('class')?.split(' ')).toEqual(
       expect.arrayContaining([
-        'table-label-share-4',
+        'max-lg:table-label-share-4',
         'xl:table-label-share-5',
         '2xl:table-label-share-7',
         '[--table-label-reserved:15rem]',
