@@ -71,9 +71,9 @@ export function hitAreaOf(target: Element): {
 }
 
 /**
- * Checks that the `after` element, which is the hit area of a checkbox or a radio button, is
- * `size` square: 44 px for touch, 24 px on a desktop with a precise pointer, so an unlabelled
- * control meets WCAG 2.5.8 by its size (#658). It has a fixed size centred on the control, as a
+ * Checks that the `after` element, which is the hit area of a checkbox, a radio button or a
+ * switch, is `size` square: 44 px for touch, 24 px on a desktop with a precise pointer, so an
+ * unlabelled control meets WCAG 2.5.8 by its size (#658, #669). It has a fixed size centred on the control, as a
  * border is rounded to whole device pixels (0.67 px at 150 %) and an area set by insets would grow;
  * the run at that scale (`ui-stories-fractional-pixel-ratio`) takes the stories tagged `hit-area`.
  */

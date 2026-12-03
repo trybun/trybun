@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
 import { computed, IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
+import { expectHitArea, IS_TOUCH } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Field, FieldDescription, FieldLabel } from './field.js';
 import { Switch } from './switch.js';
@@ -111,24 +112,31 @@ export const Invalid: Story = {
   args: { 'aria-invalid': true },
 };
 
-// The hit area is at least 44 px on phones and tablets (§2.9).
-async function expectHitArea(root: HTMLElement) {
-  const hit = getComputedStyle(root, '::after');
-  await expect(parseFloat(hit.height)).toBeGreaterThanOrEqual(44);
-}
-
+// The hit area is exactly 44 px on phones and tablets and with a touch screen (§2.9, #669); on a
+// desktop with a precise pointer the track is the hit area, without an `after` element.
 export const Phone: Story = {
   globals: viewport('phone'),
+  tags: ['hit-area'],
   play: async ({ canvas }) => {
-    await expectHitArea(canvas.getByRole('switch'));
+    await expectHitArea(canvas.getByRole('switch'), 44);
   },
 };
 
 export const Tablet: Story = {
   globals: viewport('tablet'),
+  tags: ['hit-area'],
   play: Phone.play,
 };
 
 export const Desktop: Story = {
   globals: viewport('desktop'),
+  tags: ['touch', 'hit-area'],
+  play: async ({ canvas }) => {
+    const toggle = canvas.getByRole('switch');
+    if (IS_TOUCH) {
+      await expectHitArea(toggle, 44);
+    } else {
+      await expect(getComputedStyle(toggle, '::after').content).toBe('none');
+    }
+  },
 };
