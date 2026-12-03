@@ -95,7 +95,9 @@ function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
 
 // A row of the body is at least the row token high (`h-row`: 40 px compact, 44 px with touch,
 // design-system foundations, Density and sizing); the height of a table row is a minimum, so a
-// row whose labels wrap grows with them and nothing is clipped (WCAG 1.4.12).
+// row whose labels wrap grows with them and nothing is clipped (WCAG 1.4.12). The selector of the
+// body outranks a class on a row, so a table that needs other rows overrides it on `TableBody`
+// (`[&>tr]:h-auto`), not on a `TableRow`.
 function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
   return (
     <tbody

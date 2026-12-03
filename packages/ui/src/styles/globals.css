@@ -332,9 +332,8 @@
    * Size tokens on Tailwind's spacing scale, so `h-control`, `min-h-target`, `size-control-sm`,
    * `min-h-menu-item` (an item of a menu or an option of a list: a select, a combobox, the
    * mentions), `min-h-nav-item` (an item of the side navigation) and `h-row` (a row of a table
-   * body, a minimum like every height of a table row) exist. Each points at a
-   * variable of `:root` that one media rule switches, so a component needs no `xl:pointer-fine:`
-   * variant for its size. Components that use these names take `cn` from `@trybun/ui/lib/utils`,
+   * body, a minimum like every height of a table row) exist. Each points at a variable of `:root`
+   * that one media rule switches, so a component needs no `xl:pointer-fine:` variant for its size. Components that use these names take `cn` from `@trybun/ui/lib/utils`,
    * which merges them.
    */
   --spacing-control: var(--control-height);

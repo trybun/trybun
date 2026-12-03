@@ -381,9 +381,23 @@ async function expectTouchTargets(canvas: HTMLElement) {
 async function expectRowHeight(canvasElement: HTMLElement, size: number) {
   const rows = [...canvasElement.querySelectorAll<HTMLElement>('[data-slot="table-body"] > tr')];
   await expect(rows.length).toBeGreaterThan(0);
-  const heights = rows.map((row) => Math.round(row.getBoundingClientRect().height));
+  const heights = rows.map((row) => row.getBoundingClientRect().height);
   for (const height of heights) await expect(height).toBeGreaterThanOrEqual(size);
-  await expect(heights).toContain(size);
+  await expect(heights.map(Math.round)).toContain(size);
+}
+
+/**
+ * A row whose labels wrap is taller than the row token and clips nothing: the token is a minimum
+ * (WCAG 1.4.12, F104).
+ */
+async function expectWrappedRow(canvasElement: HTMLElement, size: number) {
+  const rows = [...canvasElement.querySelectorAll<HTMLElement>('[data-slot="table-body"] > tr')];
+  const heights = rows.map((row) => row.getBoundingClientRect().height);
+  for (const height of heights) await expect(height).toBeGreaterThanOrEqual(size);
+  await expect(Math.max(...heights)).toBeGreaterThan(size);
+  for (const cell of canvasElement.querySelectorAll<HTMLElement>('[data-slot="table-body"] td')) {
+    await expect(cell.scrollHeight).toBeLessThanOrEqual(cell.clientHeight);
+  }
 }
 
 export const Phone: Story = {
@@ -524,13 +538,19 @@ async function expectLabelLimit(canvasElement: HTMLElement, minButtonHeight: num
 export const LabelLimitPhone: Story = {
   render: () => <LabelLimitTable />,
   globals: viewport('phone'),
-  play: async ({ canvasElement }) => expectLabelLimit(canvasElement, 44),
+  play: async ({ canvasElement }) => {
+    await expectLabelLimit(canvasElement, 44);
+    await expectWrappedRow(canvasElement, 44);
+  },
 };
 
 export const LabelLimitTablet: Story = {
   render: () => <LabelLimitTable />,
   globals: viewport('tablet'),
-  play: async ({ canvasElement }) => expectLabelLimit(canvasElement, 44),
+  play: async ({ canvasElement }) => {
+    await expectLabelLimit(canvasElement, 44);
+    await expectWrappedRow(canvasElement, 44);
+  },
 };
 
 export const LabelLimitDesktop: Story = {
@@ -538,7 +558,10 @@ export const LabelLimitDesktop: Story = {
   globals: viewport('desktop'),
   tags: ['touch'],
   // Compact with a precise pointer on a desktop.
-  play: async ({ canvasElement }) => expectLabelLimit(canvasElement, desktopSize(28)),
+  play: async ({ canvasElement }) => {
+    await expectLabelLimit(canvasElement, desktopSize(28));
+    await expectWrappedRow(canvasElement, desktopSize(40));
+  },
 };
 
 /**
