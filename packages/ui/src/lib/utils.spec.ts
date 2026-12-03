@@ -36,6 +36,7 @@ describe('cn', () => {
       ['min-h-11', 'min-h-nav-item'],
       'min-h-nav-item',
     ],
+    ['a fixed height and a later row token', ['h-10', 'h-row'], 'h-row'],
     ['two text styles', ['type-body', 'type-caption'], 'type-caption'],
     ['prose and a later text style', ['type-body-prose', 'type-body-strong'], 'type-body-strong'],
     [

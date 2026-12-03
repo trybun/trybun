@@ -374,11 +374,38 @@ async function expectTouchTargets(canvas: HTMLElement) {
   }
 }
 
+/**
+ * The rows of the body are at least the row token high (`h-row`): 40 px compact, 44 px with touch.
+ * The height is a minimum, so a row with more lines is taller; a one-line row is exactly `size`.
+ */
+async function expectRowHeight(canvasElement: HTMLElement, size: number) {
+  const rows = [...canvasElement.querySelectorAll<HTMLElement>('[data-slot="table-body"] > tr')];
+  await expect(rows.length).toBeGreaterThan(0);
+  const heights = rows.map((row) => row.getBoundingClientRect().height);
+  for (const height of heights) await expect(height).toBeGreaterThanOrEqual(size);
+  await expect(heights.map(Math.round)).toContain(size);
+}
+
+/**
+ * A row whose labels wrap is taller than the row token and clips nothing: the token is a minimum
+ * (WCAG 1.4.12, F104).
+ */
+async function expectWrappedRow(canvasElement: HTMLElement, size: number) {
+  const rows = [...canvasElement.querySelectorAll<HTMLElement>('[data-slot="table-body"] > tr')];
+  const heights = rows.map((row) => row.getBoundingClientRect().height);
+  for (const height of heights) await expect(height).toBeGreaterThanOrEqual(size);
+  await expect(Math.max(...heights)).toBeGreaterThan(size);
+  for (const cell of canvasElement.querySelectorAll<HTMLElement>('[data-slot="table-body"] td')) {
+    await expect(cell.scrollHeight).toBeLessThanOrEqual(cell.clientHeight);
+  }
+}
+
 export const Phone: Story = {
   render: () => <Overview />,
   globals: viewport('phone'),
   play: async ({ canvasElement }) => {
     await expectTouchTargets(canvasElement);
+    await expectRowHeight(canvasElement, 44);
     // The table scrolls inside its container instead of widening the page.
     const container = canvasElement.querySelector<HTMLElement>('[data-slot="table-container"]');
     await expect(container?.scrollWidth).toBeGreaterThan(container?.clientWidth ?? 0);
@@ -389,7 +416,10 @@ export const Phone: Story = {
 export const Tablet: Story = {
   render: () => <Overview />,
   globals: viewport('tablet'),
-  play: async ({ canvasElement }) => expectTouchTargets(canvasElement),
+  play: async ({ canvasElement }) => {
+    await expectTouchTargets(canvasElement);
+    await expectRowHeight(canvasElement, 44);
+  },
 };
 
 // Compact with a precise pointer: the minimum height of the sort buttons is the token `control-sm`
@@ -400,6 +430,7 @@ export const Desktop: Story = {
   globals: viewport('desktop'),
   tags: ['touch'],
   play: async ({ canvasElement }) => {
+    await expectRowHeight(canvasElement, desktopSize(40));
     if (IS_TOUCH) {
       await expectTouchTargets(canvasElement);
       return;
@@ -507,13 +538,19 @@ async function expectLabelLimit(canvasElement: HTMLElement, minButtonHeight: num
 export const LabelLimitPhone: Story = {
   render: () => <LabelLimitTable />,
   globals: viewport('phone'),
-  play: async ({ canvasElement }) => expectLabelLimit(canvasElement, 44),
+  play: async ({ canvasElement }) => {
+    await expectLabelLimit(canvasElement, 44);
+    await expectWrappedRow(canvasElement, 44);
+  },
 };
 
 export const LabelLimitTablet: Story = {
   render: () => <LabelLimitTable />,
   globals: viewport('tablet'),
-  play: async ({ canvasElement }) => expectLabelLimit(canvasElement, 44),
+  play: async ({ canvasElement }) => {
+    await expectLabelLimit(canvasElement, 44);
+    await expectWrappedRow(canvasElement, 44);
+  },
 };
 
 export const LabelLimitDesktop: Story = {
@@ -521,7 +558,10 @@ export const LabelLimitDesktop: Story = {
   globals: viewport('desktop'),
   tags: ['touch'],
   // Compact with a precise pointer on a desktop.
-  play: async ({ canvasElement }) => expectLabelLimit(canvasElement, desktopSize(28)),
+  play: async ({ canvasElement }) => {
+    await expectLabelLimit(canvasElement, desktopSize(28));
+    await expectWrappedRow(canvasElement, desktopSize(40));
+  },
 };
 
 /**
