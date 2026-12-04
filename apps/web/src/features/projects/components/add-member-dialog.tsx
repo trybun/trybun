@@ -126,7 +126,7 @@ export function AddMemberDialog({ projectId }: { projectId: string }) {
               >
                 {addModeSchema.options.map((value) => (
                   // A 44 px touch target below the desktop with a precise pointer (§2.9).
-                  <FieldLabel key={value} className="min-h-target justify-center">
+                  <FieldLabel key={value}>
                     <Field orientation="horizontal">
                       <RadioGroupItem value={value} />
                       <FieldTitle>
@@ -239,7 +239,7 @@ export function AccountForm({
                   className="-m-1 max-h-64 w-auto overflow-y-auto p-1"
                 >
                   {items.map((candidate) => (
-                    <FieldLabel key={candidate.id} className="min-h-target justify-center">
+                    <FieldLabel key={candidate.id}>
                       <Field orientation="horizontal" invalid={fieldState.invalid}>
                         <RadioGroupItem value={candidate.id} aria-invalid={fieldState.invalid} />
                         <FieldContent className="min-w-0">

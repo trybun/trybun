@@ -249,7 +249,7 @@ export const Desktop: Story = { render: form, globals: viewport('desktop') };
 // A row of a checkbox, a radio button or a switch with its label is as high as a touch target on
 // touch (44 px), so the 44 px hit area of the control stays in its own row and the rows of a list
 // do not share it; with a precise pointer on desktop it keeps its compact height (§2.9, #670). A
-// row inside a choice card is left alone, as the card is the target.
+// row inside a choice card is left alone, as the card is the target and takes that height itself.
 const controlRows = () => (
   <FieldGroup>
     <FieldSet>
@@ -289,8 +289,11 @@ async function expectControlRows(canvasElement: HTMLElement, height: number) {
     const row = control.closest('[data-slot=field]');
     await expect(row && getComputedStyle(row).minHeight).toBe(`${height}px`);
   }
-  const card = canvasElement.querySelector('[data-testid=card-row]');
-  await expect(card && getComputedStyle(card).minHeight).toBe('auto');
+  const row = canvasElement.querySelector('[data-testid=card-row]');
+  await expect(row && getComputedStyle(row).minHeight).toBe('auto');
+  // The card itself is the target, as high as a touch target.
+  const card = row?.closest('[data-slot=field-label]');
+  await expect(card && getComputedStyle(card).minHeight).toBe(`${height}px`);
 }
 
 export const ControlRowsPhone: Story = {

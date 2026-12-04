@@ -226,7 +226,7 @@ export function InvitationForm({
                 >
                   {targetTypes.map((value) => (
                     // A 44 px touch target below the desktop with a precise pointer (§2.9).
-                    <FieldLabel key={value} className="min-h-target justify-center">
+                    <FieldLabel key={value}>
                       <Field orientation="horizontal">
                         <RadioGroupItem value={value} />
                         <FieldTitle>{t(`targetTypes.${value}`)}</FieldTitle>
