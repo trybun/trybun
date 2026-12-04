@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | `draft` |
+| Status | `approved` |
 | Created | 2026-12-04 |
 | Plan task | – (decision of #644) |
 | System specification sections | §2.10, §15.4 |
