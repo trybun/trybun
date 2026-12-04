@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | `approved` |
+| Status | `implemented` |
 | Created | 2026-12-04 |
 | Plan task | – (decision of #644) |
 | System specification sections | §2.10, §15.4 |
@@ -73,7 +73,7 @@ Entries reach `main` only through a pull request, so their shape is checked ther
 | No fix (`no-fix.json`) | `id`, `purl`, `reviewed`, `reason` | the required ones only | `purl` has type, namespace and name only – no version, qualifiers or subpath – in the canonical form Trivy outputs (an npm scope percent-encoded: `pkg:npm/%40scope/name`) |
 | False positive (`ignore.yaml`) | `id`, `statement`, `reviewed`, `ends`, and `paths` or `purls` | the required ones | every `purls` entry has a version; no `expired_at`, no `fix_available` |
 | Extension (`ignore.yaml`) | `id`, `statement`, `reviewed`, `fix_available`, `expired_at`, and `paths` or `purls` | the required ones | `fix_available` is not in the future; `expired_at` is after `fix_available` and at most 7 days after it; `statement` contains the URL of the source of `fix_available` – the advisory or the publication of the fixed package (R5) |
-| All | | | `id` is a CVE or GHSA ID; dates are valid `YYYY-MM-DD`; `reviewed` is not in the future; the file parses; an `ignore.yaml` has no entry without `paths` and `purls` (it would match the CVE in every package of the image); an entry may have both, and Trivy then requires both to match |
+| All | | | `id` is a CVE or GHSA ID; dates are valid `YYYY-MM-DD`; `reviewed` is not in the future; the file parses; an `ignore.yaml` has no entry without `paths` and `purls` (it would match the CVE in every package of the image); an entry may have both, and Trivy then requires both to match; two entries of one `ignore.yaml` do not have the same `id` and `statement` (the daily audit tells them apart by these) |
 
 "Today" is the date in UTC, the time zone of CI, and today itself is allowed. The rules only look ahead – a date that is valid when a pull request merges stays valid – so they never fail an unrelated pull request later. A past `expired_at` is **not** a validity error: Trivy then reports the finding again, and the daily report lists the entry as stale; making it an error would fail every pull request on a date, the failure of November.
 
@@ -110,7 +110,7 @@ Each scan of an image (release and daily, per service and slot) runs Trivy **onc
 Every further output is made from that JSON with `trivy convert --ignorefile ''` (same pinned binary, no new scan; the empty ignore file keeps a stray `.trivyignore` of the working directory from applying):
 
 - **Release** (`release.yml`), per image job: the gate `trivy convert --exit-code 1`; then the KEV check (below). Both are required steps: a failure of either stops the release before anything is published.
-- **Daily** (`image-scan.yml`), per service and slot: `trivy convert --format sarif` for code scanning (replacing `limit-severities-for-sarif` of trivy-action, `.ai/memory/releases.md`); then the JSON is uploaded as an artifact of the run, as the **last step** of the job, so an artifact exists only for a scan job that succeeded (R3). A slot without an image uploads a marker instead (`{"service": …, "slot": …, "image": null}`), next to the empty SARIF it uploads today. The KEV check runs once, in `audit-exceptions` (below), so the feed is fetched once a day and a failure never stops the SARIF upload of a slot.
+- **Daily** (`image-scan.yml`), per service and slot: `trivy convert --format sarif` for code scanning (replacing `limit-severities-for-sarif` of trivy-action, `.ai/memory/releases.md`); then the suppressed findings of the JSON are uploaded as an artifact of the run (`scripts/audit-exceptions.js extract`; kept 1 day), as the **last step** of the job, so an artifact exists only for a scan job that succeeded (R3). A slot without an image uploads a marker instead (`{"service": …, "slot": …, "image": null}`), next to the empty SARIF it uploads today. Only the suppressed findings, because Trybun is a public repository: anyone signed in to GitHub can download the artifacts of its runs, while the code scanning alerts of the findings that are not accepted are visible to maintainers only (maintainer, 2026-12-04, on #644). The KEV check runs once, in `audit-exceptions` (below), so the feed is fetched once a day and a failure never stops the SARIF upload of a slot.
 
 ### KEV check (Q3)
 
@@ -127,7 +127,7 @@ The tracking issue follows the precedent of `advisory-audit.yml`:
 - The issue (renamed *Image scan on main*) stays open while a job failed **or** one of the sections below has entries. It comments when a section changes and closes when all are empty. The sections of the last run are kept in a hidden HTML comment in the issue body, from which `report` reads them to see what changed.
 - **Overdue reviews**: an entry whose `reviewed` is older than 30 days.
 - **Stale entries**: an entry that suppressed nothing in **any** slot of its image in the run. An image counts as complete when every slot has either its JSON or the marker of a slot without an image; a slot without an image counts as a scan that suppressed nothing. A missing artifact – a scan job that failed or was cancelled uploads none (R3) – makes the image incomplete, and an incomplete image reports no stale entry. An expired extension is reported here too.
-- Attribution: Trivy records only the file (and for the ignore file the `statement`) of a suppression, so the job matches each suppressed finding of an image back to an entry of that image's files by `id` and `paths`/`purls` (ignore file) or `id` and `purl` (`no-fix.json`).
+- Attribution: Trivy records only the file and, for the ignore file, the `statement` of the entry that hid a finding – the first entry that matches (`pkg/result/ignore.go` of v0.76.0). So the job matches a suppressed finding to the entry Trivy chose, never by a copy of Trivy's matching: in `ignore.yaml` by `id` and `statement`, in `no-fix.json` by `id` and the package of its URL, the condition of `.trivy/no-fix.rego` (maintainer, 2026-12-04, on #644; re-implementing doublestar paths and package URLs with qualifiers was rejected for the risk of drifting from Trivy). A suppressed finding without its entry fails the audit.
 - None of this blocks a release or hides a finding.
 
 ### Test of the policy (Q4)
@@ -277,23 +277,23 @@ Implementation must not start until every question has an answer. Each question 
 
 Each criterion has a test or a check in CI unless it says otherwise.
 
-- [ ] **Test of the policy (Q4, R1)**: the job `Trivy policy` of `ci.yml` runs on every pull request, is a required status check, and uses the Trivy image pinned by digest whose tag equals the `version:` of both workflows.
-- [ ] **No fix yet (policy)**: the release scan and the daily image scan apply the policy; the test of Q4 passes with the pinned Trivy, including a fixed finding that stays reported, the renamed-field fixture, and the same CVE in another package.
-- [ ] **Validity (Q7)**: `scripts/release.spec.js` fails a pull request with an entry that breaks the table of "Validity of entries" – one case per rule, including `fix_available` without `expired_at`, an entry without `paths` and `purls`, an unknown key of `no-fix.json`, a `purls` entry without a version, and a false positive without `ends`.
-- [ ] **Suppressed findings**: `scripts/release.spec.js` asserts `TRIVY_SHOW_SUPPRESSED: 'true'` on the scan step of both workflows.
-- [ ] **Extension (Q5)**: an entry with `fix_available` and an `expired_at` at most 7 days later is accepted; one with a later `expired_at`, an `expired_at` not after `fix_available`, or a `statement` without a URL fails the pull request (Q7, R5); a past `expired_at` does not.
-- [ ] **Daily report on failure**: when `audit-exceptions` fails (KEV match or feed), its result file is still uploaded and the issue shows the KEV outcome; a missing result file keeps the previous sections (R2).
-- [ ] **Review (Q1)**: an entry with `reviewed` older than 30 days appears in the section *Overdue reviews* of the tracking issue, and the scans stay green (test of the script with fixtures).
-- [ ] **Stale entries (Q2)**: an entry of either file that suppressed nothing in any slot of its image is reported; a slot without an image (marker) counts as complete; a failed scan job or a missing artifact makes the image incomplete and reports no stale entry (tests of the script).
-- [ ] **KEV (Q3)**: the release (per image job) and the daily image scan (`audit-exceptions`) fail on a suppressed finding listed in the feed, and on a feed that cannot be read, fails validation, or is older than 14 days (tests of the check with fixtures of the feed).
-- [ ] **Tracking issue**: it opens or stays open for a failed job or a non-empty section, comments when a section changes, closes when all are empty; a failed or skipped `audit-exceptions` counts as a failed run; the job that writes it runs no repository code (#568, existing test kept).
-- [ ] **7-day rule**: §2.10 says "accepted, deadline not started" for the policy and false positives, "accepted with an extension" for extensions, and never "met" (review of the text).
-- [ ] **End of life (Q8)**: a critical finding with the status `end_of_life` is never hidden (test of Q4).
-- [ ] **Scope (Q6)**: each scan uses only the files of its image; the test of Q4 shows that an entry of one image does not hide the same finding in another image's report.
-- [ ] **Migration**: the three entries have the forms of the table above before 2026-12-31; `.trivyignore.yaml` is removed; no entry has the old 30-day form.
-- [ ] §2.10, §15.4, README, the workflow comments and `.ai/memory/releases.md` are updated in the same pull request (Rule 8).
-- [ ] Works on phone, tablet and desktop (Rule 9): not applicable (no user interface).
-- [ ] User documentation and product tour: not applicable (maintainer process only).
+- [x] **Test of the policy (Q4, R1)**: the job `Trivy policy` of `ci.yml` runs on every pull request, is a required status check, and uses the Trivy image pinned by digest whose tag equals the `version:` of both workflows.
+- [x] **No fix yet (policy)**: the release scan and the daily image scan apply the policy; the test of Q4 passes with the pinned Trivy, including a fixed finding that stays reported, the renamed-field fixture, and the same CVE in another package.
+- [x] **Validity (Q7)**: `scripts/release.spec.js` fails a pull request with an entry that breaks the table of "Validity of entries" – one case per rule, including `fix_available` without `expired_at`, an entry without `paths` and `purls`, an unknown key of `no-fix.json`, a `purls` entry without a version, and a false positive without `ends`.
+- [x] **Suppressed findings**: `scripts/release.spec.js` asserts `TRIVY_SHOW_SUPPRESSED: 'true'` on the scan step of both workflows.
+- [x] **Extension (Q5)**: an entry with `fix_available` and an `expired_at` at most 7 days later is accepted; one with a later `expired_at`, an `expired_at` not after `fix_available`, or a `statement` without a URL fails the pull request (Q7, R5); a past `expired_at` does not.
+- [x] **Daily report on failure**: when `audit-exceptions` fails (KEV match or feed), its result file is still uploaded and the issue shows the KEV outcome; a missing result file keeps the previous sections (R2).
+- [x] **Review (Q1)**: an entry with `reviewed` older than 30 days appears in the section *Overdue reviews* of the tracking issue, and the scans stay green (test of the script with fixtures).
+- [x] **Stale entries (Q2)**: an entry of either file that suppressed nothing in any slot of its image is reported; a slot without an image (marker) counts as complete; a failed scan job or a missing artifact makes the image incomplete and reports no stale entry (tests of the script).
+- [x] **KEV (Q3)**: the release (per image job) and the daily image scan (`audit-exceptions`) fail on a suppressed finding listed in the feed, and on a feed that cannot be read, fails validation, or is older than 14 days (tests of the check with fixtures of the feed).
+- [x] **Tracking issue**: it opens or stays open for a failed job or a non-empty section, comments when a section changes, closes when all are empty; a failed or skipped `audit-exceptions` counts as a failed run; the job that writes it runs no repository code (#568, existing test kept).
+- [x] **7-day rule**: §2.10 says "accepted, deadline not started" for the policy and false positives, "accepted with an extension" for extensions, and never "met" (review of the text).
+- [x] **End of life (Q8)**: a critical finding with the status `end_of_life` is never hidden (test of Q4).
+- [x] **Scope (Q6)**: each scan uses only the files of its image; the test of Q4 shows that an entry of one image does not hide the same finding in another image's report.
+- [x] **Migration**: the three entries have the forms of the table above before 2026-12-31; `.trivyignore.yaml` is removed; no entry has the old 30-day form.
+- [x] §2.10, §15.4, README, the workflow comments and `.ai/memory/releases.md` are updated in the same pull request (Rule 8).
+- [x] Works on phone, tablet and desktop (Rule 9): not applicable (no user interface).
+- [x] User documentation and product tour: not applicable (maintainer process only).
 
 ## Changelog
 
@@ -302,3 +302,5 @@ Each criterion has a test or a check in CI unless it says otherwise.
 - 2026-12-04 – Q6 answered: files per image in `.trivy/<service>/`, the shared rule assembled with the image's data.
 - 2026-12-04 – After the re-review on #678: `TRIVY_SHOW_SUPPRESSED`, the marker of a slot without an image, validity of entries checked on the pull request (Q7), `under_investigation` accepted and `end_of_life` blocking (Q8), the KEV check of the daily scan in `audit-exceptions`, raw fixtures and `scripts/trivy-policy.js`, `.trivy/README.md`, `ends`.
 - 2026-12-04 – After the third review on #678: the job `Trivy policy` as a required check with the Trivy image pinned by digest (R1), the result file of a failed `audit-exceptions` (R2), the artifact as the last step of a scan job (R3), UTC dates and a past `expired_at` not an error (R4), the source of `fix_available` in `statement` (R5), cases for `under_investigation` and `unknown` (R6).
+- 2026-12-04 – Implementation, step A (#679): the files per image, the shared rule, the required job `Trivy policy`, the release with the KEV check and validity in `scripts/release.spec.js`.
+- 2026-12-04 – Implementation, step B: the daily part – the suppressed findings as artifacts, the job `audit-exceptions`, the issue *Image scan on main*. Changed by the maintainer's decisions on #644: an artifact holds only the suppressed findings (public repository), and the audit matches a finding to its entry by what Trivy recorded (`id` and `statement`), with a new validity rule for that.
