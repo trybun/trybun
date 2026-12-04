@@ -25,7 +25,7 @@
 //     not read
 //   node scripts/audit-exceptions.js audit <artifacts-dir> <result.json>
 //     reads `.trivy/` of the working directory; the summary goes to GITHUB_STEP_SUMMARY
-import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkKev, fetchFeed, kevMatches } from './kev.js';
@@ -102,15 +102,16 @@ export async function readEntries(root = '.') {
 
 /**
  * Reads the artifacts of the scan jobs: the inputs that are valid, and the problems of the others.
- * @param {string} dir the folder with the files `audit-<service>-<slot>.json`
+ * @param {string} dir the folder with the files `audit-<service>-<slot>.json`, if any
  * @returns {{ inputs: any[], problems: string[] }}
  */
 export function readInputs(dir) {
   const inputs = [];
   const problems = [];
-  for (const name of readdirSync(dir)
-    .filter((file) => file.endsWith('.json'))
-    .sort()) {
+  // download-artifact creates no folder when no scan job left an artifact: every image is then
+  // incomplete, and the failed scan jobs fail the run.
+  const names = existsSync(dir) ? readdirSync(dir) : [];
+  for (const name of names.filter((file) => file.endsWith('.json')).sort()) {
     let input;
     try {
       input = JSON.parse(readFileSync(join(dir, name), 'utf8'));

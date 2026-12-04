@@ -540,6 +540,38 @@ describe('daily image scan (.github/workflows/image-scan.yml)', () => {
       expect(step['continue-on-error']).toBeUndefined();
     }
   });
+
+  it('audits the accepted findings once, after every scan, with read access only', () => {
+    const job = parseYaml(workflow).jobs['audit-exceptions'];
+    expect(job.needs).toBe('scan');
+    expect(job.if).toBe('${{ !cancelled() }}');
+    expect(job.permissions).toEqual({ contents: 'read' });
+    const [checkout, setup, download, run, upload] = job.steps;
+    expect(job.steps).toHaveLength(5);
+    expect(checkout.uses).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
+    expect(checkout.with).toEqual({ 'persist-credentials': false });
+    expect(setup.uses).toBe('./.github/actions/setup');
+    expect(download.uses).toMatch(/^actions\/download-artifact@[0-9a-f]{40}$/);
+    // The artifacts of the scan jobs (`audit-<service>-<slot>`), not the result of this job.
+    expect(download.with).toEqual({
+      pattern: 'audit-*-*',
+      path: '${{ runner.temp }}/audit',
+      'merge-multiple': true,
+    });
+    expect(run.run).toBe(
+      'node scripts/audit-exceptions.js audit "$RUNNER_TEMP/audit" audit-result.json',
+    );
+    expect(run.if).toBeUndefined();
+    // The result of a failed audit (KEV) is uploaded too, for the job `report`.
+    expect(upload.if).toBe('${{ always() }}');
+    expect(upload.uses).toMatch(/^actions\/upload-artifact@[0-9a-f]{40}$/);
+    expect(upload.with).toEqual({
+      name: 'audit-result',
+      path: 'audit-result.json',
+      'if-no-files-found': 'warn',
+      'retention-days': 1,
+    });
+  });
 });
 
 describe('scan steps of the release and of the daily image scan', () => {

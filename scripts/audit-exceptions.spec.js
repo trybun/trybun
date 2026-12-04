@@ -323,6 +323,13 @@ describe('readInputs and readEntries', () => {
     ]);
   });
 
+  it('reads no input when no scan job left an artifact, so every image is incomplete', () => {
+    const { inputs, problems } = readInputs(join(work, 'no-artifacts'));
+    expect({ inputs, problems }).toEqual({ inputs: [], problems: [] });
+    const result = audit({ inputs, entries: noEntries(), fetched: FETCHED, now: NOW });
+    expect(result.incomplete).toEqual(SERVICES);
+  });
+
   it('reads the accepted findings of every image of the repository', async () => {
     const entries = await readEntries();
     expect(Object.keys(entries)).toEqual(SERVICES);
