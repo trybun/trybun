@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
-import { desktopSize, expectHitArea } from '../../.storybook/touch.js';
+import { desktopSize, expectHitArea, expectRealHitArea, withRoom } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Checkbox } from './checkbox.js';
 import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from './field.js';
@@ -86,25 +86,33 @@ export const ChoiceCard: Story = {
 };
 
 // The hit area of the box is 44 px on phones and tablets (§2.9) and 24 px on a desktop with a
-// precise pointer, so an unlabelled checkbox meets WCAG 2.5.8 by its size (#658).
+// precise pointer, so an unlabelled checkbox meets WCAG 2.5.8 by its size (#658), centred on the
+// box and taking pointer events (#673).
 export const Phone: Story = {
   globals: viewport('phone'),
   tags: ['hit-area'],
+  decorators: [withRoom],
   play: async ({ canvas }) => {
-    await expectHitArea(canvas.getByRole('checkbox', { name: 'Assign to me' }), 44);
+    const box = canvas.getByRole('checkbox', { name: 'Assign to me' });
+    await expectHitArea(box, 44);
+    await expectRealHitArea(box, 44, 44);
   },
 };
 
 export const Tablet: Story = {
   globals: viewport('tablet'),
   tags: ['hit-area'],
+  decorators: [withRoom],
   play: Phone.play,
 };
 
 export const Desktop: Story = {
   globals: viewport('desktop'),
   tags: ['touch', 'hit-area'],
+  decorators: [withRoom],
   play: async ({ canvas }) => {
-    await expectHitArea(canvas.getByRole('checkbox', { name: 'Assign to me' }), desktopSize(24));
+    const box = canvas.getByRole('checkbox', { name: 'Assign to me' });
+    await expectHitArea(box, desktopSize(24));
+    await expectRealHitArea(box, desktopSize(24), desktopSize(24));
   },
 };

@@ -28,7 +28,7 @@ const RUNS = {
     contextOptions: { forcedColors: 'active' },
   },
   // A touch screen: only the stories tagged `touch`, which check the size tokens at the desktop
-  // width (`.storybook/touch.ts`).
+  // width (`.storybook/touch.tsx`).
   touch: {
     name: 'ui-stories-touch',
     tags: { include: ['touch'] },
