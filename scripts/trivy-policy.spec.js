@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
-import { auditInput } from './audit-exceptions.js';
+import { auditInput, entryOf, readEntries } from './audit-exceptions.js';
 import { policy } from './trivy-policy.js';
 
 const IMAGE = parseYaml(readFileSync('compose.tools.yaml', 'utf8')).services.trivy.image;
@@ -224,6 +224,26 @@ describe('the input of the audit of the daily scan (scripts/audit-exceptions.js)
     ]);
     expect(JSON.stringify(input)).not.toMatch(/"Vulnerabilities"|CVE-2026-6653/);
   });
+});
+
+describe('the entries of the findings Trivy suppressed (scripts/audit-exceptions.js)', () => {
+  it.each([
+    ['postgres', 'postgres-0.4.json', [`noFix 0 ${LIBXML2}`, `ignore 0 ${GOSU}`]],
+    ['server', 'server-0.4.json', [`ignore 0 ${CROSS_SPAWN}`]],
+  ])(
+    'attributes each suppressed finding of %s to its entry, by what Trivy recorded',
+    async (service, fixture, expected) => {
+      const entries = (await readEntries())[service];
+      const { result } = scan(raw(fixture), filesOf(service));
+      const attributed = result.Results.flatMap((r) => r.ExperimentalModifiedFindings ?? []).map(
+        (modified) => {
+          const entry = entryOf(modified, entries);
+          return `${entry?.kind} ${entry?.index} ${modified.Finding.VulnerabilityID} ${modified.Finding.PkgName}`;
+        },
+      );
+      expect(attributed).toEqual(expected);
+    },
+  );
 });
 
 describe('the rule of findings without a fix (.trivy/no-fix.rego)', () => {

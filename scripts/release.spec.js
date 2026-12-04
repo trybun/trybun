@@ -373,6 +373,19 @@ describe('ignoreProblems', () => {
     ]);
   });
 
+  it('rejects two entries with the same id and statement, which the audit cannot tell apart', () => {
+    const copy = falsePositive({ paths: ['usr/bin/other'] });
+    expect(ignoreProblems({ vulnerabilities: [falsePositive(), copy] }, TODAY)).toEqual([
+      'entry 2 (CVE-2025-68121): the same "id" and "statement" as entry 1: the daily audit could not tell them apart',
+    ]);
+    expect(
+      ignoreProblems(
+        { vulnerabilities: [falsePositive(), { ...copy, statement: 'Another reason.' }] },
+        TODAY,
+      ),
+    ).toEqual([]);
+  });
+
   it('rejects an entry without paths and purls', () => {
     expect(problems(falsePositive({ paths: undefined }))).toEqual([
       'entry 1 (CVE-2025-68121): neither "paths" nor "purls": the entry would match the CVE in every package',

@@ -154,7 +154,29 @@ export function ignoreProblems(document, today) {
     ...entries.flatMap((entry, index) =>
       entryProblems(entry, today).map((problem) => `${label(entry, index)}: ${problem}`),
     ),
+    ...duplicateProblems(entries),
   ];
+}
+
+/**
+ * Trivy records only the `statement` of the entry that hid a finding, so the daily audit tells the
+ * entries of a file apart by `id` and `statement` (scripts/audit-exceptions.js).
+ */
+function duplicateProblems(entries) {
+  const first = new Map();
+  return entries.flatMap((entry, index) => {
+    if (!isObject(entry) || typeof entry.id !== 'string' || !isText(entry.statement)) {
+      return [];
+    }
+    const key = JSON.stringify([entry.id, entry.statement]);
+    if (!first.has(key)) {
+      first.set(key, index);
+      return [];
+    }
+    return [
+      `${label(entry, index)}: the same "id" and "statement" as entry ${first.get(key) + 1}: the daily audit could not tell them apart`,
+    ];
+  });
 }
 
 function entryProblems(entry, today) {

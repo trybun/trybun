@@ -123,6 +123,29 @@ export function suppressedFindings(service, report) {
 }
 
 /**
+ * The findings of the check: the problems of the catalog, or the accepted findings it lists.
+ * @param {Suppressed[]} suppressed
+ * @param {{ feed?: any, source?: string, errors: string[] }} fetched
+ * @param {Date} now
+ * @returns {{ problems: string[], matches: Suppressed[], unmatchable: Suppressed[], catalog?: string }}
+ *   `matches` and `unmatchable` are empty while the catalog has problems
+ */
+export function kevMatches(suppressed, fetched, now) {
+  const problems =
+    fetched.feed === undefined ? ['it could not be fetched'] : feedProblems(fetched.feed, now);
+  if (problems.length > 0) {
+    return { problems, matches: [], unmatchable: [] };
+  }
+  const listed = new Set(fetched.feed.vulnerabilities.map((entry) => entry.cveID));
+  return {
+    problems,
+    matches: suppressed.filter((finding) => listed.has(finding.id)),
+    unmatchable: suppressed.filter((finding) => !CVE.test(finding.id)),
+    catalog: `catalog ${fetched.feed.catalogVersion} from ${fetched.source}`,
+  };
+}
+
+/**
  * The result of the check.
  * @param {Suppressed[]} suppressed
  * @param {{ feed?: unknown, source?: string, errors: string[] }} fetched
@@ -131,8 +154,7 @@ export function suppressedFindings(service, report) {
  */
 export function checkKev(suppressed, fetched, now) {
   const lines = [];
-  const problems =
-    fetched.feed === undefined ? ['it could not be fetched'] : feedProblems(fetched.feed, now);
+  const { problems, matches, unmatchable, catalog } = kevMatches(suppressed, fetched, now);
   if (problems.length > 0) {
     lines.push(
       `**KEV check failed:** the catalog of Known Exploited Vulnerabilities is not usable (${problems.join('; ')}). No accepted finding can be checked, so the run fails; retry it once the catalog is back.`,
@@ -140,10 +162,6 @@ export function checkKev(suppressed, fetched, now) {
     );
     return { passed: false, report: lines.join('\n') };
   }
-  const listed = new Set(fetched.feed.vulnerabilities.map((entry) => entry.cveID));
-  const matches = suppressed.filter((finding) => listed.has(finding.id));
-  const unmatchable = suppressed.filter((finding) => !CVE.test(finding.id));
-  const catalog = `catalog ${fetched.feed.catalogVersion} from ${fetched.source}`;
   if (matches.length > 0) {
     lines.push(
       `**KEV check failed:** accepted findings are known to be exploited (${catalog}). An accepted risk never covers a finding in KEV (§2.10): remove its entry and fix the finding.`,
