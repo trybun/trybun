@@ -14,6 +14,7 @@ import {
   supportedSeries,
   versionedPackageFiles,
 } from './release.js';
+import { SLOTS } from './audit-exceptions.js';
 import {
   SERVICES,
   ignoreProblems,
@@ -491,6 +492,40 @@ describe('daily image scan (.github/workflows/image-scan.yml)', () => {
     expect(steps.map((step) => step.run ?? '').join('\n')).toMatch(
       /trivy convert --ignorefile '' --format sarif --output "\$SARIF" "\$REPORT"/,
     );
+  });
+
+  it('scans the services and slots that the audit of the accepted findings knows', () => {
+    const { matrix } = parseYaml(workflow).jobs.scan.strategy;
+    expect(matrix.service).toEqual(SERVICES);
+    expect(matrix.slot).toEqual(SLOTS);
+  });
+
+  it('uploads only the suppressed findings, or the marker of a slot without an image, as the last step', () => {
+    const { env, steps } = parseYaml(workflow).jobs.scan;
+    expect(env.AUDIT).toBe('audit-${{ matrix.service }}-${{ matrix.slot }}.json');
+    const extract = steps.at(-2);
+    const upload = steps.at(-1);
+    expect(extract.run).toBe(
+      'node scripts/audit-exceptions.js extract "$SERVICE" "$SLOT" "$IMAGE" "$REPORT" "$AUDIT"',
+    );
+    expect(extract.env).toEqual({
+      SERVICE: '${{ matrix.service }}',
+      SLOT: '${{ matrix.slot }}',
+      IMAGE: '${{ steps.image.outputs.ref }}',
+    });
+    // Public repository: the whole report would publish the findings that are not accepted.
+    expect(upload.uses).toMatch(/^actions\/upload-artifact@[0-9a-f]{40}$/);
+    expect(upload.with).toEqual({
+      name: 'audit-${{ matrix.service }}-${{ matrix.slot }}',
+      path: '${{ env.AUDIT }}',
+      'if-no-files-found': 'error',
+      'retention-days': 1,
+    });
+    // Only a scan job that succeeded leaves an artifact: a missing one is an incomplete image.
+    for (const step of [extract, upload]) {
+      expect(step.if).toBeUndefined();
+      expect(step['continue-on-error']).toBeUndefined();
+    }
   });
 });
 

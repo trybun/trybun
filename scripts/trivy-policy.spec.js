@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
+import { auditInput } from './audit-exceptions.js';
 import { policy } from './trivy-policy.js';
 
 const IMAGE = parseYaml(readFileSync('compose.tools.yaml', 'utf8')).services.trivy.image;
@@ -35,13 +36,13 @@ afterAll(() => {
 let runs = 0;
 
 /**
- * Applies the files of an image to a report with `trivy convert`.
+ * Runs the scan step on a report: the files of an image applied with `trivy convert`.
  * @param {object} report a raw Trivy report
  * @param {object} files `policy` (Rego) and `ignore` (YAML) as text
- * @returns {{ hidden: string[], reported: string[], gate: number }} the IDs of the suppressed and of
- *   the remaining findings, as `CVE package`, and the exit code of the gate of the release
+ * @returns {{ result: any, trivy: Function }} the JSON of the scan step, and Trivy run in its
+ *   directory
  */
-function apply(report, { policy: rego, ignore }) {
+function scan(report, { policy: rego, ignore }) {
   const dir = join(work, String((runs += 1)));
   mkdirSync(dir);
   writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
@@ -73,7 +74,7 @@ function apply(report, { policy: rego, ignore }) {
       { encoding: 'utf8' },
     );
   // The scan step: the ignore file and the policy of the image, JSON with the suppressed findings.
-  const scan = trivy(
+  const run = trivy(
     '--ignorefile',
     'ignore.yaml',
     '--ignore-policy',
@@ -84,10 +85,21 @@ function apply(report, { policy: rego, ignore }) {
     'scan.json',
     'report.json',
   );
-  expect(scan.status, scan.stderr).toBe(0);
+  expect(run.status, run.stderr).toBe(0);
+  return { result: JSON.parse(readFileSync(join(dir, 'scan.json'), 'utf8')), trivy };
+}
+
+/**
+ * Applies the files of an image to a report with `trivy convert`.
+ * @param {object} report a raw Trivy report
+ * @param {object} files `policy` (Rego) and `ignore` (YAML) as text
+ * @returns {{ hidden: string[], reported: string[], gate: number }} the IDs of the suppressed and of
+ *   the remaining findings, as `CVE package`, and the exit code of the gate of the release
+ */
+function apply(report, files) {
+  const { result, trivy } = scan(report, files);
   // The gate of the release, converted from that JSON.
   const gate = trivy('--ignorefile', '', '--exit-code', '1', '--format', 'table', 'scan.json');
-  const result = JSON.parse(readFileSync(join(dir, 'scan.json'), 'utf8'));
   const name = (finding) => `${finding.VulnerabilityID} ${finding.PkgName}`;
   return {
     hidden: result.Results.flatMap((r) => r.ExperimentalModifiedFindings ?? []).map((m) =>
@@ -192,6 +204,25 @@ describe('the accepted findings of the images (.trivy/)', () => {
       reported: [CROSS_SPAWN],
       gate: 1,
     });
+  });
+});
+
+describe('the input of the audit of the daily scan (scripts/audit-exceptions.js)', () => {
+  it('keeps the suppressed findings of the real scan output and none that is reported', () => {
+    // libxml2 with a fixed version stays reported; gosu is hidden by the ignore file.
+    const report = derived.libxml2((finding) => {
+      finding.Status = 'fixed';
+      finding.FixedVersion = '2.99.0';
+    });
+    const { result } = scan(report, filesOf('postgres'));
+    const image = 'ghcr.io/trybun/postgres:0.4';
+    const input = auditInput({ service: 'postgres', slot: 'current', image }, result);
+    expect(input).toMatchObject({ service: 'postgres', slot: 'current', image });
+    const suppressed = input.Results.flatMap((r) => r.ExperimentalModifiedFindings);
+    expect(suppressed.map((m) => `${m.Finding.VulnerabilityID} ${m.Finding.PkgName}`)).toEqual([
+      GOSU,
+    ]);
+    expect(JSON.stringify(input)).not.toMatch(/"Vulnerabilities"|CVE-2026-6653/);
   });
 });
 

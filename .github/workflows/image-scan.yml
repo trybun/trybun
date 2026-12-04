@@ -84,6 +84,7 @@ jobs:
       SERIES: ${{ matrix.slot == 'current' && needs.series.outputs.current || matrix.slot == 'previous' && needs.series.outputs.previous || '' }}
       SARIF: trivy-${{ matrix.service }}-${{ matrix.slot }}.sarif
       REPORT: trivy-${{ matrix.service }}-${{ matrix.slot }}.json
+      AUDIT: audit-${{ matrix.service }}-${{ matrix.slot }}.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -157,6 +158,23 @@ jobs:
         with:
           sarif_file: ${{ env.SARIF }}
           category: image-scan/${{ matrix.service }}/${{ matrix.slot }}
+      # The input of the audit of the accepted findings: only the suppressed findings, which are
+      # public in .trivy/ anyway, since anyone signed in to GitHub can download the artifacts of
+      # this public repository (scripts/audit-exceptions.js); a marker for a slot without an image.
+      - name: Keep the suppressed findings for the audit
+        env:
+          SERVICE: ${{ matrix.service }}
+          SLOT: ${{ matrix.slot }}
+          IMAGE: ${{ steps.image.outputs.ref }}
+        run: node scripts/audit-exceptions.js extract "$SERVICE" "$SLOT" "$IMAGE" "$REPORT" "$AUDIT"
+      # The last step: only a scan job that succeeded leaves an artifact, so a missing one marks the
+      # image as incomplete for the audit. Read by the same run only.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audit-${{ matrix.service }}-${{ matrix.slot }}
+          path: ${{ env.AUDIT }}
+          if-no-files-found: error
+          retention-days: 1
 
   # One tracking issue per outage (#568): a failed run on `main` opens or reopens it with a comment,
   # the next successful run on `main` closes it. A run on another branch writes the job summary
