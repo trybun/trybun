@@ -125,7 +125,6 @@ export function AddMemberDialog({ projectId }: { projectId: string }) {
                 className="grid-cols-2"
               >
                 {addModeSchema.options.map((value) => (
-                  // A 44 px touch target below the desktop with a precise pointer (§2.9).
                   <FieldLabel key={value}>
                     <Field orientation="horizontal">
                       <RadioGroupItem value={value} />
