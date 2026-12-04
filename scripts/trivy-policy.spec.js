@@ -276,6 +276,15 @@ describe('the rule of findings without a fix (.trivy/no-fix.rego)', () => {
     expect(result.reported.includes(LIBXML2)).toBe(!hidden);
   });
 
+  it('compares the package without qualifiers or subpath, also without a version', () => {
+    // Derived: the libxml2 finding with a package URL without a version, but with qualifiers and
+    // a subpath.
+    const report = derived.libxml2((finding) => {
+      finding.PkgIdentifier.PURL = 'pkg:deb/debian/libxml2?arch=amd64&distro=debian-13.7#sub';
+    });
+    expect(apply(report, filesOf('postgres')).hidden).toContain(LIBXML2);
+  });
+
   it('matches a package URL with a percent-encoded npm scope', () => {
     // Derived: the libxml2 finding as an npm package with a scope.
     const report = derived.libxml2((finding) => {

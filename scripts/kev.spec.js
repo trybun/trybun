@@ -230,8 +230,20 @@ describe('main (the command line of the release)', () => {
     expect((await run([`postgres:${report}`], undefined)).code).toBe(1);
   });
 
-  it('rejects arguments without the image or without a report', async () => {
-    for (const args of [[], [report], ['postgres:']]) {
+  it('fails closed, naming the report, when a report is missing or not JSON', async () => {
+    const notJson = join(dir, 'not-json.json');
+    writeFileSync(notJson, '<html>');
+    for (const path of [join(dir, 'missing.json'), notJson]) {
+      const result = await run([`postgres:${report}`, `server:${path}`], FEED);
+      expect(result.code).toBe(1);
+      expect(result.err).toContain(`the report of the image server (${path}) cannot be read`);
+      expect(result.summary).toBe(result.err);
+      expect(result.out).toBe('');
+    }
+  });
+
+  it('rejects arguments without a known image or without a report', async () => {
+    for (const args of [[], [report], ['postgres:'], [`caddy:${report}`], [`Postgres:${report}`]]) {
       const result = await run(args, FEED);
       expect(result.code, String(args)).toBe(2);
       expect(result.err).toContain('Usage');

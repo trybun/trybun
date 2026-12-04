@@ -9,6 +9,7 @@
 //     writes the result to the job summary (GITHUB_STEP_SUMMARY) and to standard output
 import { appendFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { SERVICES } from './trivy-policy.js';
 
 /** The catalog of CISA, then its CC0 mirror; always fetched fresh, never from a cache. */
 export const FEEDS = [
@@ -186,14 +187,31 @@ export async function main(args, io = {}) {
     out = (text) => process.stdout.write(text),
     err = (text) => process.stderr.write(text),
   } = io;
-  if (args.length === 0 || !args.every((arg) => /^[a-z]+:.+/.test(arg))) {
-    err('Usage: node scripts/kev.js <service>:<report.json> [...]\n');
+  const reports = args.map((arg) => {
+    const [service, ...path] = arg.split(':');
+    return { service, path: path.join(':') };
+  });
+  if (
+    reports.length === 0 ||
+    !reports.every(({ service, path }) => SERVICES.includes(service) && path !== '')
+  ) {
+    err(`Usage: node scripts/kev.js <${SERVICES.join('|')}>:<report.json> [...]\n`);
     return 2;
   }
-  const suppressed = args.flatMap((arg) => {
-    const [service, ...path] = arg.split(':');
-    return suppressedFindings(service, JSON.parse(readFileSync(path.join(':'), 'utf8')));
-  });
+  const suppressed = [];
+  for (const { service, path } of reports) {
+    try {
+      suppressed.push(...suppressedFindings(service, JSON.parse(readFileSync(path, 'utf8'))));
+    } catch (error) {
+      // Fail closed: without the report, the accepted findings of the image are unknown.
+      const message = `**KEV check failed:** the report of the image ${service} (${path}) cannot be read: ${error.message}. Did the scan step write it?`;
+      err(`${message}\n`);
+      if (summary) {
+        appendFileSync(summary, `${message}\n`);
+      }
+      return 1;
+    }
+  }
   const { passed, report } = checkKev(suppressed, await fetchFeed(fetchImpl, sleep), now);
   out(`${report}\n`);
   if (summary) {
