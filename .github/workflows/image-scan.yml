@@ -211,12 +211,16 @@ jobs:
           if-no-files-found: warn
           retention-days: 1
 
-  # One tracking issue per outage (#568): a failed run on `main` opens or reopens it with a comment,
-  # the next successful run on `main` closes it. A run on another branch writes the job summary
-  # only. No checkout and no repository code in the job that holds `issues: write`.
+  # One tracking issue, "Image scan on main" (#568, §2.10): open while a job failed or a section of
+  # the audit of the accepted findings has entries (KEV, overdue reviews, stale entries), with a
+  # comment for a failed run and for a change of the sections; closed by the first run that passes
+  # with every section empty. The sections of the last run are kept in a hidden comment of the
+  # body; without the result file of the audit, they stay as they were. A run on another branch
+  # writes the job summary only. No checkout and no repository code in the job that holds
+  # `issues: write`: `gh` and `jq` only.
   report:
     name: Report the scan
-    needs: [series, scan]
+    needs: [series, scan, audit-exceptions]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -224,46 +228,95 @@ jobs:
       actions: read
       issues: write
     steps:
+      # A pattern, not a name: a missing result is no error here.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: audit-result
+          path: ${{ runner.temp }}/result
+          merge-multiple: true
       - name: Open, update or close the tracking issue
         env:
           GH_TOKEN: ${{ github.token }}
-          PASSED: ${{ needs.series.result == 'success' && needs.scan.result == 'success' }}
+          PASSED: ${{ needs.series.result == 'success' && needs.scan.result == 'success' && needs.audit-exceptions.result == 'success' }}
           ON_MAIN: ${{ github.ref == 'refs/heads/main' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUN_ID: ${{ github.run_id }}
+          RESULT: ${{ runner.temp }}/result/audit-result.json
         run: |
-          title='Image scan fails'
+          title='Image scan on main'
+          old_title='Image scan fails'
+          empty='{"kev":[],"overdue":[],"stale":[]}'
+          valid='type == "object" and ([.kev, .overdue, .stale] | all(type == "array")) and ([.kev[], .overdue[], .stale[]] | all(type == "string"))'
           failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" --paginate \
-            --jq '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped") | "- " + .name + " (" + .conclusion + ")"')
-          # The newest issue with the exact title, and its state, from the plain label listing:
-          # the search index can lag behind an issue opened by the previous run.
+            | jq -r '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped") | "- " + .name + " (" + .conclusion + ")"')
+          # The newest issue with the title, or with the title it had before the audit, from the
+          # plain label listing: the search index can lag behind an issue opened by the previous run.
           found=$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --label image-scan --limit 500 \
-            --json number,title,state \
-            --jq "map(select(.title == \"$title\")) | sort_by(.number) | last | select(. != null) | \"\(.number) \(.state)\"")
-          issue=${found%% *}
-          state=${found#* }
-          if [ "$PASSED" = true ]; then
-            summary="The scan passed."
+            --json number,title,state,body \
+            | jq -c --arg title "$title" --arg old "$old_title" \
+              'map(select(.title == $title or .title == $old)) | sort_by(.number) | last // {}')
+          issue=$(jq -r '.number // empty' <<<"$found")
+          state=$(jq -r '.state // empty' <<<"$found")
+          found_title=$(jq -r '.title // empty' <<<"$found")
+          # The sections of the last run, from the hidden comment of the body.
+          previous=$(jq -r '.body // ""' <<<"$found" \
+            | sed -n 's/.*<!-- image-scan-sections: \([A-Za-z0-9+/=]*\) -->.*/\1/p' | head -n 1 \
+            | base64 -d 2>/dev/null \
+            | jq -c "select($valid) | {kev, overdue, stale}" 2>/dev/null || true)
+          previous=${previous:-$empty}
+          if [ -f "$RESULT" ] && sections=$(jq -ce ".sections | select($valid) | {kev, overdue, stale}" "$RESULT" 2>/dev/null); then
+            kept=''
           else
-            summary=$(printf 'The scan failed in [this run](%s):\n\n%s' "$RUN_URL" "${failed:-- (no job reported a failure; a job was skipped)}")
+            sections=$previous
+            kept='The result of the audit of the accepted findings is missing or not valid; the sections of the previous run are kept.'
           fi
-          printf '%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
+          entries=$(jq '[.kev[], .overdue[], .stale[]] | length' <<<"$sections")
+          rendered=$(jq -r '[["KEV check", .kev], ["Overdue reviews", .overdue], ["Stale entries", .stale]]
+            | map(select(.[1] | length > 0) | "### " + .[0] + "\n\n" + (.[1] | join("\n"))) | join("\n\n")' <<<"$sections")
+          rendered=${rendered:-No accepted finding needs attention.}
+          if [ "$PASSED" = true ]; then
+            outcome="The scan passed in [this run]($RUN_URL)."
+          else
+            outcome=$(printf 'The scan failed in [this run](%s):\n\n%s' "$RUN_URL" "${failed:-- (no job reported a failure; a job was skipped)}")
+          fi
+          printf '%s\n\n%s\n\n%s\n' "$outcome" "$kept" "$rendered" >> "$GITHUB_STEP_SUMMARY"
           if [ "$ON_MAIN" != true ]; then
             echo "Not on main: dry run, the tracking issue is left as it is." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          if [ "$PASSED" = true ]; then
+          body=$(printf 'The daily image scan (`.github/workflows/image-scan.yml`) of `main` needs attention: a job failed, or an accepted finding of `.trivy/` is in KEV, overdue for its review or stale (§2.10, `.trivy/README.md`). This issue is opened and updated by the workflow, and closed by its first run that passes with nothing to report.\n\n%s\n\nAs of [this run](%s).\n\n<!-- image-scan-sections: %s -->' \
+            "$rendered" "$RUN_URL" "$(printf '%s' "$sections" | base64 -w 0)")
+          changed=false
+          if [ "$sections" != "$previous" ]; then
+            changed=true
+          fi
+          if [ "$PASSED" = true ] && [ "$entries" -eq 0 ]; then
             if [ -n "$issue" ] && [ "$state" = OPEN ]; then
-              gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The scan passed again in [this run]($RUN_URL)."
+              if [ "$changed" = true ]; then
+                gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+              fi
+              gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The scan passed again in [this run]($RUN_URL), and no accepted finding needs attention."
             fi
             exit 0
           fi
           if [ -z "$issue" ]; then
-            body=$(printf 'The daily image scan (`.github/workflows/image-scan.yml`) fails on `main`, so some images are not scanned. This issue is opened and updated by the workflow and closed by its next successful run.\n\n%s' "$summary")
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label image-scan --body "$body"
-          else
-            if [ "$state" = CLOSED ]; then
-              gh issue reopen "$issue" --repo "$GITHUB_REPOSITORY"
-            fi
-            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$summary"
+            exit 0
+          fi
+          comment=''
+          if [ "$PASSED" != true ]; then
+            comment=$outcome
+          fi
+          if [ "$changed" = true ] || [ "$state" = CLOSED ]; then
+            findings=$(printf 'The accepted findings that need attention:\n\n%s' "$rendered")
+            comment=${comment:+$comment$'\n\n'}$findings
+          fi
+          if [ "$changed" = true ] || [ "$found_title" != "$title" ]; then
+            gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
+          if [ "$state" = CLOSED ]; then
+            gh issue reopen "$issue" --repo "$GITHUB_REPOSITORY"
+          fi
+          if [ -n "$comment" ]; then
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$comment"
           fi
