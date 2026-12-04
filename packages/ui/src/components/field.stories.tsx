@@ -2,8 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps } from 'react';
 import { expectFocusIndicatorInForcedColours } from '../../.storybook/forced-colours.js';
 import { expect } from 'storybook/test';
+import { desktopSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Button } from './button.js';
+import { Checkbox } from './checkbox.js';
 import {
   Field,
   FieldContent,
@@ -19,6 +21,8 @@ import {
 } from './field.js';
 import { Input } from './input.js';
 import { PasswordInput } from './password-input.js';
+import { RadioGroup, RadioGroupItem } from './radio-group.js';
+import { Switch } from './switch.js';
 
 const meta = {
   title: 'Components/Field',
@@ -241,3 +245,76 @@ export const Phone: Story = {
 export const Tablet: Story = { render: form, globals: viewport('tablet'), play: Phone.play };
 
 export const Desktop: Story = { render: form, globals: viewport('desktop') };
+
+// A row of a checkbox, a radio button or a switch with its label is as high as a touch target on
+// touch (44 px), so the 44 px hit area of the control stays in its own row and the rows of a list
+// do not share it; with a precise pointer on desktop it keeps its compact height (§2.9, #670). A
+// row inside a choice card is left alone, as the card is the target and takes that height itself.
+const controlRows = () => (
+  <FieldGroup>
+    <FieldSet>
+      <FieldLegend variant="label">Revisions to delete</FieldLegend>
+      {['Monday', 'Tuesday'].map((day) => (
+        <Field key={day} orientation="horizontal">
+          <Checkbox />
+          <FieldLabel>{day}</FieldLabel>
+        </Field>
+      ))}
+    </FieldSet>
+    <RadioGroup aria-label="Notify">
+      <Field orientation="horizontal">
+        <RadioGroupItem value="everyone" />
+        <FieldLabel>Everyone</FieldLabel>
+      </Field>
+    </RadioGroup>
+    <Field orientation="horizontal">
+      <Switch />
+      <FieldLabel>Hide events</FieldLabel>
+    </Field>
+    <FieldLabel>
+      <Field orientation="horizontal" data-testid="card-row">
+        <Checkbox />
+        <FieldTitle>Assign to me</FieldTitle>
+      </Field>
+    </FieldLabel>
+  </FieldGroup>
+);
+
+async function expectControlRows(canvasElement: HTMLElement, height: number) {
+  const controls = [
+    ...canvasElement.querySelectorAll('[role=checkbox], [role=radio], [role=switch]'),
+  ].filter((control) => !control.closest('[data-slot=field-label]'));
+  await expect(controls).toHaveLength(4);
+  for (const control of controls) {
+    const row = control.closest('[data-slot=field]');
+    await expect(row && getComputedStyle(row).minHeight).toBe(`${height}px`);
+  }
+  const row = canvasElement.querySelector('[data-testid=card-row]');
+  await expect(row && getComputedStyle(row).minHeight).toBe('auto');
+  // The card itself is the target, as high as a touch target.
+  const card = row?.closest('[data-slot=field-label]');
+  await expect(card && getComputedStyle(card).minHeight).toBe(`${height}px`);
+}
+
+export const ControlRowsPhone: Story = {
+  render: controlRows,
+  globals: viewport('phone'),
+  play: async ({ canvasElement }) => {
+    await expectControlRows(canvasElement, 44);
+  },
+};
+
+export const ControlRowsTablet: Story = {
+  render: controlRows,
+  globals: viewport('tablet'),
+  play: ControlRowsPhone.play,
+};
+
+export const ControlRowsDesktop: Story = {
+  render: controlRows,
+  globals: viewport('desktop'),
+  tags: ['touch'],
+  play: async ({ canvasElement }) => {
+    await expectControlRows(canvasElement, desktopSize(0));
+  },
+};

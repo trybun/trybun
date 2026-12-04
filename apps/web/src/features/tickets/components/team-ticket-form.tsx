@@ -241,8 +241,7 @@ export function TeamTicketForm({
                 className="grid-cols-2 md:grid-cols-4"
               >
                 {ticketTypeSchema.options.map((value) => (
-                  // A 44 px touch target below the desktop with a precise pointer (§2.9).
-                  <FieldLabel key={value} className="min-h-target justify-center">
+                  <FieldLabel key={value}>
                     <Field orientation="horizontal">
                       <RadioGroupItem value={value} />
                       <FieldTitle>{t(`types.${value}`)}</FieldTitle>

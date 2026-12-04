@@ -40,8 +40,7 @@ export function VisibilityChoice({
         onValueChange={(next) => onValueChange(ticketVisibilitySchema.parse(next))}
       >
         {options.map((option) => (
-          // A 44 px touch target below the desktop with a precise pointer (§2.9).
-          <FieldLabel key={option} className="min-h-target justify-center">
+          <FieldLabel key={option}>
             <Field orientation="horizontal">
               <RadioGroupItem value={option} />
               <FieldTitle>{t(`visibilities.${option}`)}</FieldTitle>

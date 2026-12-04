@@ -57,12 +57,23 @@ function FieldGroup({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
+// A row of a checkbox, a radio button or a switch with its label is at least as high as a touch
+// target (`min-h-target`: 44 px, none with a precise pointer on desktop), so the 44 px hit area of
+// a centred control fits inside its own row and the rows of a list do not share it (§2.9, #670).
+// With `FieldContent` the control sits at the top and its area reaches about 10 px above the row,
+// so a list of such rows needs `gap-4` to keep the areas 4 px apart. A row inside a choice card is
+// left alone: the card is the target and has its own height.
+const CONTROL_ROW =
+  'not-in-data-[slot=field-label]:has-[>[data-slot=checkbox],>[data-slot=radio-group-item],>[data-slot=switch]]:min-h-target';
+
 const fieldVariants = cva('group/field flex w-full gap-2', {
   variants: {
     orientation: {
       vertical: 'flex-col *:w-full [&>.sr-only]:w-auto',
-      horizontal:
+      horizontal: [
         'flex-row items-center has-[>[data-slot=field-content]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px',
+        CONTROL_ROW,
+      ],
       responsive:
         'flex-col *:w-full @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px',
     },
@@ -109,6 +120,8 @@ function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>)
     className: cn(
       'group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-invalid/field:text-destructive group-data-disabled/field:opacity-50 has-data-checked:border-primary has-data-checked:bg-selected has-[>[data-slot=field]]:rounded-container has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:not-has-data-checked:hover:bg-accent has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-1 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring has-[>[data-slot=field]]:has-data-checked:has-[:focus-visible]:ring-2 has-[>[data-slot=field]]:has-data-checked:has-[:focus-visible]:ring-offset-2 has-[>[data-slot=field]]:has-data-checked:has-[:focus-visible]:ring-offset-background *:data-[slot=field]:p-2.5',
       'has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col',
+      // A choice card is a touch target: 44 px high on touch, its row centred (§2.9, #670).
+      'has-[>[data-slot=field]]:min-h-target has-[>[data-slot=field]]:justify-center',
       className,
     ),
     ...props,
