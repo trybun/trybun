@@ -1,11 +1,15 @@
-import { expect, request, test } from '@playwright/test';
+import { expect, request, test, type APIRequestContext } from '@playwright/test';
 import { seriousViolations } from './accessibility.js';
 import { AppShellPage } from './pages/app-shell.page.js';
 import { TicketPage } from './pages/ticket.page.js';
-import { CUSTOMER_STORAGE_STATE } from './storage-state.js';
+import { CUSTOMER_STORAGE_STATE, TEAM_STORAGE_STATE } from './storage-state.js';
+import { expectOwnHitAreas, hitAreaSize } from './touch-targets.js';
 
 /** A ticket of the customer in the Customer portal project, created through the BFF (§14.4). */
-async function customerTicket(baseURL: string, title: string): Promise<string> {
+async function customerTicket(
+  baseURL: string,
+  title: string,
+): Promise<{ id: string; identifier: string }> {
   const api = await request.newContext({
     baseURL,
     storageState: CUSTOMER_STORAGE_STATE,
@@ -21,7 +25,7 @@ async function customerTicket(baseURL: string, title: string): Promise<string> {
       data: { projectId: project?.id, title },
     });
     expect(created.status()).toBe(201);
-    return ((await created.json()) as { identifier: string }).identifier;
+    return (await created.json()) as { id: string; identifier: string };
   } finally {
     await api.dispose();
   }
@@ -36,7 +40,7 @@ test.describe('comments and internal notes', () => {
     baseURL,
   }, testInfo) => {
     const stamp = `${testInfo.project.name} ${Date.now()}`;
-    const identifier = await customerTicket(baseURL ?? '', `Comments on ${stamp}`);
+    const { identifier } = await customerTicket(baseURL ?? '', `Comments on ${stamp}`);
     const ticket = new TicketPage(page);
     const shell = new AppShellPage(page);
     await ticket.goto(identifier);
@@ -91,5 +95,74 @@ test.describe('comments and internal notes', () => {
     } finally {
       await customer.close();
     }
+  });
+});
+
+/** A public comment of the Developer, edited `edits` times through the BFF, so it has revisions. */
+async function editedComment(
+  api: APIRequestContext,
+  ticketId: string,
+  text: string,
+  edits: number,
+): Promise<void> {
+  const created = await api.post(`/api/v1/tickets/${ticketId}/comments`, {
+    data: { kind: 'public', body: `${text} 0` },
+  });
+  expect(created.status()).toBe(201);
+  let version = ((await created.json()) as { version: number }).version;
+  const id = ((await created.json()) as { id: string }).id;
+  for (let edit = 1; edit <= edits; edit++) {
+    const edited = await api.patch(`/api/v1/comments/${id}`, {
+      data: { body: `${text} ${edit}` },
+      headers: { 'If-Match': `W/"${version}"` },
+    });
+    expect(edited.status()).toBe(200);
+    version = ((await edited.json()) as { version: number }).version;
+  }
+}
+
+// The revisions of a redaction are a list of labelled checkboxes. Each row is as high as a touch
+// target on touch, so every box keeps its own 44 px hit area and a tap on a row toggles that row
+// only – a redaction cannot be undone (#670).
+test.describe('redaction', () => {
+  test('keeps the hit areas of the revisions apart', async ({ page, baseURL }, testInfo) => {
+    const stamp = `${testInfo.project.name} ${Date.now()}`;
+    const ticket = await customerTicket(baseURL ?? '', `Redaction of ${stamp}`);
+    const api = await request.newContext({
+      baseURL,
+      storageState: TEAM_STORAGE_STATE,
+      extraHTTPHeaders: { Origin: new URL(baseURL ?? '').origin },
+    });
+    try {
+      await editedComment(api, ticket.id, `Draft ${stamp}`, 3);
+    } finally {
+      await api.dispose();
+    }
+
+    const view = new TicketPage(page);
+    await view.goto(ticket.identifier);
+    const item = view.activity.getByRole('listitem').filter({ hasText: `Draft ${stamp} 3` });
+    const dialog = page.getByRole('dialog');
+    // The menu is server-rendered and opens only after the hydration.
+    await expect(async () => {
+      await item.getByRole('button', { name: 'Actions' }).click();
+      await page.getByRole('menuitem', { name: 'Redact' }).click({ timeout: 1_000 });
+    }).toPass();
+    const revisions = dialog.getByRole('checkbox');
+    await expect(revisions).toHaveCount(3);
+
+    await expectOwnHitAreas(revisions, hitAreaSize(testInfo));
+
+    // A tap on the label of a row toggles that row only.
+    const states = async () => Promise.all((await revisions.all()).map((box) => box.isChecked()));
+    const before = await states();
+    await dialog
+      .locator('[data-slot=field]')
+      .filter({ has: page.getByRole('checkbox') })
+      .nth(1)
+      .locator('[data-slot=field-label]')
+      .click();
+    const after = await states();
+    expect(after).toEqual(before.map((checked, index) => (index === 1 ? !checked : checked)));
   });
 });
