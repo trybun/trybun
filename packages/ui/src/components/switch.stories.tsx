@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
 import { computed, IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
-import { expectHitArea, IS_TOUCH } from '../../.storybook/touch.js';
+import { expectHitArea, hitAreaOf, IS_TOUCH } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Field, FieldDescription, FieldLabel } from './field.js';
 import { Switch } from './switch.js';
@@ -114,29 +114,58 @@ export const Invalid: Story = {
 
 // The hit area is exactly 44 px on phones and tablets and with a touch screen (§2.9, #669); on a
 // desktop with a precise pointer the track is the hit area, without an `after` element.
+// `hitAreaOf` measures what a pointer really hits, so an area of the right size in the wrong place
+// fails too; its edges are off by less than 1 px where they fall between pixels. The padding gives
+// the scan room above the track, which is otherwise at the top edge of the story.
+async function expectRealHitArea(toggle: HTMLElement, width: number, height: number) {
+  const area = hitAreaOf(toggle);
+  const box = toggle.getBoundingClientRect();
+  await expect(area.right - area.left).toBeGreaterThanOrEqual(width);
+  await expect(area.right - area.left).toBeLessThanOrEqual(width + 1);
+  await expect(area.bottom - area.top).toBeGreaterThanOrEqual(height);
+  await expect(area.bottom - area.top).toBeLessThanOrEqual(height + 1);
+  await expect(
+    Math.abs((area.left + area.right) / 2 - (box.left + box.width / 2)),
+  ).toBeLessThanOrEqual(1);
+  await expect(
+    Math.abs((area.top + area.bottom) / 2 - (box.top + box.height / 2)),
+  ).toBeLessThanOrEqual(1);
+}
+
+const withRoom: NonNullable<Story['decorators']> = [
+  (story) => <div className="p-6">{story()}</div>,
+];
+
 export const Phone: Story = {
   globals: viewport('phone'),
   tags: ['hit-area'],
+  decorators: withRoom,
   play: async ({ canvas }) => {
-    await expectHitArea(canvas.getByRole('switch'), 44);
+    const toggle = canvas.getByRole('switch');
+    await expectHitArea(toggle, 44);
+    await expectRealHitArea(toggle, 44, 44);
   },
 };
 
 export const Tablet: Story = {
   globals: viewport('tablet'),
   tags: ['hit-area'],
+  decorators: withRoom,
   play: Phone.play,
 };
 
 export const Desktop: Story = {
   globals: viewport('desktop'),
   tags: ['touch', 'hit-area'],
+  decorators: withRoom,
   play: async ({ canvas }) => {
     const toggle = canvas.getByRole('switch');
     if (IS_TOUCH) {
       await expectHitArea(toggle, 44);
+      await expectRealHitArea(toggle, 44, 44);
     } else {
       await expect(getComputedStyle(toggle, '::after').content).toBe('none');
+      await expectRealHitArea(toggle, 44, 24);
     }
   },
 };
