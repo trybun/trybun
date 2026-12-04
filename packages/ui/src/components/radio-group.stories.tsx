@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
+import type { ComponentProps } from 'react';
 import { desktopSize, expectHitArea, expectRealHitArea, withRoom } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import {
@@ -18,23 +19,30 @@ const PEOPLE = [
   { value: 'jan', name: 'Jan Kowalski', login: '@jkowalski' },
 ];
 
+/** A group named by its legend, with one row of a radio button and its label per option. */
+function notifyGroup(labels: readonly string[]) {
+  return function NotifyGroup(args: ComponentProps<typeof RadioGroup>) {
+    return (
+      <FieldSet>
+        <FieldLegend variant="label">Notify</FieldLegend>
+        <RadioGroup {...args}>
+          {labels.map((label) => (
+            <Field key={label} orientation="horizontal">
+              <RadioGroupItem value={label} />
+              <FieldLabel>{label}</FieldLabel>
+            </Field>
+          ))}
+        </RadioGroup>
+      </FieldSet>
+    );
+  };
+}
+
 const meta = {
   title: 'Components/RadioGroup',
   component: RadioGroup,
   args: { onValueChange: fn() },
-  render: (args) => (
-    <FieldSet>
-      <FieldLegend variant="label">Notify</FieldLegend>
-      <RadioGroup {...args}>
-        {['Everyone', 'Only me'].map((label) => (
-          <Field key={label} orientation="horizontal">
-            <RadioGroupItem value={label} />
-            <FieldLabel>{label}</FieldLabel>
-          </Field>
-        ))}
-      </RadioGroup>
-    </FieldSet>
-  ),
+  render: notifyGroup(['Everyone', 'Only me']),
 } satisfies Meta<typeof RadioGroup>;
 
 export default meta;
@@ -167,14 +175,7 @@ export const ChoiceCardsKeyboard: Story = {
 // precise pointer, so an unlabelled radio button meets WCAG 2.5.8 by its size (#658), centred on
 // the circle and taking pointer events (#673). These stories show one radio button: in a group of
 // rows closer than 44 px the next row takes part of the area on touch, which #670 decides.
-const renderOne: Story['render'] = (args) => (
-  <RadioGroup {...args}>
-    <Field orientation="horizontal">
-      <RadioGroupItem value="Everyone" />
-      <FieldLabel>Everyone</FieldLabel>
-    </Field>
-  </RadioGroup>
-);
+const renderOne = notifyGroup(['Everyone']);
 
 export const Phone: Story = {
   render: renderOne,

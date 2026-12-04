@@ -88,7 +88,8 @@ export async function expectHitArea(target: Element, size: number): Promise<void
 
 /**
  * Checks the real hit area of a checkbox, a radio button or a switch, as `hitAreaOf` measures it:
- * `width` × `height` within 1 px, as an edge that falls between pixels is off by less than 1 px,
+ * at least `width` × `height` and at most 1 px more, as an edge that falls between pixels is off by
+ * less than 1 px,
  * and centred on the control within 1 px. Unlike `expectHitArea` it fails for an area of the right
  * size in the wrong place or one that takes no pointer events (#669, #673). The story needs
  * `withRoom`, or the scan is cut off at the edge of the story.
