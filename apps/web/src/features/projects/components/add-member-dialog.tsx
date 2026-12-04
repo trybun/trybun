@@ -239,7 +239,7 @@ export function AccountForm({
                   className="-m-1 max-h-64 w-auto overflow-y-auto p-1"
                 >
                   {items.map((candidate) => (
-                    <FieldLabel key={candidate.id}>
+                    <FieldLabel key={candidate.id} className="min-h-target justify-center">
                       <Field orientation="horizontal" invalid={fieldState.invalid}>
                         <RadioGroupItem value={candidate.id} aria-invalid={fieldState.invalid} />
                         <FieldContent className="min-w-0">

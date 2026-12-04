@@ -110,7 +110,7 @@ export function FieldSheet({
                     </Text>
                   )}
                   {group.options.map((option) => (
-                    <FieldLabel key={option.value}>
+                    <FieldLabel key={option.value} className="min-h-target justify-center">
                       <Field orientation="horizontal">
                         <RadioGroupItem value={option.value} />
                         <FieldTitle className="min-w-0 break-words">{option.label}</FieldTitle>
