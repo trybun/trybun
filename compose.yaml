@@ -175,7 +175,7 @@ services:
 
   valkey:
     <<: *service
-    image: valkey/valkey:9.1.3-alpine3.24@sha256:bf09d58e96d6b4524a15396b65b242bbe18beebbcc15a04d8ee75ddac62fae0b
+    image: valkey/valkey:9.2.1-alpine3.24@sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742
     environment:
       VALKEY_PASSWORD: ${TRYBUN_VALKEY_PASSWORD:?TRYBUN_VALKEY_PASSWORD must be set}
       REDISCLI_AUTH: ${TRYBUN_VALKEY_PASSWORD}
@@ -197,7 +197,7 @@ services:
   seaweedfs:
     <<: *service
     profiles: [seaweedfs]
-    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+    image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
     command: [server, -dir=/data, -s3, -master.telemetry=false]
     environment:
       AWS_ACCESS_KEY_ID: ${TRYBUN_S3_ACCESS_KEY_ID:?TRYBUN_S3_ACCESS_KEY_ID must be set}
@@ -256,7 +256,7 @@ services:
 
   # One-off: Keycloak configuration as code, on installation and on every update (§15.5).
   keycloak-config:
-    image: adorsys/keycloak-config-cli:6.5.1-26.5.5@sha256:0955d98c8a341898b7aa177477edf8a1e90569ae50bbe7598141c1270b773274
+    image: adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe0823820981c5d33d0e7682a27a817f4a178ab6933387a5c2fca366f92f2
     restart: 'no'
     logging: *logging
     networks: [internal]
