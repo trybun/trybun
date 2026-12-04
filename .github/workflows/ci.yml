@@ -61,6 +61,21 @@ jobs:
           path: coverage/
           retention-days: 7
 
+  # The accepted findings of the image scans applied by Trivy itself (§2.10): the policy of each
+  # image and its ignore file on raw reports, with the Trivy of compose.tools.yaml (pinned by
+  # digest) whose version must be the one of the scans. On every pull request, so that an update
+  # of Trivy or a change of the policy never merges with it red.
+  trivy-policy:
+    name: Trivy policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm exec vitest run --project trivy-policy
+
   build:
     name: Build
     runs-on: ubuntu-24.04

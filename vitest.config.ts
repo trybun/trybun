@@ -32,6 +32,16 @@ export default defineConfig({
             // The test environment of the QA skills (#352).
             '.ai/scripts/**/*.spec.js',
           ],
+          // Needs Trivy from its pinned image: the job "Trivy policy" of ci.yml runs it.
+          exclude: ['scripts/trivy-policy.spec.js'],
+        },
+      },
+      {
+        test: {
+          name: 'trivy-policy',
+          include: ['scripts/trivy-policy.spec.js'],
+          // One container per run of `trivy convert`.
+          testTimeout: 60_000,
         },
       },
     ],

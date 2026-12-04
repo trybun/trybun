@@ -1,0 +1,8 @@
+[
+  {
+    "id": "CVE-2026-6653",
+    "purl": "pkg:deb/debian/libxml2",
+    "reviewed": "2026-12-04",
+    "reason": "No fixed version in Debian 13 (no-dsa); reachable only with SQL access to the internal database."
+  }
+]

@@ -1,0 +1,3 @@
+# Accepted findings of the image ghcr.io/trybun/web: false positives and extensions (§2.10,
+# .trivy/README.md). Used only by the scans of this image (release and daily image scan).
+vulnerabilities: []

@@ -1,5 +1,6 @@
-import { globSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 import {
   compareVersions,
   imageTags,
@@ -10,8 +11,10 @@ import {
   supportedSeries,
   versionedPackageFiles,
 } from './release.js';
+import { SERVICES, ignoreProblems, noFixProblems, utcDate } from './trivy-policy.js';
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+const jobSteps = (path, job) => parseYaml(readFileSync(path, 'utf8')).jobs[job].steps;
 
 describe('parseVersion', () => {
   it('reads a version with or without the v of its tag', () => {
@@ -202,17 +205,201 @@ describe('release-please configuration', () => {
   });
 });
 
-describe('accepted risks of the image scan (.trivyignore.yaml)', () => {
-  const entries = readFileSync('.trivyignore.yaml', 'utf8')
-    .split(/^\s*- id: /m)
-    .slice(1);
+describe('accepted findings of the image scans (.trivy/)', () => {
+  const today = utcDate();
 
-  it('give every accepted vulnerability a reason and an expiry date (§2.10)', () => {
-    for (const entry of entries) {
-      expect(entry).toMatch(/^\s*statement: \S/m);
-      const expiry = /^\s*expired_at: (\d{4}-\d{2}-\d{2})$/m.exec(entry)?.[1];
-      expect(expiry, entry).toBeDefined();
-    }
+  it.each(SERVICES)('gives the image %s valid files (§2.10)', (service) => {
+    const noFix = readJson(`.trivy/${service}/no-fix.json`);
+    const ignore = parseYaml(readFileSync(`.trivy/${service}/ignore.yaml`, 'utf8'));
+    expect(noFixProblems(noFix, today)).toEqual([]);
+    expect(ignoreProblems(ignore, today)).toEqual([]);
+  });
+
+  it('has no file shared by every image', () => {
+    expect(existsSync('.trivyignore.yaml')).toBe(false);
+  });
+});
+
+describe('noFixProblems', () => {
+  const TODAY = '2026-12-04';
+  const entry = (fields = {}) => ({
+    id: 'CVE-2026-6653',
+    purl: 'pkg:deb/debian/libxml2',
+    reviewed: '2026-12-04',
+    reason: 'No fixed version in Debian 13.',
+    ...fields,
+  });
+  const problems = (fields) => noFixProblems([entry(fields)], TODAY);
+
+  it('accepts a valid entry, a GHSA ID, an npm scope as %40 and an empty file', () => {
+    expect(problems()).toEqual([]);
+    expect(problems({ id: 'GHSA-ghv9-86vm-4v8m' })).toEqual([]);
+    expect(problems({ purl: 'pkg:npm/%40nestjs/core' })).toEqual([]);
+    expect(problems({ purl: 'pkg:golang/github.com/foo/bar' })).toEqual([]);
+    expect(noFixProblems([], TODAY)).toEqual([]);
+  });
+
+  it('rejects a file that is not an array', () => {
+    expect(noFixProblems({}, TODAY)).toEqual(['the file is not a JSON array']);
+  });
+
+  it('rejects an unknown key and a missing one', () => {
+    expect(problems({ expired_at: '2026-12-31' })).toEqual([
+      'entry 1 (CVE-2026-6653): unknown key "expired_at"',
+    ]);
+    expect(noFixProblems([{ id: 'CVE-2026-6653', purl: 'pkg:deb/debian/libxml2' }], TODAY)).toEqual(
+      ['entry 1 (CVE-2026-6653): missing "reviewed"', 'entry 1 (CVE-2026-6653): missing "reason"'],
+    );
+  });
+
+  it.each([
+    'pkg:deb/debian/libxml2@2.9.14',
+    'pkg:deb/debian/libxml2?arch=amd64',
+    'pkg:deb/debian/libxml2#sub',
+    'pkg:npm/@nestjs/core',
+    'libxml2',
+  ])('rejects the package URL %s', (purl) => {
+    expect(problems({ purl })).toHaveLength(1);
+  });
+
+  it('rejects an ID that is not a CVE or GHSA, a bad or future review date and an empty reason', () => {
+    expect(problems({ id: 'DLA-1234-1' })).toEqual([
+      'entry 1 (DLA-1234-1): "id" is not a CVE or GHSA ID',
+    ]);
+    expect(problems({ reviewed: '2026-02-30' })).toEqual([
+      'entry 1 (CVE-2026-6653): "reviewed" is not a date YYYY-MM-DD',
+    ]);
+    expect(problems({ reviewed: '2026-12-05' })).toEqual([
+      'entry 1 (CVE-2026-6653): "reviewed" is in the future',
+    ]);
+    expect(problems({ reason: ' ' })).toEqual(['entry 1 (CVE-2026-6653): "reason" is empty']);
+  });
+});
+
+describe('ignoreProblems', () => {
+  const TODAY = '2026-12-04';
+  /** Without the keys set to `undefined`, as a YAML entry that leaves them out. */
+  const withoutUndefined = (entry) =>
+    Object.fromEntries(Object.entries(entry).filter(([, value]) => value !== undefined));
+  const falsePositive = (fields = {}) => ({
+    id: 'CVE-2025-68121',
+    paths: ['usr/local/bin/gosu'],
+    statement: 'gosu does not use crypto/tls.',
+    reviewed: '2026-12-04',
+    ends: 'the release without gosu (#646)',
+    ...fields,
+  });
+  const extension = (fields = {}) => ({
+    id: 'CVE-2026-1234',
+    purls: ['pkg:npm/foo@1.0.0'],
+    statement:
+      'Fixed in 1.0.1 (https://github.com/advisories/GHSA-xxxx); the base image is rebuilt.',
+    reviewed: '2026-12-04',
+    fix_available: '2026-12-02',
+    expired_at: '2026-12-09',
+    ...fields,
+  });
+  const problems = (entry) => ignoreProblems({ vulnerabilities: [withoutUndefined(entry)] }, TODAY);
+
+  it('accepts a false positive, an extension and an empty file', () => {
+    expect(problems(falsePositive())).toEqual([]);
+    expect(
+      problems(falsePositive({ paths: undefined, purls: ['pkg:npm/cross-spawn@7.0.6'] })),
+    ).toEqual([]);
+    expect(problems(extension())).toEqual([]);
+    expect(ignoreProblems({ vulnerabilities: [] }, TODAY)).toEqual([]);
+  });
+
+  it('accepts an extension that expired: Trivy reports the finding again', () => {
+    expect(problems(extension({ fix_available: '2026-11-01', expired_at: '2026-11-08' }))).toEqual(
+      [],
+    );
+  });
+
+  it('accepts an entry with both paths and purls', () => {
+    expect(problems(falsePositive({ purls: ['pkg:golang/stdlib@v1.24.6'] }))).toEqual([]);
+  });
+
+  it('rejects a file without the list "vulnerabilities" and an unknown top-level key', () => {
+    expect(ignoreProblems(null, TODAY)).toEqual([
+      'the file is not a YAML mapping with the key "vulnerabilities"',
+    ]);
+    expect(ignoreProblems({ vulnerabilites: [] }, TODAY)).toEqual([
+      'unknown key "vulnerabilites" (only "vulnerabilities" is used)',
+      '"vulnerabilities" is not a list (an image without entries has [])',
+    ]);
+  });
+
+  it('rejects an entry without paths and purls', () => {
+    expect(problems(falsePositive({ paths: undefined }))).toEqual([
+      'entry 1 (CVE-2025-68121): neither "paths" nor "purls": the entry would match the CVE in every package',
+    ]);
+  });
+
+  it('rejects a purls entry without a version', () => {
+    expect(problems(falsePositive({ paths: undefined, purls: ['pkg:npm/cross-spawn'] }))).toEqual([
+      'entry 1 (CVE-2025-68121): "purls" entry pkg:npm/cross-spawn has no version: it would match every version',
+    ]);
+  });
+
+  it('rejects a false positive without ends, and an unknown key such as a misspelled expiry', () => {
+    expect(problems(falsePositive({ ends: undefined }))).toEqual([
+      'entry 1 (CVE-2025-68121): missing "ends"',
+    ]);
+    expect(problems(falsePositive({ expird_at: '2026-12-31' }))).toEqual([
+      'entry 1 (CVE-2025-68121): unknown key "expird_at"',
+    ]);
+  });
+
+  it('rejects fix_available without expired_at, and expired_at without fix_available', () => {
+    expect(problems(extension({ expired_at: undefined }))).toEqual([
+      'entry 1 (CVE-2026-1234): missing "expired_at"',
+    ]);
+    expect(problems(extension({ fix_available: undefined }))).toEqual([
+      'entry 1 (CVE-2026-1234): missing "fix_available"',
+    ]);
+  });
+
+  it('rejects an extension of more than 7 days, or that ends before the fix', () => {
+    expect(problems(extension({ expired_at: '2026-12-10' }))).toEqual([
+      'entry 1 (CVE-2026-1234): "expired_at" is more than 7 days after "fix_available" (the deadline of §2.10)',
+    ]);
+    expect(problems(extension({ expired_at: '2026-12-02' }))).toEqual([
+      'entry 1 (CVE-2026-1234): "expired_at" is not after "fix_available"',
+    ]);
+  });
+
+  it('rejects a fix in the future, and an extension whose statement has no URL of its source', () => {
+    expect(problems(extension({ fix_available: '2026-12-05', expired_at: '2026-12-09' }))).toEqual([
+      'entry 1 (CVE-2026-1234): "fix_available" is in the future',
+    ]);
+    expect(problems(extension({ statement: 'Fixed in 1.0.1.' }))).toEqual([
+      'entry 1 (CVE-2026-1234): "statement" has no URL of the source of "fix_available"',
+    ]);
+  });
+
+  it('rejects an extension with ends, and a false positive with an unknown kind of key', () => {
+    expect(problems(extension({ ends: 'never' }))).toEqual([
+      'entry 1 (CVE-2026-1234): unknown key "ends"',
+    ]);
+  });
+
+  it('rejects bad dates, IDs and empty texts', () => {
+    expect(problems(falsePositive({ reviewed: '2026-12-05' }))).toEqual([
+      'entry 1 (CVE-2025-68121): "reviewed" is in the future',
+    ]);
+    expect(problems(extension({ expired_at: '2026-13-01' }))).toEqual([
+      'entry 1 (CVE-2026-1234): "expired_at" is not a date YYYY-MM-DD',
+    ]);
+    expect(problems(falsePositive({ id: 'gosu' }))).toEqual([
+      'entry 1 (gosu): "id" is not a CVE or GHSA ID',
+    ]);
+    expect(problems(falsePositive({ statement: '' }))).toEqual([
+      'entry 1 (CVE-2025-68121): "statement" is empty',
+    ]);
+    expect(problems(falsePositive({ paths: [] }))).toEqual([
+      'entry 1 (CVE-2025-68121): "paths" is not a list of paths',
+    ]);
   });
 });
 
@@ -256,7 +443,59 @@ describe('daily image scan (.github/workflows/image-scan.yml)', () => {
     expect(writers[0]).not.toMatch(/actions\/checkout|actions\/setup-node|pnpm|node /);
   });
 
-  it('applies the accepted risks of the release scan', () => {
-    expect(workflow).toMatch(/^\s+trivyignores: \.trivyignore\.yaml$/m);
+  it('converts the results for code scanning from the JSON of the scan', () => {
+    const steps = jobSteps('.github/workflows/image-scan.yml', 'scan');
+    expect(steps.some((step) => step.with?.['limit-severities-for-sarif'])).toBe(false);
+    expect(steps.map((step) => step.run ?? '').join('\n')).toMatch(
+      /trivy convert --ignorefile '' --format sarif --output "\$SARIF" "\$REPORT"/,
+    );
+  });
+});
+
+describe('scan steps of the release and of the daily image scan', () => {
+  it.each([
+    ['.github/workflows/release.yml', 'images'],
+    ['.github/workflows/image-scan.yml', 'scan'],
+  ])(
+    '%s applies the accepted findings of the image and keeps the suppressed ones (§2.10)',
+    (path, job) => {
+      const steps = jobSteps(path, job);
+      const scans = steps.filter((step) => step.uses?.startsWith('aquasecurity/trivy-action@'));
+      expect(scans).toHaveLength(1);
+      const [scan] = scans;
+      expect(scan.env).toEqual({ TRIVY_SHOW_SUPPRESSED: 'true' });
+      expect(scan.with).toMatchObject({
+        severity: 'CRITICAL',
+        format: 'json',
+        trivyignores: '.trivy/${{ matrix.service }}/ignore.yaml',
+        'ignore-policy': '${{ runner.temp }}/no-fix.rego',
+      });
+      const writer = steps.indexOf(
+        steps.find((step) => step.run?.includes('scripts/trivy-policy.js')),
+      );
+      expect(writer).toBeGreaterThanOrEqual(0);
+      expect(steps[writer].run).toBe(
+        'node scripts/trivy-policy.js "$SERVICE" "$RUNNER_TEMP/no-fix.rego"',
+      );
+      expect(writer).toBeLessThan(steps.indexOf(scan));
+    },
+  );
+
+  it('blocks the release on a critical finding and on an accepted finding in KEV', () => {
+    const steps = jobSteps('.github/workflows/release.yml', 'images');
+    const scan = steps.findIndex((step) => step.uses?.startsWith('aquasecurity/trivy-action@'));
+    const gate = steps.findIndex((step) => step.run?.startsWith('trivy convert'));
+    const kev = steps.findIndex((step) => step.run?.startsWith('node scripts/kev.js'));
+    expect(steps[gate].run).toBe(
+      `trivy convert --ignorefile '' --exit-code 1 --format table "trivy-$SERVICE.json"`,
+    );
+    expect(steps[kev].run).toBe('node scripts/kev.js "$SERVICE:trivy-$SERVICE.json"');
+    expect(scan).toBeLessThan(gate);
+    expect(gate).toBeLessThan(kev);
+    // Required steps: nothing lets the release continue past a failure of either.
+    for (const step of [steps[gate], steps[kev]]) {
+      expect(step['continue-on-error']).toBeUndefined();
+      expect(step.if).toBeUndefined();
+    }
   });
 });
