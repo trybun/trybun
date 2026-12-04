@@ -28,7 +28,7 @@ const RUNS = {
     contextOptions: { forcedColors: 'active' },
   },
   // A touch screen: only the stories tagged `touch`, which check the size tokens at the desktop
-  // width (`.storybook/touch.ts`).
+  // width (`.storybook/touch.tsx`).
   touch: {
     name: 'ui-stories-touch',
     tags: { include: ['touch'] },
@@ -36,8 +36,8 @@ const RUNS = {
   },
   // A display at 150 % (Windows), where a CSS pixel is 1.5 device pixels and browsers round a
   // 1 px border down to 0.67 px (CSS Values 4): only the stories tagged `hit-area`, which check
-  // that the hit area of a checkbox, a radio button or a switch keeps its size and its distance
-  // (#658, #669). The device scale factor of a browser context (`deviceScaleFactor`) does not
+  // that the hit area of a checkbox, a radio button or a switch keeps its size, its position and its
+  // distance (#658, #669, #673). The device scale factor of a browser context (`deviceScaleFactor`) does not
   // round the border in Chromium, so the run starts Chromium at that scale.
   fractionalPixelRatio: {
     name: 'ui-stories-fractional-pixel-ratio',

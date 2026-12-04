@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
-import { desktopSize, expectHitArea } from '../../.storybook/touch.js';
+import type { ComponentProps } from 'react';
+import { desktopSize, expectHitArea, expectRealHitArea, withRoom } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import {
   Field,
@@ -18,23 +19,30 @@ const PEOPLE = [
   { value: 'jan', name: 'Jan Kowalski', login: '@jkowalski' },
 ];
 
+/** A group named by its legend, with one row of a radio button and its label per option. */
+function notifyGroup(labels: readonly string[]) {
+  return function NotifyGroup(args: ComponentProps<typeof RadioGroup>) {
+    return (
+      <FieldSet>
+        <FieldLegend variant="label">Notify</FieldLegend>
+        <RadioGroup {...args}>
+          {labels.map((label) => (
+            <Field key={label} orientation="horizontal">
+              <RadioGroupItem value={label} />
+              <FieldLabel>{label}</FieldLabel>
+            </Field>
+          ))}
+        </RadioGroup>
+      </FieldSet>
+    );
+  };
+}
+
 const meta = {
   title: 'Components/RadioGroup',
   component: RadioGroup,
   args: { onValueChange: fn() },
-  render: (args) => (
-    <FieldSet>
-      <FieldLegend variant="label">Notify</FieldLegend>
-      <RadioGroup {...args}>
-        {['Everyone', 'Only me'].map((label) => (
-          <Field key={label} orientation="horizontal">
-            <RadioGroupItem value={label} />
-            <FieldLabel>{label}</FieldLabel>
-          </Field>
-        ))}
-      </RadioGroup>
-    </FieldSet>
-  ),
+  render: notifyGroup(['Everyone', 'Only me']),
 } satisfies Meta<typeof RadioGroup>;
 
 export default meta;
@@ -164,25 +172,39 @@ export const ChoiceCardsKeyboard: Story = {
 };
 
 // The hit area of the circle is 44 px on phones and tablets (§2.9) and 24 px on a desktop with a
-// precise pointer, so an unlabelled radio button meets WCAG 2.5.8 by its size (#658).
+// precise pointer, so an unlabelled radio button meets WCAG 2.5.8 by its size (#658), centred on
+// the circle and taking pointer events (#673). These stories show one radio button: in a group of
+// rows closer than 44 px the next row takes part of the area on touch, which #670 decides.
+const renderOne = notifyGroup(['Everyone']);
+
 export const Phone: Story = {
+  render: renderOne,
   globals: viewport('phone'),
   tags: ['hit-area'],
+  decorators: [withRoom],
   play: async ({ canvas }) => {
-    await expectHitArea(canvas.getByRole('radio', { name: 'Everyone' }), 44);
+    const radio = canvas.getByRole('radio', { name: 'Everyone' });
+    await expectHitArea(radio, 44);
+    await expectRealHitArea(radio, 44, 44);
   },
 };
 
 export const Tablet: Story = {
+  render: renderOne,
   globals: viewport('tablet'),
   tags: ['hit-area'],
+  decorators: [withRoom],
   play: Phone.play,
 };
 
 export const Desktop: Story = {
+  render: renderOne,
   globals: viewport('desktop'),
   tags: ['touch', 'hit-area'],
+  decorators: [withRoom],
   play: async ({ canvas }) => {
-    await expectHitArea(canvas.getByRole('radio', { name: 'Everyone' }), desktopSize(24));
+    const radio = canvas.getByRole('radio', { name: 'Everyone' });
+    await expectHitArea(radio, desktopSize(24));
+    await expectRealHitArea(radio, desktopSize(24), desktopSize(24));
   },
 };

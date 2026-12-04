@@ -6,6 +6,7 @@
  * protocol has no effect (#581). The run takes only the stories tagged `touch`.
  */
 
+import type { Decorator } from '@storybook/react-vite';
 import { expect, waitFor } from 'storybook/test';
 
 /** Whether this run of the story tests is the one with a touch screen (vitest.config.ts). */
@@ -84,3 +85,37 @@ export async function expectHitArea(target: Element, size: number): Promise<void
   await expect(parseFloat(hit.width)).toBe(size);
   await expect(parseFloat(hit.height)).toBe(size);
 }
+
+/**
+ * Checks the real hit area of a checkbox, a radio button or a switch, as `hitAreaOf` measures it:
+ * at least `width` × `height` and at most 1 px more, as an edge that falls between pixels is off by
+ * less than 1 px,
+ * and centred on the control within 1 px. Unlike `expectHitArea` it fails for an area of the right
+ * size in the wrong place or one that takes no pointer events (#669, #673). The story needs
+ * `withRoom`, or the scan is cut off at the edge of the story.
+ */
+export async function expectRealHitArea(
+  target: Element,
+  width: number,
+  height: number,
+): Promise<void> {
+  const area = hitAreaOf(target);
+  const box = target.getBoundingClientRect();
+  await expect(area.right - area.left).toBeGreaterThanOrEqual(width);
+  await expect(area.right - area.left).toBeLessThanOrEqual(width + 1);
+  await expect(area.bottom - area.top).toBeGreaterThanOrEqual(height);
+  await expect(area.bottom - area.top).toBeLessThanOrEqual(height + 1);
+  await expect(
+    Math.abs((area.left + area.right) / 2 - (box.left + box.width / 2)),
+  ).toBeLessThanOrEqual(1);
+  await expect(
+    Math.abs((area.top + area.bottom) / 2 - (box.top + box.height / 2)),
+  ).toBeLessThanOrEqual(1);
+}
+
+/**
+ * Room around a story for `hitAreaOf`: `elementFromPoint` finds nothing outside the viewport, and a
+ * control at the edge of the story cannot be scrolled into the centre, so the part of its hit area
+ * beyond the edge would be lost (#669, #673).
+ */
+export const withRoom: Decorator = (story) => <div className="p-6">{story()}</div>;
