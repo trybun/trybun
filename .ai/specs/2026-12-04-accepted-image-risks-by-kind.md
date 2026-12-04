@@ -56,32 +56,37 @@ The npm advisories of §2.10 already end by an event: an `auditConfig.ignoreGhsa
 
 | Kind | Where | Holds while | Ends |
 |---|---|---|---|
-| **No fix yet / will not be fixed** | Rego policy (see below) | Trivy reports the finding without a fix: `Status` is `affected`, `will_not_fix` or `fix_deferred` **and** `FixedVersion` is empty. Requiring both makes a renamed field fail closed (Q4). | by itself, when Trivy knows a fix: the finding blocks the release, raises the daily alert, and the 7-day rule of §2.10 starts |
-| **False positive / not affected** | `.trivyignore.yaml`, without `expired_at`, scoped by `paths` or by a purl **with a version** | always | when the image changes: each entry names the change that ends it (e.g. "the release without gosu, #646"); the stale-entry report shows when that has happened |
-| **Fix available, extension** (Q5) | `.trivyignore.yaml`, with `expired_at` at most 7 days after the day the fix became available, and `fix_available: <date>` | until `expired_at` | at `expired_at` (Trivy then reports it again); it cannot be renewed past 7 days from `fix_available` |
+| **No fix yet / will not be fixed** | `.trivy/<service>/no-fix.json`, applied by the shared rule `.trivy/no-fix.rego` (see below) | Trivy reports the finding without a fix: `Status` is `affected`, `will_not_fix` or `fix_deferred` **and** `FixedVersion` is empty. Requiring both makes a renamed field fail closed (Q4). | by itself, when Trivy knows a fix: the finding blocks the release, raises the daily alert, and the 7-day rule of §2.10 starts |
+| **False positive / not affected** | `.trivy/<service>/ignore.yaml`, without `expired_at`, scoped by `paths` or by a purl **with a version** | always | when the image changes: each entry names the change that ends it (e.g. "the release without gosu, #646"); the stale-entry report shows when that has happened |
+| **Fix available, extension** (Q5) | `.trivy/<service>/ignore.yaml`, with `expired_at` at most 7 days after the day the fix became available, and `fix_available: <date>` | until `expired_at` | at `expired_at` (Trivy then reports it again); it cannot be renewed past 7 days from `fix_available` |
 
-Every entry of every kind carries `reviewed: <date>` and a reason with its evidence. An entry of the policy **is** the record of "accepted, deadline not started"; an extension is the record of "accepted with an extension".
+Every entry applies to **one image** – the one it was assessed for (Q6) – and carries `reviewed: <date>` and a reason with its evidence. An entry of the policy **is** the record of "accepted, deadline not started"; an extension is the record of "accepted with an extension".
 
-### The policy file
+### Files per image and the shared rule (Q6)
 
-`.trivy/accepted-no-fix.rego` (Rego v0 module with `import rego.v1`, package `trivy`, rule `ignore`) holds the entries as one JSON-compatible literal, so a script can read them without a Rego engine:
+Each image (`<service>`: `web`, `server`, `postgres`, `backup`) has its own directory `.trivy/<service>/`, which the scans of that image – every slot – use and no other image does:
 
-```rego
-accepted := [
-	{
-		"id": "CVE-2026-6653",
-		"purl": "pkg:deb/debian/libxml2",
-		"reviewed": "2026-12-04",
-		"reason": "No fixed version in Debian 13 (no-dsa); reachable only with SQL access to the internal database."
-	}
-]
-```
+- `ignore.yaml`: the Trivy ignore file of the image (false positives and extensions). trivy-action accepts only one YAML ignore file per scan, so it holds every entry of that image. `.trivyignore.yaml` at the root is removed.
+- `no-fix.json`: the "no fix" entries of the image, a JSON array:
 
-The literal is strict JSON (no trailing commas, no comments), which Rego also accepts. The rule matches `VulnerabilityID` against `id`, and the type, namespace and name of `PkgIdentifier.PURL` – without version, qualifiers and subpath – against `purl`, plus the two "no fix" conditions above. A version is not part of `purl`: a package without a fix changes its version without gaining one, and the "no fix" conditions already end the entry when a fix exists. The script that reads the literal takes the text from `accepted := ` to the first line that is only `]` and parses it as JSON; the test of Q4 asserts that the entries it parses are the ones Trivy applies. (Tested on Trivy v0.76.0 with the real report of `postgres:0.4`: the literal parses as JSON, libxml2 is hidden, a listed gosu finding with a fix stays reported.) Which images an entry applies to is Q6.
+  ```json
+  [
+    {
+      "id": "CVE-2026-6653",
+      "purl": "pkg:deb/debian/libxml2",
+      "reviewed": "2026-12-04",
+      "reason": "No fixed version in Debian 13 (no-dsa); reachable only with SQL access to the internal database."
+    }
+  ]
+  ```
+
+An image without entries has empty files (`[]`, and an `ignore.yaml` with no entries), so every scan passes both files the same way. A finding accepted for several images is listed in each of their files, with a reason that holds for that image: the price of the scope, accepted by the maintainer.
+
+`.trivy/no-fix.rego` holds the rule once (Rego v0 module with `import rego.v1`, package `trivy`, rule `ignore`). Trivy loads exactly one policy file (`applyPolicy`, v0.76.0) and its input has no image, so a step before each scan writes the policy of the image to `$RUNNER_TEMP`: the shared rule followed by `accepted := ` and the content of `no-fix.json` (JSON is valid Rego). The rule matches `VulnerabilityID` against `id`, and the type, namespace and name of `PkgIdentifier.PURL` – without version, qualifiers and subpath – against `purl`, plus the two "no fix" conditions above. A version is not part of `purl`: a package without a fix changes its version without gaining one, and the "no fix" conditions already end the entry when a fix exists. (Tested on Trivy v0.76.0 with the real report of `postgres:0.4` and the entries as a JSON literal in the module: libxml2 is hidden, a listed gosu finding with a fix stays reported.)
 
 ### How the scans run
 
-Each scan of an image (release and daily, per service and slot) runs Trivy **once** with JSON output and `--show-suppressed`, with `.trivyignore.yaml` and the policy. Every further output is made from that JSON with `trivy convert` (same pinned binary, no new scan):
+Each scan of an image (release and daily, per service and slot) runs Trivy **once** with JSON output and `--show-suppressed`, with the `ignore.yaml` of the image and the policy written for it. Every further output is made from that JSON with `trivy convert` (same pinned binary, no new scan):
 
 - **Release** (`release.yml`): the gate is `trivy convert --severity CRITICAL --exit-code 1`; then the KEV check (below). Both are required steps: a failure of either stops the release before anything is published.
 - **Daily** (`image-scan.yml`): `trivy convert --format sarif --severity CRITICAL` for code scanning (replacing `limit-severities-for-sarif` of trivy-action, `.ai/memory/releases.md`); the JSON is uploaded as an artifact of the run for the report job; the KEV check runs on it.
@@ -99,23 +104,23 @@ trivy-action has no input for `--show-suppressed`, so the step passes it by `tri
 
 The tracking issue follows the precedent of `advisory-audit.yml`:
 
-- A new job `audit-exceptions` (permissions `contents: read`) runs after all scans. It downloads their JSON artifacts, reads `.trivyignore.yaml` and the policy, and writes a result file. The job `report` – which still runs no repository code (#568) – writes the issue from that file.
+- A new job `audit-exceptions` (permissions `contents: read`) runs after all scans. It downloads their JSON artifacts, reads the files of `.trivy/`, and writes a result file. The job `report` – which still runs no repository code (#568) – writes the issue from that file.
 - The issue (renamed *Image scan on main*) stays open while a scan failed **or** findings of the sections below exist; it has one section per kind; it comments when a section changes and closes when all are empty.
 - **Overdue reviews**: an entry whose `reviewed` is missing, cannot be parsed, or is older than 30 days.
-- **Stale entries**: an entry of either file that suppressed nothing in **any** image and slot of the run – reported only when every scan of the run completed, so a failed or skipped slot never produces one.
-- **Malformed entries** of `.trivyignore.yaml`: a key outside `id`, `paths`, `purls`, `expired_at`, `statement`, `reviewed`, `fix_available`; a `purls` entry without a version in the false-positive kind; an extension whose `expired_at` is more than 7 days after `fix_available`.
-- Attribution: Trivy records only the file (and for the ignore file the `statement`) of a suppression, so the job matches each suppressed finding back to its entry by `id` and `paths`/`purls` (ignore file) or `id` and `purl` (policy).
+- **Stale entries**: an entry that suppressed nothing in **any** slot of its image in the run – reported only when every scan of that image completed, so a failed or skipped slot never produces one.
+- **Malformed entries** of an `ignore.yaml`: a key outside `id`, `paths`, `purls`, `expired_at`, `statement`, `reviewed`, `fix_available`; a `purls` entry without a version in the false-positive kind; an extension whose `expired_at` is more than 7 days after `fix_available`.
+- Attribution: Trivy records only the file (and for the ignore file the `statement`) of a suppression, so the job matches each suppressed finding of an image back to an entry of that image's files by `id` and `paths`/`purls` (ignore file) or `id` and `purl` (`no-fix.json`). An entry of `no-fix.json` that is not valid JSON or lacks a field is malformed too.
 - None of this blocks a release or hides a finding.
 
 ### Test of the policy (Q4)
 
-A CI test runs on every change of the policy, of the fixtures, or of either workflow. It reads the pinned Trivy version from `release.yml` and `image-scan.yml`, asserts that both are the same, downloads that release binary (checksum verified), and runs `trivy convert --ignore-policy` on saved real reports (fixtures). It asserts:
+A CI test runs on every change of `.trivy/`, of the fixtures, or of either workflow. It reads the pinned Trivy version from `release.yml` and `image-scan.yml`, asserts that both are the same, downloads that release binary (checksum verified), writes the policy of each image with the same step the workflows use, and runs `trivy convert --ignore-policy` on saved real reports (fixtures). It asserts:
 
 - what is hidden and what is reported;
 - that a finding with a fixed version is never hidden;
 - the renamed-field fixture (fail closed);
 - that the same CVE in another package stays reported;
-- that the entries parsed from the literal are those Trivy applies.
+- that an entry of one image does not hide the same finding in another image's report.
 
 It cannot test changes of trivy-db detection: `convert` reuses the fixture's `Status` and `FixedVersion`.
 
@@ -123,29 +128,31 @@ It cannot test changes of trivy-db detection: `convert` reuses the fixture's `St
 
 | Entry | New form |
 |---|---|
-| CVE-2026-6653, libxml2 | policy entry, `reviewed: 2026-12-04` (or the day of the implementation) |
-| CVE-2025-68121, gosu | `.trivyignore.yaml`, false positive, `paths: [usr/local/bin/gosu]`, no `expired_at`, ends with the release without gosu (#646) |
-| CVE-2026-137199, cross-spawn | `.trivyignore.yaml`, not affected, `purls: [pkg:npm/cross-spawn@7.0.6]`, no `expired_at`, ends when the slot `current` moves to 0.5 (#638) |
+| CVE-2026-6653, libxml2 | `.trivy/postgres/no-fix.json`, `reviewed` of the day of the implementation |
+| CVE-2025-68121, gosu | `.trivy/postgres/ignore.yaml`, false positive, `paths: [usr/local/bin/gosu]`, no `expired_at`, ends with the release without gosu (#646) |
+| CVE-2026-137199, cross-spawn | `.trivy/server/ignore.yaml`, not affected, `purls: [pkg:npm/cross-spawn@7.0.6]`, no `expired_at`, ends when the slot `current` moves to 0.5 (#638) |
+
+The other files of `.trivy/` start empty; `.trivyignore.yaml` is removed.
 
 ### Other places that change
 
-- `scripts/release.spec.js`: the test "give every accepted vulnerability a reason and an expiry date" becomes a test of the kinds above; the test of `trivyignores:` also covers the policy.
-- Header comments of `.trivyignore.yaml`, `release.yml` (scan step) and `image-scan.yml`.
+- `scripts/release.spec.js`: the test "give every accepted vulnerability a reason and an expiry date" becomes a test of the kinds above; the test of `trivyignores: .trivyignore.yaml` becomes one of the per-image files and the policy.
+- Header comments of `release.yml` (scan step) and `image-scan.yml`; a header in each file of `.trivy/` that says which image it belongs to and points to §2.10.
 - `README.md` (the paragraph of the daily image scan: no "accepted risk past its expiry date"; the new issue).
-- `.ai/memory/releases.md` (the entries about `expired_at` and `limit-severities-for-sarif`).
+- `.ai/memory/releases.md` (the entries about `.trivyignore.yaml`, `expired_at` and `limit-severities-for-sarif`).
 
 ## Changes to the system specification
 
 | Section | Change |
 |---|---|
-| §2.10 | Accepted vulnerabilities of an image: the three kinds, how each ends, review, KEV, relation to the 7-day rule ("accepted, deadline not started" / "accepted with an extension", never "met"); the row "Continuously on the main branch": the policy next to `.trivyignore.yaml`, and the sections of the tracking issue |
-| §15.4 | Release gate: one JSON scan, the gate and the KEV check as required steps; "unless it is an accepted risk with an expiry date" replaced by a reference to the accepted risks of §2.10. Daily image scan: SARIF converted from the JSON, the KEV check, the job `audit-exceptions`, and the tracking issue that also stays open for overdue reviews and stale or malformed entries |
+| §2.10 | Accepted vulnerabilities of an image: the three kinds, how each ends, review, KEV, relation to the 7-day rule ("accepted, deadline not started" / "accepted with an extension", never "met"); the row "Continuously on the main branch": the files per image in `.trivy/` in place of `.trivyignore.yaml`, and the sections of the tracking issue |
+| §15.4 | Release gate: one JSON scan with the files of `.trivy/<service>/`, the gate and the KEV check as required steps; "unless it is an accepted risk with an expiry date" replaced by a reference to the accepted risks of §2.10. Daily image scan: SARIF converted from the JSON, the KEV check, the job `audit-exceptions`, and the tracking issue that also stays open for overdue reviews and stale or malformed entries |
 
 New or changed glossary terms: none.
 
 ## Open questions
 
-Implementation must not start until every question has an answer. Each question was answered after a practice review; the findings and options stay below the answer. Q1–Q5 were answered by the maintainer in the session of 2026-12-04 (the decision itself is on #644, issuecomment-7417586726); the merge of this specification confirms them (`.ai/specs/README.md`, flow step 2).
+Implementation must not start until every question has an answer. Each question was answered after a practice review; the findings and options stay below the answer. Q1–Q6 were answered by the maintainer in the session of 2026-12-04 (the decision itself is on #644, issuecomment-7417586726); the merge of this specification confirms them (`.ai/specs/README.md`, flow step 2).
 
 1. **Review**: how often, on which events, and how is it recorded? — **Answer (maintainer, 2026-12-04): option (a).** Every entry carries `reviewed: <date>`; the daily image scan reports an entry whose review is older than 30 days in its tracking issue, without blocking or hiding anything; a review is a PR that renews the date with what was checked.
 
@@ -222,23 +229,38 @@ Implementation must not start until every question has an answer. Each question 
 
    **Also found.** trivy-action v0.36.0 defaults to Trivy v0.70.0, and Dependabot updates the action but not its `version:` input. How the pinned Trivy version is kept current is outside this change, but the test of (a) must run with the version the workflows use.
 
-5. **Fix available, not yet shippable**: may a finding whose fix exists but cannot be released yet be accepted, and how? (review of #678, B2) — **Answer (maintainer, 2026-12-04):** yes, as a third kind: an entry of `.trivyignore.yaml` with `fix_available: <date>` and `expired_at` at most 7 days after it (the deadline of §2.10), a reason and `reviewed`; the daily scan reports an extension past 7 days as malformed; §2.10 calls it "accepted with an extension". Without it, a finding whose fix cannot be released yet would block every release with no sanctioned way out, as in November. Practice: GitLab adds the length of an SLA extension to the due date and allows at most 30 days for severity 1; legacy FedRAMP keeps such findings open with a monthly check-in (review on #644). The limit of 7 days is the deadline this project already has, not a figure from those sources.
-6. **Scope of an entry**: Trivy's Rego input has no image or target, and `.trivyignore.yaml` is shared by every image, so an entry accepted for one image also hides the same finding in the others (review of #678, M4). How is an entry limited to the images it was assessed for? — **Answer:** …
+5. **Fix available, not yet shippable**: may a finding whose fix exists but cannot be released yet be accepted, and how? (review of #678, B2) — **Answer (maintainer, 2026-12-04):** yes, as a third kind: an entry of the image's `ignore.yaml` (originally proposed for `.trivyignore.yaml`, before Q6) with `fix_available: <date>` and `expired_at` at most 7 days after it (the deadline of §2.10), a reason and `reviewed`; the daily scan reports an extension past 7 days as malformed; §2.10 calls it "accepted with an extension". Without it, a finding whose fix cannot be released yet would block every release with no sanctioned way out, as in November. Practice: GitLab adds the length of an SLA extension to the due date and allows at most 30 days for severity 1; legacy FedRAMP keeps such findings open with a monthly check-in (review on #644). The limit of 7 days is the deadline this project already has, not a figure from those sources.
+6. **Scope of an entry**: Trivy's Rego input has no image or target, and `.trivyignore.yaml` is shared by every image, so an entry accepted for one image also hides the same finding in the others (review of #678, M4). How is an entry limited to the images it was assessed for? — **Answer (maintainer, 2026-12-04): option (a).** Files per image in `.trivy/<service>/`, the shared rule assembled with the image's data before each scan.
+
+   **What was found** (Trivy v0.76.0 source; tests by a research agent on Trivy 0.76.0; GitHub code search; vendor documentation):
+   - The Rego input is the finding plus `Type`, without the image; a request to add it (Trivy discussion #7218) was answered with "use `path`… or VEX". `--ignore-policy` takes exactly one file (`applyPolicy`).
+   - `paths` of an ignore file is also matched against the scan target, which for OS packages contains the image reference – undocumented, dependent on the exact reference string, and not for language packages.
+   - VEX can scope a statement to an image (product `pkg:oci/…`, subcomponent the package; documented, used by Trivy for its own images), but Trivy suppresses only `not_affected` and `fixed`, so it cannot hold the "no fix" kind, and the maintainer chose the ignore file for false positives (Q2).
+   - trivy-action accepts one YAML ignore file per scan.
+   - Real repositories with several images most often keep one ignore file per image, chosen by the matrix: apache/iceberg (`trivyignores: ${{ matrix.trivyignores }}`), web3signer, capella-collab-manager, LanternOps/breeze ("Do not reuse this file for any other image's scan"), BlueSpice-containers. Others share one file (prowler, SonarSource docker-sonarqube).
+   - Vendors offer an image scope next to global entries: GitLab's `vulnerability-allowlist.yml` ("`images` block allows you to specify CVE IDs for each container image independently"), Anchore policy mappings, AWS Inspector filters, Harbor allowlists per project.
+   - Criticism: a shared list hides the same finding in other images (trivy-operator discussion #2530; file headers of breeze, FileHolder); per-image files duplicate shared entries without keeping them in step (BlueSpice). No comparison of the two was found.
+
+   **Options.**
+   - (a) Files per image, chosen by the matrix; the shared rule assembled with the image's data. The most common pattern in real repositories; one rule; duplication only for a finding accepted in several images.
+   - (b) One source with an `images` field per entry (the GitLab model), from which a step writes the files of each image. No duplication, but code that generates the files and its tests.
+   - (c) Shared files, with a reason that covers every image with the package. Rejected: it accepts findings nobody assessed, the reason `--ignore-unfixed` was rejected.
+   - (d) `paths` against the image reference, or VEX per image. Rejected: undocumented and partial, or unable to hold the "no fix" kind.
 
 ## Acceptance criteria
 
 Each criterion has a test or a check in CI unless it says otherwise.
 
 - [ ] **No fix yet (policy)**: the release scan and the daily image scan apply the policy; the test of Q4 passes with the pinned Trivy, including a fixed finding that stays reported, the renamed-field fixture, and the same CVE in another package.
-- [ ] **False positive**: an entry of `.trivyignore.yaml` without `expired_at` suppresses its finding; each entry names the change of the image that ends it (test in `scripts/release.spec.js`).
+- [ ] **False positive**: an entry of an `ignore.yaml` without `expired_at` suppresses its finding; each entry names the change of the image that ends it (test in `scripts/release.spec.js`).
 - [ ] **Extension (Q5)**: an entry with `fix_available` and an `expired_at` at most 7 days later is accepted; one with a later `expired_at` is reported as malformed (test of the `audit-exceptions` script).
 - [ ] **Review (Q1)**: an entry with `reviewed` missing, unparseable or older than 30 days appears in the section *Overdue reviews* of the tracking issue, and the run stays green (test of the script with fixtures).
 - [ ] **Stale and malformed entries (Q2)**: an entry of either file that suppressed nothing in any image of a complete run, an unknown key, and a `purls` entry without a version are each reported; an incomplete run reports no stale entry (tests of the script).
 - [ ] **KEV (Q3)**: the release scan and the daily image scan fail on a suppressed finding listed in the feed, and on a feed that cannot be read, fails validation, or is older than 14 days (tests of the check with fixtures of the feed).
 - [ ] **Tracking issue**: it opens or stays open for a failed scan or a non-empty section, comments when a section changes, closes when all are empty; the job that writes it runs no repository code (#568, existing test kept).
 - [ ] **7-day rule**: §2.10 says "accepted, deadline not started" for the policy and false positives, "accepted with an extension" for extensions, and never "met" (review of the text).
-- [ ] **Scope (Q6)**: as Q6 decides, with a test.
-- [ ] **Migration**: the three entries have the forms of the table above before 2026-12-31; no entry has the old 30-day form.
+- [ ] **Scope (Q6)**: each scan uses only the files of its image; the test of Q4 shows that an entry of one image does not hide the same finding in another image's report.
+- [ ] **Migration**: the three entries have the forms of the table above before 2026-12-31; `.trivyignore.yaml` is removed; no entry has the old 30-day form.
 - [ ] §2.10, §15.4, README, the workflow comments and `.ai/memory/releases.md` are updated in the same pull request (Rule 8).
 - [ ] Works on phone, tablet and desktop (Rule 9): not applicable (no user interface).
 - [ ] User documentation and product tour: not applicable (maintainer process only).
@@ -247,3 +269,4 @@ Each criterion has a test or a check in CI unless it says otherwise.
 
 - 2026-12-04 – Created; Q1–Q4 answered by the maintainer.
 - 2026-12-04 – After the review on #678: the third kind (Q5), the scan pipeline, the KEV feed and its validation, the report job and tracking issue, the policy format, testable acceptance criteria; Q6 (scope) added.
+- 2026-12-04 – Q6 answered: files per image in `.trivy/<service>/`, the shared rule assembled with the image's data.
