@@ -226,12 +226,27 @@ function extensionProblems(entry, today) {
   return problems;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [service, output] = process.argv.slice(2);
-  if (!service || !output) {
-    process.stderr.write('Usage: node scripts/trivy-policy.js <service> <output.rego>\n');
-    process.exit(2);
+/**
+ * The command line: writes the policy of an image.
+ * @param {string[]} args `<service> <output.rego>`
+ * @param {string} [root] the repository root
+ * @param {(text: string) => void} [err]
+ * @returns {number} the exit code: 0 written, 2 wrong usage
+ */
+export function main(
+  args,
+  root = join(fileURLToPath(import.meta.url), '..', '..'),
+  err = (text) => process.stderr.write(text),
+) {
+  const [service, output] = args;
+  if (args.length !== 2 || !SERVICES.includes(service)) {
+    err(`Usage: node scripts/trivy-policy.js <${SERVICES.join('|')}> <output.rego>\n`);
+    return 2;
   }
-  const root = join(fileURLToPath(import.meta.url), '..', '..');
   writeFileSync(output, policy(service, root));
+  return 0;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  process.exitCode = main(process.argv.slice(2));
 }

@@ -205,6 +205,29 @@ describe('the rule of findings without a fix (.trivy/no-fix.rego)', () => {
     expect(result.gate).toBe(1);
   });
 
+  it.each(['affected', 'under_investigation', 'will_not_fix', 'fix_deferred'])(
+    'never hides a listed finding with the status %s that has a fixed version',
+    (status) => {
+      // Derived: the status of the gosu finding, which keeps its fixed versions.
+      const report = derived.gosu((finding) => {
+        finding.Status = status;
+      });
+      const result = apply(report, withEntries([entry('CVE-2025-68121', 'pkg:golang/stdlib')]));
+      expect(result.hidden).toEqual([]);
+      expect(result.reported).toContain(GOSU);
+    },
+  );
+
+  it('keeps another CVE of a listed package reported', () => {
+    // Derived: the libxml2 finding copied with another CVE ID.
+    const report = derived.addLibxml2Copy((finding) => {
+      finding.VulnerabilityID = 'CVE-2026-0001';
+    });
+    const result = apply(report, filesOf('postgres'));
+    expect(result.hidden).toContain(LIBXML2);
+    expect(result.reported).toEqual(['CVE-2026-0001 libxml2']);
+  });
+
   it('fails closed when Trivy renames the fields it decides by', () => {
     // Derived: FixedVersion renamed on the gosu finding, which has a fix.
     const renamedFix = derived.gosu((finding) => {

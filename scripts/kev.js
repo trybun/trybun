@@ -165,20 +165,43 @@ export function checkKev(suppressed, fetched, now) {
   return { passed: matches.length === 0, report: lines.join('\n') };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const reports = process.argv.slice(2);
-  if (reports.length === 0 || !reports.every((arg) => /^[a-z]+:.+/.test(arg))) {
-    process.stderr.write('Usage: node scripts/kev.js <service>:<report.json> [...]\n');
-    process.exit(2);
+/**
+ * The command line: checks the reports and writes the result.
+ * @param {string[]} args `<service>:<report.json>` for each report
+ * @param {object} [io]
+ * @param {typeof fetch} [io.fetchImpl]
+ * @param {(ms: number) => Promise<void>} [io.sleep]
+ * @param {Date} [io.now]
+ * @param {string} [io.summary] the job summary file (GITHUB_STEP_SUMMARY)
+ * @param {(text: string) => void} [io.out]
+ * @param {(text: string) => void} [io.err]
+ * @returns {Promise<number>} the exit code: 0 passed, 1 failed, 2 wrong usage
+ */
+export async function main(args, io = {}) {
+  const {
+    fetchImpl = fetch,
+    sleep = defaultSleep,
+    now = new Date(),
+    summary = process.env.GITHUB_STEP_SUMMARY,
+    out = (text) => process.stdout.write(text),
+    err = (text) => process.stderr.write(text),
+  } = io;
+  if (args.length === 0 || !args.every((arg) => /^[a-z]+:.+/.test(arg))) {
+    err('Usage: node scripts/kev.js <service>:<report.json> [...]\n');
+    return 2;
   }
-  const suppressed = reports.flatMap((arg) => {
+  const suppressed = args.flatMap((arg) => {
     const [service, ...path] = arg.split(':');
     return suppressedFindings(service, JSON.parse(readFileSync(path.join(':'), 'utf8')));
   });
-  const { passed, report } = checkKev(suppressed, await fetchFeed(), new Date());
-  process.stdout.write(`${report}\n`);
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`);
+  const { passed, report } = checkKev(suppressed, await fetchFeed(fetchImpl, sleep), now);
+  out(`${report}\n`);
+  if (summary) {
+    appendFileSync(summary, `${report}\n`);
   }
-  process.exitCode = passed ? 0 : 1;
+  return passed ? 0 : 1;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  process.exitCode = await main(process.argv.slice(2));
 }

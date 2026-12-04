@@ -1,5 +1,8 @@
-import { existsSync, globSync, readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { existsSync, globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import {
   compareVersions,
@@ -11,7 +14,14 @@ import {
   supportedSeries,
   versionedPackageFiles,
 } from './release.js';
-import { SERVICES, ignoreProblems, noFixProblems, utcDate } from './trivy-policy.js';
+import {
+  SERVICES,
+  ignoreProblems,
+  main as writePolicy,
+  noFixProblems,
+  policy,
+  utcDate,
+} from './trivy-policy.js';
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const jobSteps = (path, job) => parseYaml(readFileSync(path, 'utf8')).jobs[job].steps;
@@ -217,6 +227,38 @@ describe('accepted findings of the image scans (.trivy/)', () => {
 
   it('has no file shared by every image', () => {
     expect(existsSync('.trivyignore.yaml')).toBe(false);
+  });
+});
+
+describe('the policy of an image (scripts/trivy-policy.js)', () => {
+  it('is the shared rule followed by the entries of the image', () => {
+    const text = policy('postgres');
+    expect(text.startsWith(readFileSync('.trivy/no-fix.rego', 'utf8'))).toBe(true);
+    expect(text).toContain(
+      `accepted := ${JSON.stringify(readJson('.trivy/postgres/no-fix.json'), null, 2)}`,
+    );
+    expect(() => policy('caddy')).toThrow('Unknown image "caddy"');
+  });
+
+  it('is written by the command line of the scans, which rejects other arguments', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'trivy-policy-'));
+    try {
+      const output = join(dir, 'no-fix.rego');
+      const result = spawnSync(process.execPath, ['scripts/trivy-policy.js', 'server', output], {
+        encoding: 'utf8',
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(readFileSync(output, 'utf8')).toBe(policy('server'));
+      const err = vi.fn();
+      for (const args of [[], ['server'], ['caddy', output], ['server', output, 'x']]) {
+        expect(writePolicy(args, '.', err), String(args)).toBe(2);
+      }
+      expect(err).toHaveBeenCalledWith(
+        'Usage: node scripts/trivy-policy.js <web|server|postgres|backup> <output.rego>\n',
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

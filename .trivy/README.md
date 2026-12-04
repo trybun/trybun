@@ -8,7 +8,7 @@ A critical vulnerability in an image stops the release and opens an alert of the
 | **False positive / not affected** | `<service>/ignore.yaml`, without `expired_at` | always | when the image changes; `ends` names that change |
 | **Fix available, extension** | `<service>/ignore.yaml`, with `fix_available` and `expired_at` | until `expired_at`, at most 7 days after `fix_available` | at `expired_at`; it cannot be renewed past 7 days from `fix_available` |
 
-A finding listed in CISA's Known Exploited Vulnerabilities catalog is never accepted: the release fails on it (`scripts/kev.js`). A finding with the status `end_of_life` (or any other status not listed) fits no kind on purpose: replace the base image or the package.
+A finding listed in CISA's Known Exploited Vulnerabilities catalog is never accepted: the release fails on it (`scripts/kev.js`). A finding with the status `end_of_life` (or any other status not listed) is never accepted as a finding without a fix, on purpose: replace the base image or the package. An entry of `ignore.yaml` hides its finding whatever the status, so a false positive or an extension rests on the review of its pull request.
 
 ## Files
 

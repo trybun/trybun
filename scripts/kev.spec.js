@@ -1,6 +1,17 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
-import { ATTEMPTS, FEEDS, checkKev, feedProblems, fetchFeed, suppressedFindings } from './kev.js';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import {
+  ATTEMPTS,
+  FEEDS,
+  checkKev,
+  feedProblems,
+  fetchFeed,
+  main,
+  suppressedFindings,
+} from './kev.js';
 
 // Derived from the real catalog of 2026-12-03 (version 2026.12.03): its header and first three
 // entries, with `count` set to 3.
@@ -174,5 +185,62 @@ describe('fetchFeed', () => {
         : ok(FEED),
     );
     expect((await fetchFeed(fetchImpl, sleep)).source).toBe(FEEDS[1]);
+  });
+});
+
+describe('main (the command line of the release)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kev-'));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const report = join(dir, 'trivy-postgres.json');
+  writeFileSync(report, JSON.stringify(POSTGRES_REPORT));
+  const run = (args, feed) => {
+    const summary = join(dir, `summary-${Math.random()}.md`);
+    const out = vi.fn();
+    const err = vi.fn();
+    const fetchImpl = vi.fn(async () =>
+      feed ? { ok: true, status: 200, json: async () => feed } : { ok: false, status: 503 },
+    );
+    return main(args, { fetchImpl, sleep: async () => {}, now: NOW, summary, out, err }).then(
+      (code) => ({
+        code,
+        out: out.mock.calls.join(''),
+        err: err.mock.calls.join(''),
+        summary: (() => {
+          try {
+            return readFileSync(summary, 'utf8');
+          } catch {
+            return '';
+          }
+        })(),
+      }),
+    );
+  };
+
+  it('passes, and writes the result to the output and the job summary', async () => {
+    const result = await run([`postgres:${report}`], FEED);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('KEV check passed');
+    expect(result.summary).toBe(result.out);
+  });
+
+  it('fails on an accepted finding in the catalog, and when the catalog cannot be fetched', async () => {
+    const listed = await run([`postgres:${report}`], listing('CVE-2025-68121'));
+    expect(listed.code).toBe(1);
+    expect(listed.summary).toContain('remove its entry from `.trivy/postgres/ignore.yaml`');
+    expect((await run([`postgres:${report}`], undefined)).code).toBe(1);
+  });
+
+  it('rejects arguments without the image or without a report', async () => {
+    for (const args of [[], [report], ['postgres:']]) {
+      const result = await run(args, FEED);
+      expect(result.code, String(args)).toBe(2);
+      expect(result.err).toContain('Usage');
+    }
+  });
+
+  it('sets the exit code of the process', () => {
+    const result = spawnSync(process.execPath, ['scripts/kev.js'], { encoding: 'utf8' });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('Usage: node scripts/kev.js');
   });
 });
