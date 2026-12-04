@@ -1,0 +1,11 @@
+# Container images of the repository's tooling, not of the application: one place where each is
+# pinned to a digest that Dependabot (docker-compose) updates (§2.10). Not part of the deployment
+# package (which takes only compose.yaml) and never started with the application.
+#
+# trivy: the Trivy of the test of the accepted image findings (`scripts/trivy-policy.spec.js`, job
+# "Trivy policy" of ci.yml). Its tag must equal the `version:` of the Trivy scans in release.yml and
+# image-scan.yml, which Dependabot does not update: a Dependabot update of this image fails the test
+# until both workflows move to the same version.
+services:
+  trivy:
+    image: aquasec/trivy:0.76.0@sha256:2416d1f74045b57274df1a340eee6b510cacd73c66a6ccb8da092b117eb7d222

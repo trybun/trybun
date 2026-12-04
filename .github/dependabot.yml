@@ -79,5 +79,9 @@ updates:
       docker-compose:
         applies-to: version-updates
         update-types: [minor, patch]
+        # The Trivy of compose.tools.yaml comes alone: its update also needs the `version:` of the
+        # Trivy scans in release.yml and image-scan.yml (test "Trivy policy"), which Dependabot does
+        # not update, and must not hold up the images of the application.
+        exclude-patterns: [aquasec/trivy]
     commit-message:
       prefix: fix(deps)

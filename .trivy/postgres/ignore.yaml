@@ -1,0 +1,15 @@
+# Accepted findings of the image ghcr.io/trybun/postgres: false positives and extensions (§2.10,
+# .trivy/README.md). Used only by the scans of this image (release and daily image scan).
+vulnerabilities:
+  # Go standard library compiled into gosu of the base image (#481); the flaw is in crypto/tls,
+  # which gosu (switching the user at container start) does not use. A false positive by the Go
+  # version of the binary: gosu is not rebuilt for vulnerabilities that do not apply to it (its
+  # SECURITY.md; tianon/gosu#176). Trivy knows a fixed Go version, so it is not a "no fix" finding.
+  # The image has no gosu since #643; the entry is for the published image of the current series
+  # (tag 0.4), which the daily scan still checks.
+  - id: CVE-2025-68121
+    paths:
+      - usr/local/bin/gosu
+    statement: gosu does not use crypto/tls; its maintainer treats the finding as a false positive and does not rebuild.
+    reviewed: 2026-12-04
+    ends: the release without gosu (#646)

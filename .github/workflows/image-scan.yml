@@ -1,7 +1,8 @@
 # Daily image scan (§2.10, §15.4): Trivy scans the published images of the supported series
-# (§2.11) and the images built from `main` for critical vulnerabilities, with the accepted risks of
-# .trivyignore.yaml, and uploads the results to GitHub code scanning. A finding opens a code
-# scanning alert; an accepted risk past its expiry date is reported again; a vulnerability that is
+# (§2.11) and the images built from `main` for critical vulnerabilities, with the accepted findings
+# of each image in .trivy/<service>/, and uploads the results to GitHub code scanning. A finding
+# opens a code scanning alert; an accepted finding that ends (a fix for a finding without one, an
+# extension past its date, .trivy/README.md) is reported again; a vulnerability that is
 # gone closes its alert with the next upload of the same category. A failed run on `main` keeps one
 # tracking issue open (job `report`, #568). No secrets, read-only permissions plus the upload of
 # the results and the tracking issue.
@@ -82,10 +83,15 @@ jobs:
     env:
       SERIES: ${{ matrix.slot == 'current' && needs.series.outputs.current || matrix.slot == 'previous' && needs.series.outputs.previous || '' }}
       SARIF: trivy-${{ matrix.service }}-${{ matrix.slot }}.sarif
+      REPORT: trivy-${{ matrix.service }}-${{ matrix.slot }}.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
       - name: Choose the image
         id: image
         env:
@@ -115,19 +121,32 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+      # Accepted findings of this image: .trivy/<service>/ (.trivy/README.md), as in the release.
+      - name: Write the policy of the image
+        if: ${{ steps.image.outputs.ref != '' }}
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: node scripts/trivy-policy.js "$SERVICE" "$RUNNER_TEMP/no-fix.rego"
       - name: Scan for critical vulnerabilities
         if: ${{ steps.image.outputs.ref != '' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SHOW_SUPPRESSED: 'true'
         with:
           version: v0.76.0
           image-ref: ${{ steps.image.outputs.ref }}
           scanners: vuln
           severity: CRITICAL
-          # Without it the SARIF report contains every severity.
-          limit-severities-for-sarif: true
-          format: sarif
-          output: ${{ env.SARIF }}
-          trivyignores: .trivyignore.yaml
+          format: json
+          output: ${{ env.REPORT }}
+          trivyignores: .trivy/${{ matrix.service }}/ignore.yaml
+          ignore-policy: ${{ runner.temp }}/no-fix.rego
+      # SARIF converted from the JSON with the Trivy of the scan step: only the critical findings
+      # that are not accepted. The empty ignore file keeps a .trivyignore of the working directory
+      # from applying.
+      - name: Convert the results for code scanning
+        if: ${{ steps.image.outputs.ref != '' }}
+        run: trivy convert --ignorefile '' --format sarif --output "$SARIF" "$REPORT"
       # A slot without an image (no release yet, or the previous series no longer supported)
       # uploads an empty result, which closes the alerts left in its category.
       - name: Report no image

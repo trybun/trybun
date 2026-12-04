@@ -10,3 +10,5 @@ docs/
 # Except the tests of the test environment's scripts (#352).
 !.ai/scripts/
 *.md
+# Raw Trivy reports, kept byte for byte as Trivy wrote them (test of the policy, §2.10).
+scripts/fixtures/trivy-policy/

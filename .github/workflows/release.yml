@@ -190,10 +190,18 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=${{ env.VERSION }}
             org.opencontainers.image.licenses=MIT
-      # No release with known critical vulnerabilities (§2.10); accepted risks with their expiry
-      # date are listed in .trivyignore.yaml.
+      # No release with known critical vulnerabilities (§2.10). Accepted findings of this image are in
+      # .trivy/<service>/ (.trivy/README.md): the ignore file and the policy of findings without a fix,
+      # written for the image. One JSON scan with the suppressed findings (TRIVY_SHOW_SUPPRESSED; the
+      # action has no input for it), from which the gate and the KEV check are made.
+      - name: Write the policy of the image
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: node scripts/trivy-policy.js "$SERVICE" "$RUNNER_TEMP/no-fix.rego"
       - name: Scan for critical vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SHOW_SUPPRESSED: 'true'
         with:
           version: v0.76.0
           # No cache in the release path: the action would restore the Trivy binary and its
@@ -202,8 +210,22 @@ jobs:
           image-ref: ${{ env.IMAGE }}
           scanners: vuln
           severity: CRITICAL
-          exit-code: '1'
-          trivyignores: .trivyignore.yaml
+          format: json
+          output: trivy-${{ matrix.service }}.json
+          trivyignores: .trivy/${{ matrix.service }}/ignore.yaml
+          ignore-policy: ${{ runner.temp }}/no-fix.rego
+      # The Trivy of the scan step (on the PATH); the empty ignore file keeps a .trivyignore of the
+      # working directory from applying.
+      - name: Block critical vulnerabilities
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: trivy convert --ignorefile '' --exit-code 1 --format table "trivy-$SERVICE.json"
+      # No accepted finding may be in CISA's Known Exploited Vulnerabilities catalog (§2.10); fails
+      # closed when the catalog cannot be read.
+      - name: Check the accepted findings against KEV
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: node scripts/kev.js "$SERVICE:trivy-$SERVICE.json"
       - name: Create the SBOM
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
