@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 // Coverage gate of CI (§2.14): unit and integration tests of all packages run together, and the
 // thresholds are checked once on the combined result. `pnpm test` and `pnpm test:integration`
@@ -33,7 +33,7 @@ export default defineConfig({
             '.ai/scripts/**/*.spec.js',
           ],
           // Needs Trivy from its pinned image: the job "Trivy policy" of ci.yml runs it.
-          exclude: ['scripts/trivy-policy.spec.js'],
+          exclude: [...configDefaults.exclude, 'scripts/trivy-policy.spec.js'],
         },
       },
       {
