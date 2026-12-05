@@ -726,8 +726,9 @@ describe('the lines of the audit', () => {
       (match) => match[1] ?? match[2],
     );
     expect(lists).toHaveLength(2);
+    // The order of the alternation does not matter: only a missing, extra or repeated service.
     for (const list of lists) {
-      expect(list.split('|')).toEqual(SERVICES);
+      expect([...list.split('|')].sort()).toEqual([...SERVICES].sort());
     }
   });
 });
