@@ -284,8 +284,8 @@ jobs:
             echo "Not on main: dry run, the tracking issue is left as it is." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          body=$(printf 'The daily image scan (`.github/workflows/image-scan.yml`) of `main` needs attention: a job failed, or an accepted finding of `.trivy/` is in KEV, overdue for its review or stale (§2.10, `.trivy/README.md`). This issue is opened and updated by the workflow, and closed by its first run that passes with nothing to report.\n\n%s\n\nAs of [this run](%s).\n\n<!-- image-scan-sections: %s -->' \
-            "$rendered" "$RUN_URL" "$(printf '%s' "$sections" | base64 -w 0)")
+          body=$(printf 'The daily image scan (`.github/workflows/image-scan.yml`) of `main` needs attention: a job failed, or an accepted finding of `.trivy/` is in KEV, overdue for its review or stale (§2.10, `.trivy/README.md`). This issue is opened and updated by the workflow, and closed by its first run that passes with nothing to report.\n\n%s\n\n%s\n\n<!-- image-scan-sections: %s -->' \
+            "$outcome" "$rendered" "$(printf '%s' "$sections" | base64 -w 0)")
           changed=false
           if [ "$sections" != "$previous" ]; then
             changed=true

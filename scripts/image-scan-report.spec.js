@@ -154,7 +154,9 @@ describe('the step that keeps the tracking issue', () => {
     expect(flag(create, '--title')).toBe('Image scan on main');
     expect(flag(create, '--label')).toBe('image-scan');
     const body = flag(create, '--body');
-    expect(body).toContain(`### Stale entries\n\n${STALE.stale[0]}`);
+    expect(body).toContain(
+      `The scan passed in [this run](${RUN_URL}).\n\n### Stale entries\n\n${STALE.stale[0]}`,
+    );
     expect(body).not.toContain('### KEV check');
     expect(sectionsOf(body)).toEqual(STALE);
   });
@@ -177,6 +179,20 @@ describe('the step that keeps the tracking issue', () => {
     expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue edit', 'issue close']);
     expect(sectionsOf(flag(calls[0], '--body'))).toEqual(EMPTY);
     expect(flag(calls[1], '--comment')).toMatch(/passed again in \[this run\]/);
+  });
+
+  it('opens the issue for a failed run with the failed jobs in the body', () => {
+    const { status, calls } = report({
+      passed: false,
+      result: { sections: EMPTY },
+      failedJobs: ['Scan web (main)'],
+    });
+    expect(status).toBe(0);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].slice(0, 2)).toEqual(['issue', 'create']);
+    expect(flag(calls[0], '--body')).toContain(
+      `The scan failed in [this run](${RUN_URL}):\n\n- Scan web (main) (failure)\n\nNo accepted finding needs attention.`,
+    );
   });
 
   it('comments on every failed run, with the failed jobs', () => {
