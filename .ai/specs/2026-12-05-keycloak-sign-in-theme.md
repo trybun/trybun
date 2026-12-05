@@ -184,14 +184,14 @@ No user documentation (`docs/user/`): the sign-in does not change in behaviour.
 
 Implementation must not start until every question has an answer.
 
-1. **Assumption to confirm – where the generator lives.** It moves from `packages/i18n/scripts/generate-keycloak-theme.js` to the root `scripts/` folder, since it now reads `@trybun/ui`, `@trybun/i18n` and `docs/brand/`, and it owns the whole theme folder. **Answer:** …
+1. **Assumption to confirm – where the generator lives.** It moves from `packages/i18n/scripts/generate-keycloak-theme.js` to the root `scripts/` folder, since it now reads `@trybun/ui`, `@trybun/i18n` and `docs/brand/`, and it owns the whole theme folder. **Answer:** yes, root `scripts/`, tests in the `scripts` Vitest project (maintainer, 2026-12-05).
 2. **Assumption to confirm – order of the implementation.** Three pull requests:
    - (1) the generator, the tokens, the mapping layer, the mark, the font, the favicon, `darkMode=false` and the E2E checks;
    - (2) the e-mail theme, the PNG mark, the texts and the snapshot test;
    - (3) the screen-reader test and, depending on its result, the title script or the recorded exception.
 
-   **Answer:** …
-3. **If screen readers announce the old title** (point 7): ship the script anyway, because the tab, the history and the bookmarks still gain a unique title, and record the gap only for screen-reader users? Or leave the script out and record the gap, as decided on #685? The first is the authors' own reasoning; no source was found either way. **Answer:** …
+   **Answer:** yes, three pull requests in this order (maintainer, 2026-12-05).
+3. **If screen readers announce the old title** (point 7): ship the script anyway, because the tab, the history and the bookmarks still gain a unique title, and record the gap only for screen-reader users? Or leave the script out and record the gap, as decided on #685? The first is the authors' own reasoning; no source was found either way. **Answer:** decided after the screen-reader test, before pull request (3); the question matters only if the test fails (maintainer, 2026-12-05).
 
 ## Acceptance criteria
 
@@ -213,3 +213,4 @@ Implementation must not start until every question has an answer.
 
 - 2026-12-05 – Created from the research and the decisions on #685.
 - 2026-12-05 – Review 1 (#689): outlined mark, one generator for the whole theme, title data from the catalogues, the login heading "Sign in", focus by kind of control, every reachable page, all five e-mails, Manrope from `@fontsource-variable/manrope`, E2E checks instead of screenshots.
+- 2026-12-05 – Answers to Q1–Q3.
