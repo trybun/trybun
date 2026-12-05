@@ -60,12 +60,20 @@ let runs = 0;
  * @param {object} options
  * @param {boolean} [options.passed] all of series, scan and audit-exceptions succeeded
  * @param {boolean} [options.onMain]
+ * @param {boolean} [options.audited] the job audit-exceptions succeeded
  * @param {any} [options.result] the result file of the audit: an object, a string, or none
  * @param {any[]} [options.issues] the issues with the label image-scan
  * @param {string[]} [options.failedJobs]
- * @returns {{ status: number, stderr: string, calls: string[][], summary: string }}
+ * @returns {{ status: number, stdout: string, stderr: string, calls: string[][], summary: string }}
  */
-function report({ passed = true, onMain = true, result, issues = [], failedJobs = [] } = {}) {
+function report({
+  passed = true,
+  onMain = true,
+  audited = true,
+  result,
+  issues = [],
+  failedJobs = [],
+} = {}) {
   const dir = join(work, String((runs += 1)));
   mkdirSync(join(dir, 'bin'), { recursive: true });
   writeFileSync(join(dir, 'bin/gh'), FAKE_GH);
@@ -96,6 +104,7 @@ function report({ passed = true, onMain = true, result, issues = [], failedJobs 
       GH_TOKEN: 'token',
       PASSED: String(passed),
       ON_MAIN: String(onMain),
+      AUDITED: String(audited),
       RUN_URL,
       RUN_ID: '7',
       RESULT: resultPath,
@@ -108,6 +117,7 @@ function report({ passed = true, onMain = true, result, issues = [], failedJobs 
     .filter((args) => !(args[0] === 'api' || (args[0] === 'issue' && args[1] === 'list')));
   return {
     status: run.status,
+    stdout: run.stdout,
     stderr: run.stderr,
     calls,
     summary: readFileSync(join(dir, 'summary.md'), 'utf8'),
@@ -289,8 +299,10 @@ describe('the step that keeps the tracking issue', () => {
     ['with a section that is not a list of lines', { sections: { ...EMPTY, stale: [1] } }],
   ])('keeps the previous sections when the result is %s', (_, result) => {
     const issues = [issueWith({ body: `Text.\n\n${marker(STALE)}` })];
+    // The audit job failed, so the run fails already: the step itself passes.
     const { status, calls, summary } = report({
       passed: false,
+      audited: false,
       result,
       issues,
       failedJobs: ['Audit the accepted findings'],
@@ -304,15 +316,31 @@ describe('the step that keeps the tracking issue', () => {
     );
   });
 
-  it('says in the issue that the sections are kept, also in a passing run', () => {
-    const open = report({ issues: [issueWith({ body: `Text.\n\n${marker(STALE)}` })] });
-    expect(open.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
-    expect(flag(open.calls[0], '--body')).toBe(KEPT);
-    const closing = report({ issues: [issueWith({})] });
-    expect(closing.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue close']);
-    expect(flag(closing.calls[0], '--comment')).toBe(
-      `The scan passed again in [this run](${RUN_URL}), and no accepted finding needs attention.\n\n${KEPT}`,
-    );
+  it('fails the step when the result is missing while the audit job succeeded, after the issue', () => {
+    const withEntries = report({ issues: [issueWith({ body: `Text.\n\n${marker(STALE)}` })] });
+    expect(withEntries.status).toBe(1);
+    expect(withEntries.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
+    expect(flag(withEntries.calls[0], '--body')).toBe(KEPT);
+    // Not closed: the result of this run is not known.
+    const empty = report({ issues: [issueWith({})] });
+    expect(empty.status).toBe(1);
+    expect(empty.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
+    expect(flag(empty.calls[0], '--body')).toBe(KEPT);
+    // No issue is opened for it: the failed run is the signal.
+    for (const issues of [[], [issueWith({ state: 'CLOSED' })]]) {
+      expect(report({ issues })).toMatchObject({ status: 1, calls: [] });
+    }
+    const dryRun = report({ onMain: false, issues: [issueWith({})] });
+    expect(dryRun).toMatchObject({ status: 1, calls: [] });
+    expect(dryRun.stdout).toContain(`::error::${KEPT}`);
+  });
+
+  it('passes the step with a valid result, also when another job failed', () => {
+    expect(report({ result: { sections: EMPTY } }).status).toBe(0);
+    expect(
+      report({ passed: false, result: { sections: EMPTY }, failedJobs: ['Scan web (main)'] })
+        .status,
+    ).toBe(0);
   });
 
   it.each([
@@ -334,7 +362,8 @@ describe('the step that keeps the tracking issue', () => {
     ],
   ])('keeps the previous sections when a line holds %s', (_, sections) => {
     const issues = [issueWith({ body: `Text.\n\n${marker(OVERDUE)}` })];
-    const { calls, summary } = report({ result: { sections }, issues });
+    const { status, calls, summary } = report({ result: { sections }, issues });
+    expect(status).toBe(1);
     expect(summary).toMatch(/the sections of the previous run are kept/);
     expect(summary).toContain(OVERDUE.overdue[0]);
     // The sections are those of the previous run: the body stays, a comment says they are kept.
