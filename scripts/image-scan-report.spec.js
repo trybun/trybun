@@ -189,11 +189,30 @@ describe('the step that keeps the tracking issue', () => {
     const result = report({ result: { sections: EMPTY } });
     expect(result).toMatchObject({ status: 0, calls: [] });
     expect(result.summary).toMatch(/The scan passed[\s\S]*No accepted finding needs attention\./);
-    // Closed by the workflow: the body is already that of a passing run.
+    // Closed by this workflow: its body is already that of a passing run.
     expect(
       report({
         result: { sections: EMPTY },
         issues: [issueWith({ state: 'CLOSED', body: bodyOf(EMPTY) })],
+      }).calls,
+    ).toEqual([]);
+  });
+
+  it('takes over a closed issue of the old title on a passing run, without reopening or commenting', () => {
+    const closed = { number: 610, title: 'Image scan fails', state: 'CLOSED' };
+    const passed = report({
+      result: { sections: EMPTY },
+      issues: [issueWith({ ...closed, body: 'Old text.' })],
+    });
+    expect(passed.calls.map((call) => call.slice(0, 3).join(' '))).toEqual(['issue edit 610']);
+    expect(flag(passed.calls[0], '--title')).toBe('Image scan on main');
+    const body = flag(passed.calls[0], '--body');
+    expect(body).toBe(bodyOf(EMPTY, { runUrl: RUN_URL }));
+    // Renamed and brought up to date: the next passing run makes no call.
+    expect(
+      report({
+        result: { sections: EMPTY },
+        issues: [issueWith({ ...closed, title: 'Image scan on main', body })],
       }).calls,
     ).toEqual([]);
   });
@@ -203,6 +222,7 @@ describe('the step that keeps the tracking issue', () => {
     const passed = report({ result: { sections: EMPTY }, issues });
     expect(passed.status).toBe(0);
     expect(passed.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue edit']);
+    expect(flag(passed.calls[0], '--title')).toBe('Image scan on main');
     const body = flag(passed.calls[0], '--body');
     expect(body).toBe(bodyOf(EMPTY, { runUrl: RUN_URL }));
     // A later failed audit keeps the sections of that run, not the stale entry from before.
