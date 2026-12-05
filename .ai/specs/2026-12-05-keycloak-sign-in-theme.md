@@ -38,7 +38,7 @@ The research note above compares the options and records a probe on Keycloak 26.
 - They meet the rules of §13.4 that a theme can reach: 44 px targets on phones and tablets, a 3:1 boundary of form fields, the focus indicator of each kind of control, forced colours.
 - Every page has a unique translated title (WCAG 2.4.2), as far as the screen-reader test of this specification allows. Where it does not, the gap is recorded and tracked.
 - Every e-mail Keycloak can send to users shows the mark and the brand colours. Its texts are Trybun's own, in every language of the catalogues.
-- The theme keeps working across Keycloak updates with one place to change: the mapping layer at the move to `keycloak.v3`.
+- The theme keeps working across Keycloak updates. At the move to `keycloak.v3` only the hand-written files (the mapping layer and the title script) and the parent in the generator change.
 
 ## Non-goals
 
@@ -52,59 +52,74 @@ The research note above compares the options and records a probe on Keycloak 26.
 
 ### One generator for the theme
 
-1. **One generator owns the whole theme folder** `docker/keycloak/themes/trybun/`. The theme's `theme.properties` files, messages, tokens, data files, mark, favicon and fonts are all generated, so one `--check` compares the whole folder. The only hand-written files are the mapping layer (point 4) and the title script (point 7).
-   - It is the existing generator, extended. Since it now reads `@trybun/ui` as well as `@trybun/i18n`, it moves out of `@trybun/i18n` to the root `scripts/` folder (a resolved assumption, Q1).
-   - `pnpm build` runs it, `pnpm lint` runs its `--check`, and its tests run in the `scripts` Vitest project.
+1. **One generator owns the whole theme folder** `docker/keycloak/themes/trybun/`. Everything in it is generated or copied by the generator, so one `--check` compares the whole folder:
+   - the `theme.properties` files, the messages, the tokens with their `@font-face` rules, the title data and the e-mail layout template are generated;
+   - the mark, its PNG, the favicon, the font files and the font licence are copied.
+
+   The only hand-written files are the mapping layer (point 5) and the title script (point 7).
+   - **Location:** the existing generator, extended. Since it now reads `@trybun/ui`, `@trybun/i18n`, `@fontsource-variable/manrope` and `docs/brand/`, it moves out of `@trybun/i18n` to the root `scripts/` folder (Q1).
+   - **Root devDependencies:** `@formatjs/icu-messageformat-parser` (the generator's parser today), `@fontsource-variable/manrope` (used by `@trybun/ui`) and `postcss` (to read `globals.css`). The versions are those already in the lockfile, so no new package enters the supply chain; §2.10 applies to them like to every dependency.
+   - **Wiring:** `pnpm build` runs it through a root task of `turbo.json` (`//#…`) with its sources as inputs; `pnpm lint` runs its `--check`; its unit tests run in the `scripts` Vitest project.
 2. **Messages of the catalogues** follow the rules of the existing generator: only text and positional arguments (`{0}`), turned into Java `MessageFormat`. Two extensions:
-   - **Plural:** an ICU `plural` with the categories `one` and `other` is turned into a Java `ChoiceFormat` (`{0,choice,1#…|1<…}`). This is enough for the link-expiry units, whose Polish genitive takes one form for 1 and another for every other number ("w ciągu 1 minuty", "2 minut", "5 minut", "22 minut").
-   - **HTML in e-mail bodies:** only the e-mail keys ending in `BodyHtml` may contain HTML, parsed with `@formatjs`' `ignoreTag`. The generator accepts only the elements `p`, `a` (its `href` only `{n}`), `strong`, `br`, `ol` and `li`, without attributes otherwise, and fails on anything else. Keycloak still passes these bodies through `kcSanitize`. Login messages never contain HTML (Keycloak 26.5).
+   - **Plural:** an ICU `plural` with the categories `one` and `other` is turned into a Java `ChoiceFormat` (`{0,choice,1#…|1<…}`). This is enough for the link-expiry units, whose Polish genitive takes one form for 1 and another for every other number ("w ciągu 1 minuty", "2 minut", "5 minut", "22 minut"). A unit test of the generator checks the output for 1, 2, 5, 12 and 22.
+   - **Rich text in e-mail bodies:** the e-mail keys ending in `BodyHtml` use ICU rich-text tags, the convention of the application (`<link>{identifier}</link>`).
+     - The generator turns the tags `p`, `strong`, `br`, `ol`, `li` and `link` into HTML. `link` wraps a positional argument and becomes `<a href="{n}">`. It fails on any other tag.
+     - The catalogues hold no raw HTML, so the catalogue test and the pseudo-locale work unchanged.
+     - Keycloak still passes these bodies through `kcSanitize`. Login messages never contain markup (Keycloak 26.5).
 
 ### Sign-in pages
 
 3. **The login theme `trybun` stays a child of `keycloak.v2`.** Its generated `theme.properties` sets:
    - `darkMode=false`;
    - `styles=css/styles.css css/trybun-tokens.css css/trybun.css` (the parent's stylesheets first, Trybun's after them);
-   - `scripts=js/trybun-title.js`;
    - `favicons` pointing to the brand's icon;
-   - `locales` from the catalogues.
+   - `locales` from the catalogues;
+   - when the title script ships (point 7): `scripts=js/trybun-title-data.js js/trybun-title.js`.
 4. **Tokens, generated** (`css/trybun-tokens.css`): the light tokens of `packages/ui/src/styles/globals.css`, with a `--trybun-` prefix and every `var()` reference resolved to its final value. The set:
    - the colours of `:root`;
    - the shadows (`--shadow-*`);
    - the sizes of `:root` (`--control-height`, `--target-min`, …) together with their compact block `@media (width >= 80rem) and (pointer: fine)`;
    - the radii of `@theme inline`;
-   - the font family.
+   - the font family, and the `@font-face` rules of the copied Manrope files with their unicode ranges.
 
    `.dark` is not read (light only).
 5. **Mapping layer** (`css/trybun.css`, written by hand), the only file that names PatternFly or Keycloak variables and classes. It sets values only from `--trybun-*`; a test fails on a literal colour, length or shadow in it. It covers:
    - **Global variables:** the PF5 colour, link, text, border, radius and font variables, plus `--keycloak-logo-*` and `--keycloak-card-top-color`.
-   - **Targets:** buttons, form fields (the `<input>` itself, not only its wrapper), text links, the language selector, the password-visibility toggle and the GitHub, Microsoft and Google buttons are at least `--trybun-target-min` (44 px) on phones and tablets. Compact sizes on `xl` with a fine pointer follow `globals.css`.
+   - **Targets:** at least `--trybun-target-min` (44 px) on phones and tablets for:
+     - buttons, and the GitHub, Microsoft and Google buttons;
+     - form fields (the `<input>` itself, not only its wrapper) and the language selector;
+     - checkboxes with their labels ("Remember me", "Sign out from other devices");
+     - text links and the password-visibility toggle.
+
+     Compact sizes on `xl` with a fine pointer follow `globals.css`.
    - **Form fields:** the text colour of the product, a boundary of `--input` (3:1, WCAG 1.4.11), and the danger colour on an invalid field (`aria-invalid`). PatternFly's underline is removed.
    - **Focus, by kind of control (§13.4):**
-     - a bordered control (field, select, outlined button) gets the border in `--ring` plus a 1 px ring;
-     - a borderless element (text link, language selector, password toggle) gets a 2 px ring;
+     - a bordered control (field, the language selector `<select>`, checkbox, outlined button) gets the border in `--ring` plus a 1 px ring;
+     - a borderless element (text link, password toggle) gets a 2 px ring;
      - a filled button gets a 2 px ring after a 2 px gap in the background colour;
      - an invalid field keeps the danger colour of §13.4.
    - **Forced colours:** a 2 px outline in `Highlight` only on the focused element; no shadows.
    - **The card:** `--radius-dialog`, `--shadow-raised`, the `--sunken` page background, the brand top border.
    - **Identity-provider buttons:** styled by their button classes, not by the icon classes that Keycloak 26.8 changed (#50992).
-6. **Mark, font and favicon**, generated into the theme's resources:
-   - **Mark:** `img/trybun-logo-light.svg`, a copy of `docs/brand/trybun-logo-light.svg` with the wordmark converted to outlines. A browser shows an SVG used as an image without the page's web fonts, so a `<text>` wordmark would fall back to another font. The generator converts the text with Manrope ExtraBold from `@fontsource-variable/manrope`, the same font the brand PNGs use (`docs/brand/README.md`).
-     - It is shown by `#kc-header-wrapper::before` at no less than the brand's minimum width of 80 px.
-     - The realm's display name stays in the page for assistive technology.
-   - **Font:** the latin and latin-ext WOFF2 files of `@fontsource-variable/manrope` (already a dependency of `@trybun/ui`, SIL OFL 1.1) and its licence file are copied into the theme.
+6. **Mark, font and favicon**, copied into the theme's resources:
+   - **Mark:** `img/trybun-logo-light.svg`, a copy of the brand asset `docs/brand/trybun-logo-light-outlined.svg`.
+     - **The asset:** the logo with the wordmark converted to outlines in Manrope ExtraBold. A browser shows an SVG used as an image without the page's web fonts, so a `<text>` wordmark would fall back to another font; the outlined file also serves print and design tools, as `docs/brand/README.md` asks. It is made once by a procedure documented in `docs/brand/README.md`, like the brand PNGs, and remade when the logo changes.
+     - **Display:** `#kc-header-wrapper::before`, at no less than the brand's minimum width of 80 px.
+     - **Accessible name:** the realm's display name stays in the page for assistive technology.
+   - **Font:** the latin and latin-ext WOFF2 files of `@fontsource-variable/manrope` (SIL OFL 1.1) and its licence file.
    - **Favicon:** the brand's icon, as in the web application.
 7. **Page titles** (WCAG 2.4.2, §13.4):
    - **The format** is the one of the application, `{heading} – Trybun`, from the catalogue entries `app.titlePart` and `app.title`.
-     - The generator writes one data file per locale (`js/trybun-title.<locale>.json`) with the joined pattern.
-     - The script `js/trybun-title.js` (hand-written, no inline script, no copied template) runs after `DOMContentLoaded`. It reads the data file of `<html lang>` and sets `document.title` from `textContent.trim()` of `<h1 id="kc-page-title">`.
-     - Without the heading or the data file, the title stays as Keycloak renders it.
-   - **The login heading** `keycloak.loginAccountTitle` becomes "Zaloguj się" / "Sign in" (the mark above the card already shows the brand), so the login's title is "Zaloguj się – Trybun", like `signIn.tabTitle` of the application.
+     - The generator writes `js/trybun-title-data.js`, which defines the joined pattern of every locale. It is listed before the script in `scripts=`, so both load synchronously, with no request of their own.
+     - The script `js/trybun-title.js` (hand-written, no inline script, no copied template) runs at `DOMContentLoaded`. It takes the pattern of `<html lang>` and sets `document.title` from `textContent.trim()` of `<h1 id="kc-page-title">`.
+     - Without the heading or the pattern, the title stays as Keycloak renders it.
+   - **The login heading** `keycloak.loginAccountTitle` becomes "Zaloguj się" / "Sign in" (the mark above the card already shows the brand), so the login's title is "Zaloguj się – Trybun", like `signIn.tabTitle` of the application. The tests that assert the old heading change with it (`apps/web/e2e/sign-in.spec.ts`, `apps/server/test/keycloak/realm.integration.spec.ts`).
    - **Gate:** a manual test with screen readers on a full page load:
      - NVDA with Firefox and with Chrome on Windows;
      - VoiceOver with Safari on macOS and on iOS;
      - on the sign-in, the password reset and the 2FA set-up.
 
-     The result goes into the implementation pull request with the versions used. If the new title is announced, the script ships as the interim fix. If it is not, the gap of §13.4 is recorded (Changes to the system specification) and tracked by an issue; whether the script still ships for the tab, the history and the bookmarks is Q3.
+     The result goes into the implementation pull request with the versions used. If the new title is announced, the script and its data ship as the interim fix. If it is not, the gap of §13.4 is recorded (Changes to the system specification) and tracked by an issue; whether the script still ships for the tab, the history and the bookmarks is Q3.
    - **Removal:** an issue is opened to replace the script when Keycloak offers titles per page through messages (keycloak/keycloak#55459, `loginTitle.<template>`). The titles then become generated theme messages.
 8. **The pages covered** are every login template the realm's flows can reach. With today's configuration:
    - `login` (with and without the GitHub, Microsoft and Google buttons, and with an error);
@@ -115,36 +130,45 @@ The research note above compares the options and records a probe on Keycloak 26.
    - the first broker login pages: `idp-review-user-profile`, `login-idp-link-confirm`, re-authentication (`login`);
    - `login-page-expired`, `error` and `info`.
 
-   A new flow that reaches another template brings it into the tests of point 12.
+   A new flow that reaches another template brings it into the tests of point 13.
 
 ### E-mails
 
 9. **The e-mail theme `trybun`** (`email/`, `parent=keycloak`, generated `theme.properties` with `locales`) is set as the realm's `emailTheme` (`docker/keycloak/realm/trybun.yaml`).
-   - It overrides only the layout macro `html/template.ftl`: the mark, a brand top border, the card on the `--sunken` background, a footer with the product name. The generator writes the template with the token values inlined, since e-mail clients do not read custom properties.
-   - The page templates of the e-mails (`html/*.ftl`, `text/*.ftl`) stay Keycloak's. The plain-text e-mails keep Keycloak's plain layout, with Trybun's texts.
-   - The e-mail goes out in the language of the user's `locale` attribute (set by the API, §13.1), else the realm's default.
-10. **The mark in e-mails** is `img/trybun-logo-light.png`:
-    - 2× its display size, transparent background, rendered from the outlined SVG by the procedure of `docs/brand/README.md` (Chromium through Playwright, grayscale antialiasing);
+   - **Layout:** it overrides only the layout macro `html/template.ftl`, with the mark, a brand top border, the card on the `--sunken` background and a footer with the product name. The generator writes the template with the token values inlined, since e-mail clients do not read custom properties.
+   - **Page templates:** the page templates of the e-mails (`html/*.ftl`, `text/*.ftl`) stay Keycloak's. The plain-text e-mails keep Keycloak's plain layout, with Trybun's texts.
+   - **Language:** the e-mail goes out in the language of the user's `locale` attribute (set by the API, §13.1), else the realm's default.
+10. **The mark in e-mails** is `img/trybun-logo-light.png`, a copy of the brand asset `docs/brand/trybun-logo-light-email.png`:
+    - 2× its display size, transparent background, made once from the outlined SVG by the procedure of `docs/brand/README.md` (Chromium through Playwright, grayscale antialiasing), like the other brand PNGs;
     - loaded from `${url.resourcesUrl}` with `width`, inline `max-width` and `alt="Trybun"`;
     - no SVG (Gmail rasterizes it, Outlook 2007–2016 does not show it), no data URI, no CID.
 11. **Texts:**
-    - **Which e-mails:** subject, plain-text body and HTML body of all five e-mails Keycloak can send to users: password reset (`passwordReset*`), action e-mail (`executeActions*`, with the `requiredAction.*` names it lists), e-mail verification (`emailVerification*`), organization invitation (`orgInvite*`) and identity-provider link (`identityProviderLink*`).
-      - The last three are off by default in the realm today, but an Administrator can switch them on in Keycloak (§15.5), so they get Trybun's texts too.
-      - The link-expiry units (`linkExpirationFormatter.timePeriodUnit.*`) are included, in the genitive the Polish sentence needs.
-    - **Where they come from:** they live in the `keycloak` namespace of the catalogues and are generated into `email/messages/messages_<locale>.properties`.
-12. **Guard against upstream changes:**
-    - **The snapshot:** a test of the `scripts` project reads the `msg("…", …)` calls of every overridden e-mail key from the `.ftl` files of Keycloak's themes JAR, in the pinned image. It compares the argument expressions, not only their number, with a recorded snapshot and fails on any difference. Example: commit bacb4136b on Keycloak's `main` changed `{3}` of `executeActions` from text to an `<ol>` list without changing the number.
-    - **Reading the JAR:** the test extracts the JAR from the image (`docker run --entrypoint cat`) into a cache keyed by the image digest. It runs in CI whenever the Keycloak pin changes, and the pins are kept equal by `pnpm lint` (§2.10).
+    - **The rule:** every e-mail of Keycloak's `base` e-mail theme that a user of the realm can receive gets Trybun's subject, plain-text body and HTML body. An e-mail is "receivable" when a setting an Administrator can change in Keycloak (§15.5) can send it, even if the realm has it off today. At 26.8.2 these are:
+      - the password reset (`passwordReset*`) and the action e-mail (`executeActions*`, with the `requiredAction.*` names it lists);
+      - the e-mail verification (`emailVerification*`), also with a code (`emailVerificationBodyCode`);
+      - the confirmation of an e-mail change (`emailUpdateConfirmation*`);
+      - the organization invitation (`orgInvite*`, also `orgInviteBodyPersonalized*`);
+      - the identity-provider link (`identityProviderLink*`);
+      - the event e-mails of the `email` event listener (`event*`: failed sign-in, removed and updated credentials, password and OTP, temporary and permanent lockout);
+      - the link-expiry units (`linkExpirationFormatter.timePeriodUnit.*`), in the genitive the Polish sentence needs.
+    - **Excluded, with the reason:**
+      - `email-test`: sent only to an Administrator who tests the SMTP settings in the admin console (Non-goals);
+      - `verifiable-credential-offer` and `workflow-notification`: they belong to Keycloak features that are not enabled in the image (`KC_FEATURES`). Enabling one brings its e-mail into this rule.
+    - **Where they come from:** the `keycloak` namespace of the catalogues, generated into `email/messages/messages_<locale>.properties`.
+12. **Guard against upstream changes** (own Vitest project `keycloak-theme`, like `trivy-policy`: excluded from `scripts` and `test:coverage`, with its own CI job that has Docker):
+    - **Image:** the test uses the Keycloak image of `compose.yaml`, like `apps/server/test/keycloak/keycloak.ts`, and extracts the themes JAR from it (`docker run --entrypoint cat`).
+    - **Arguments:** for every overridden e-mail key it reads the `msg("…", …)` calls from the `.ftl` files and compares the argument expressions, not only their number, with a recorded snapshot. It fails on any difference. Example: commit bacb4136b on Keycloak's `main` changed `{3}` of `executeActions` from text to an `<ol>` list without changing the number.
+    - **Templates:** it fails when the `base` e-mail theme has a template that point 11 neither covers nor excludes, so a new e-mail of a Keycloak update cannot go out with Keycloak's texts unnoticed.
     - **On a Keycloak update:** the texts, the expiry units and the snapshot change together.
 
-### Tests of the sign-in pages
+### Tests
 
-13. The existing Playwright E2E of `apps/web` reaches Keycloak in CI (job "E2E and Lighthouse").
-    - **What it checks:** on every page of point 8 (where a flow of the E2E environment can reach it), in every language of the catalogues, on a phone, a tablet and a desktop, it asserts through computed styles and bounding boxes:
+13. **Sign-in pages:** the existing Playwright E2E of `apps/web` reaches Keycloak in CI (job "E2E and Lighthouse").
+    - **What it checks:** on every page of point 8 that the E2E environment reaches, in every language of the catalogues, on a phone, a tablet and a desktop, it asserts through computed styles and bounding boxes:
       - brand colours on the primary button, links and focus;
       - Manrope as the computed font and loaded;
       - no PatternFly blue;
-      - every target at least 44 × 44 px on phones and tablets;
+      - every target of point 5 at least 44 × 44 px on phones and tablets;
       - field boundaries of at least 3:1;
       - the focus indicator of each kind of control;
       - with a dark `colorScheme`, a light page and no `pf-v5-theme-dark`;
@@ -152,12 +176,19 @@ The research note above compares the options and records a probe on Keycloak 26.
       - the title of point 7, when the script ships.
     - **The axe check** of `accessibility.ts` runs on these pages too.
     - **No screenshot comparison.** It would be a new pattern, and it cannot prove colours or sizes.
-    - **Pages the E2E environment cannot reach** are named in the test with the reason. Example: the identity-provider buttons need a provider; the second realm of `apps/server/test/keycloak/` shows how one can be set up.
+    - **Pseudo-locale:** the width checks of §2.9 in `en-XA` do not apply. `en-XA` is not a language of Keycloak (§13.1), and Keycloak's own texts cannot be pseudo-localized.
+    - **Unreachable pages:** each page the E2E environment cannot reach (the first broker login pages and the identity-provider buttons, without a provider; the 2FA set-up, if every seeded account already has OTP) is named in the test with the reason. An issue tracks each one until the E2E stack can reach it, e.g. with a provider realm.
+14. **E-mails:** a password-reset E2E with its own account (not a seeded account of `auth.setup.ts`):
+    - it reads the e-mail from Mailpit, which the E2E environment already runs;
+    - it checks the mark, the brand border, the footer, the subject and the language of the account;
+    - it follows the link to `login-update-password`.
+
+    Reading Mailpit is a new test pattern; the implementation proposes it under Rule 12 (§18).
 
 ### Updates of Keycloak
 
-14. **On the move to Keycloak 27** only `css/trybun.css` and `js/trybun-title.js` are migrated to `keycloak.v3` (PatternFly 6), with Keycloak's migration script `migrate-login-theme-pf5-to-pf6.mjs` as a starting point. Generated files, mark, font, e-mail theme and texts stay. An issue is opened for it when this specification is implemented.
-15. **On every Keycloak update** the checks of §2.10 apply, plus the snapshot test of point 12 and the E2E checks of point 13.
+15. **On the move to Keycloak 27** the hand-written `css/trybun.css` and `js/trybun-title.js` are migrated to `keycloak.v3` (PatternFly 6), with Keycloak's migration script `migrate-login-theme-pf5-to-pf6.mjs` as a starting point. The generator changes the `parent` and the parent's stylesheet in `theme.properties`. Tokens, mark, font, e-mail theme and texts stay. An issue is opened for it when this specification is implemented.
+16. **On every Keycloak update** the checks of §2.10 apply, plus the snapshot test of point 12 and the E2E checks of points 13 and 14.
 
 ## Changes to the system specification
 
@@ -166,8 +197,8 @@ The research note above compares the options and records a probe on Keycloak 26.
 | §13.1 | Login screens *and Keycloak e-mails* are translated: the texts of the e-mail theme are generated from the catalogues like the login messages, and e-mails follow the user's language. |
 | §13.4 | Page titles: the sign-in pages of Keycloak get `{heading} – Trybun` from a script of the theme until Keycloak offers titles per page (or, if the screen-reader test fails: a recorded exception, tracked by an issue, until then). Targets, field boundaries, the focus indicator of each kind of control and forced colours apply to the sign-in pages. |
 | §15.5 | *Automatic Keycloak configuration*: the realm sets the e-mail theme `trybun`. The login theme is light only (`darkMode=false`) until the application has a dark theme. |
-| §2.14 *Automated quality gates*, row *Generated code* | Adds the Keycloak theme: `theme.properties`, the login and e-mail messages, the tokens, the title data, the e-mail layout template, the outlined mark, its PNG, the favicon and the font files, all generated from `@trybun/ui`, `@trybun/i18n` and `docs/brand/`. |
-| [`docs/brand/README.md`](../../docs/brand/README.md) | Copies of the mark: the Keycloak themes (outlined SVG, PNG at 2× for e-mails, favicon), next to the copies of the web application. |
+| §2.14 *Automated quality gates*, row *Generated code* | Adds the Keycloak theme: `theme.properties`, the login and e-mail messages, the tokens with their `@font-face` rules, the title data and the e-mail layout template, generated from `@trybun/ui` and `@trybun/i18n`; the mark, its PNG and the favicon copied from `docs/brand/`, and the font files with their licence copied from `@fontsource-variable/manrope`. |
+| [`docs/brand/README.md`](../../docs/brand/README.md) | New assets: the outlined logo and the e-mail PNG, with their procedure. Copies of the mark: the Keycloak themes, next to the copies of the web application. |
 
 New or changed glossary terms (code identifier, EN/PL labels):
 
@@ -175,8 +206,9 @@ New or changed glossary terms (code identifier, EN/PL labels):
 
 Also:
 - `.ai/memory/keycloak.md`: the theme files, the snapshot test, what to check on a Keycloak update and at 27.
-- `README.md`, where it lists the generated files.
+- `README.md`, where it lists the generated files and the Vitest projects.
 - The comment in `docker/keycloak/realm/trybun.yaml` that says "Keycloak sends no e-mails (ADR 0009)": the password reset is on.
+- `vitest.config.ts` and `.github/workflows/ci.yml` (the `keycloak-theme` project and its job), `turbo.json` (the root task).
 
 No user documentation (`docs/user/`): the sign-in does not change in behaviour.
 
@@ -184,10 +216,10 @@ No user documentation (`docs/user/`): the sign-in does not change in behaviour.
 
 Implementation must not start until every question has an answer.
 
-1. **Assumption to confirm – where the generator lives.** It moves from `packages/i18n/scripts/generate-keycloak-theme.js` to the root `scripts/` folder, since it now reads `@trybun/ui`, `@trybun/i18n` and `docs/brand/`, and it owns the whole theme folder. **Answer:** yes, root `scripts/`, tests in the `scripts` Vitest project (maintainer, 2026-12-05).
+1. **Assumption to confirm – where the generator lives.** It moves from `packages/i18n/scripts/generate-keycloak-theme.js` to the root `scripts/` folder, since it now reads several packages and `docs/brand/`, and it owns the whole theme folder. **Answer:** yes, root `scripts/`, unit tests in the `scripts` Vitest project (maintainer, 2026-12-05); the Docker test has its own project (review 2).
 2. **Assumption to confirm – order of the implementation.** Three pull requests:
-   - (1) the generator, the tokens, the mapping layer, the mark, the font, the favicon, `darkMode=false` and the E2E checks;
-   - (2) the e-mail theme, the PNG mark, the texts and the snapshot test;
+   - (1) the brand assets, the generator, the tokens, the mapping layer, the mark, the font, the favicon, `darkMode=false` and the E2E checks of point 13;
+   - (2) the e-mail theme, the PNG mark, the texts, the snapshot test and the e-mail E2E of point 14;
    - (3) the screen-reader test and, depending on its result, the title script or the recorded exception.
 
    **Answer:** yes, three pull requests in this order (maintainer, 2026-12-05).
@@ -195,16 +227,16 @@ Implementation must not start until every question has an answer.
 
 ## Acceptance criteria
 
-- [ ] Every page of point 8 that the E2E environment reaches shows Trybun's colours, Manrope and the mark, in every language of the catalogues. The E2E checks of point 13 pass. Unreachable pages are listed in the test with the reason.
+- [ ] Every page of point 8 that the E2E environment reaches shows Trybun's colours, Manrope and the mark, in every language of the catalogues. The E2E checks of point 13 pass. Each unreachable page is named in the test and tracked by an issue.
 - [ ] The wordmark of the mark is drawn in Manrope (outlines), not in a fallback font.
-- [ ] Every colour, length and shadow of `css/trybun.css` comes from `--trybun-*`; a test fails on a literal. `pnpm lint` fails when any generated file of the theme differs from its sources.
-- [ ] Buttons, form fields, text links, the language selector, the password toggle and the identity-provider buttons have a 44 × 44 px target on phones and tablets.
+- [ ] Every colour, length and shadow of `css/trybun.css` comes from `--trybun-*`; a test fails on a literal. `pnpm lint` fails when any file of the theme folder differs from what the generator writes or copies.
+- [ ] The targets of point 5 are at least 44 × 44 px on phones and tablets.
 - [ ] Field boundaries reach 3:1. Focus follows §13.4 for each kind of control. Under forced colours the 2 px `Highlight` outline shows on the focused element only.
 - [ ] With a dark system setting the pages stay light; `<html>` never gets `pf-v5-theme-dark`.
-- [ ] The realm name stays available to assistive technology. No login message contains HTML. E-mail HTML is limited to the allowed elements.
+- [ ] The realm name stays available to assistive technology. No login message contains markup. The catalogues hold no raw HTML; e-mail bodies use only the allowed rich-text tags.
 - [ ] Page titles: the screen-reader test is recorded in the implementation pull request. Then either every page of point 8 has `{heading} – Trybun`, or §13.4 records the exception and an issue tracks it. In both cases an issue tracks the move to `loginTitle.<template>`. The login's title is "Zaloguj się – Trybun" / "Sign in – Trybun".
-- [ ] All five e-mails show the PNG mark, the brand border and the footer. Their subjects, plain-text and HTML bodies come from `@trybun/i18n`, in the language of the user's `locale`. Polish expiry phrases are grammatical for 1, 2, 5, 12 and 22 of each unit.
-- [ ] The snapshot test fails when an argument expression of an overridden key changes in the `.ftl` files of the pinned Keycloak version.
+- [ ] Every e-mail of point 11 has Trybun's subject, plain-text and HTML body from `@trybun/i18n`, in every language of the catalogues, with the PNG mark, the brand border and the footer in HTML. The password-reset E2E of point 14 passes. Polish expiry phrases are grammatical for 1, 2, 5, 12 and 22 of each unit (unit test of the generator).
+- [ ] The snapshot test fails when an argument expression of an overridden key changes, or when the `base` e-mail theme gains a template that point 11 neither covers nor excludes.
 - [ ] Issues exist for the move to `keycloak.v3` at Keycloak 27 and for the replacement of the title script.
 - [ ] Works on phone, tablet and desktop (Rule 9).
 - [ ] User documentation and product tour updated where relevant (Rules 3, 4): none expected, since the behaviour does not change.
@@ -214,3 +246,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-05 – Created from the research and the decisions on #685.
 - 2026-12-05 – Review 1 (#689): outlined mark, one generator for the whole theme, title data from the catalogues, the login heading "Sign in", focus by kind of control, every reachable page, all five e-mails, Manrope from `@fontsource-variable/manrope`, E2E checks instead of screenshots.
 - 2026-12-05 – Answers to Q1–Q3.
+- 2026-12-05 – Review 2 (#689): rich-text tags instead of raw HTML, outlined logo and e-mail PNG as brand assets, root devDependencies and wiring, own Vitest project for the snapshot test, the rule for e-mails with exclusions, synchronous title data, select and checkboxes, the password-reset E2E with Mailpit, tracked unreachable pages.
