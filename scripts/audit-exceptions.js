@@ -202,7 +202,7 @@ export function audit({ inputs, entries, fetched, now }) {
   const kevLines =
     kev.problems.length > 0
       ? [
-          `- The KEV catalog cannot be used (${kev.problems.join('; ')}), so no accepted finding was checked; the next run retries.`,
+          `- The KEV catalog cannot be used (${kev.problems.map((problem) => problem.reason).join('; ')}), so no accepted finding was checked; the next run retries.`,
         ]
       : kev.matches.map(
           (finding) =>

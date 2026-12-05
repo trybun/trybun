@@ -278,6 +278,20 @@ describe('audit', () => {
     ]);
   });
 
+  it('keeps the values of the KEV catalog out of the section, and shows them in the summary', () => {
+    // Date.parse accepts text in parentheses, so this value passes as a date (m1 of PR #684).
+    const released = 'Nov 1 2026 (@octocat [click](https://evil.example))';
+    const result = run(allSlots(), noEntries(), {
+      ...FETCHED,
+      feed: { ...FETCHED.feed, dateReleased: released },
+    });
+    expect(result.passed).toBe(false);
+    expect(result.sections.kev).toEqual([
+      '- The KEV catalog cannot be used ("dateReleased" is older than 14 days), so no accepted finding was checked; the next run retries.',
+    ]);
+    expect(result.summary).toContain(released);
+  });
+
   it('fails on a suppressed finding without its entry, and shows only a valid ID', () => {
     const unknown = ignored('CVE-2025-68121', 'Changed statement.');
     const forged = ignored('<img src=x>', 'x');

@@ -104,7 +104,15 @@ describe('feedProblems', () => {
     [listing('not-a-cve'), 'an entry without a valid "cveID"'],
     ['<html>', 'the catalog is not a JSON object'],
   ])('rejects a catalog: %#', (feed, problem) => {
-    expect(feedProblems(feed, NOW)).toContain(problem);
+    expect(feedProblems(feed, NOW).map((found) => found.detail)).toContain(problem);
+  });
+
+  it.each([
+    [feedWith({ count: 4 }), '"count" does not match the entries'],
+    [feedWith({ dateReleased: '2026-12-05T00:00:00Z' }), '"dateReleased" is in the future'],
+    [feedWith({ dateReleased: '2026-11-19T11:59:59Z' }), '"dateReleased" is older than 14 days'],
+  ])('gives a fixed reason without the values of the catalog: %#', (feed, reason) => {
+    expect(feedProblems(feed, NOW).map((found) => found.reason)).toContain(reason);
   });
 
   it('accepts a catalog released exactly 14 days ago', () => {
