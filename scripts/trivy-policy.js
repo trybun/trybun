@@ -73,7 +73,8 @@ const isDate = (value) =>
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 
-const addDays = (date, days) =>
+/** A date YYYY-MM-DD plus a number of days, in UTC. */
+export const addDays = (date, days) =>
   utcDate(new Date(Date.parse(`${date}T00:00:00Z`) + days * 24 * 60 * 60 * 1000));
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);

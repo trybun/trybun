@@ -29,7 +29,7 @@ import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkKev, fetchFeed, kevMatches } from './kev.js';
-import { SERVICES, utcDate } from './trivy-policy.js';
+import { SERVICES, addDays, utcDate } from './trivy-policy.js';
 
 /** The slots of the daily scan: the image built from `main` and the two supported series. */
 export const SLOTS = ['main', 'current', 'previous'];
@@ -38,7 +38,6 @@ export const REVIEW_DAYS = 30;
 
 const ID = /^(CVE-\d{4}-\d{4,}|GHSA(-[23456789cfghjmpqrvwx]{4}){3})$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The input of the audit for one scan: the suppressed findings of the report per result, or the
@@ -67,8 +66,6 @@ export function auditInput({ service, slot, image }, report) {
 
 /** The type, namespace and name of a package URL: `package_of` of `.trivy/no-fix.rego`. */
 export const packageOf = (purl) => String(purl).split('#')[0].split('?')[0].split('@')[0];
-
-const addDays = (date, days) => utcDate(new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS));
 
 /** An ID for the issue: only a valid CVE or GHSA ID is shown, never other text of a report. */
 const shown = (id) => (typeof id === 'string' && ID.test(id) ? id : '(invalid ID)');
