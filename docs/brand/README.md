@@ -12,14 +12,15 @@ The Trybun mark is a letter **T** whose stem splits like branches in git: the De
 | `trybun-icon-on-dark.svg` | Icon on dark backgrounds (White and Gold) |
 | `trybun-icon-mono.svg` | One-colour icon (Deep Teal), e.g. badges, print |
 | `trybun-icon-mono-white.svg` | One-colour icon (white) on dark backgrounds |
-| `trybun-logo-light.svg` | Icon + wordmark, light background |
+| `trybun-logo-light.svg` | Icon + wordmark, light background; the editable source of the outlined logo |
+| `trybun-logo-light-outlined.svg` | The same with the wordmark as outlines: for places without web fonts (an SVG shown as an image, e.g. the Keycloak sign-in pages), print and design tools |
 | `trybun-logo-dark.svg` | Icon + wordmark on a Deep Teal background |
 | `trybun-icon-512.png` | Icon, transparent background, 512 px |
 | `trybun-avatar-512.png` | Square avatar with white background (GitHub organization, social profiles) |
 | `favicon.ico` | Favicon, 16/32/48 px |
 | `trybun-social-preview.png` | Social preview of the GitHub repository, 1280 × 640 px, on Deep Teal |
 
-The wordmark in `trybun-logo-*.svg` uses the **Manrope ExtraBold** font. Before using these files outside the web (print, design tools), convert the text to outlines.
+The wordmark in `trybun-logo-light.svg` and `trybun-logo-dark.svg` is text in the **Manrope ExtraBold** font. It shows in Manrope only where the page loads that font; elsewhere use `trybun-logo-light-outlined.svg` (see *Outlined logo* below).
 
 The web application keeps copies: `apps/web/src/app/favicon.ico` and `apple-icon.png` (the avatar), `apps/web/public/icons/` (the primary icon as SVG and as PNG of 192 and 512 px), and `apps/web/src/app/icon.svg`, the primary icon with a `prefers-color-scheme: dark` rule that switches it to the dark-background version on a dark browser tab. The favicon follows the browser theme, not the theme of the page; Safari 26 ignores the rule and shows the light version. The header of the application loads `public/icons/trybun-icon.svg`, which has no such rule: in some browsers (Safari) an SVG image follows the theme of the system rather than the page, and the header is light.
 
@@ -35,6 +36,27 @@ The SVG files are plain SVG written from the geometry of the mark, without embed
   - "OPEN SOURCE · SELF-HOSTED · MIT", centred at x 640, baseline 478, Manrope 500, 22 px, letter spacing 1.8 px, White at 65 % opacity.
 
 To change a colour, change it in every SVG file and render the PNG and ICO files again as described above.
+
+### Outlined logo
+
+`trybun-logo-light-outlined.svg` is made from `trybun-logo-light.svg` by [`outline-wordmark.py`](outline-wordmark.py). It replaces the single `<text>` with one path:
+- **Font:** the variable Manrope of `@fontsource-variable/manrope` (`manrope-latin-wght-normal.woff2`), instanced at the weight of the text (800) with fontTools.
+- **Shaping:** HarfBuzz, with the font's kerning on and its optional ligatures off, as CSS Text 3 (7.2) asks when `letter-spacing` is not zero. Then the letter spacing of the text.
+- **Positions:** they follow the font's metrics. Chromium on Linux rounds glyph advances when it rasterizes, so a screenshot of the text version can differ by up to about 1 px at the last letter.
+- **Kept as is:** the mark, `role="img"`, `aria-label` and `<title>`.
+
+Run it again whenever the wordmark of `trybun-logo-light.svg` changes. The Python packages are installed only into a temporary folder; they are not a dependency of the project:
+
+```sh
+pip install --target /tmp/outline fonttools==4.69.1 brotli==1.2.1 uharfbuzz==0.57.0
+PYTHONPATH=/tmp/outline python3 docs/brand/outline-wordmark.py \
+  packages/ui/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2 \
+  docs/brand/trybun-logo-light.svg docs/brand/trybun-logo-light-outlined.svg
+```
+
+Check the result against the text version rendered in Chromium with Manrope loaded. The outlines may differ only by the rounding of the glyph positions described above.
+
+Manrope is Copyright 2019 The Manrope Project Authors (https://github.com/sharanda/manrope), licensed under the SIL Open Font License 1.1. The OFL allows logos made from the font's outlines, and the outlined artwork is not subject to the OFL ([OFL FAQ](https://openfontlicense.org/ofl-faq/), 1.1 and 1.13).
 
 ## Colours
 
