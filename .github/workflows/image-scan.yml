@@ -354,6 +354,11 @@ jobs:
           if [ "$sections" != "$previous" ]; then
             changed=true
           fi
+          # The issue said that the state is not known: a valid result says it, also when empty,
+          # since an edit of the body notifies no one.
+          if [ -n "$issue" ] && [ "$has_previous" != true ] && [ -z "$kept" ]; then
+            changed=true
+          fi
           # The body says what this run says, so it is rewritten whenever its text differs from the
           # current one, apart from the link to the run, which changes every day; that adds no
           # comment, and a manual edit of the body is undone.

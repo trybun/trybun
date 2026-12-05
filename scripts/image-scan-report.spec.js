@@ -653,6 +653,39 @@ describe('the step that keeps the tracking issue', () => {
     );
   });
 
+  it.each([
+    ['empty', EMPTY, 'No accepted finding needs attention.'],
+    [
+      'with an entry',
+      STALE,
+      `The accepted findings that need attention:\n\n### Stale entries\n\n${STALE.stale[0]}`,
+    ],
+  ])(
+    'says in a comment that the state is known again with a valid result, %s',
+    (_, sections, findings) => {
+      const unknown = report({
+        passed: false,
+        audited: false,
+        failedJobs: ['Audit the accepted findings'],
+      });
+      const issues = [issueWith({ body: flag(unknown.calls[0], '--body') })];
+      const { calls } = report({
+        passed: false,
+        result: { sections },
+        issues,
+        failedJobs: ['Scan web (main)'],
+      });
+      expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual([
+        'issue edit',
+        'issue comment',
+      ]);
+      expect(sectionsOf(flag(calls[0], '--body'))).toEqual(sections);
+      expect(flag(calls[1], '--body')).toBe(
+        `The scan failed in [this run](${RUN_URL}):\n\n- Scan web (main) (failure)\n\n${findings}`,
+      );
+    },
+  );
+
   it('writes the sections again once a run has a valid result after a state that is not known', () => {
     const unknown = report({
       passed: false,
