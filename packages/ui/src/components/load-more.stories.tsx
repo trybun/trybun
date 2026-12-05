@@ -645,6 +645,35 @@ export const PressNotDecidedYet: Story = {
   },
 };
 
+/** A button whose read fails as `read` does: its promise rejects, or it throws. */
+function ReadThatFails({ read }: { read: () => Promise<unknown> }) {
+  return <LoadMore hasNextPage isLoading={false} onLoadMore={read} list={{ current: null }} />;
+}
+
+// A read whose promise rejects, or that throws, ends all the same: the press is decided, and the
+// button takes the next press.
+export const ReadWhosePromiseRejects: Story = {
+  render: () => <ReadThatFails read={() => Promise.reject(new Error('The read failed.'))} />,
+  play: async () => {
+    showMore().focus();
+    showMore().click();
+    await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
+    await expect(showMore()).toHaveFocus();
+  },
+};
+
+export const ReadThatThrows: Story = {
+  render: () => (
+    <ReadThatFails
+      read={() => {
+        throw new Error('The read failed.');
+      }}
+    />
+  ),
+  play: ReadWhosePromiseRejects.play,
+};
+
 // A read that ends after its button has gone from the page – the person left the list – does
 // nothing: no error, and the focus is left where it is.
 export const ReadThatEndsAfterTheListHasGone: Story = {

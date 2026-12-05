@@ -45,10 +45,14 @@ type LoadMoreOwnProps =
  * `query-load-more.spec.tsx` checks this order with the default scheduler.
  */
 async function readAndRender(read: () => Promise<unknown>) {
-  await read();
-  await new Promise<void>((resolve) => {
-    notifyManager.schedule(resolve);
-  });
+  try {
+    await read();
+  } finally {
+    // Also after a read that failed: its outcome is told to React in the same way.
+    await new Promise<void>((resolve) => {
+      notifyManager.schedule(resolve);
+    });
+  }
 }
 
 export function QueryLoadMore({

@@ -214,12 +214,15 @@ describe('QueryLoadMore', () => {
       read,
       retry = false,
       renders,
+      throwOnError = false,
     }: {
       read: (page: number) => NumberPage | Promise<NumberPage>;
       /** Tries a failed read again, as the browser client does for a failure of the network. */
       retry?: boolean;
       /** Gets whether each render showed a page being read. */
       renders?: boolean[];
+      /** The promise of the read rejects when it fails (`throwOnError`). */
+      throwOnError?: boolean;
     }) {
       const picker = useRef<HTMLButtonElement>(null);
       const numbers = useInfiniteQuery({
@@ -244,7 +247,7 @@ describe('QueryLoadMore', () => {
             isFetchingNextPage={numbers.isFetchingNextPage}
             isPaused={numbers.isPaused}
             hasNextPage={numbers.hasNextPage}
-            onLoadMore={() => numbers.fetchNextPage()}
+            onLoadMore={() => numbers.fetchNextPage({ throwOnError })}
             itemCount={numbers.data?.pages.flatMap((page) => page.items).length ?? 0}
             fallbackFocus={picker}
           />
@@ -490,6 +493,30 @@ describe('QueryLoadMore', () => {
         expect(renders).not.toContain(true);
         expect(document.activeElement).toBe(button);
         expect(button.getAttribute('aria-disabled')).toBe('false');
+      });
+
+      it('decides a read whose promise rejects once its error is shown', async () => {
+        renderInApp(
+          <Numbers
+            throwOnError
+            read={(page) => {
+              if (page === 0) {
+                return FIRST_PAGE;
+              }
+              throw new Error('The page could not be read.');
+            }}
+          />,
+        );
+        const button = await screen.findByRole('button', { name: 'Show more' });
+        environment.IS_REACT_ACT_ENVIRONMENT = false;
+        button.focus();
+        button.click();
+
+        await screen.findByRole('alert');
+        await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+        // The error is the message: nothing is said beside it.
+        expect(status()).toBe('');
+        expect(document.activeElement).toBe(button);
       });
     });
   });

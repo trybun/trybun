@@ -199,9 +199,10 @@ function LoadMore({
     }
     if (!before.hasEnded || isLoading) {
       // The read of the press has not ended, or the place does not show its outcome yet. A read
-      // that waits for the connection for a list that has ended meanwhile is over with it: it
-      // would read nothing, and the button would stay until the connection returns.
-      if (!before.hasEnded && !isLoading && isPaused && !hasNextPage) {
+      // that has not ended and waits for the connection (not loading, here) for a list that has
+      // ended meanwhile is over with it: it would read nothing, and the button would stay until
+      // the connection returns.
+      if (!isLoading && isPaused && !hasNextPage) {
         decide();
         endTheList();
       }
@@ -281,11 +282,16 @@ function LoadMore({
             setHasSpoken(true);
             setMessage('');
             // A read that ends after its press was decided marks only that press, which is gone.
+            // A read that fails or throws ends too, so the button never stays without a press.
             const onEnd = () => {
               press.hasEnded = true;
               setEndedReads((count) => count + 1);
             };
-            void onLoadMore().then(onEnd, onEnd);
+            try {
+              void onLoadMore().then(onEnd, onEnd);
+            } catch {
+              onEnd();
+            }
           }}
         >
           {isReading ? t('loading') : (label ?? t('show'))}
