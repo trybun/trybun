@@ -506,76 +506,70 @@ describe('the lines of the audit', () => {
   const NOW = new Date('2026-12-04T12:00:00Z');
   const IN_KEV = FEED.vulnerabilities[0].cveID;
   const NO_ENTRY = FEED.vulnerabilities[1].cveID;
-  const finding = (id, statement) => ({
+  const finding = (service, id, statement) => ({
     Type: 'vulnerability',
     Status: 'ignored',
     Statement: statement,
-    Source: '.trivy/postgres/ignore.yaml',
+    Source: `.trivy/${service}/ignore.yaml`,
     Finding: {
       VulnerabilityID: id,
       PkgName: 'stdlib',
       PkgIdentifier: { PURL: 'pkg:golang/stdlib@v1.24.6' },
     },
   });
-  // Every slot of postgres scanned, so its unused entries are stale; no image of the others.
+  // Every slot of every image scanned, so the unused entries are stale. The same findings and
+  // entries in each image, so that every service of SERVICES appears in the lines.
   const inputs = SERVICES.flatMap((service) =>
-    SLOTS.map((slot) =>
-      service !== 'postgres'
-        ? { service, slot, image: null }
-        : {
-            service,
-            slot,
-            image: `x/postgres:${slot}`,
-            Results: [
-              {
-                Target: 't',
-                ExperimentalModifiedFindings:
-                  slot === 'main'
-                    ? [finding(IN_KEV, 'In KEV.'), finding(NO_ENTRY, 'No entry.')]
-                    : [],
-              },
-            ],
-          },
-    ),
+    SLOTS.map((slot) => ({
+      service,
+      slot,
+      image: `x/${service}:${slot}`,
+      Results: [
+        {
+          Target: 't',
+          ExperimentalModifiedFindings:
+            slot === 'main'
+              ? [finding(service, IN_KEV, 'In KEV.'), finding(service, NO_ENTRY, 'No entry.')]
+              : [],
+        },
+      ],
+    })),
   );
-  const noEntries = { noFix: [], ignore: [] };
-  const entries = {
-    ...Object.fromEntries(SERVICES.map((service) => [service, noEntries])),
-    postgres: {
-      noFix: [
-        {
-          id: 'CVE-2026-6653',
-          purl: 'pkg:deb/debian/libxml2',
-          reviewed: '2026-11-03',
-          reason: 'No fix.',
-        },
-        {
-          id: 'GHSA-2c4m-59x9-fr2g',
-          purl: 'pkg:npm/foo',
-          reviewed: '2026-12-01',
-          reason: 'No fix.',
-        },
-        { id: '<img src=x>', purl: 'pkg:npm/bar', reviewed: '2026-12-01', reason: 'No fix.' },
-      ],
-      ignore: [
-        {
-          id: IN_KEV,
-          paths: ['usr/local/bin/gosu'],
-          statement: 'In KEV.',
-          reviewed: '2026-12-04',
-          ends: 'x',
-        },
-        {
-          id: 'CVE-2026-1234',
-          purls: ['pkg:npm/foo@1.0.0'],
-          statement: 'Fixed in 1.0.1.',
-          reviewed: '2026-12-01',
-          fix_available: '2026-11-30',
-          expired_at: '2026-12-04',
-        },
-      ],
-    },
+  const entriesOfEachService = {
+    noFix: [
+      {
+        id: 'CVE-2026-6653',
+        purl: 'pkg:deb/debian/libxml2',
+        reviewed: '2026-11-03',
+        reason: 'No fix.',
+      },
+      {
+        id: 'GHSA-2c4m-59x9-fr2g',
+        purl: 'pkg:npm/foo',
+        reviewed: '2026-12-01',
+        reason: 'No fix.',
+      },
+      { id: '<img src=x>', purl: 'pkg:npm/bar', reviewed: '2026-12-01', reason: 'No fix.' },
+    ],
+    ignore: [
+      {
+        id: IN_KEV,
+        paths: ['usr/local/bin/gosu'],
+        statement: 'In KEV.',
+        reviewed: '2026-12-04',
+        ends: 'x',
+      },
+      {
+        id: 'CVE-2026-1234',
+        purls: ['pkg:npm/foo@1.0.0'],
+        statement: 'Fixed in 1.0.1.',
+        reviewed: '2026-12-01',
+        fix_available: '2026-11-30',
+        expired_at: '2026-12-04',
+      },
+    ],
   };
+  const entries = Object.fromEntries(SERVICES.map((service) => [service, entriesOfEachService]));
   const fetched = (feed) => ({ feed, source: 'https://example.test/kev.json', errors: [] });
   const sectionsWith = (kevSource) =>
     audit({ inputs, entries, fetched: kevSource, now: NOW }).sections;
@@ -614,16 +608,32 @@ describe('the lines of the audit', () => {
     // Each kind of line: in KEV with and without an entry, overdue, expired, unused with a GHSA
     // and with an invalid ID.
     expect(sections.kev.filter((line) => line.includes('is known to be exploited'))).toHaveLength(
-      2,
+      2 * SERVICES.length,
     );
+    for (const service of SERVICES) {
+      expect(sections.kev.join('\n')).toContain(`(image ${service}) is known to be exploited`);
+      for (const lines of [sections.overdue, sections.stale]) {
+        expect(lines.join('\n')).toContain(`\`.trivy/${service}/`);
+      }
+    }
     expect(sections.kev.join('\n')).toContain('`(no entry)`');
     expect(sections.stale.join('\n')).toContain('(invalid ID): it hid nothing');
-    expect(sections.overdue).toHaveLength(1);
+    expect(sections.overdue).toHaveLength(SERVICES.length);
     expect(sections.stale.join('\n')).toContain('the extension expired on 2026-12-04');
     expect(sections.stale.join('\n')).toContain('GHSA-2c4m-59x9-fr2g: it hid nothing');
 
     const { calls, summary } = report({ passed: false, result: { sections } });
     expect(summary).not.toMatch(/the sections of the previous run are kept/);
     expect(sectionsOf(flag(calls[0], '--body'))).toEqual(sections);
+  });
+
+  it('lists in the allowlist exactly the services of SERVICES', () => {
+    const lists = [...STEP.run.matchAll(/\.trivy\/\(([a-z|]+)\)|\(image \(([a-z|]+)\)/g)].map(
+      (match) => match[1] ?? match[2],
+    );
+    expect(lists).toHaveLength(2);
+    for (const list of lists) {
+      expect(list.split('|')).toEqual(SERVICES);
+    }
   });
 });
