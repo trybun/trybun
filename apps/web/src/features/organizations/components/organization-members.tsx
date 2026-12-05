@@ -225,7 +225,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
         isFetchingNextPage={members.isFetchingNextPage}
         isPaused={members.isPaused}
         hasNextPage={members.hasNextPage}
-        onLoadMore={() => void members.fetchNextPage()}
+        onLoadMore={() => members.fetchNextPage()}
         list={list}
       />
       {pendingMove !== null && (

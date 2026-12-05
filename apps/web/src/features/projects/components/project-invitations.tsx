@@ -51,7 +51,7 @@ export function ProjectInvitations({ projectId }: { projectId: string }) {
             error: invitations.error,
             // Under the `h3` of the section.
             headingLevel: 4,
-            onLoadMore: () => void invitations.fetchNextPage(),
+            onLoadMore: () => invitations.fetchNextPage(),
           }}
         />
       )}

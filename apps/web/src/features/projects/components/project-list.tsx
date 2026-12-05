@@ -83,7 +83,7 @@ export function ProjectList({ state }: { state: ProjectState }) {
         isFetchingNextPage={projects.isFetchingNextPage}
         isPaused={projects.isPaused}
         hasNextPage={projects.hasNextPage}
-        onLoadMore={() => void projects.fetchNextPage()}
+        onLoadMore={() => projects.fetchNextPage()}
         list={list}
       />
     </div>

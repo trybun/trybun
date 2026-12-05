@@ -168,7 +168,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
             isFetchingNextPage={activeProjects.isFetchingNextPage}
             isPaused={activeProjects.isPaused}
             hasNextPage={activeProjects.hasNextPage}
-            onLoadMore={() => void activeProjects.fetchNextPage()}
+            onLoadMore={() => activeProjects.fetchNextPage()}
             itemCount={candidates.length}
             fallbackFocus={picker}
             label={t('loadMore')}

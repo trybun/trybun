@@ -80,7 +80,7 @@ export function PendingInvitationList({
     isPaused: boolean;
     error: Error | null;
     headingLevel: RateLimitedHeadingLevel;
-    onLoadMore: () => void;
+    onLoadMore: () => Promise<unknown>;
   };
   'aria-label'?: string;
 }) {

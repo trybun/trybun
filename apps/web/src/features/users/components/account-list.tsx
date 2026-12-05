@@ -259,7 +259,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
         isFetchingNextPage={accounts.isFetchingNextPage}
         isPaused={accounts.isPaused}
         hasNextPage={accounts.hasNextPage}
-        onLoadMore={() => void accounts.fetchNextPage()}
+        onLoadMore={() => accounts.fetchNextPage()}
         list={list}
       />
     </div>

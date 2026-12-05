@@ -33,7 +33,7 @@ const PICKER = {
   isFetchingNextPage: false,
   isPaused: false,
   hasNextPage: true,
-  onLoadMore: () => {},
+  onLoadMore: () => Promise.resolve(),
 } as const;
 
 const PAGE = { ...PICKER, list: { current: null } } as const;
@@ -42,7 +42,7 @@ afterEach(cleanup);
 
 describe('QueryLoadMore', () => {
   it('reads the next page with its button', async () => {
-    const onLoadMore = vi.fn();
+    const onLoadMore = vi.fn(() => Promise.resolve());
     renderInApp(<QueryLoadMore {...PAGE} onLoadMore={onLoadMore} />);
 
     expect(screen.queryByRole('alert')).toBeNull();
@@ -51,7 +51,7 @@ describe('QueryLoadMore', () => {
   });
 
   it('shows the error of a later page above the button, which reads the page again (#434)', async () => {
-    const onLoadMore = vi.fn();
+    const onLoadMore = vi.fn(() => Promise.resolve());
     renderInApp(<QueryLoadMore {...PAGE} error={FAILURE} onLoadMore={onLoadMore} />);
 
     const alert = screen.getByRole('alert');
@@ -89,7 +89,7 @@ describe('QueryLoadMore', () => {
   });
 
   it('keeps the button from cancelling a read of the list in the background', async () => {
-    const onLoadMore = vi.fn();
+    const onLoadMore = vi.fn(() => Promise.resolve());
     renderInApp(<QueryLoadMore {...PAGE} isFetching onLoadMore={onLoadMore} />);
 
     const button = screen.getByRole('button', { name: 'Show more' });
@@ -131,7 +131,17 @@ describe('QueryLoadMore', () => {
 
     /** Presses the button and lets its read of a list that is not on the page end with `props`. */
     async function read(props: { error: Error; itemCount: number }) {
-      const place = { ...PICKER, fallbackFocus: picker, error: props.error };
+      // The read ends, as that of a query, once its outcome is rendered.
+      let end = () => {};
+      const ended = new Promise<void>((resolve) => {
+        end = resolve;
+      });
+      const place = {
+        ...PICKER,
+        fallbackFocus: picker,
+        error: props.error,
+        onLoadMore: () => ended,
+      };
       const { rerender } = renderInApp(<QueryLoadMore {...place} itemCount={2} />);
       await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
       // The person moved on, so the status speaks.
@@ -145,6 +155,10 @@ describe('QueryLoadMore', () => {
       withProviders(<QueryLoadMore {...place} itemCount={2} isFetching isFetchingNextPage />);
       expect(status()).toBe('Loading…');
       withProviders(<QueryLoadMore {...place} itemCount={props.itemCount} />);
+      await act(async () => {
+        end();
+        await ended;
+      });
     }
 
     it('says nothing beside the error it shows when the read brought nothing new', async () => {
@@ -168,7 +182,13 @@ describe('QueryLoadMore', () => {
   });
 
   it('keeps the error of another read while the read of the press waits for the network', async () => {
-    const place = { ...PAGE, error: FAILURE, isErrorOfAnotherRead: true };
+    // The read waits for the network, so it does not end.
+    const place = {
+      ...PAGE,
+      error: FAILURE,
+      isErrorOfAnotherRead: true,
+      onLoadMore: () => new Promise<never>(() => {}),
+    };
     const { rerender } = renderInApp(<QueryLoadMore {...place} />);
     const alert = screen.getByRole('alert');
     await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
@@ -219,7 +239,7 @@ describe('QueryLoadMore', () => {
             isFetchingNextPage={numbers.isFetchingNextPage}
             isPaused={numbers.isPaused}
             hasNextPage={numbers.hasNextPage}
-            onLoadMore={() => void numbers.fetchNextPage()}
+            onLoadMore={() => numbers.fetchNextPage()}
             itemCount={numbers.data?.pages.flatMap((page) => page.items).length ?? 0}
             fallbackFocus={picker}
           />

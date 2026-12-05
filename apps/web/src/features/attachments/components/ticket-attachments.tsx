@@ -97,7 +97,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
         isFetchingNextPage={attachments.isFetchingNextPage}
         isPaused={attachments.isPaused}
         hasNextPage={attachments.hasNextPage}
-        onLoadMore={() => void attachments.fetchNextPage()}
+        onLoadMore={() => attachments.fetchNextPage()}
         label={t('loadMore')}
         list={list}
       />
