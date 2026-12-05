@@ -56,38 +56,53 @@ export async function fetchFeed(fetchImpl = fetch, sleep = defaultSleep) {
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
+ * @typedef {object} FeedProblem
+ * @property {string} reason fixed text, without any value of the catalog: safe for the tracking
+ *   issue, and the same from day to day
+ * @property {string} detail the reason with the values of the catalog, for the job summary
+ */
+
+/**
  * Problems of a catalog: its required fields, its count and its age.
  * @param {any} feed
  * @param {Date} now
- * @returns {string[]}
+ * @returns {FeedProblem[]}
  */
 export function feedProblems(feed, now) {
+  const fixed = (reason) => ({ reason, detail: reason });
   if (typeof feed !== 'object' || feed === null) {
-    return ['the catalog is not a JSON object'];
+    return [fixed('the catalog is not a JSON object')];
   }
   const problems = [];
   if (typeof feed.catalogVersion !== 'string' || feed.catalogVersion === '') {
-    problems.push('no "catalogVersion"');
+    problems.push(fixed('no "catalogVersion"'));
   }
   if (!Array.isArray(feed.vulnerabilities)) {
-    problems.push('no list "vulnerabilities"');
+    problems.push(fixed('no list "vulnerabilities"'));
   } else if (!feed.vulnerabilities.every((entry) => CVE.test(entry?.cveID))) {
-    problems.push('an entry without a valid "cveID"');
+    problems.push(fixed('an entry without a valid "cveID"'));
   }
   if (!Number.isInteger(feed.count) || feed.count <= 0) {
-    problems.push('"count" is not a number above 0');
+    problems.push(fixed('"count" is not a number above 0'));
   } else if (Array.isArray(feed.vulnerabilities) && feed.count !== feed.vulnerabilities.length) {
-    problems.push(
-      `"count" is ${feed.count}, but the catalog has ${feed.vulnerabilities.length} entries`,
-    );
+    problems.push({
+      reason: '"count" does not match the entries',
+      detail: `"count" is ${feed.count}, but the catalog has ${feed.vulnerabilities.length} entries`,
+    });
   }
   const released = Date.parse(feed.dateReleased);
   if (typeof feed.dateReleased !== 'string' || Number.isNaN(released)) {
-    problems.push('no valid "dateReleased"');
+    problems.push(fixed('no valid "dateReleased"'));
   } else if (released > now.getTime()) {
-    problems.push(`"dateReleased" ${feed.dateReleased} is in the future`);
+    problems.push({
+      reason: '"dateReleased" is in the future',
+      detail: `"dateReleased" ${feed.dateReleased} is in the future`,
+    });
   } else if (now.getTime() - released > MAX_AGE_DAYS * DAY_MS) {
-    problems.push(`"dateReleased" ${feed.dateReleased} is older than ${MAX_AGE_DAYS} days`);
+    problems.push({
+      reason: `"dateReleased" is older than ${MAX_AGE_DAYS} days`,
+      detail: `"dateReleased" ${feed.dateReleased} is older than ${MAX_AGE_DAYS} days`,
+    });
   }
   return problems;
 }
@@ -123,6 +138,31 @@ export function suppressedFindings(service, report) {
 }
 
 /**
+ * The findings of the check: the problems of the catalog, or the accepted findings it lists.
+ * @param {Suppressed[]} suppressed
+ * @param {{ feed?: any, source?: string, errors: string[] }} fetched
+ * @param {Date} now
+ * @returns {{ problems: FeedProblem[], matches: Suppressed[], unmatchable: Suppressed[], catalog?: string }}
+ *   `matches` and `unmatchable` are empty while the catalog has problems
+ */
+export function kevMatches(suppressed, fetched, now) {
+  const problems =
+    fetched.feed === undefined
+      ? [{ reason: 'it could not be fetched', detail: 'it could not be fetched' }]
+      : feedProblems(fetched.feed, now);
+  if (problems.length > 0) {
+    return { problems, matches: [], unmatchable: [] };
+  }
+  const listed = new Set(fetched.feed.vulnerabilities.map((entry) => entry.cveID));
+  return {
+    problems,
+    matches: suppressed.filter((finding) => listed.has(finding.id)),
+    unmatchable: suppressed.filter((finding) => !CVE.test(finding.id)),
+    catalog: `catalog ${fetched.feed.catalogVersion} from ${fetched.source}`,
+  };
+}
+
+/**
  * The result of the check.
  * @param {Suppressed[]} suppressed
  * @param {{ feed?: unknown, source?: string, errors: string[] }} fetched
@@ -131,25 +171,23 @@ export function suppressedFindings(service, report) {
  */
 export function checkKev(suppressed, fetched, now) {
   const lines = [];
-  const problems =
-    fetched.feed === undefined ? ['it could not be fetched'] : feedProblems(fetched.feed, now);
+  const { problems, matches, unmatchable, catalog } = kevMatches(suppressed, fetched, now);
   if (problems.length > 0) {
     lines.push(
-      `**KEV check failed:** the catalog of Known Exploited Vulnerabilities is not usable (${problems.join('; ')}). No accepted finding can be checked, so the run fails; retry it once the catalog is back.`,
+      `**KEV check failed:** the catalog of Known Exploited Vulnerabilities is not usable (${problems.map((problem) => problem.detail).join('; ')}). No accepted finding can be checked, so the run fails; retry it once the catalog is back.`,
       ...fetched.errors.map((error) => `- ${error}`),
     );
     return { passed: false, report: lines.join('\n') };
   }
-  const listed = new Set(fetched.feed.vulnerabilities.map((entry) => entry.cveID));
-  const matches = suppressed.filter((finding) => listed.has(finding.id));
-  const unmatchable = suppressed.filter((finding) => !CVE.test(finding.id));
-  const catalog = `catalog ${fetched.feed.catalogVersion} from ${fetched.source}`;
   if (matches.length > 0) {
     lines.push(
       `**KEV check failed:** accepted findings are known to be exploited (${catalog}). An accepted risk never covers a finding in KEV (§2.10): remove its entry and fix the finding.`,
-      ...matches.map(
-        (finding) =>
-          `- ${finding.id} (${finding.pkg}, image ${finding.service}): remove its entry from \`${finding.entry}\``,
+      // A finding of several slots gives one line.
+      ...new Set(
+        matches.map(
+          (finding) =>
+            `- ${finding.id} (${finding.pkg}, image ${finding.service}): remove its entry from \`${finding.entry}\``,
+        ),
       ),
     );
   } else {
@@ -160,7 +198,9 @@ export function checkKev(suppressed, fetched, now) {
   if (unmatchable.length > 0) {
     lines.push(
       'Accepted findings reported only by an ID other than a CVE, which the catalog cannot list:',
-      ...unmatchable.map((finding) => `- ${finding.id} (${finding.pkg}, image ${finding.service})`),
+      ...new Set(
+        unmatchable.map((finding) => `- ${finding.id} (${finding.pkg}, image ${finding.service})`),
+      ),
     );
   }
   return { passed: matches.length === 0, report: lines.join('\n') };

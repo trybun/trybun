@@ -14,6 +14,7 @@ import {
   supportedSeries,
   versionedPackageFiles,
 } from './release.js';
+import { SLOTS } from './audit-exceptions.js';
 import {
   SERVICES,
   ignoreProblems,
@@ -372,6 +373,19 @@ describe('ignoreProblems', () => {
     ]);
   });
 
+  it('rejects two entries with the same id and statement, which the audit cannot tell apart', () => {
+    const copy = falsePositive({ paths: ['usr/bin/other'] });
+    expect(ignoreProblems({ vulnerabilities: [falsePositive(), copy] }, TODAY)).toEqual([
+      'entry 2 (CVE-2025-68121): the same "id" and "statement" as entry 1: the daily audit could not tell them apart',
+    ]);
+    expect(
+      ignoreProblems(
+        { vulnerabilities: [falsePositive(), { ...copy, statement: 'Another reason.' }] },
+        TODAY,
+      ),
+    ).toEqual([]);
+  });
+
   it('rejects an entry without paths and purls', () => {
     expect(problems(falsePositive({ paths: undefined }))).toEqual([
       'entry 1 (CVE-2025-68121): neither "paths" nor "purls": the entry would match the CVE in every package',
@@ -491,6 +505,74 @@ describe('daily image scan (.github/workflows/image-scan.yml)', () => {
     expect(steps.map((step) => step.run ?? '').join('\n')).toMatch(
       /trivy convert --ignorefile '' --format sarif --output "\$SARIF" "\$REPORT"/,
     );
+  });
+
+  it('scans the services and slots that the audit of the accepted findings knows', () => {
+    const { matrix } = parseYaml(workflow).jobs.scan.strategy;
+    expect(matrix.service).toEqual(SERVICES);
+    expect(matrix.slot).toEqual(SLOTS);
+  });
+
+  it('uploads only the suppressed findings, or the marker of a slot without an image, as the last step', () => {
+    const { env, steps } = parseYaml(workflow).jobs.scan;
+    expect(env.AUDIT).toBe('audit-${{ matrix.service }}-${{ matrix.slot }}.json');
+    const extract = steps.at(-2);
+    const upload = steps.at(-1);
+    expect(extract.run).toBe(
+      'node scripts/audit-exceptions.js extract "$SERVICE" "$SLOT" "$IMAGE" "$REPORT" "$AUDIT"',
+    );
+    expect(extract.env).toEqual({
+      SERVICE: '${{ matrix.service }}',
+      SLOT: '${{ matrix.slot }}',
+      IMAGE: '${{ steps.image.outputs.ref }}',
+    });
+    // Public repository: the whole report would publish the findings that are not accepted.
+    expect(upload.uses).toMatch(/^actions\/upload-artifact@[0-9a-f]{40}$/);
+    expect(upload.with).toEqual({
+      name: 'audit-${{ matrix.service }}-${{ matrix.slot }}',
+      path: '${{ env.AUDIT }}',
+      'if-no-files-found': 'error',
+      'retention-days': 1,
+    });
+    // Only a scan job that succeeded leaves an artifact: a missing one is an incomplete image.
+    for (const step of [extract, upload]) {
+      expect(step.if).toBeUndefined();
+      expect(step['continue-on-error']).toBeUndefined();
+    }
+  });
+
+  it('audits the accepted findings once, after every scan, with read access only', () => {
+    const job = parseYaml(workflow).jobs['audit-exceptions'];
+    expect(job.needs).toBe('scan');
+    expect(job.if).toBe('${{ !cancelled() }}');
+    expect(job.permissions).toEqual({ contents: 'read' });
+    const [checkout, setup, download, run, upload] = job.steps;
+    expect(job.steps).toHaveLength(5);
+    expect(checkout.uses).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
+    expect(checkout.with).toEqual({ 'persist-credentials': false });
+    expect(setup.uses).toBe('./.github/actions/setup');
+    expect(download.uses).toMatch(/^actions\/download-artifact@[0-9a-f]{40}$/);
+    // The artifacts of the scan jobs (`audit-<service>-<slot>`), not the result of this job.
+    expect(download.with).toEqual({
+      pattern: 'audit-*-*',
+      path: '${{ runner.temp }}/audit',
+      'merge-multiple': true,
+    });
+    expect(run.run).toBe(
+      'node scripts/audit-exceptions.js audit "$RUNNER_TEMP/audit" audit-result.json',
+    );
+    expect(run.if).toBeUndefined();
+    // The result of a failed audit (KEV) is uploaded too, for the job `report`.
+    expect(upload.if).toBe('${{ always() }}');
+    expect(upload.uses).toMatch(/^actions\/upload-artifact@[0-9a-f]{40}$/);
+    // A re-run of the failed jobs replaces the result of the first attempt instead of adding one.
+    expect(upload.with).toEqual({
+      name: 'audit-result',
+      path: 'audit-result.json',
+      overwrite: true,
+      'if-no-files-found': 'warn',
+      'retention-days': 1,
+    });
   });
 });
 

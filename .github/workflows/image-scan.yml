@@ -84,6 +84,7 @@ jobs:
       SERIES: ${{ matrix.slot == 'current' && needs.series.outputs.current || matrix.slot == 'previous' && needs.series.outputs.previous || '' }}
       SARIF: trivy-${{ matrix.service }}-${{ matrix.slot }}.sarif
       REPORT: trivy-${{ matrix.service }}-${{ matrix.slot }}.json
+      AUDIT: audit-${{ matrix.service }}-${{ matrix.slot }}.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -157,13 +158,75 @@ jobs:
         with:
           sarif_file: ${{ env.SARIF }}
           category: image-scan/${{ matrix.service }}/${{ matrix.slot }}
+      # The input of the audit of the accepted findings: only the suppressed findings, which are
+      # public in .trivy/ anyway, since anyone signed in to GitHub can download the artifacts of
+      # this public repository (scripts/audit-exceptions.js); a marker for a slot without an image.
+      - name: Keep the suppressed findings for the audit
+        env:
+          SERVICE: ${{ matrix.service }}
+          SLOT: ${{ matrix.slot }}
+          IMAGE: ${{ steps.image.outputs.ref }}
+        run: node scripts/audit-exceptions.js extract "$SERVICE" "$SLOT" "$IMAGE" "$REPORT" "$AUDIT"
+      # The last step: only a scan job that succeeded leaves an artifact, so a missing one marks the
+      # image as incomplete for the audit. Read by the same run only.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audit-${{ matrix.service }}-${{ matrix.slot }}
+          path: ${{ env.AUDIT }}
+          if-no-files-found: error
+          retention-days: 1
 
-  # One tracking issue per outage (#568): a failed run on `main` opens or reopens it with a comment,
-  # the next successful run on `main` closes it. A run on another branch writes the job summary
-  # only. No checkout and no repository code in the job that holds `issues: write`.
+  # Audit of the accepted findings of `.trivy/` (§2.10, scripts/audit-exceptions.js), once for all
+  # scans, also after a failed one: the KEV check of the suppressed findings, overdue reviews and
+  # stale entries. A KEV match or a catalog that cannot be used fails the job, but its result file
+  # is uploaded first for the job `report`. Reads only: the dependencies installed here (for the
+  # YAML of the ignore files) run without a token that can write.
+  audit-exceptions:
+    name: Audit the accepted findings
+    needs: scan
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # No artifact matches when every scan job failed: no folder, every image incomplete.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: audit-*-*
+          path: ${{ runner.temp }}/audit
+          merge-multiple: true
+      - name: Audit the accepted findings
+        run: node scripts/audit-exceptions.js audit "$RUNNER_TEMP/audit" audit-result.json
+      # A missing result file (the audit could not run) keeps the previous sections of the issue.
+      # `overwrite`: "Re-run failed jobs" would otherwise leave the result of the first attempt
+      # beside the new one, and `report` could read the old one (tested on PR #684). It deletes
+      # the old one only when there is a new file: a re-run that writes none leaves the result of
+      # the first attempt. Deleting it in a step before the audit would need `actions: write` in
+      # this job, which installs packages (#568), so that is the accepted risk.
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audit-result
+          path: audit-result.json
+          overwrite: true
+          if-no-files-found: warn
+          retention-days: 1
+
+  # One tracking issue, "Image scan on main" (#568, §2.10): open while a job failed or a section of
+  # the audit of the accepted findings has entries (KEV, overdue reviews, stale entries), with a
+  # comment for a failed run and for a change of the sections; closed by the first run that passes
+  # with every section empty. The sections of the last run are kept in a hidden comment of the
+  # body; without the result file of the audit, they stay as they were. A run on another branch
+  # writes the job summary only. No checkout and no repository code in the job that holds
+  # `issues: write`: `gh` and `jq` only.
   report:
     name: Report the scan
-    needs: [series, scan]
+    needs: [series, scan, audit-exceptions]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -171,46 +234,182 @@ jobs:
       actions: read
       issues: write
     steps:
+      # A pattern, not a name: a missing result is no error here.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: audit-result
+          path: ${{ runner.temp }}/result
+          merge-multiple: true
       - name: Open, update or close the tracking issue
         env:
           GH_TOKEN: ${{ github.token }}
-          PASSED: ${{ needs.series.result == 'success' && needs.scan.result == 'success' }}
+          PASSED: ${{ needs.series.result == 'success' && needs.scan.result == 'success' && needs.audit-exceptions.result == 'success' }}
           ON_MAIN: ${{ github.ref == 'refs/heads/main' }}
+          AUDITED: ${{ needs.audit-exceptions.result == 'success' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUN_ID: ${{ github.run_id }}
+          RESULT: ${{ runner.temp }}/result/audit-result.json
         run: |
-          title='Image scan fails'
+          title='Image scan on main'
+          old_title='Image scan fails'
+          empty='{"kev":[],"overdue":[],"stale":[]}'
+          # The sections come from a job that installs packages, so only the lines that
+          # scripts/audit-exceptions.js writes are accepted, each matched as a whole (\z, since $
+          # also matches before a newline): no mention, link or marker can reach the issue. A
+          # change of those lines needs the same change here; scripts/image-scan-report.spec.js
+          # checks that every kind of line of the script is accepted.
+          valid='
+            def file: "`\\.trivy/(web|server|postgres|backup)/(no-fix\\.json|ignore\\.yaml)`";
+            def id: "(CVE-[0-9]{4}-[0-9]{4,}|GHSA(-[23456789cfghjmpqrvwx]{4}){3}|\\(invalid ID\\))";
+            def date: "[0-9]{4}-[0-9]{2}-[0-9]{2}";
+            def reason: "(it could not be fetched|the catalog is not a JSON object|no \"catalogVersion\"|no list \"vulnerabilities\"|an entry without a valid \"cveID\"|\"count\" is not a number above 0|\"count\" does not match the entries|no valid \"dateReleased\"|\"dateReleased\" is in the future|\"dateReleased\" is older than 14 days)";
+            def lines($patterns): type == "array"
+              and all(.[]; type == "string" and (. as $line | any($patterns[]; . as $pattern | $line | test("\\A(?:" + $pattern + ")\\z"))));
+            type == "object"
+            and (.kev | lines([
+              "- The KEV catalog cannot be used \\(" + reason + "(; " + reason + ")*\\), so no accepted finding was checked; the next run retries\\.",
+              "- " + id + " \\(image (web|server|postgres|backup)\\) is known to be exploited: remove its entry from (" + file + "|`\\(no entry\\)`) and fix the finding\\."]))
+            and (.overdue | lines(["- " + file + ": " + id + ", reviewed " + date + ", review due " + date + "\\."]))
+            and (.stale | lines(["- " + file + ": " + id + ": (the extension expired on " + date + "|it hid nothing in any slot of the image)\\."]))'
+          # Sorted: the order of the jobs from the API is not documented, and the body must not
+          # change while the same jobs fail. Sorted after jq, which runs on each page of its own.
+          # The failure of this step itself, if any, is added after them.
           failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" --paginate \
-            --jq '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped") | "- " + .name + " (" + .conclusion + ")"')
-          # The newest issue with the exact title, and its state, from the plain label listing:
-          # the search index can lag behind an issue opened by the previous run.
+            | jq -r '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped") | "- " + .name + " (" + .conclusion + ")"' \
+            | LC_ALL=C sort)
+          # The newest issue with the title, or with the title it had before the audit, from the
+          # plain label listing: the search index can lag behind an issue opened by the previous run.
           found=$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --label image-scan --limit 500 \
-            --json number,title,state \
-            --jq "map(select(.title == \"$title\")) | sort_by(.number) | last | select(. != null) | \"\(.number) \(.state)\"")
-          issue=${found%% *}
-          state=${found#* }
-          if [ "$PASSED" = true ]; then
-            summary="The scan passed."
-          else
-            summary=$(printf 'The scan failed in [this run](%s):\n\n%s' "$RUN_URL" "${failed:-- (no job reported a failure; a job was skipped)}")
+            --json number,title,state,body \
+            | jq -c --arg title "$title" --arg old "$old_title" \
+              'map(select(.title == $title or .title == $old)) | sort_by(.number) | last // {}')
+          issue=$(jq -r '.number // empty' <<<"$found")
+          state=$(jq -r '.state // empty' <<<"$found")
+          found_title=$(jq -r '.title // empty' <<<"$found")
+          # The sections of the last run, from the hidden comment at the end of the body.
+          previous=$(jq -r '.body // ""' <<<"$found" \
+            | sed -n 's/.*<!-- image-scan-sections: \([A-Za-z0-9+/=]*\) -->.*/\1/p' | tail -n 1 \
+            | base64 -d 2>/dev/null \
+            | jq -c "select($valid) | {kev, overdue, stale}" 2>/dev/null || true)
+          # No valid sections in the body (a new issue, or the body of the old title): no previous run.
+          has_previous=true
+          if [ -z "$previous" ]; then
+            has_previous=false
+            previous=$empty
           fi
-          printf '%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$RESULT" ] && sections=$(jq -ce ".sections | select($valid) | {kev, overdue, stale}" "$RESULT" 2>/dev/null); then
+            kept=''
+          else
+            sections=$previous
+            if [ "$has_previous" = true ]; then
+              kept='The result of the audit of the accepted findings is missing or not valid; the sections of the last run with a valid result are kept.'
+            else
+              kept='The result of the audit of the accepted findings is missing or not valid, so the state of the accepted findings is not known.'
+            fi
+          fi
+          # A result that is missing or not valid while its job succeeded is an error of the
+          # workflow: it counts as a failed job of this one, so the issue opens or stays open as for
+          # any failed job, and the step fails at its end (fail closed). A failed audit job already
+          # fails the run.
+          if [ -n "$kept" ] && [ "$AUDITED" = true ]; then
+            failed=${failed:+$failed$'\n'}'- Report the scan (the result of the audit is missing or not valid)'
+            PASSED=false
+          fi
+          finish() {
+            if [ -n "$kept" ] && [ "$AUDITED" = true ]; then
+              echo "::error::$kept"
+              exit 1
+            fi
+            exit 0
+          }
+          entries=$(jq '[.kev[], .overdue[], .stale[]] | length' <<<"$sections")
+          # Kept sections without an entry show nothing: say so, so that they do not read as a state
+          # that is not known.
+          if [ -n "$kept" ] && [ "$has_previous" = true ] && [ "$entries" -eq 0 ]; then
+            kept="$kept That run reported no accepted finding that needs attention."
+          fi
+          rendered=$(jq -r '[["KEV check", .kev], ["Overdue reviews", .overdue], ["Stale entries", .stale]]
+            | map(select(.[1] | length > 0) | "### " + .[0] + "\n\n" + (.[1] | join("\n"))) | join("\n\n")' <<<"$sections")
+          # With kept sections the result of this run is not known: no claim that nothing needs attention.
+          if [ -z "$rendered" ] && [ -z "$kept" ]; then
+            rendered='No accepted finding needs attention.'
+          fi
+          if [ "$PASSED" = true ]; then
+            outcome="The scan passed in [this run]($RUN_URL)."
+          else
+            outcome=$(printf 'The scan failed in [this run](%s):\n\n%s' "$RUN_URL" "${failed:-- (no job reported a failure; a job was skipped)}")
+          fi
+          # The outcome of the run, and whether its sections are those of the last run with a valid
+          # result.
+          status=$outcome${kept:+$'\n\n'$kept}
+          printf '%s\n' "$status${rendered:+$'\n\n'$rendered}" >> "$GITHUB_STEP_SUMMARY"
           if [ "$ON_MAIN" != true ]; then
             echo "Not on main: dry run, the tracking issue is left as it is." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            finish
           fi
-          if [ "$PASSED" = true ]; then
+          # When the state is not known, there are no sections to keep: the body holds no marker, so
+          # the next run still finds no previous sections and says that the state is not known.
+          marker=''
+          if [ -z "$kept" ] || [ "$has_previous" = true ]; then
+            marker=$'\n\n'"<!-- image-scan-sections: $(printf '%s' "$sections" | base64 -w 0) -->"
+          fi
+          body=$(printf 'The daily image scan (`.github/workflows/image-scan.yml`) of `main` needs attention: a job failed, or an accepted finding of `.trivy/` is in KEV, overdue for its review or stale (§2.10, `.trivy/README.md`). This issue is opened and updated by the workflow, and closed by its first run that passes with nothing to report.\n\n%s%s' \
+            "$status${rendered:+$'\n\n'$rendered}" "$marker")
+          changed=false
+          if [ "$sections" != "$previous" ]; then
+            changed=true
+          fi
+          # The issue said that the state is not known: a valid result says it in a comment on an
+          # open issue, also when empty, since an edit of the body notifies no one. A closed issue
+          # only gets its body brought up to date by a run that passes with every section empty.
+          if [ -n "$issue" ] && [ "$has_previous" != true ] && [ -z "$kept" ]; then
+            changed=true
+          fi
+          # The body says what this run says, so it is rewritten whenever its text differs from the
+          # current one, apart from the link to the run, which changes every day; that adds no
+          # comment, and a manual edit of the body is undone.
+          same_run_link() { sed -E 's#/actions/runs/[0-9]+#/actions/runs/RUN#g'; }
+          rewrite=false
+          if [ "$(same_run_link <<<"$body")" != "$(jq -r '.body // ""' <<<"$found" | same_run_link)" ]; then
+            rewrite=true
+          fi
+          if [ "$PASSED" = true ] && [ "$entries" -eq 0 ]; then
             if [ -n "$issue" ] && [ "$state" = OPEN ]; then
-              gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The scan passed again in [this run]($RUN_URL)."
+              if [ "$rewrite" = true ]; then
+                gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+              fi
+              gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The scan passed again in [this run]($RUN_URL), and no accepted finding needs attention."
+            elif [ -n "$issue" ] && [ "$rewrite" = true ]; then
+              # An issue closed by hand keeps the sections of the last run with a valid result, which
+              # a later failed audit keeps; no reopen and no comment, as nothing needs attention.
+              gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
             fi
-            exit 0
+            finish
           fi
           if [ -z "$issue" ]; then
-            body=$(printf 'The daily image scan (`.github/workflows/image-scan.yml`) fails on `main`, so some images are not scanned. This issue is opened and updated by the workflow and closed by its next successful run.\n\n%s' "$summary")
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label image-scan --body "$body"
-          else
-            if [ "$state" = CLOSED ]; then
-              gh issue reopen "$issue" --repo "$GITHUB_REPOSITORY"
-            fi
-            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$summary"
+            finish
           fi
+          # Kept sections always come with a failed run, so the status says so in the comment.
+          comment=''
+          if [ "$PASSED" != true ]; then
+            comment=$status
+          fi
+          if { [ "$changed" = true ] || [ "$state" = CLOSED ]; } && [ -n "$rendered" ]; then
+            if [ "$entries" -eq 0 ]; then
+              findings=$rendered
+            else
+              findings=$(printf 'The accepted findings that need attention:\n\n%s' "$rendered")
+            fi
+            comment=${comment:+$comment$'\n\n'}$findings
+          fi
+          if [ "$rewrite" = true ] || [ "$found_title" != "$title" ]; then
+            gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
+          if [ "$state" = CLOSED ]; then
+            gh issue reopen "$issue" --repo "$GITHUB_REPOSITORY"
+          fi
+          if [ -n "$comment" ]; then
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$comment"
+          fi
+          finish
