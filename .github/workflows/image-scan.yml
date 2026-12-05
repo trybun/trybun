@@ -271,8 +271,11 @@ jobs:
               "- " + id + " \\(image (web|server|postgres|backup)\\) is known to be exploited: remove its entry from (" + file + "|`\\(no entry\\)`) and fix the finding\\."]))
             and (.overdue | lines(["- " + file + ": " + id + ", reviewed " + date + ", review due " + date + "\\."]))
             and (.stale | lines(["- " + file + ": " + id + ": (the extension expired on " + date + "|it hid nothing in any slot of the image)\\."]))'
+          # Sorted: the order of the jobs from the API is not documented, and the body must not
+          # change while the same jobs fail. Sorted after jq, which runs on each page of its own.
           failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" --paginate \
-            | jq -r '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped") | "- " + .name + " (" + .conclusion + ")"')
+            | jq -r '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped") | "- " + .name + " (" + .conclusion + ")"' \
+            | LC_ALL=C sort)
           # The newest issue with the title, or with the title it had before the audit, from the
           # plain label listing: the search index can lag behind an issue opened by the previous run.
           found=$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --label image-scan --limit 500 \

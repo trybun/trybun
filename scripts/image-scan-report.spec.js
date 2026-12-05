@@ -356,6 +356,30 @@ describe('the step that keeps the tracking issue', () => {
     );
   });
 
+  it('lists the failed jobs sorted, whatever their order from the API', () => {
+    const jobs = ['Scan web (main)', 'Audit the accepted findings', 'Scan backup (current)'];
+    const sorted = ['Audit the accepted findings', 'Scan backup (current)', 'Scan web (main)'].map(
+      (job) => `${job} (failure)`,
+    );
+    const failed = (failedJobs) =>
+      report({ passed: false, result: { sections: EMPTY }, failedJobs });
+    const created = failed(jobs);
+    expect(flag(created.calls[0], '--body')).toBe(
+      bodyOf(EMPTY, { failedJobs: sorted, runUrl: RUN_URL }),
+    );
+    expect(flag(failed([...jobs].reverse()).calls[0], '--body')).toBe(
+      flag(created.calls[0], '--body'),
+    );
+    // The same jobs in another order: the body stays, only the comment of the failed run.
+    const next = report({
+      passed: false,
+      result: { sections: EMPTY },
+      issues: [issueWith({ body: bodyOf(EMPTY, { failedJobs: sorted }) })],
+      failedJobs: [...jobs].reverse(),
+    });
+    expect(next.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
+  });
+
   it('comments on every failed run, with the failed jobs', () => {
     const { calls } = report({
       passed: false,
