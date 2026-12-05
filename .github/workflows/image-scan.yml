@@ -288,10 +288,6 @@ jobs:
             | base64 -d 2>/dev/null \
             | jq -c "select($valid) | {kev, overdue, stale}" 2>/dev/null || true)
           previous=${previous:-$empty}
-          # The outcome the body was last written with, from its other hidden comment: only a whole
-          # line with passed or failed counts; anything else, or none, rewrites the body once.
-          previous_outcome=$(jq -r '.body // ""' <<<"$found" \
-            | sed -n 's/^<!-- image-scan-outcome: \(passed\|failed\) -->$/\1/p' | tail -n 1)
           if [ -f "$RESULT" ] && sections=$(jq -ce ".sections | select($valid) | {kev, overdue, stale}" "$RESULT" 2>/dev/null); then
             kept=''
           else
@@ -321,10 +317,8 @@ jobs:
             rendered='No accepted finding needs attention.'
           fi
           if [ "$PASSED" = true ]; then
-            outcome_flag=passed
             outcome="The scan passed in [this run]($RUN_URL)."
           else
-            outcome_flag=failed
             outcome=$(printf 'The scan failed in [this run](%s):\n\n%s' "$RUN_URL" "${failed:-- (no job reported a failure; a job was skipped)}")
           fi
           # The outcome of the run, and whether its sections are those of the previous run.
@@ -334,16 +328,18 @@ jobs:
             echo "Not on main: dry run, the tracking issue is left as it is." >> "$GITHUB_STEP_SUMMARY"
             finish
           fi
-          body=$(printf 'The daily image scan (`.github/workflows/image-scan.yml`) of `main` needs attention: a job failed, or an accepted finding of `.trivy/` is in KEV, overdue for its review or stale (§2.10, `.trivy/README.md`). This issue is opened and updated by the workflow, and closed by its first run that passes with nothing to report.\n\n%s\n\n<!-- image-scan-outcome: %s -->\n<!-- image-scan-sections: %s -->' \
-            "$status${rendered:+$'\n\n'$rendered}" "$outcome_flag" "$(printf '%s' "$sections" | base64 -w 0)")
+          body=$(printf 'The daily image scan (`.github/workflows/image-scan.yml`) of `main` needs attention: a job failed, or an accepted finding of `.trivy/` is in KEV, overdue for its review or stale (§2.10, `.trivy/README.md`). This issue is opened and updated by the workflow, and closed by its first run that passes with nothing to report.\n\n%s\n\n<!-- image-scan-sections: %s -->' \
+            "$status${rendered:+$'\n\n'$rendered}" "$(printf '%s' "$sections" | base64 -w 0)")
           changed=false
           if [ "$sections" != "$previous" ]; then
             changed=true
           fi
-          # The body names the outcome of the run that wrote it, so it is also rewritten when the
-          # outcome changes; that adds no comment.
-          rewrite=$changed
-          if [ "$outcome_flag" != "$previous_outcome" ]; then
+          # The body says what this run says, so it is rewritten whenever its text differs from the
+          # current one, apart from the link to the run, which changes every day; that adds no
+          # comment, and a manual edit of the body is undone.
+          same_run_link() { sed -E 's#/actions/runs/[0-9]+#/actions/runs/RUN#g'; }
+          rewrite=false
+          if [ "$(same_run_link <<<"$body")" != "$(jq -r '.body // ""' <<<"$found" | same_run_link)" ]; then
             rewrite=true
           fi
           if [ "$PASSED" = true ] && [ "$entries" -eq 0 ]; then
