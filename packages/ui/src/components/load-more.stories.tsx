@@ -685,15 +685,32 @@ export const ReadWhosePromiseRejects: Story = {
   },
 };
 
+const THROWN = new Error('The place could not start the read.');
+
+// A throw is an error of the place – a read never throws –: it is reported, and the press ends.
 export const ReadThatThrows: Story = {
   render: () => (
     <ReadThatFails
       read={() => {
-        throw new Error('The read failed.');
+        throw THROWN;
       }}
     />
   ),
-  play: ReadWhosePromiseRejects.play,
+  play: async (context) => {
+    const reported: unknown[] = [];
+    const onError = (event: ErrorEvent) => {
+      reported.push(event.error);
+      // Reported as expected: not an error of the story.
+      event.preventDefault();
+    };
+    window.addEventListener('error', onError);
+    try {
+      await ReadWhosePromiseRejects.play?.(context);
+    } finally {
+      window.removeEventListener('error', onError);
+    }
+    await expect(reported).toEqual([THROWN]);
+  },
 };
 
 // A read that ends after its button has gone from the page – the person left the list – does
@@ -1033,6 +1050,20 @@ export const NothingNewBesideAWaitForTheConnection: Story = {
   },
 };
 
+// The connection is lost while the last page is read: the read goes on, so the button stays with
+// the focus and says so, also as the list has ended meanwhile.
+export const ConnectionLostWhileTheLastPageIsRead: Story = {
+  play: async () => {
+    await press();
+    demo('The connection changes');
+    demo('The list ends');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(showMore()).toHaveFocus();
+    await expect(showMore()).toHaveTextContent('Loading…');
+    await expect(promiseOfThePress()).toHaveTextContent('pending');
+  },
+};
+
 // A page that has come is not held back by a read that starts right after it.
 export const PageFollowedByAReadInTheBackground: Story = {
   play: async () => {
@@ -1051,6 +1082,7 @@ export const CancelledByAReadThatEndsTheList: Story = {
     demo('Read again in the background');
     demo('The read is cancelled');
     demo('The list ends');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await expect(showMore()).toHaveFocus();
     await expect(promiseOfThePress()).toHaveTextContent('pending');
     demo('Read again in the background');

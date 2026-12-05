@@ -289,8 +289,11 @@ function LoadMore({
             };
             try {
               void onLoadMore().then(onEnd, onEnd);
-            } catch {
+            } catch (error) {
+              // A read never throws (`fetchNextPage` does not): this is an error of the place, so it
+              // is reported, and the button still takes the next press.
               onEnd();
+              reportError(error);
             }
           }}
         >
