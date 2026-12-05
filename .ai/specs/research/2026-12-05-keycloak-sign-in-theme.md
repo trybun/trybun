@@ -88,7 +88,7 @@ The probe theme was `parent=keycloak.v2`, `darkMode=false` and `styles=css/style
 |---|---|
 | Primary button, links | `#035f5c`, white text on the button, via `--pf-v5-global--primary-color--*` and `--pf-v5-global--link--Color` |
 | Font | `document.fonts.check('16px Manrope')` true; Polish letters from the latin-ext file |
-| Mark | `#kc-header-wrapper::before` with `--keycloak-logo-url`, 202×48. The realm name stays in the DOM (font-size 0), so no HTML in messages is needed (forbidden since 26.5) |
+| Mark | `#kc-header-wrapper::before` with `--keycloak-logo-url`, 202×48. The realm name stays in the DOM (font-size 0), so no HTML in messages is needed (forbidden since 26.5). The probe measured size only: the SVG's wordmark is a `<text>` in Manrope, and an SVG shown as an image gets no page web fonts, so on a machine without Manrope installed it falls back to another font (review 1 of #689; not checked in the probe); the theme needs the wordmark as outlines |
 | Buttons | 44 px ("Zaloguj", "Wyślij", "Zatwierdź", show password), radius 6 px |
 | `darkMode=false` | with a dark `prefers-color-scheme` the page stays light, `<meta name="color-scheme" content="light">`, no `pf-v5-theme-dark` |
 | Card | radius 12 px, `--shadow-raised`, `--sunken` page background, teal top border |
@@ -103,6 +103,7 @@ The probe theme was `parent=keycloak.v2`, `darkMode=false` and `styles=css/style
 - **dnotitia/akb (Keycloak v2 theme):** `scripts/theme-tokens.mjs` parses the `@theme` and `.dark` blocks of the app's Tailwind v4 CSS and writes `akb-tokens.generated.css`, with a "`--check` # fail on drift" mode. `akb-login.css` maps `--pf-v5-global--*` onto them, and a test fails on any colour literal. labsai/EDDI generates `brand-overrides.css` from brand configuration.
 - **DTCG 2025.10** (2025-10-28) is the first stable version; it is a Community Group report, not a W3C standard. Style Dictionary 5.8.0 has 13 direct dependencies, and its full 2025.10 support is "a work in progress".
 - **Decision:** a small generator from `globals.css` with `--check` in `pnpm lint`, the pattern of `packages/i18n/scripts/generate-keycloak-theme.js`.
+- **Font files:** `@fontsource-variable/manrope` is already a dependency of `@trybun/ui` (Storybook, the brand PNGs of `docs/brand/README.md`), SIL OFL 1.1; the theme takes its latin and latin-ext WOFF2 files and licence from there (decided on #689).
 
 ## 5. E-mails
 
