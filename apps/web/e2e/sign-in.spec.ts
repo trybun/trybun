@@ -7,7 +7,7 @@ test('sends a visitor to the Keycloak login screen in their language', async ({ 
   await page.goto('/');
 
   await page.waitForURL(/\/auth\/realms\/trybun\/protocol\/openid-connect\/auth/);
-  await expect(page.getByRole('heading', { name: 'Zaloguj się do systemu Trybun' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Zaloguj się', exact: true })).toBeVisible();
 });
 
 test('returns a visitor to the opened view after the sign-in', async ({ page }) => {

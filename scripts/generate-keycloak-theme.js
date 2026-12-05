@@ -62,7 +62,8 @@ function escapeValue(value) {
 
 /**
  * The files of the theme for the catalogues, by path relative to the theme folder.
- * @param {Record<string, { keycloak?: Record<string, unknown> }>} catalogues by locale
+ * @param {Record<string, { keycloak?: Record<string, unknown> }>} catalogues by locale; the login
+ *   theme reads the sub-namespace `keycloak.login`, and any other key of `keycloak` fails
  * @returns {Map<string, string>}
  */
 export function renderTheme(catalogues) {
@@ -83,9 +84,16 @@ export function renderTheme(catalogues) {
     ],
   ]);
   for (const locale of locales) {
-    const lines = Object.entries(catalogues[locale].keycloak ?? {}).map(([key, message]) => {
+    const { login = {}, ...other } = catalogues[locale].keycloak ?? {};
+    const unknown = Object.keys(other);
+    if (unknown.length > 0) {
+      throw new Error(
+        `keycloak.${unknown[0]} (${locale}): Keycloak messages belong to a theme (keycloak.login)`,
+      );
+    }
+    const lines = Object.entries(login).map(([key, message]) => {
       if (!KEY.test(key) || typeof message !== 'string') {
-        throw new Error(`keycloak.${key} (${locale}) must be a message with a Keycloak key`);
+        throw new Error(`keycloak.login.${key} (${locale}) must be a message with a Keycloak key`);
       }
       return `${key}=${escapeValue(toJavaMessageFormat(message))}`;
     });

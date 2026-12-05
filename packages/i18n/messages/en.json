@@ -1278,11 +1278,13 @@
     }
   },
   "keycloak": {
-    "loginAccountTitle": "Sign in to Trybun",
-    "invalidPasswordMinLengthMessage": "The password must have at least {0} characters.",
-    "invalidPasswordMaxLengthMessage": "The password may have at most {0} characters.",
-    "invalidPasswordNotEmailMessage": "The password must not be your e-mail address.",
-    "invalidPasswordNotUsernameMessage": "The password must not be your user name.",
-    "invalidPasswordBlacklistedMessage": "This password is too common. Choose another one, e.g. a phrase of several words."
+    "login": {
+      "loginAccountTitle": "Sign in",
+      "invalidPasswordMinLengthMessage": "The password must have at least {0} characters.",
+      "invalidPasswordMaxLengthMessage": "The password may have at most {0} characters.",
+      "invalidPasswordNotEmailMessage": "The password must not be your e-mail address.",
+      "invalidPasswordNotUsernameMessage": "The password must not be your user name.",
+      "invalidPasswordBlacklistedMessage": "This password is too common. Choose another one, e.g. a phrase of several words."
+    }
   }
 }

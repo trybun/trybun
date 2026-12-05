@@ -33,8 +33,8 @@ describe('toJavaMessageFormat', () => {
 describe('renderTheme', () => {
   it('writes the theme and one ASCII message file per locale', () => {
     const files = renderTheme({
-      pl: { keycloak: { loginAccountTitle: 'Zaloguj się', b: ' x\\y\nz' } },
-      en: { keycloak: { loginAccountTitle: 'Sign in' } },
+      pl: { keycloak: { login: { loginAccountTitle: 'Zaloguj się', b: ' x\\y\nz' } } },
+      en: { keycloak: { login: { loginAccountTitle: 'Sign in' } } },
     });
 
     expect([...files.keys()]).toEqual([
@@ -51,10 +51,13 @@ describe('renderTheme', () => {
   });
 
   it.each([
-    [{ en: { keycloak: { nested: { key: 'x' } } } }],
-    [{ en: { keycloak: { 'not a key': 'x' } } }],
+    [{ en: { keycloak: { login: { nested: { key: 'x' } } } } }],
+    [{ en: { keycloak: { loginAccountTitle: 'outside a theme' } } }],
+    [{ en: { keycloak: { login: { 'not a key': 'x' } } } }],
   ])('rejects a message Keycloak cannot read: %j', (catalogues) => {
-    expect(() => renderTheme(catalogues)).toThrow(/must be a message with a Keycloak key/);
+    expect(() => renderTheme(catalogues)).toThrow(
+      /must be a message with a Keycloak key|belong to a theme/,
+    );
   });
 });
 

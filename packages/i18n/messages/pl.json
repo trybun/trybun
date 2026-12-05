@@ -1278,11 +1278,13 @@
     }
   },
   "keycloak": {
-    "loginAccountTitle": "Zaloguj się do systemu Trybun",
-    "invalidPasswordMinLengthMessage": "Hasło musi mieć co najmniej {0} znaków.",
-    "invalidPasswordMaxLengthMessage": "Hasło może mieć najwyżej {0} znaki.",
-    "invalidPasswordNotEmailMessage": "Hasło nie może być Twoim adresem e-mail.",
-    "invalidPasswordNotUsernameMessage": "Hasło nie może być Twoją nazwą użytkownika.",
-    "invalidPasswordBlacklistedMessage": "To hasło jest zbyt popularne. Wybierz inne, np. frazę z kilku słów."
+    "login": {
+      "loginAccountTitle": "Zaloguj się",
+      "invalidPasswordMinLengthMessage": "Hasło musi mieć co najmniej {0} znaków.",
+      "invalidPasswordMaxLengthMessage": "Hasło może mieć najwyżej {0} znaki.",
+      "invalidPasswordNotEmailMessage": "Hasło nie może być Twoim adresem e-mail.",
+      "invalidPasswordNotUsernameMessage": "Hasło nie może być Twoją nazwą użytkownika.",
+      "invalidPasswordBlacklistedMessage": "To hasło jest zbyt popularne. Wybierz inne, np. frazę z kilku słów."
+    }
   }
 }
