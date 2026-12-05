@@ -446,7 +446,7 @@ describe('the step that keeps the tracking issue', () => {
     const created = report({ issues: [] });
     expect(created.status).toBe(1);
     expect(created.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue create']);
-    expect(flag(created.calls[0], '--body')).toContain(`${REPORT_FAILED}\n\n${UNKNOWN}`);
+    expect(flag(created.calls[0], '--body').endsWith(`${REPORT_FAILED}\n\n${UNKNOWN}`)).toBe(true);
     const reopened = report({ issues: [issueWith({ state: 'CLOSED' })] });
     expect(reopened.status).toBe(1);
     expect(reopened.calls.map((call) => call.slice(0, 2).join(' '))).toEqual([
@@ -473,7 +473,8 @@ describe('the step that keeps the tracking issue', () => {
       });
       expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue create']);
       const body = flag(calls[0], '--body');
-      expect(body).toContain(`- ${job}\n\n${UNKNOWN}\n\n<!-- image-scan-sections: `);
+      // The state is not known: nothing is kept, so the body holds no sections.
+      expect(body.endsWith(`- ${job}\n\n${UNKNOWN}`)).toBe(true);
       expect(body).not.toContain(KEPT);
       expect(body).not.toContain('No accepted finding needs attention.');
       expect(summary).toContain(UNKNOWN);
@@ -559,10 +560,59 @@ describe('the step that keeps the tracking issue', () => {
       'issue comment 610',
     ]);
     expect(flag(calls[0], '--body')).toContain(UNKNOWN);
-    expect(sectionsOf(flag(calls[0], '--body'))).toEqual(EMPTY);
+    expect(flag(calls[0], '--body')).not.toContain('<!-- image-scan-sections: ');
     expect(flag(calls[1], '--body')).toBe(
       `The scan failed in [this run](${RUN_URL}):\n\n- Audit the accepted findings (failure)\n\n${UNKNOWN}`,
     );
+  });
+
+  it.each([
+    ['a new issue', []],
+    ['the issue of the old title', [{ number: 610, title: 'Image scan fails', body: 'Old text.' }]],
+  ])('keeps saying that the state is not known on the next run, for %s', (_, earlier) => {
+    const failedAudit = {
+      passed: false,
+      audited: false,
+      failedJobs: ['Audit the accepted findings'],
+    };
+    const first = report({ ...failedAudit, issues: earlier.map((fields) => issueWith(fields)) });
+    const written = flag(first.calls[0], '--body');
+    expect(written).toContain(UNKNOWN);
+    // The next run reads the issue as the first one left it.
+    const next = report({
+      ...failedAudit,
+      issues: [issueWith({ number: earlier[0]?.number ?? 700, body: written })],
+    });
+    expect(next.summary).toContain(UNKNOWN);
+    expect(next.summary).not.toContain(KEPT);
+    // The same text: no rewrite, only the comment of the failed run.
+    expect(next.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
+    expect(flag(next.calls[0], '--body')).toBe(
+      `The scan failed in [this run](${RUN_URL}):\n\n- Audit the accepted findings (failure)\n\n${UNKNOWN}`,
+    );
+  });
+
+  it('writes the sections again once a run has a valid result after a state that is not known', () => {
+    const unknown = report({
+      passed: false,
+      audited: false,
+      failedJobs: ['Audit the accepted findings'],
+    });
+    const issues = [issueWith({ body: flag(unknown.calls[0], '--body') })];
+    const stale = report({ passed: false, result: { sections: STALE }, issues });
+    expect(stale.calls.map((call) => call.slice(0, 2).join(' '))).toEqual([
+      'issue edit',
+      'issue comment',
+    ]);
+    expect(sectionsOf(flag(stale.calls[0], '--body'))).toEqual(STALE);
+    expect(flag(stale.calls[0], '--body')).not.toContain(UNKNOWN);
+    expect(flag(stale.calls[1], '--body')).toContain(STALE.stale[0]);
+    const passed = report({ result: { sections: EMPTY }, issues });
+    expect(passed.calls.map((call) => call.slice(0, 2).join(' '))).toEqual([
+      'issue edit',
+      'issue close',
+    ]);
+    expect(sectionsOf(flag(passed.calls[0], '--body'))).toEqual(EMPTY);
   });
 
   it('takes the newest issue of either title, and ignores others of the label', () => {

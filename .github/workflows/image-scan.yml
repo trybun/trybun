@@ -337,8 +337,14 @@ jobs:
             echo "Not on main: dry run, the tracking issue is left as it is." >> "$GITHUB_STEP_SUMMARY"
             finish
           fi
-          body=$(printf 'The daily image scan (`.github/workflows/image-scan.yml`) of `main` needs attention: a job failed, or an accepted finding of `.trivy/` is in KEV, overdue for its review or stale (§2.10, `.trivy/README.md`). This issue is opened and updated by the workflow, and closed by its first run that passes with nothing to report.\n\n%s\n\n<!-- image-scan-sections: %s -->' \
-            "$status${rendered:+$'\n\n'$rendered}" "$(printf '%s' "$sections" | base64 -w 0)")
+          # When the state is not known, there are no sections to keep: the body holds no marker, so
+          # the next run still finds no previous sections and says that the state is not known.
+          marker=''
+          if [ -z "$kept" ] || [ "$has_previous" = true ]; then
+            marker=$'\n\n'"<!-- image-scan-sections: $(printf '%s' "$sections" | base64 -w 0) -->"
+          fi
+          body=$(printf 'The daily image scan (`.github/workflows/image-scan.yml`) of `main` needs attention: a job failed, or an accepted finding of `.trivy/` is in KEV, overdue for its review or stale (§2.10, `.trivy/README.md`). This issue is opened and updated by the workflow, and closed by its first run that passes with nothing to report.\n\n%s%s' \
+            "$status${rendered:+$'\n\n'$rendered}" "$marker")
           changed=false
           if [ "$sections" != "$previous" ]; then
             changed=true
