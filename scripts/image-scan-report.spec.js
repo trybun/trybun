@@ -345,6 +345,26 @@ describe('the step that keeps the tracking issue', () => {
     expect(dryRun.summary).toContain(REPORT_FAILED);
   });
 
+  it.each([
+    ['failed', false, 'Audit the accepted findings (failure)'],
+    ['succeeded', true, 'Report the scan (the result of the audit is missing or not valid)'],
+  ])(
+    'says in a new issue that the sections are kept when the audit job %s, without claiming that nothing needs attention',
+    (_, audited, job) => {
+      const { calls, summary } = report({
+        passed: audited,
+        audited,
+        failedJobs: audited ? [] : ['Audit the accepted findings'],
+      });
+      expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue create']);
+      const body = flag(calls[0], '--body');
+      expect(body).toContain(`- ${job}\n\n${KEPT}\n\n<!-- image-scan-sections: `);
+      expect(body).not.toContain('No accepted finding needs attention.');
+      expect(summary).toContain(KEPT);
+      expect(summary).not.toContain('No accepted finding needs attention.');
+    },
+  );
+
   it('passes the step with a valid result, also when another job failed', () => {
     expect(report({ result: { sections: EMPTY } }).status).toBe(0);
     expect(
