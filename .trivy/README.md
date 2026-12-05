@@ -33,7 +33,7 @@ Trivy records with each suppressed finding the file and, for `ignore.yaml`, the 
 ## Checks
 
 - `scripts/release.spec.js` (every pull request) fails on an entry that breaks the rules above: unknown or missing keys, an ID that is not a CVE or GHSA, a date that is not valid or a `reviewed` or `fix_available` in the future, an entry without `paths` and `purls`, a `purls` entry without a version, an extension longer than 7 days or without the URL of its source, two entries of one `ignore.yaml` with the same `id` and `statement`. A past `expired_at` is not an error: Trivy then reports the finding again.
-- `scripts/trivy-policy.spec.js` (job "Trivy policy" of `ci.yml`, every pull request) applies the files to raw reports with the Trivy of `compose.tools.yaml`, and checks that the audit matches each suppressed finding to its entry, whose version must equal the `version:` of the scans in `release.yml` and `image-scan.yml`. Regenerate its fixtures (`scripts/fixtures/trivy-policy/`) with each update of Trivy.
+- `scripts/trivy-policy.spec.js` (job "Trivy policy" of `ci.yml`, every pull request) applies the files to raw reports with the Trivy of `compose.tools.yaml`, whose version must equal the `version:` of the scans in `release.yml` and `image-scan.yml`, and checks that the audit matches each suppressed finding to its entry. Regenerate its fixtures (`scripts/fixtures/trivy-policy/`) with each update of Trivy.
 
 Reproduce a scan locally:
 
