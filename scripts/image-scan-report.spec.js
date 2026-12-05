@@ -15,7 +15,9 @@ const { jobs } = parseYaml(readFileSync('.github/workflows/image-scan.yml', 'utf
 const STEP = jobs.report.steps.find(
   (step) => step.name === 'Open, update or close the tracking issue',
 );
-const RUN_URL = 'https://github.com/trybun/trybun/actions/runs/7';
+// Run IDs of real length, and of different lengths, so that the link to the run is compared as
+// a whole.
+const RUN_URL = 'https://github.com/trybun/trybun/actions/runs/47515558947';
 const EMPTY = { kev: [], overdue: [], stale: [] };
 const STALE = {
   ...EMPTY,
@@ -37,7 +39,7 @@ const UNKNOWN =
 const REPORT_FAILED = `The scan failed in [this run](${RUN_URL}):\n\n- Report the scan (the result of the audit is missing or not valid)`;
 const marker = (sections) =>
   `<!-- image-scan-sections: ${Buffer.from(JSON.stringify(sections)).toString('base64')} -->`;
-const OLD_RUN_URL = 'https://github.com/trybun/trybun/actions/runs/6';
+const OLD_RUN_URL = 'https://github.com/trybun/trybun/actions/runs/9999999999';
 const INTRO =
   'The daily image scan (`.github/workflows/image-scan.yml`) of `main` needs attention: a job failed, or an accepted finding of `.trivy/` is in KEV, overdue for its review or stale (§2.10, `.trivy/README.md`). This issue is opened and updated by the workflow, and closed by its first run that passes with nothing to report.';
 /**
@@ -137,7 +139,7 @@ function report({
       ON_MAIN: String(onMain),
       AUDITED: String(audited),
       RUN_URL,
-      RUN_ID: '7',
+      RUN_ID: '47515558947',
       RESULT: resultPath,
     },
   });
