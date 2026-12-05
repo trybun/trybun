@@ -34,11 +34,15 @@ const KEPT =
 const REPORT_FAILED = `The scan failed in [this run](${RUN_URL}):\n\n- Report the scan (the result of the audit is missing or not valid)`;
 const marker = (sections) =>
   `<!-- image-scan-sections: ${Buffer.from(JSON.stringify(sections)).toString('base64')} -->`;
+/** A body as the step writes it: the outcome of the run that wrote it, and its sections. */
+const bodyOf = (sections, outcome) =>
+  `Text.\n\n<!-- image-scan-outcome: ${outcome} -->\n${marker(sections)}`;
+// An open issue with empty sections: written by a failed run.
 const issueWith = (fields) => ({
   number: 700,
   title: 'Image scan on main',
   state: 'OPEN',
-  body: `Text.\n\n${marker(EMPTY)}`,
+  body: bodyOf(EMPTY, 'failed'),
   ...fields,
 });
 
@@ -177,7 +181,7 @@ describe('the step that keeps the tracking issue', () => {
   });
 
   it('comments and updates the body when a section changes, and stays quiet when none does', () => {
-    const issues = [issueWith({ body: `Text.\n\n${marker(STALE)}` })];
+    const issues = [issueWith({ body: bodyOf(STALE, 'passed') })];
     const changed = report({ result: { sections: OVERDUE }, issues }).calls;
     expect(changed.map((call) => call.slice(0, 2).join(' '))).toEqual([
       'issue edit',
@@ -189,11 +193,54 @@ describe('the step that keeps the tracking issue', () => {
   });
 
   it('closes the issue when the run passes with every section empty', () => {
-    const issues = [issueWith({ body: `Text.\n\n${marker(STALE)}` })];
+    const issues = [issueWith({ body: bodyOf(STALE, 'passed') })];
     const { calls } = report({ result: { sections: EMPTY }, issues });
     expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue edit', 'issue close']);
     expect(sectionsOf(flag(calls[0], '--body'))).toEqual(EMPTY);
     expect(flag(calls[1], '--comment')).toMatch(/passed again in \[this run\]/);
+  });
+
+  it('rewrites the body without a comment when only the outcome changes', () => {
+    // Day 1 failed and wrote the body; day 2 passes with the same stale entry.
+    const { calls } = report({
+      result: { sections: STALE },
+      issues: [issueWith({ body: bodyOf(STALE, 'failed') })],
+    });
+    expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue edit']);
+    const body = flag(calls[0], '--body');
+    expect(body).toContain(`The scan passed in [this run](${RUN_URL}).`);
+    expect(body).toContain('<!-- image-scan-outcome: passed -->');
+    expect(sectionsOf(body)).toEqual(STALE);
+    // The same outcome and sections: nothing is written.
+    expect(
+      report({
+        result: { sections: STALE },
+        issues: [issueWith({ body: bodyOf(STALE, 'passed') })],
+      }).calls,
+    ).toEqual([]);
+  });
+
+  it('rewrites the body when its outcome marker is missing or not valid', () => {
+    for (const body of [
+      `Text.\n\n${marker(STALE)}`,
+      `Text.\n\n<!-- image-scan-outcome: passed @octocat -->\n${marker(STALE)}`,
+    ]) {
+      const { calls } = report({ result: { sections: STALE }, issues: [issueWith({ body })] });
+      expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue edit']);
+    }
+  });
+
+  it('reads the last outcome marker of the body', () => {
+    const body = `Text.\n\n<!-- image-scan-outcome: failed -->\n${bodyOf(STALE, 'passed')}`;
+    expect(report({ result: { sections: STALE }, issues: [issueWith({ body })] }).calls).toEqual(
+      [],
+    );
+  });
+
+  it('updates the body of the failed run before it closes the issue', () => {
+    const { calls } = report({ result: { sections: EMPTY }, issues: [issueWith({})] });
+    expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue edit', 'issue close']);
+    expect(flag(calls[0], '--body')).toContain('<!-- image-scan-outcome: passed -->');
   });
 
   it('opens the issue for a failed run with the failed jobs in the body', () => {
@@ -258,7 +305,7 @@ describe('the step that keeps the tracking issue', () => {
   it('reopens an issue closed by hand while its sections still have entries, with a comment', () => {
     const { calls } = report({
       result: { sections: STALE },
-      issues: [issueWith({ state: 'CLOSED', body: `Text.\n\n${marker(STALE)}` })],
+      issues: [issueWith({ state: 'CLOSED', body: bodyOf(STALE, 'passed') })],
     });
     expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual([
       'issue reopen',
@@ -299,7 +346,7 @@ describe('the step that keeps the tracking issue', () => {
     ['without sections', { passed: true }],
     ['with a section that is not a list of lines', { sections: { ...EMPTY, stale: [1] } }],
   ])('keeps the previous sections when the result is %s', (_, result) => {
-    const issues = [issueWith({ body: `Text.\n\n${marker(STALE)}` })];
+    const issues = [issueWith({ body: bodyOf(STALE, 'failed') })];
     // The audit job failed, so the run fails already: the step itself passes.
     const { status, calls, summary } = report({
       passed: false,
@@ -319,7 +366,7 @@ describe('the step that keeps the tracking issue', () => {
 
   it('counts a missing result as a failed job when the audit job succeeded, and fails the step', () => {
     // Stale entries of the issue, so that only the failure keeps it open.
-    const withEntries = report({ issues: [issueWith({ body: `Text.\n\n${marker(STALE)}` })] });
+    const withEntries = report({ issues: [issueWith({ body: bodyOf(STALE, 'failed') })] });
     expect(withEntries.status).toBe(1);
     expect(withEntries.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
     expect(flag(withEntries.calls[0], '--body')).toBe(`${REPORT_FAILED}\n\n${KEPT}`);
@@ -358,7 +405,7 @@ describe('the step that keeps the tracking issue', () => {
       });
       expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue create']);
       const body = flag(calls[0], '--body');
-      expect(body).toContain(`- ${job}\n\n${KEPT}\n\n<!-- image-scan-sections: `);
+      expect(body).toContain(`- ${job}\n\n${KEPT}\n\n<!-- image-scan-outcome: failed -->`);
       expect(body).not.toContain('No accepted finding needs attention.');
       expect(summary).toContain(KEPT);
       expect(summary).not.toContain('No accepted finding needs attention.');
@@ -391,7 +438,7 @@ describe('the step that keeps the tracking issue', () => {
       },
     ],
   ])('keeps the previous sections when a line holds %s', (_, sections) => {
-    const issues = [issueWith({ body: `Text.\n\n${marker(OVERDUE)}` })];
+    const issues = [issueWith({ body: bodyOf(OVERDUE, 'failed') })];
     const { status, calls, summary } = report({ result: { sections }, issues });
     expect(status).toBe(1);
     expect(summary).toMatch(/the sections of the previous run are kept/);
@@ -403,7 +450,7 @@ describe('the step that keeps the tracking issue', () => {
   });
 
   it('reads the last marker of the body', () => {
-    const issues = [issueWith({ body: `Text.\n\n${marker(OVERDUE)}\n\n${marker(STALE)}` })];
+    const issues = [issueWith({ body: `${bodyOf(OVERDUE, 'failed')}\n\n${marker(STALE)}` })];
     const { calls, summary } = report({ issues });
     expect(summary).toContain(STALE.stale[0]);
     expect(summary).not.toContain(OVERDUE.overdue[0]);
