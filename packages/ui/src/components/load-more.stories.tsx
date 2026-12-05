@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { expect, screen, waitFor } from 'storybook/test';
+import { expect, screen, spyOn, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog.js';
 import { LoadMore } from './load-more.js';
@@ -97,15 +97,24 @@ function useMirrored<T>(initial: T) {
  * their page in the same update as the press, so no render shows the read under way: a fast or
  * cached response that the query library reports together with its start (#677).
  *
- * The reads behave as those of TanStack Query 5.108 (`InfiniteQueryObserver`, default network
- * mode). A read made while the connection is lost starts paused – `isFetching` false, `isPaused`
- * true – and resumes by itself when the connection returns: the read of the press as a page being
- * read, a read in the background as a read in the background, which the story then ends. The
- * promise of a press settles as that of `fetchNextPage`, and only after the outcome has rendered:
- * when its page arrives or fails, or its read brings nothing new; when it is cancelled with no
- * other read of the list; and, when a read in the background replaced it – cancelled during that
- * read, or not yet started –, when that read has ended. The buttons branch on what the clicks
- * before them did (`useMirrored`).
+ * The harness is a place in general: `LoadMore` does not depend on a query library, so the stories
+ * check its contract with the props a place may give. Here `isPaused` follows the connection.
+ * TanStack Query sets it only while a read is paused, and its behaviour is checked with a real
+ * `useInfiniteQuery` in `query-load-more.spec.tsx` of the web application ("keeps reading a page
+ * whose read lost the connection, …", "says that nothing new was loaded when another read of the
+ * list cancelled the read …", "keeps the error of the earlier failure away while the retry waits
+ * for the connection, …", "decides a press made offline, which a read of the list replaced before
+ * it started, …").
+ *
+ * The reads follow that library where the stories rely on it. A read made while the connection is
+ * lost starts paused – not fetching – and resumes by itself when the connection returns: the read
+ * of the press as a page being read, a read in the background as a read in the background, which
+ * the story then ends; a press made offline replaces a paused read in the background. The promise
+ * of a press settles as that of `fetchNextPage`, and only after the outcome has rendered: when its
+ * page arrives or fails, or its read brings nothing new; when it is cancelled with no other read
+ * of the list; and, when a read in the background replaced it – cancelled during that read, or
+ * not yet started –, when that read has ended. The buttons branch on what the clicks before them
+ * did (`useMirrored`).
  */
 function Tickets({
   layout = 'texts',
@@ -178,7 +187,11 @@ function Tickets({
           endTheRead();
           return;
         }
-        // Without the connection the read starts paused.
+        // Without the connection the read starts paused, and takes the place of a paused read in
+        // the background, which it cancels.
+        if (offline.current) {
+          waitingRead.current = false;
+        }
         setIsLoading(!offline.current);
       }),
     ...(label === undefined ? {} : { label }),
@@ -267,9 +280,11 @@ function Tickets({
             // Cancelled by the read in the background: it ends with that read.
             read.current.joined = true;
           } else if (!offline.current) {
-            // Cancelled with no other read of the list; while offline the read only waits.
+            // Cancelled with no other read of the list.
             endTheRead();
           }
+          // Offline this models an attempt that failed and waits for the connection: a read that
+          // a place cancels while it waits ends at once, which no story needs.
         }}
       >
         The read is cancelled
@@ -697,19 +712,16 @@ export const ReadThatThrows: Story = {
     />
   ),
   play: async (context) => {
-    const reported: unknown[] = [];
-    const onError = (event: ErrorEvent) => {
-      reported.push(event.error);
-      // Reported as expected: not an error of the story.
-      event.preventDefault();
-    };
-    window.addEventListener('error', onError);
+    // The report is stubbed: a reported error would fail the story in the test runner and in the
+    // catalogue, which both collect the errors of the window.
+    const reported = spyOn(window, 'reportError').mockImplementation(() => {});
     try {
       await ReadWhosePromiseRejects.play?.(context);
+      await expect(reported).toHaveBeenCalledTimes(1);
+      await expect(reported).toHaveBeenCalledWith(THROWN);
     } finally {
-      window.removeEventListener('error', onError);
+      reported.mockRestore();
     }
-    await expect(reported).toEqual([THROWN]);
   },
 };
 
@@ -813,8 +825,8 @@ export const ReadThatWaitsForTheConnection: Story = {
     const readOfThePress = screen.getByRole('status', { name: 'Read of the press' });
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await expect(readOfThePress).toHaveTextContent('under way');
+    // The read resumes by itself with the connection.
     demo('The connection changes');
-    demo('The read starts');
     await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
     await expect(readOfThePress).toHaveTextContent('under way');
     arrive();
@@ -1050,8 +1062,26 @@ export const NothingNewBesideAWaitForTheConnection: Story = {
   },
 };
 
-// The connection is lost while the last page is read: the read goes on, so the button stays with
-// the focus and says so, also as the list has ended meanwhile.
+// A press made while a read in the background waits for the connection takes the place of that
+// read: it resumes with the connection as the read of the press, and its page takes the focus.
+export const PressThatReplacesAPausedRead: Story = {
+  play: async () => {
+    demo('The connection changes');
+    demo('Read again in the background');
+    showMore().focus();
+    showMore().click();
+    await waitFor(() => expect(reads()).toHaveTextContent('1'));
+    demo('The connection changes');
+    await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(promiseOfThePress()).toHaveTextContent('settled');
+  },
+};
+
+// A guard of the contract: a place may report `isPaused` that is not that of the read of the press
+// (TanStack Query does not, from one query). While a page is read the button stays with the focus
+// and says so, also as the list has ended meanwhile.
 export const ConnectionLostWhileTheLastPageIsRead: Story = {
   play: async () => {
     await press();

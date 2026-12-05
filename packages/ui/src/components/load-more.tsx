@@ -199,9 +199,11 @@ function LoadMore({
     }
     if (!before.hasEnded || isLoading) {
       // The read of the press has not ended, or the place does not show its outcome yet. A read
-      // that has not ended and waits for the connection (not loading, here) for a list that has
-      // ended meanwhile is over with it: it would read nothing, and the button would stay until
-      // the connection returns.
+      // that has not ended and waits for the connection for a list that has ended meanwhile is
+      // over with it: it would read nothing, and the button would stay until the connection
+      // returns. `!isLoading` guards the contract: a place may report `isPaused` that is not that
+      // of the read of the press, which is then still under way (TanStack Query does not, from one
+      // query).
       if (!isLoading && isPaused && !hasNextPage) {
         decide();
         endTheList();
