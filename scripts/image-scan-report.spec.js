@@ -29,6 +29,8 @@ const OVERDUE = {
     '- `.trivy/postgres/no-fix.json`: CVE-2026-6653, reviewed 2026-11-01, review due 2026-12-01.',
   ],
 };
+const KEPT =
+  'The result of the audit of the accepted findings is missing or not valid; the sections of the previous run are kept.';
 const marker = (sections) =>
   `<!-- image-scan-sections: ${Buffer.from(JSON.stringify(sections)).toString('base64')} -->`;
 const issueWith = (fields) => ({
@@ -297,6 +299,20 @@ describe('the step that keeps the tracking issue', () => {
     expect(summary).toMatch(/the sections of the previous run are kept/);
     // Unchanged sections: the failure is commented, the body is not rewritten.
     expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
+    expect(flag(calls[0], '--body')).toBe(
+      `The scan failed in [this run](${RUN_URL}):\n\n- Audit the accepted findings (failure)\n\n${KEPT}`,
+    );
+  });
+
+  it('says in the issue that the sections are kept, also in a passing run', () => {
+    const open = report({ issues: [issueWith({ body: `Text.\n\n${marker(STALE)}` })] });
+    expect(open.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
+    expect(flag(open.calls[0], '--body')).toBe(KEPT);
+    const closing = report({ issues: [issueWith({})] });
+    expect(closing.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue close']);
+    expect(flag(closing.calls[0], '--comment')).toBe(
+      `The scan passed again in [this run](${RUN_URL}), and no accepted finding needs attention.\n\n${KEPT}`,
+    );
   });
 
   it.each([
@@ -321,8 +337,9 @@ describe('the step that keeps the tracking issue', () => {
     const { calls, summary } = report({ result: { sections }, issues });
     expect(summary).toMatch(/the sections of the previous run are kept/);
     expect(summary).toContain(OVERDUE.overdue[0]);
-    // The sections are those of the previous run: nothing changed, nothing is written.
-    expect(calls).toEqual([]);
+    // The sections are those of the previous run: the body stays, a comment says they are kept.
+    expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
+    expect(flag(calls[0], '--body')).toBe(KEPT);
   });
 
   it('reads the last marker of the body', () => {
@@ -330,7 +347,7 @@ describe('the step that keeps the tracking issue', () => {
     const { calls, summary } = report({ issues });
     expect(summary).toContain(STALE.stale[0]);
     expect(summary).not.toContain(OVERDUE.overdue[0]);
-    expect(calls).toEqual([]);
+    expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
   });
 
   it('takes over the issue of the old title "Image scan fails"', () => {

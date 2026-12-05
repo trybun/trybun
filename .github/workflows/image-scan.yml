@@ -315,7 +315,7 @@ jobs:
               if [ "$changed" = true ]; then
                 gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
               fi
-              gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The scan passed again in [this run]($RUN_URL), and no accepted finding needs attention."
+              gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The scan passed again in [this run]($RUN_URL), and no accepted finding needs attention.${kept:+$'\n\n'$kept}"
             fi
             exit 0
           fi
@@ -326,6 +326,10 @@ jobs:
           comment=''
           if [ "$PASSED" != true ]; then
             comment=$outcome
+          fi
+          # Kept sections are not the result of this run: say so, also in a passing run.
+          if [ -n "$kept" ]; then
+            comment=${comment:+$comment$'\n\n'}$kept
           fi
           if [ "$changed" = true ] || [ "$state" = CLOSED ]; then
             if [ "$entries" -eq 0 ]; then
