@@ -259,6 +259,16 @@ describe('the step that keeps the tracking issue', () => {
     expect(flag(calls[1], '--comment')).toMatch(/passed again in \[this run\]/);
   });
 
+  it('closes the issue without an edit when its body is already that of the run', () => {
+    // Only the link to the run differs, e.g. an issue reopened by hand after the workflow closed it.
+    const issues = [issueWith({ body: bodyOf(EMPTY) })];
+    const { calls } = report({ result: { sections: EMPTY }, issues });
+    expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue close']);
+    expect(flag(calls[0], '--comment')).toBe(
+      `The scan passed again in [this run](${RUN_URL}), and no accepted finding needs attention.`,
+    );
+  });
+
   it('rewrites the body without a comment when only the outcome changes', () => {
     // Day 1 failed and wrote the body; day 2 passes with the same stale entry.
     const { calls } = report({
