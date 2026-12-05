@@ -204,10 +204,15 @@ export function audit({ inputs, entries, fetched, now }) {
       ? [
           `- The KEV catalog cannot be used (${kev.problems.map((problem) => problem.reason).join('; ')}), so no accepted finding was checked; the next run retries.`,
         ]
-      : kev.matches.map(
-          (finding) =>
-            `- ${shown(finding.id)} (image ${finding.service}) is known to be exploited: remove its entry from \`${finding.entry}\` and fix the finding.`,
-        );
+      : // A finding of several slots or packages gives one line.
+        [
+          ...new Set(
+            kev.matches.map(
+              (finding) =>
+                `- ${shown(finding.id)} (image ${finding.service}) is known to be exploited: remove its entry from \`${finding.entry}\` and fix the finding.`,
+            ),
+          ),
+        ];
 
   const overdue = [];
   const stale = [];

@@ -152,6 +152,15 @@ describe('checkKev', () => {
     expect(passed).toBe(true);
     expect(report).toContain('- GHSA-ghv9-86vm-4v8m (cross-spawn, image server)');
   });
+
+  it('lists a finding of several slots once', () => {
+    const twice = [...SUPPRESSED, ...SUPPRESSED];
+    const inKev = checkKev(twice, fetched(listing('CVE-2026-6653')), NOW).report;
+    expect(inKev.split('- CVE-2026-6653 (libxml2, image postgres)')).toHaveLength(2);
+    const ghsa = { service: 'server', id: 'GHSA-ghv9-86vm-4v8m', pkg: 'cross-spawn', entry: 'x' };
+    const unmatchable = checkKev([ghsa, ghsa], fetched(FEED), NOW).report;
+    expect(unmatchable.split('- GHSA-ghv9-86vm-4v8m (cross-spawn, image server)')).toHaveLength(2);
+  });
 });
 
 describe('fetchFeed', () => {

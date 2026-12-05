@@ -270,6 +270,18 @@ describe('audit', () => {
     expect(result.summary).toMatch(/\*\*KEV check failed:\*\* accepted findings are known/);
   });
 
+  it('gives one line for an accepted finding in KEV of several slots and packages', () => {
+    const inKev = ignored(IN_KEV, 'In KEV.');
+    const otherPackage = { ...inKev, Finding: { ...inKev.Finding, PkgName: 'other' } };
+    const result = run(
+      allSlots({ main: [inKev], current: [inKev, otherPackage] }),
+      entriesWith({ ignore: [{ ...FALSE_POSITIVE, id: IN_KEV, statement: 'In KEV.' }] }),
+    );
+    expect(result.sections.kev).toEqual([
+      `- ${IN_KEV} (image postgres) is known to be exploited: remove its entry from \`.trivy/postgres/ignore.yaml\` and fix the finding.`,
+    ]);
+  });
+
   it('fails when the KEV catalog cannot be used, with the stable reason in the section', () => {
     const result = run(allSlots(), noEntries(), { errors: ['https://x (attempt 1): HTTP 503'] });
     expect(result.passed).toBe(false);

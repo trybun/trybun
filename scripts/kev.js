@@ -182,9 +182,12 @@ export function checkKev(suppressed, fetched, now) {
   if (matches.length > 0) {
     lines.push(
       `**KEV check failed:** accepted findings are known to be exploited (${catalog}). An accepted risk never covers a finding in KEV (§2.10): remove its entry and fix the finding.`,
-      ...matches.map(
-        (finding) =>
-          `- ${finding.id} (${finding.pkg}, image ${finding.service}): remove its entry from \`${finding.entry}\``,
+      // A finding of several slots gives one line.
+      ...new Set(
+        matches.map(
+          (finding) =>
+            `- ${finding.id} (${finding.pkg}, image ${finding.service}): remove its entry from \`${finding.entry}\``,
+        ),
       ),
     );
   } else {
@@ -195,7 +198,9 @@ export function checkKev(suppressed, fetched, now) {
   if (unmatchable.length > 0) {
     lines.push(
       'Accepted findings reported only by an ID other than a CVE, which the catalog cannot list:',
-      ...unmatchable.map((finding) => `- ${finding.id} (${finding.pkg}, image ${finding.service})`),
+      ...new Set(
+        unmatchable.map((finding) => `- ${finding.id} (${finding.pkg}, image ${finding.service})`),
+      ),
     );
   }
   return { passed: matches.length === 0, report: lines.join('\n') };
