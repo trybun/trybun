@@ -33,6 +33,8 @@ const OVERDUE = {
 };
 const KEPT =
   'The result of the audit of the accepted findings is missing or not valid; the sections of the previous run are kept.';
+// The note when the kept sections have no entry: they show nothing.
+const KEPT_EMPTY = `${KEPT} The previous run reported no accepted finding that needs attention.`;
 // The note when no earlier run left valid sections in the body: nothing is kept.
 const UNKNOWN =
   'The result of the audit of the accepted findings is missing or not valid, so the state of the accepted findings is not known.';
@@ -61,7 +63,7 @@ const bodyOf = (sections, { failedJobs, kept = false, runUrl = OLD_RUN_URL } = {
     .map(([heading, lines]) => `### ${heading}\n\n${lines.join('\n')}`)
     .join('\n\n');
   const shown = rendered || (kept ? '' : 'No accepted finding needs attention.');
-  const status = kept ? `${outcome}\n\n${KEPT}` : outcome;
+  const status = kept ? `${outcome}\n\n${rendered ? KEPT : KEPT_EMPTY}` : outcome;
   return `${INTRO}\n\n${status}${shown ? `\n\n${shown}` : ''}\n\n${marker(sections)}`;
 };
 const FAILED_SCAN = { failedJobs: ['Scan web (main) (failure)'] };
@@ -443,7 +445,7 @@ describe('the step that keeps the tracking issue', () => {
       'issue edit',
       'issue comment',
     ]);
-    expect(flag(empty.calls[1], '--body')).toBe(`${REPORT_FAILED}\n\n${KEPT}`);
+    expect(flag(empty.calls[1], '--body')).toBe(`${REPORT_FAILED}\n\n${KEPT_EMPTY}`);
     // As for any failed job, the issue is opened or reopened.
     const created = report({ issues: [] });
     expect(created.status).toBe(1);
@@ -458,7 +460,7 @@ describe('the step that keeps the tracking issue', () => {
     ]);
     const dryRun = report({ onMain: false, issues: [issueWith({})] });
     expect(dryRun).toMatchObject({ status: 1, calls: [] });
-    expect(dryRun.stdout).toContain(`::error::${KEPT}`);
+    expect(dryRun.stdout).toContain(`::error::${KEPT_EMPTY}\n`);
     expect(dryRun.summary).toContain(REPORT_FAILED);
   });
 
@@ -546,6 +548,34 @@ describe('the step that keeps the tracking issue', () => {
       'issue comment 610',
     ]);
     expect(flag(calls[0], '--title')).toBe('Image scan on main');
+  });
+
+  it('says that the kept sections of the previous run have no entry', () => {
+    // Closed by a passing run, so its sections are empty; then the audit fails.
+    const issues = [issueWith({ state: 'CLOSED', body: bodyOf(EMPTY) })];
+    const { calls, summary } = report({
+      passed: false,
+      audited: false,
+      issues,
+      failedJobs: ['Audit the accepted findings'],
+    });
+    expect(summary).toContain(KEPT_EMPTY);
+    expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual([
+      'issue edit',
+      'issue reopen',
+      'issue comment',
+    ]);
+    expect(flag(calls[0], '--body')).toBe(
+      bodyOf(EMPTY, {
+        failedJobs: ['Audit the accepted findings (failure)'],
+        kept: true,
+        runUrl: RUN_URL,
+      }),
+    );
+    expect(flag(calls[0], '--body')).toContain(KEPT_EMPTY);
+    expect(flag(calls[2], '--body')).toBe(
+      `The scan failed in [this run](${RUN_URL}):\n\n- Audit the accepted findings (failure)\n\n${KEPT_EMPTY}`,
+    );
   });
 
   it('says that the state is not known when the body of the issue has no valid sections', () => {

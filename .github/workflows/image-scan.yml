@@ -319,6 +319,11 @@ jobs:
             exit 0
           }
           entries=$(jq '[.kev[], .overdue[], .stale[]] | length' <<<"$sections")
+          # Kept sections without an entry show nothing: say so, so that they do not read as a state
+          # that is not known.
+          if [ -n "$kept" ] && [ "$has_previous" = true ] && [ "$entries" -eq 0 ]; then
+            kept="$kept The previous run reported no accepted finding that needs attention."
+          fi
           rendered=$(jq -r '[["KEV check", .kev], ["Overdue reviews", .overdue], ["Stale entries", .stale]]
             | map(select(.[1] | length > 0) | "### " + .[0] + "\n\n" + (.[1] | join("\n"))) | join("\n\n")' <<<"$sections")
           # With kept sections the result of this run is not known: no claim that nothing needs attention.
