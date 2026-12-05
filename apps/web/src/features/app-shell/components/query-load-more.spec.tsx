@@ -2,9 +2,10 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { type ReactElement, useRef } from 'react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderInApp } from '../../../../test/dom/render.js';
 import {
+  notifyManager,
   onlineManager,
   QueryClient,
   QueryClientProvider,
@@ -212,10 +213,13 @@ describe('QueryLoadMore', () => {
     function Numbers({
       read,
       retry = false,
+      renders,
     }: {
       read: (page: number) => NumberPage | Promise<NumberPage>;
       /** Tries a failed read again, as the browser client does for a failure of the network. */
       retry?: boolean;
+      /** Gets whether each render showed a page being read. */
+      renders?: boolean[];
     }) {
       const picker = useRef<HTMLButtonElement>(null);
       const numbers = useInfiniteQuery({
@@ -227,6 +231,7 @@ describe('QueryLoadMore', () => {
         initialPageParam: 0,
         getNextPageParam: (page) => page.next,
       });
+      renders?.push(numbers.isFetchingNextPage);
       return (
         <>
           <button ref={picker} type="button">
@@ -443,6 +448,49 @@ describe('QueryLoadMore', () => {
       await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
       expect(status()).toBe('');
       expect(document.activeElement).toBe(button);
+    });
+
+    // The other tests run the notifications of TanStack Query in a microtask inside `act()`
+    // (`test/setup/query-notifications.ts`), which renders each of them at once. In the browser
+    // they run in a `setTimeout(0)`, after the promise of `fetchNextPage` has settled: the order
+    // that `QueryLoadMore` relies on, kept here with the defaults of the library.
+    describe('with the notifications of the browser', () => {
+      const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+      beforeEach(() => {
+        notifyManager.setScheduler((callback) => setTimeout(callback, 0));
+        notifyManager.setNotifyFunction((callback) => {
+          callback();
+        });
+      });
+      afterEach(() => {
+        environment.IS_REACT_ACT_ENVIRONMENT = true;
+        notifyManager.setScheduler(queueMicrotask);
+        notifyManager.setNotifyFunction((callback) => {
+          act(callback);
+        });
+      });
+
+      it('decides a page that came with no render of its read under way', async () => {
+        const renders: boolean[] = [];
+        renderInApp(
+          <Numbers
+            renders={renders}
+            read={(page) => (page === 0 ? FIRST_PAGE : { items: [3, 4], next: 2 })}
+          />,
+        );
+        const button = await screen.findByRole('button', { name: 'Show more' });
+        renders.length = 0;
+        // Outside `act()`, as in the browser: React renders when the notifications come.
+        environment.IS_REACT_ACT_ENVIRONMENT = false;
+        button.focus();
+        button.click();
+
+        await waitFor(() => expect(status()).toBe('2 more items loaded'));
+        // The page came in the same notification as the start of its read.
+        expect(renders).not.toContain(true);
+        expect(document.activeElement).toBe(button);
+        expect(button.getAttribute('aria-disabled')).toBe('false');
+      });
     });
   });
 
