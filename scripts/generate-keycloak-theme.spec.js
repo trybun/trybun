@@ -43,7 +43,7 @@ describe('renderTheme', () => {
       'messages/messages_pl.properties',
     ]);
     expect(files.get('theme.properties')).toMatch(
-      /\nparent=keycloak\.v2\nlocales=en,pl\ndarkMode=false\nstyles=css\/styles\.css css\/trybun-tokens\.css css\/trybun\.css\n$/,
+      /\nparent=keycloak\.v2\nlocales=en,pl\ndarkMode=false\nstyles=css\/styles\.css css\/trybun-tokens\.css css\/trybun\.css\nscripts=js\/trybun-accessibility\.js\n$/,
     );
     expect(files.get('messages/messages_pl.properties')).toMatch(
       /\nb=\\ x\\\\y\\nz\nloginAccountTitle=Zaloguj si\\u0119\n$/,

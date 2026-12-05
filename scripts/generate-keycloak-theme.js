@@ -1,10 +1,11 @@
 // Generates the Keycloak login theme `trybun` (§13.1, §14.2, change specification
 // 2026-12-05-keycloak-sign-in-theme.md): `theme.properties` and one `messages_<locale>.properties`
-// per catalogue from the `keycloak` namespace of the message catalogues, the design tokens of
+// per catalogue from the `keycloak.login` messages of the catalogues, the design tokens of
 // `@trybun/ui` (`resources/css/trybun-tokens.css`), the Manrope files with their licence
 // (`resources/fonts/`) and the outlined mark and favicon of `docs/brand` (`resources/img/`). The
-// mapping layer `resources/css/trybun.css` is written by hand. `--check` only compares the files with their sources and fails when they
-// differ (`pnpm lint`).
+// mapping layer `resources/css/trybun.css` and the scripts of `resources/js/` are written by
+// hand. `--check` only compares the files with their sources and fails when they differ
+// (`pnpm lint`).
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
@@ -79,6 +80,8 @@ export function renderTheme(catalogues) {
         'darkMode=false',
         // The parent's stylesheet first, then the generated tokens and the mapping layer.
         'styles=css/styles.css css/trybun-tokens.css css/trybun.css',
+        // Accessibility fixes of keycloak.v2 that CSS cannot make (resources/js, by hand).
+        'scripts=js/trybun-accessibility.js',
         '',
       ].join('\n'),
     ],

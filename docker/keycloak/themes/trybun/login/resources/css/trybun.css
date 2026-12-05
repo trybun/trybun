@@ -154,13 +154,14 @@
 }
 
 /*
- * Links outside running text ("Forgot password?", "Unable to scan?", the links of info pages).
+ * Links outside running text ("Forgot password?", "Unable to scan?", the links of info pages),
+ * as tall as a control.
  * A link in a sentence (a paragraph) keeps the line height (WCAG 2.5.8, inline exception).
  */
 .pf-v5-c-login__main a:not(.pf-v5-c-button, p a) {
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--trybun-target-min);
+  min-block-size: var(--trybun-control-block-size);
 }
 
 /*

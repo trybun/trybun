@@ -1,0 +1,288 @@
+import { expect, type Browser, type Page, test } from '@playwright/test';
+import { seriousViolations } from './accessibility.js';
+import { expectFocusOutlineInForcedColours, forcesColours } from './forced-colours.js';
+import { ALL_LOCALES } from './locales.js';
+import { expectTouchTarget, hitAreaSize, minimumTargetSize } from './touch-targets.js';
+
+/**
+ * The Keycloak sign-in pages in the design system (change specification
+ * 2026-12-05-keycloak-sign-in-theme.md, point 13): computed styles and sizes, not screenshots, on
+ * every page the E2E environment reaches, in every language of the catalogues. The pseudo-locale
+ * `en-XA` is not a language of Keycloak (§13.1), whose own texts cannot be pseudo-localized.
+ *
+ * Not reachable here, so not checked (each tracked by an issue): the set-up of the authenticator
+ * app (every seeded team account has one), the first sign-in through GitHub, Microsoft or Google
+ * and their buttons (no provider in the development realm), `VERIFY_PROFILE`, the new password
+ * after the reset link, "page expired", and the `error` and `info` pages.
+ */
+
+// Without a session: the browser state of a person who has not signed in.
+test.use({ storageState: { cookies: [], origins: [] } });
+
+/** A seeded team account (password, then a one-time code) and an account that does not exist. */
+const TEAM_EMAIL = 'developer@example.com';
+const UNKNOWN_EMAIL = 'nobody@example.com';
+const PASSWORD = 'trybun';
+
+type KeycloakPage = { name: string; open: (page: Page) => Promise<void> };
+
+/** Opens the Keycloak login page through the sign-in redirect of the application. */
+async function openLogin(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.waitForURL(/\/auth\/realms\/trybun\/protocol\/openid-connect\/auth/);
+  await page.locator('#kc-login').waitFor();
+}
+
+const PAGES: readonly KeycloakPage[] = [
+  { name: 'login', open: openLogin },
+  {
+    // An unknown account: a wrong password of a real one would count towards its lockout.
+    name: 'login with an error',
+    open: async (page) => {
+      await openLogin(page);
+      await page.locator('#username').fill(UNKNOWN_EMAIL);
+      await page.locator('#password').fill(PASSWORD);
+      await page.locator('#kc-login').click();
+      await page.locator('[aria-invalid="true"]').first().waitFor();
+    },
+  },
+  {
+    name: 'password reset',
+    open: async (page) => {
+      await openLogin(page);
+      await page.locator('a[href*="reset-credentials"]').click();
+      await page.locator('#username').waitFor();
+    },
+  },
+  {
+    // The code is never entered, so the one-time codes of the seeded accounts stay unused.
+    name: 'one-time code',
+    open: async (page) => {
+      await openLogin(page);
+      await page.locator('#username').fill(TEAM_EMAIL);
+      await page.locator('#password').fill(PASSWORD);
+      await page.locator('#kc-login').click();
+      await page.locator('#otp').waitFor();
+    },
+  },
+];
+
+/** Opens a page of Keycloak in a new context with the browser language of `locale`. */
+async function openIn(
+  browser: Browser,
+  contextOptions: Parameters<Browser['newContext']>[0],
+  keycloakPage: KeycloakPage,
+): Promise<Page> {
+  const context = await browser.newContext({
+    ...contextOptions,
+    storageState: { cookies: [], origins: [] },
+  });
+  const page = await context.newPage();
+  await keycloakPage.open(page);
+  await page.evaluate(() => document.fonts.ready);
+  return page;
+}
+
+/** The WCAG 2 contrast ratio of two computed colours (`rgb(…)`), the second one opaque. */
+function contrast(foreground: string, background: string): number {
+  const luminance = (colour: string) => {
+    const [r = 0, g = 0, b = 0] = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map((value) => {
+      const c = Number(value) / 255;
+      return c <= 0.039_28 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const one = luminance(foreground);
+  const other = luminance(background);
+  return (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05);
+}
+
+for (const keycloakPage of PAGES) {
+  test.describe(`the Keycloak ${keycloakPage.name} page`, () => {
+    for (const locale of ALL_LOCALES) {
+      test(`shows the colours, the font and the mark of Trybun (${locale})`, async ({
+        browser,
+        viewport,
+        isMobile,
+        hasTouch,
+      }) => {
+        const page = await openIn(browser, { locale, viewport, isMobile, hasTouch }, keycloakPage);
+        const styles = await page.evaluate(() => {
+          const root = getComputedStyle(document.documentElement);
+          const token = (name: string) => {
+            const probe = document.createElement('div');
+            probe.style.color = root.getPropertyValue(name);
+            document.body.append(probe);
+            const value = getComputedStyle(probe).color;
+            probe.remove();
+            return value;
+          };
+          const blues = Array.from({ length: 7 }, (_, index) =>
+            token(`--pf-v5-global--palette--blue-${(index + 1) * 100}`),
+          );
+          const visible = [...document.querySelectorAll<HTMLElement>('body *')].filter(
+            (element) => element.offsetParent !== null,
+          );
+          const used = new Set(
+            visible.flatMap((element) => {
+              const style = getComputedStyle(element);
+              return [style.color, style.backgroundColor, style.borderTopColor];
+            }),
+          );
+          const button = getComputedStyle(document.querySelector('#kc-login, [type=submit]')!);
+          const mark = getComputedStyle(document.querySelector('#kc-header-wrapper')!, '::before');
+          return {
+            primary: token('--trybun-primary'),
+            foreground: token('--trybun-foreground'),
+            button: button.backgroundColor,
+            fontLoaded: document.fonts.check("16px 'Manrope'"),
+            bodyFont: getComputedStyle(document.body).fontFamily,
+            bodyColour: getComputedStyle(document.body).color,
+            mark: mark.backgroundImage,
+            markWidth: parseFloat(mark.width),
+            blueUsed: blues.filter((blue) => used.has(blue)),
+          };
+        });
+
+        expect(styles.button).toBe(styles.primary);
+        expect(styles.bodyColour).toBe(styles.foreground);
+        expect(styles.fontLoaded, 'Manrope is loaded').toBe(true);
+        expect(styles.bodyFont).toMatch(/^Manrope\b/);
+        expect(styles.mark).toContain('/img/trybun-logo.svg');
+        expect(styles.markWidth, 'the brand minimum of the mark').toBeGreaterThanOrEqual(80);
+        expect(styles.blueUsed, 'no PatternFly blue').toEqual([]);
+        await page.context().close();
+      });
+    }
+
+    test('gives every control the target size and its fields a 3:1 boundary', async ({
+      browser,
+      viewport,
+      isMobile,
+      hasTouch,
+    }, testInfo) => {
+      const page = await openIn(
+        browser,
+        { locale: 'pl-PL', viewport, isMobile, hasTouch },
+        keycloakPage,
+      );
+      const minimum = minimumTargetSize(testInfo);
+      const controls = page.locator(
+        '.pf-v5-c-form-control, .pf-v5-c-button, .pf-v5-c-login__main a:not(.pf-v5-c-button, p a)',
+      );
+      for (const control of await controls.all()) {
+        if (await control.isVisible()) await expectTouchTarget(control, minimum);
+      }
+      for (const check of await page.locator('.pf-v5-c-check').all()) {
+        await expectTouchTarget(check, hitAreaSize(testInfo));
+      }
+      const boundaries = await page.locator('.pf-v5-c-form-control').evaluateAll((fields) =>
+        fields.map((field) => ({
+          border: getComputedStyle(field).borderTopColor,
+          background: getComputedStyle(field.closest('.pf-v5-c-login__main')!).backgroundColor,
+        })),
+      );
+      for (const { border, background } of boundaries) {
+        expect(contrast(border, background), `boundary ${border}`).toBeGreaterThanOrEqual(3);
+      }
+      await page.context().close();
+    });
+
+    test('shows the focus of each kind of control', async ({
+      browser,
+      viewport,
+      isMobile,
+      hasTouch,
+    }) => {
+      const page = await openIn(
+        browser,
+        { locale: 'pl-PL', viewport, isMobile, hasTouch },
+        keycloakPage,
+      );
+      const ring = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        probe.style.color = getComputedStyle(document.documentElement).getPropertyValue(
+          '--trybun-ring',
+        );
+        document.body.append(probe);
+        const value = getComputedStyle(probe).color;
+        probe.remove();
+        return value;
+      });
+      const focusable = page.locator(
+        'input:not([type=hidden]), select, .pf-v5-c-button, .pf-v5-c-login__main a',
+      );
+      for (const control of await focusable.all()) {
+        if (!(await control.isVisible())) continue;
+        await control.focus();
+        // Away and back with the keyboard: a focus set by script need not be a visible one.
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        if (!(await control.evaluate((element) => element === document.activeElement))) continue;
+        const focus = await control.evaluate((element) => {
+          const field = element.closest('.pf-v5-c-form-control');
+          const isBordered =
+            field !== null || element.matches('.pf-m-control, .pf-m-secondary, select');
+          const host = getComputedStyle((field ?? element) as Element);
+          const own = getComputedStyle(element);
+          return {
+            isBordered,
+            invalid: element.getAttribute('aria-invalid') === 'true',
+            border: host.borderTopColor,
+            shadow: host.boxShadow,
+            outline: `${own.outlineStyle} ${own.outlineWidth} ${own.outlineColor}`,
+          };
+        });
+        if (focus.invalid) continue;
+        if (focus.isBordered) {
+          expect(focus.border, 'the border in the ring colour').toBe(ring);
+          expect(focus.shadow, 'a 1 px ring').toContain(`${ring} 0px 0px 0px 1px`);
+        } else {
+          expect(focus.outline, 'a 2 px ring').toBe(`solid 2px ${ring}`);
+        }
+      }
+      await page.context().close();
+    });
+
+    test('stays light under a dark system setting', async ({
+      browser,
+      viewport,
+      isMobile,
+      hasTouch,
+    }) => {
+      const page = await openIn(
+        browser,
+        { locale: 'pl-PL', viewport, isMobile, hasTouch, colorScheme: 'dark' },
+        keycloakPage,
+      );
+      await expect(page.locator('html')).not.toHaveClass(/pf-v5-theme-dark/);
+      await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'light');
+      await page.context().close();
+    });
+
+    test('shows the focus outline in forced colours', async ({ browser, viewport }, testInfo) => {
+      test.skip(
+        !forcesColours(testInfo.project.name),
+        'Playwright forces colours in Chromium only',
+      );
+      const page = await openIn(browser, { locale: 'pl-PL', viewport }, keycloakPage);
+      await expectFocusOutlineInForcedColours(page, page.locator('[type=submit]').first());
+      await page.context().close();
+    });
+
+    test('has no serious accessibility violations', async ({
+      browser,
+      viewport,
+      isMobile,
+      hasTouch,
+    }) => {
+      const page = await openIn(
+        browser,
+        { locale: 'pl-PL', viewport, isMobile, hasTouch },
+        keycloakPage,
+      );
+      expect(await seriousViolations(page)).toEqual([]);
+      await page.context().close();
+    });
+  });
+}
