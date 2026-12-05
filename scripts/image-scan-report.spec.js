@@ -32,9 +32,9 @@ const OVERDUE = {
   ],
 };
 const KEPT =
-  'The result of the audit of the accepted findings is missing or not valid; the sections of the previous run are kept.';
+  'The result of the audit of the accepted findings is missing or not valid; the sections of the last run with a valid result are kept.';
 // The note when the kept sections have no entry: they show nothing.
-const KEPT_EMPTY = `${KEPT} The previous run reported no accepted finding that needs attention.`;
+const KEPT_EMPTY = `${KEPT} That run reported no accepted finding that needs attention.`;
 // The note when no earlier run left valid sections in the body: nothing is kept.
 const UNKNOWN =
   'The result of the audit of the accepted findings is missing or not valid, so the state of the accepted findings is not known.';
@@ -189,9 +189,38 @@ describe('the step that keeps the tracking issue', () => {
     const result = report({ result: { sections: EMPTY } });
     expect(result).toMatchObject({ status: 0, calls: [] });
     expect(result.summary).toMatch(/The scan passed[\s\S]*No accepted finding needs attention\./);
+    // Closed by the workflow: the body is already that of a passing run.
     expect(
-      report({ result: { sections: EMPTY }, issues: [issueWith({ state: 'CLOSED' })] }).calls,
+      report({
+        result: { sections: EMPTY },
+        issues: [issueWith({ state: 'CLOSED', body: bodyOf(EMPTY) })],
+      }).calls,
     ).toEqual([]);
+  });
+
+  it('updates the body of an issue closed by hand, without reopening or commenting', () => {
+    const issues = [issueWith({ state: 'CLOSED', body: bodyOf(STALE, FAILED_SCAN) })];
+    const passed = report({ result: { sections: EMPTY }, issues });
+    expect(passed.status).toBe(0);
+    expect(passed.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue edit']);
+    const body = flag(passed.calls[0], '--body');
+    expect(body).toBe(bodyOf(EMPTY, { runUrl: RUN_URL }));
+    // A later failed audit keeps the sections of that run, not the stale entry from before.
+    const failed = report({
+      passed: false,
+      audited: false,
+      issues: [issueWith({ state: 'CLOSED', body })],
+      failedJobs: ['Audit the accepted findings'],
+    });
+    expect(failed.calls.map((call) => call.slice(0, 2).join(' '))).toEqual([
+      'issue edit',
+      'issue reopen',
+      'issue comment',
+    ]);
+    expect(flag(failed.calls[0], '--body')).not.toContain(STALE.stale[0]);
+    expect(flag(failed.calls[2], '--body')).toBe(
+      `The scan failed in [this run](${RUN_URL}):\n\n- Audit the accepted findings (failure)\n\n${KEPT_EMPTY}`,
+    );
   });
 
   it('opens the issue for a passing run with a stale entry, and keeps the sections in the body', () => {
@@ -416,7 +445,7 @@ describe('the step that keeps the tracking issue', () => {
       failedJobs: ['Audit the accepted findings'],
     });
     expect(status).toBe(0);
-    expect(summary).toMatch(/the sections of the previous run are kept/);
+    expect(summary).toMatch(/the sections of the last run with a valid result are kept/);
     // Unchanged sections: the body now says that they are kept, and the failure is commented.
     expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual([
       'issue edit',
@@ -516,7 +545,7 @@ describe('the step that keeps the tracking issue', () => {
     const issues = [issueWith({ body: bodyOf(OVERDUE, FAILED_SCAN) })];
     const { status, calls, summary } = report({ result: { sections }, issues });
     expect(status).toBe(1);
-    expect(summary).toMatch(/the sections of the previous run are kept/);
+    expect(summary).toMatch(/the sections of the last run with a valid result are kept/);
     expect(summary).toContain(OVERDUE.overdue[0]);
     // The sections are those of the previous run: the body and a comment say that the run failed
     // and that they are kept.
