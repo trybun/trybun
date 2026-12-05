@@ -93,17 +93,19 @@ function useMirrored<T>(initial: T) {
 /**
  * A list of `pages` pages whose next page comes when the story lets it. `archived` records stand
  * after the paged ones, as in a list of two queries; `emptyLastPage` ends with a page of nothing.
- * `invitations` is a second marked list on the page, before the paged one; `paused` reads start
- * only when the story lets them, as those of a browser that is offline. `instant` reads bring their
- * page in the same update as the press, so no render shows the read under way: a fast or cached
- * response that the query library reports together with its start (#677).
+ * `invitations` is a second marked list on the page, before the paged one. `instant` reads bring
+ * their page in the same update as the press, so no render shows the read under way: a fast or
+ * cached response that the query library reports together with its start (#677).
  *
- * The promise of a press settles as that of TanStack Query's `fetchNextPage`, and only after the
- * outcome has rendered: when its page arrives or fails; when it is cancelled with no other read
- * of the list; and, when a read in the background replaced it – cancelled during that read, or
- * not yet started –, when that read has ended. A read that waits for the connection stays
- * pending, and a read in the background cannot start without it: TanStack Query pauses it, with
- * `isFetching` false. The buttons branch on what the clicks before them did (`useMirrored`).
+ * The reads behave as those of TanStack Query 5.108 (`InfiniteQueryObserver`, default network
+ * mode). A read made while the connection is lost starts paused – `isFetching` false, `isPaused`
+ * true – and resumes by itself when the connection returns: the read of the press as a page being
+ * read, a read in the background as a read in the background, which the story then ends. The
+ * promise of a press settles as that of `fetchNextPage`, and only after the outcome has rendered:
+ * when its page arrives or fails, or its read brings nothing new; when it is cancelled with no
+ * other read of the list; and, when a read in the background replaced it – cancelled during that
+ * read, or not yet started –, when that read has ended. The buttons branch on what the clicks
+ * before them did (`useMirrored`).
  */
 function Tickets({
   layout = 'texts',
@@ -112,7 +114,6 @@ function Tickets({
   archived = false,
   emptyLastPage = false,
   invitations = false,
-  paused = false,
   instant = false,
   label,
 }: {
@@ -122,7 +123,6 @@ function Tickets({
   archived?: boolean;
   emptyLastPage?: boolean;
   invitations?: boolean;
-  paused?: boolean;
   instant?: boolean;
   label?: string;
 }) {
@@ -139,6 +139,8 @@ function Tickets({
   const [invited, setInvited] = useState(1);
   /** The read of the press: its promise settles once its outcome has rendered. */
   const read = useRef<{ settle: () => void; joined: boolean } | null>(null);
+  /** A read in the background made while the connection is lost waits for it. */
+  const waitingRead = useRef(false);
   const [toSettle, setToSettle] = useState(0);
   const [promise, setPromise] = useState<'none' | 'pending' | 'settled'>('none');
   useEffect(() => {
@@ -176,7 +178,8 @@ function Tickets({
           endTheRead();
           return;
         }
-        setIsLoading(!paused);
+        // Without the connection the read starts paused.
+        setIsLoading(!offline.current);
       }),
     ...(label === undefined ? {} : { label }),
   };
@@ -233,16 +236,19 @@ function Tickets({
             if (read.current?.joined === true) {
               endTheRead();
             }
-          } else {
-            if (offline.current) {
-              throw new Error('A read in the background does not start without the connection.');
-            }
-            if (read.current !== null && !loading.current) {
-              // It replaces a read of the press that has not started (the browser was offline).
-              read.current.joined = true;
-            }
+            setIsBusy(false);
+            return;
           }
-          setIsBusy(!busy.current);
+          if (read.current !== null && !loading.current) {
+            // It replaces a read of the press that has not started (the browser was offline).
+            read.current.joined = true;
+          }
+          if (offline.current) {
+            // It starts paused: not fetching until the connection returns.
+            waitingRead.current = true;
+            return;
+          }
+          setIsBusy(true);
         }}
       >
         Read again in the background
@@ -287,7 +293,23 @@ function Tickets({
       <button type="button" onClick={() => setHasFailed((value) => !value)}>
         An error is shown
       </button>
-      <button type="button" onClick={() => setIsPaused(!offline.current)}>
+      <button
+        type="button"
+        onClick={() => {
+          if (!offline.current) {
+            setIsPaused(true);
+            return;
+          }
+          setIsPaused(false);
+          // The reads that wait resume by themselves.
+          if (waitingRead.current) {
+            waitingRead.current = false;
+            setIsBusy(true);
+          } else if (read.current !== null && !read.current.joined && !loading.current) {
+            setIsLoading(true);
+          }
+        }}
+      >
         The connection changes
       </button>
       <button type="button" onClick={() => setPage(1)}>
@@ -787,7 +809,6 @@ export const ReadThatWaitsForTheConnection: Story = {
 
 // A press made while the connection is lost: its read has not started, and waits all the same.
 export const PressWithoutAConnection: Story = {
-  render: () => <Tickets paused />,
   play: async () => {
     demo('The connection changes');
     const button = showMore();
@@ -811,6 +832,8 @@ export const PressWithoutAConnection: Story = {
 export const ConnectionLostWithoutAPress: Story = {
   play: async () => {
     demo('The connection changes');
+    // A read in the background waits too, without fetching: the button still takes a press.
+    demo('Read again in the background');
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await expect(showMore()).toHaveTextContent('Show more');
     await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
@@ -857,18 +880,28 @@ export const FailedReadOfAListThatEnded: Story = {
   },
 };
 
-// A read in the background that takes the place of a read not yet started – the browser was
-// offline – is decided as a cancelled one.
+// A read in the background that takes the place of a read not yet started – both wait for the
+// connection – is decided as a cancelled one, when that read has ended.
 export const ReadReplacedBeforeItStarted: Story = {
-  render: () => <Tickets paused />,
   play: async () => {
+    demo('The connection changes');
     const button = showMore();
     button.focus();
     button.click();
     await waitFor(() => expect(reads()).toHaveTextContent('1'));
     demo('Read again in the background');
-    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
-    await expect(status()).toBeEmptyDOMElement();
+    await waitFor(() =>
+      expect(status()).toHaveTextContent(
+        "You're offline – loading resumes when the connection returns.",
+      ),
+    );
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    // The connection returns: the read in the background resumes, and the press waits for it.
+    demo('The connection changes');
+    await waitFor(() => expect(button).toHaveTextContent('Show more'));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    await expect(promiseOfThePress()).toHaveTextContent('pending');
     demo('Read again in the background');
     await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
     await expect(button).toHaveFocus();
@@ -980,14 +1013,21 @@ export const NothingNewBesideAnotherRead: Story = {
 export const NothingNewBesideAWaitForTheConnection: Story = {
   play: async () => {
     await press();
+    // The other query is read again without the connection: its read waits.
     demo('The connection changes');
+    demo('Read again in the background');
     demo('The read brings nothing new');
     await waitFor(() => expect(promiseOfThePress()).toHaveTextContent('settled'));
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await expect(status()).toHaveTextContent(
       "You're offline – loading resumes when the connection returns.",
     );
+    // The connection returns: that read resumes, and the press waits until it has ended.
     demo('The connection changes');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(status()).toBeEmptyDOMElement();
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'true');
+    demo('Read again in the background');
     await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
     await expect(showMore()).toHaveFocus();
   },
@@ -1057,7 +1097,6 @@ export const ListThatEndsDuringARead: Story = {
 // A press whose read has not started yet – it waits for the connection –, and then the list ends:
 // the button does not stay until the connection returns, the focus goes to the last record.
 export const ListThatEndsBeforeTheReadStarts: Story = {
-  render: () => <Tickets paused />,
   play: async () => {
     demo('The connection changes');
     const button = showMore();
@@ -1068,10 +1107,12 @@ export const ListThatEndsBeforeTheReadStarts: Story = {
     await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
     await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
-    // The press is over with its list: what the list gains later is not taken for its page, and
-    // its read, which ends with a read in the background once the connection is back, decides
-    // nothing.
+    // The press is over with its list: its read, which resumes when the connection returns and
+    // ends with nothing new, decides nothing, and what the list gains later is not taken for its
+    // page.
     demo('The connection changes');
+    demo('The read brings nothing new');
+    await waitFor(() => expect(promiseOfThePress()).toHaveTextContent('settled'));
     demo('The list has pages again');
     demo('Read again in the background');
     await waitFor(() =>
@@ -1106,10 +1147,12 @@ export const ListThatEndsWithTheFocusElsewhere: Story = {
 };
 
 // A read that has not started – the browser is offline, and the query waits – ends nothing: what
-// changes meanwhile is not taken for its page, and the page that comes later is.
+// changes meanwhile is not taken for its page, and the page that comes when the connection has
+// returned is.
 export const ReadThatStartsLater: Story = {
-  render: () => <Tickets layout="picker" paused />,
+  render: () => <Tickets layout="picker" />,
   play: async () => {
+    demo('The connection changes');
     const button = showMore();
     button.focus();
     button.click();
@@ -1118,8 +1161,11 @@ export const ReadThatStartsLater: Story = {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Choose a project (4)' })).toBeVisible(),
     );
-    await expect(status()).toBeEmptyDOMElement();
-    demo('The read starts');
+    await expect(status()).toHaveTextContent(
+      "You're offline – loading resumes when the connection returns.",
+    );
+    // The read resumes by itself with the connection.
+    demo('The connection changes');
     await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
     arrive();
     await waitFor(() => expect(status()).toHaveTextContent('4 more items loaded'));
