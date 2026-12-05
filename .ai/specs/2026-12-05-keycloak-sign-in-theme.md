@@ -56,9 +56,9 @@ The research note above compares the options and records a probe on Keycloak 26.
    - the `theme.properties` files, the messages, the tokens with their `@font-face` rules, the title data and the e-mail layout template are generated;
    - the mark, its PNG, the favicon, the font files and the font licence are copied.
 
-   The only hand-written files are the mapping layer (point 5) and the title script (point 7).
+   The only hand-written files are the mapping layer (point 5), the accessibility script (point 5) and the title script (point 7).
    - **Location:** the existing generator, extended. Since it now reads `@trybun/ui`, `@trybun/i18n`, `@fontsource-variable/manrope` and `docs/brand/`, it moves out of `@trybun/i18n` to the root `scripts/` folder (Q1).
-   - **Root devDependencies:** `@formatjs/icu-messageformat-parser` 3.5.23 (the version of `@trybun/i18n`), `@fontsource-variable/manrope` 5.3.0 (the version of `@trybun/ui`) and `postcss` 8.5.30 (the version of `@tailwindcss/postcss`, to read `globals.css`). They are already in the lockfile, so no new package enters the supply chain; §2.10 applies to them like to every dependency.
+   - **Root devDependencies:** `@formatjs/icu-messageformat-parser` 3.5.23 (the version of `@trybun/i18n`), `@fontsource-variable/manrope` 5.3.0 (the version of `@trybun/ui`) and `postcss` `^8.5.30` (to read `globals.css`; the lockfile resolves it to 8.5.32, a version it already held). They are already in the lockfile, so no new package enters the supply chain; §2.10 applies to them like to every dependency.
    - **Wiring:**
      - **Build:** the root script `keycloak-theme` (`node scripts/generate-keycloak-theme.js`) is registered in `turbo.json` as the root task `//#keycloak-theme`, with its sources as `inputs` and `docker/keycloak/themes/trybun/**` as `outputs`. The root `build` becomes `turbo run build keycloak-theme`; a root task named `build` would call itself.
      - **Check:** the root `lint` calls `node scripts/generate-keycloak-theme.js --check` directly, like `check-prisma.js` and `check-supply-chain.js`.
@@ -77,9 +77,10 @@ The research note above compares the options and records a probe on Keycloak 26.
 3. **The login theme `trybun` stays a child of `keycloak.v2`.** Its generated `theme.properties` sets:
    - `darkMode=false`;
    - `styles=css/styles.css css/trybun-tokens.css css/trybun.css` (the parent's stylesheets first, Trybun's after them);
-   - `favicons` pointing to the brand's icon;
    - `locales` from the catalogues;
-   - when the title script ships (point 7): `scripts=js/trybun-title-data.js js/trybun-title.js`.
+   - `scripts=js/trybun-accessibility.js` (point 5), and when the title script ships (point 7) also `js/trybun-title-data.js js/trybun-title.js`.
+
+   No `favicons` property: without it the template of `keycloak.v2` links `img/favicon.ico` of the theme's resources, which the generator writes (point 6).
 4. **Tokens, generated** (`css/trybun-tokens.css`): the light tokens of `packages/ui/src/styles/globals.css`, with a `--trybun-` prefix and every `var()` reference resolved to its final value. The set:
    - the colours of `:root`;
    - the shadows (`--shadow-*`);
@@ -94,9 +95,10 @@ The research note above compares the options and records a probe on Keycloak 26.
      - buttons, and the GitHub, Microsoft and Google buttons;
      - form fields (the `<input>` itself, not only its wrapper) and the language selector;
      - checkboxes with their labels ("Remember me", "Sign out from other devices");
-     - text links and the password-visibility toggle.
+     - links outside running text and the password-visibility toggle.
 
-     Compact sizes on `xl` with a fine pointer follow `globals.css`.
+     Compact sizes on `xl` with a fine pointer follow `globals.css`: every control, links outside running text included, is then as tall as a control of the application (`--trybun-control-height`), checkboxes 24 px. A link inside a paragraph keeps the line height (WCAG 2.5.8, inline exception).
+   - **Widths:** the focus indicator and the borders take their widths from `--focus-ring-width`, `--focus-ring-offset`, `--focus-ring-bordered-width` and `--border-width`, variables added to `:root` of `globals.css` with the values of the Tailwind utilities the components use (`ring-2`, `ring-offset-2`, `ring-1`, `border`).
    - **Form fields:** the text colour of the product, a boundary of `--input` (3:1, WCAG 1.4.11), and the danger colour on an invalid field (`aria-invalid`). PatternFly's underline is removed.
    - **Focus, by kind of control (§13.4):**
      - a bordered control (field, the language selector `<select>`, checkbox, outlined button) gets the border in `--ring` plus a 1 px ring;
@@ -106,13 +108,14 @@ The research note above compares the options and records a probe on Keycloak 26.
    - **Forced colours:** a 2 px outline in `Highlight` only on the focused element; no shadows.
    - **The card:** `--radius-dialog`, `--shadow-raised`, the `--sunken` page background, the brand top border.
    - **Identity-provider buttons:** styled by their button classes, not by the icon classes that Keycloak 26.8 changed (#50992).
+   - **Accessibility fixes CSS cannot make** go into the hand-written `js/trybun-accessibility.js`, each a copy of the change of an upstream fix, removed with the Keycloak release that ships it (#692). The first: the read-only username of the one-time code page has no accessible name (keycloak/keycloak#54597, fixed in 27.0.0 by #54660, which points the label to `kc-attempted-username`), found by the axe check of point 13.
 6. **Mark, font and favicon**, copied into the theme's resources:
-   - **Mark:** `img/trybun-logo-light.svg`, a copy of the brand asset `docs/brand/trybun-logo-light-outlined.svg`.
+   - **Mark:** `img/trybun-logo.svg`, a copy of the brand asset `docs/brand/trybun-logo-light-outlined.svg`; the generator refuses one that has a `<text>`.
      - **The asset:** the logo with the wordmark converted to outlines in Manrope ExtraBold. A browser shows an SVG used as an image without the page's web fonts, so a `<text>` wordmark would fall back to another font; the outlined file also serves print and design tools, as `docs/brand/README.md` asks. It is made once by a procedure documented in `docs/brand/README.md`, like the brand PNGs, and remade when the logo changes.
      - **Display:** `#kc-header-wrapper::before`, at no less than the brand's minimum width of 80 px.
      - **Accessible name:** the realm's display name stays in the page for assistive technology.
    - **Font:** the latin and latin-ext WOFF2 files of `@fontsource-variable/manrope` (SIL OFL 1.1) and its licence file.
-   - **Favicon:** the brand's icon, as in the web application.
+   - **Favicon:** `img/favicon.ico`, a copy of `docs/brand/favicon.ico`, as in the web application.
 7. **Page titles** (WCAG 2.4.2, §13.4):
    - **The format** is the one of the application, `{heading} – Trybun`, from the catalogue entries `app.titlePart` and `app.title`.
      - The generator writes `js/trybun-title-data.js`, which defines the joined pattern of every locale. It is listed before the script in `scripts=`, so both load synchronously, with no request of their own.
@@ -187,7 +190,7 @@ The research note above compares the options and records a probe on Keycloak 26.
     - **The axe check** of `accessibility.ts` runs on these pages too.
     - **No screenshot comparison.** It would be a new pattern, and it cannot prove colours or sizes.
     - **Pseudo-locale:** the width checks of §2.9 in `en-XA` do not apply. `en-XA` is not a language of Keycloak (§13.1), and Keycloak's own texts cannot be pseudo-localized.
-    - **Unreachable pages:** each page the E2E environment cannot reach (the first broker login pages and the identity-provider buttons, without a provider; the 2FA set-up, if every seeded account already has OTP) is named in the test with the reason. An issue tracks each one until the E2E stack can reach it, e.g. with a provider realm.
+    - **Unreachable pages:** each page the E2E environment cannot reach (the first broker login pages and the identity-provider buttons, without a provider; the 2FA set-up, if every seeded account already has OTP) is named in the test with the reason, and #691 tracks them until the E2E stack can reach them, e.g. with a provider realm.
 14. **E-mails:** a password-reset E2E with its own account (not a seeded account of `auth.setup.ts`):
     - it reads the e-mail from Mailpit, which the E2E environment already runs;
     - it checks the mark, the brand border, the footer, the subject and the language of the account;
@@ -197,7 +200,7 @@ The research note above compares the options and records a probe on Keycloak 26.
 
 ### Updates of Keycloak
 
-15. **On the move to Keycloak 27** the hand-written `css/trybun.css` and `js/trybun-title.js` are migrated to `keycloak.v3` (PatternFly 6), with Keycloak's migration script `migrate-login-theme-pf5-to-pf6.mjs` as a starting point. The generator changes the `parent` and the parent's stylesheet in `theme.properties`. Tokens, mark, font, e-mail theme and texts stay. An issue is opened for it when this specification is implemented.
+15. **On the move to Keycloak 27** (#692) the hand-written `css/trybun.css` and `js/trybun-title.js` are migrated to `keycloak.v3` (PatternFly 6), with Keycloak's migration script `migrate-login-theme-pf5-to-pf6.mjs` as a starting point. The generator changes the `parent` and the parent's stylesheet in `theme.properties`. The fix of keycloak#54597 leaves `js/trybun-accessibility.js`. Tokens, mark, font, e-mail theme and texts stay.
 16. **On every Keycloak update** the checks of §2.10 apply, plus the snapshot test of point 12 and the E2E checks of points 13 and 14.
 
 ## Changes to the system specification
@@ -218,6 +221,7 @@ Also:
 - `.ai/memory/keycloak.md`: the theme files, the snapshot test, what to check on a Keycloak update and at 27.
 - `README.md`, where it lists the generated files and the Vitest projects.
 - The comment in `docker/keycloak/realm/trybun.yaml` that says "Keycloak sends no e-mails (ADR 0009)": the password reset is on.
+- `packages/ui/src/styles/globals.css`: the width variables of point 5.
 - `vitest.config.ts` and `.github/workflows/ci.yml` (the `keycloak-theme` project and its job), `turbo.json` (the root task), the root `package.json` (the devDependencies, `keycloak-theme`, `build`, `lint`, the `test:coverage` exclusion of `keycloak-theme`).
 - Maintainer action: add the `keycloak-theme` job to the required checks of "Protect main" when implementation pull request (2) is merged.
 
@@ -260,3 +264,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-05 – Review 2 (#689): rich-text tags instead of raw HTML, outlined logo and e-mail PNG as brand assets, root devDependencies and wiring, own Vitest project for the snapshot test, the rule for e-mails with exclusions, synchronous title data, select and checkboxes, the password-reset E2E with Mailpit, tracked unreachable pages.
 - 2026-12-05 – Review 3 (#689): `workflow-notification` covered (workflows on by default), HTML keys by the suffix `Html` with escaped literals and `<br></br>`, snapshot of the placeholders of Java-formatted keys, sub-namespaces `keycloak.login` and `keycloak.email`, the turbo root task, exact versions, the required check, ChoiceFormat for 0.
 - 2026-12-05 – Approved by the maintainer (merge of #689).
+- 2026-12-05 – Implementation pull request (1): `postcss` resolves to 8.5.32; the favicon by the file `img/favicon.ico` instead of the `favicons` property; the mark as `img/trybun-logo.svg`; width variables in `globals.css`; links as tall as a control on large screens; `js/trybun-accessibility.js` for keycloak#54597; issues #690 (stale theme after an update), #691 (unreachable pages), #692 (Keycloak 27).

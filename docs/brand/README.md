@@ -22,6 +22,8 @@ The Trybun mark is a letter **T** whose stem splits like branches in git: the De
 
 The wordmark in `trybun-logo-light.svg` and `trybun-logo-dark.svg` is text in the **Manrope ExtraBold** font. It shows in Manrope only where the page loads that font; elsewhere use `trybun-logo-light-outlined.svg` (see *Outlined logo* below).
 
+The Keycloak login theme keeps copies, written by `pnpm build`: `docker/keycloak/themes/trybun/login/resources/img/trybun-logo.svg` (the outlined logo) and `favicon.ico`.
+
 The web application keeps copies: `apps/web/src/app/favicon.ico` and `apple-icon.png` (the avatar), `apps/web/public/icons/` (the primary icon as SVG and as PNG of 192 and 512 px), and `apps/web/src/app/icon.svg`, the primary icon with a `prefers-color-scheme: dark` rule that switches it to the dark-background version on a dark browser tab. The favicon follows the browser theme, not the theme of the page; Safari 26 ignores the rule and shows the light version. The header of the application loads `public/icons/trybun-icon.svg`, which has no such rule: in some browsers (Safari) an SVG image follows the theme of the system rather than the page, and the header is light.
 
 The SVG files are plain SVG written from the geometry of the mark, without embedded metadata. The PNG files are screenshots in Chromium (Playwright) with Manrope from `@fontsource-variable/manrope`, with grayscale antialiasing (`--disable-lcd-text`):

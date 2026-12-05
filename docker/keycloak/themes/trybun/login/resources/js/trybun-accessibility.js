@@ -1,6 +1,6 @@
 // Accessibility fixes of keycloak.v2 that CSS cannot make (change specification
 // 2026-12-05-keycloak-sign-in-theme.md). Each mirrors an upstream fix and is removed when the
-// Keycloak release that ships it is installed.
+// Keycloak release that ships it is installed (#692).
 'use strict';
 
 document.addEventListener('DOMContentLoaded', () => {

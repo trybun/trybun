@@ -32,6 +32,15 @@ Non-obvious behaviour found when the sign-in was built (S0-05, October 2026, Key
   - `GET /admin/realms/<realm>/users?briefRepresentation=true` excludes service-account users and includes `createdTimestamp` (ms).
   - **Testing provider sign-ins without GitHub**: a second realm of the same Keycloak as an `oidc` identity provider – `authorizationUrl` through the mapped port (the browser), `tokenUrl` on `http://localhost:8080` (Keycloak itself), `validateSignature: false`, `disableUserInfo: true`. Both realms set cookies with the same names on different paths, so the scripted browser keeps cookies by path (`apps/server/test/keycloak/browser.ts`).
 
+- **Login theme `trybun`** (#685, change specification 2026-12-05-keycloak-sign-in-theme.md, Keycloak 26.8.2): CSS over `keycloak.v2`, no copied templates. `scripts/generate-keycloak-theme.js` writes everything but `resources/css/trybun.css` (the mapping layer onto PatternFly 5, values only from `--trybun-*`) and `resources/js/` (accessibility fixes that copy upstream fixes, #692). Findings:
+  - PatternFly leaves the text colour to the browser (black); the theme sets it on `body`.
+  - Without the `favicons` property the template links `img/favicon.ico` of the theme.
+  - The realm name stays in `#kc-header-wrapper` (font-size 0); the mark is its `::before`, so no HTML in messages (forbidden since 26.5).
+  - Production mode (`start`) caches themes, and compressed copies of theme resources live in `/opt/keycloak/data/tmp/kc-gzip-cache/<resource version>/`, which survives a restart: after a change of the theme, delete that folder and restart Keycloak, or a browser keeps getting the old CSS (#690). `start-dev` reloads themes.
+  - The heading `#kc-page-title` starts with an HTML comment naming the template (`<!-- template: login.ftl -->`), also in production mode.
+  - axe finds `label: #kc-attempted-username` on the one-time code page (keycloak#54597, fixed in 27.0.0); `js/trybun-accessibility.js` repeats the upstream fix until then.
+  - Keycloak 27 removes `keycloak.v2` (#692).
+
 ## Auth.js 4 (`next-auth`)
 
 - The OAuth tokens reach the `signIn` callback, but `createSession` of the adapter receives only `{ sessionToken, userId, expires }`; the Route Handler creates the options per request with a slot for the tokens.

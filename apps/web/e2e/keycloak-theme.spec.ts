@@ -10,7 +10,7 @@ import { expectTouchTarget, hitAreaSize, minimumTargetSize } from './touch-targe
  * every page the E2E environment reaches, in every language of the catalogues. The pseudo-locale
  * `en-XA` is not a language of Keycloak (§13.1), whose own texts cannot be pseudo-localized.
  *
- * Not reachable here, so not checked (each tracked by an issue): the set-up of the authenticator
+ * Not reachable here, so not checked (tracked by #691): the set-up of the authenticator
  * app (every seeded team account has one), the first sign-in through GitHub, Microsoft or Google
  * and their buttons (no provider in the development realm), `VERIFY_PROFILE`, the new password
  * after the reset link, "page expired", and the `error` and `info` pages.
