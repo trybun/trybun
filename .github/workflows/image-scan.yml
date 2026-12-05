@@ -204,7 +204,10 @@ jobs:
         run: node scripts/audit-exceptions.js audit "$RUNNER_TEMP/audit" audit-result.json
       # A missing result file (the audit could not run) keeps the previous sections of the issue.
       # `overwrite`: "Re-run failed jobs" would otherwise leave the result of the first attempt
-      # beside the new one, and `report` could read the old one (tested on PR #684).
+      # beside the new one, and `report` could read the old one (tested on PR #684). It deletes
+      # the old one only when there is a new file: a re-run that writes none leaves the result of
+      # the first attempt. Deleting it in a step before the audit would need `actions: write` in
+      # this job, which installs packages (#568), so that is the accepted risk.
       - if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
