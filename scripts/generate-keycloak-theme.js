@@ -7,12 +7,12 @@ import { join, relative } from 'node:path';
 import process from 'node:process';
 import { isArgumentElement, isLiteralElement, parse } from '@formatjs/icu-messageformat-parser';
 
-const ROOT = join(import.meta.dirname, '../../..');
-const MESSAGES_DIR = join(import.meta.dirname, '../messages');
+const ROOT = join(import.meta.dirname, '..');
+const MESSAGES_DIR = join(ROOT, 'packages/i18n/messages');
 export const THEME_DIR = join(ROOT, 'docker/keycloak/themes/trybun/login');
 
 const HEADER = [
-  '# Generated from packages/i18n/messages by packages/i18n/scripts/generate-keycloak-theme.js.',
+  '# Generated from packages/i18n/messages by scripts/generate-keycloak-theme.js.',
   '# Do not edit: change the catalogues and run `pnpm build`.',
 ];
 const KEY = /^[A-Za-z][A-Za-z0-9.]*$/;

@@ -16,6 +16,14 @@
     "test:integration": {
       "cache": false,
       "passThroughEnv": ["DOCKER_*", "TESTCONTAINERS_*"]
+    },
+    "//#keycloak-theme": {
+      "inputs": [
+        "scripts/generate-keycloak-theme.js",
+        "packages/i18n/messages/**",
+        "docker/keycloak/themes/trybun/**"
+      ],
+      "outputs": ["docker/keycloak/themes/trybun/**"]
     }
   }
 }
