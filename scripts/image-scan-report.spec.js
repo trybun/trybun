@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
+import { SLOTS, audit } from './audit-exceptions.js';
+import { SERVICES } from './trivy-policy.js';
 
 const { jobs } = parseYaml(readFileSync('.github/workflows/image-scan.yml', 'utf8'));
 const STEP = jobs.report.steps.find(
@@ -281,6 +283,40 @@ describe('the step that keeps the tracking issue', () => {
     expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
   });
 
+  it.each([
+    ['a mention', { ...STALE, stale: [`${STALE.stale[0]} @octocat`] }],
+    ['a link', { ...STALE, stale: [`${STALE.stale[0]} [x](https://evil.example)`] }],
+    ['a newline at the end', { ...STALE, stale: [`${STALE.stale[0]}\n`] }],
+    ['a second line', { ...STALE, stale: [`${STALE.stale[0]}\n### Heading`] }],
+    ['the marker', { ...STALE, stale: [`${STALE.stale[0]} ${marker(EMPTY)}`] }],
+    ['a heading', { ...STALE, stale: ['### Stale entries'] }],
+    ['a line of another section', { ...EMPTY, overdue: STALE.stale }],
+    [
+      'a KEV reason that the catalog check never gives',
+      {
+        ...EMPTY,
+        kev: [
+          '- The KEV catalog cannot be used (see @octocat), so no accepted finding was checked; the next run retries.',
+        ],
+      },
+    ],
+  ])('keeps the previous sections when a line holds %s', (_, sections) => {
+    const issues = [issueWith({ body: `Text.\n\n${marker(OVERDUE)}` })];
+    const { calls, summary } = report({ result: { sections }, issues });
+    expect(summary).toMatch(/the sections of the previous run are kept/);
+    expect(summary).toContain(OVERDUE.overdue[0]);
+    // The sections are those of the previous run: nothing changed, nothing is written.
+    expect(calls).toEqual([]);
+  });
+
+  it('reads the last marker of the body', () => {
+    const issues = [issueWith({ body: `Text.\n\n${marker(OVERDUE)}\n\n${marker(STALE)}` })];
+    const { calls, summary } = report({ issues });
+    expect(summary).toContain(STALE.stale[0]);
+    expect(summary).not.toContain(OVERDUE.overdue[0]);
+    expect(calls).toEqual([]);
+  });
+
   it('takes over the issue of the old title "Image scan fails"', () => {
     const { calls } = report({
       passed: false,
@@ -318,5 +354,136 @@ describe('the step that keeps the tracking issue', () => {
     });
     expect(calls).toEqual([]);
     expect(summary).toMatch(/The scan failed[\s\S]*### Stale entries[\s\S]*dry run/);
+  });
+});
+
+// The step accepts only the lines that scripts/audit-exceptions.js writes. These are made by the
+// script itself, so a change of its lines without the same change of the step fails here.
+describe('the lines of the audit', () => {
+  const FEED = JSON.parse(
+    readFileSync(new URL('./fixtures/kev/feed.json', import.meta.url), 'utf8'),
+  );
+  const NOW = new Date('2026-12-04T12:00:00Z');
+  const IN_KEV = FEED.vulnerabilities[0].cveID;
+  const NO_ENTRY = FEED.vulnerabilities[1].cveID;
+  const finding = (id, statement) => ({
+    Type: 'vulnerability',
+    Status: 'ignored',
+    Statement: statement,
+    Source: '.trivy/postgres/ignore.yaml',
+    Finding: {
+      VulnerabilityID: id,
+      PkgName: 'stdlib',
+      PkgIdentifier: { PURL: 'pkg:golang/stdlib@v1.24.6' },
+    },
+  });
+  // Every slot of postgres scanned, so its unused entries are stale; no image of the others.
+  const inputs = SERVICES.flatMap((service) =>
+    SLOTS.map((slot) =>
+      service !== 'postgres'
+        ? { service, slot, image: null }
+        : {
+            service,
+            slot,
+            image: `x/postgres:${slot}`,
+            Results: [
+              {
+                Target: 't',
+                ExperimentalModifiedFindings:
+                  slot === 'main'
+                    ? [finding(IN_KEV, 'In KEV.'), finding(NO_ENTRY, 'No entry.')]
+                    : [],
+              },
+            ],
+          },
+    ),
+  );
+  const noEntries = { noFix: [], ignore: [] };
+  const entries = {
+    ...Object.fromEntries(SERVICES.map((service) => [service, noEntries])),
+    postgres: {
+      noFix: [
+        {
+          id: 'CVE-2026-6653',
+          purl: 'pkg:deb/debian/libxml2',
+          reviewed: '2026-11-03',
+          reason: 'No fix.',
+        },
+        {
+          id: 'GHSA-2c4m-59x9-fr2g',
+          purl: 'pkg:npm/foo',
+          reviewed: '2026-12-01',
+          reason: 'No fix.',
+        },
+        { id: '<img src=x>', purl: 'pkg:npm/bar', reviewed: '2026-12-01', reason: 'No fix.' },
+      ],
+      ignore: [
+        {
+          id: IN_KEV,
+          paths: ['usr/local/bin/gosu'],
+          statement: 'In KEV.',
+          reviewed: '2026-12-04',
+          ends: 'x',
+        },
+        {
+          id: 'CVE-2026-1234',
+          purls: ['pkg:npm/foo@1.0.0'],
+          statement: 'Fixed in 1.0.1.',
+          reviewed: '2026-12-01',
+          fix_available: '2026-11-30',
+          expired_at: '2026-12-04',
+        },
+      ],
+    },
+  };
+  const fetched = (feed) => ({ feed, source: 'https://example.test/kev.json', errors: [] });
+  const sectionsWith = (kevSource) =>
+    audit({ inputs, entries, fetched: kevSource, now: NOW }).sections;
+
+  it('accepts every kind of line of the script', () => {
+    const findings = sectionsWith(fetched(FEED));
+    const catalogs = [
+      { errors: [] },
+      fetched('<html>'),
+      fetched({
+        ...FEED,
+        catalogVersion: undefined,
+        vulnerabilities: [{ cveID: 'x' }],
+        count: 0,
+        dateReleased: 'yesterday',
+      }),
+      fetched({ ...FEED, count: FEED.count + 1, dateReleased: '2026-10-01T00:00:00Z' }),
+      fetched({ ...FEED, vulnerabilities: undefined, dateReleased: '2026-12-05T00:00:00Z' }),
+    ].map((source) => sectionsWith(source).kev[0]);
+    // Every reason of a catalog that cannot be used appears in one of the lines.
+    for (const reason of [
+      'it could not be fetched',
+      'the catalog is not a JSON object',
+      'no "catalogVersion"',
+      'no list "vulnerabilities"',
+      'an entry without a valid "cveID"',
+      '"count" is not a number above 0',
+      '"count" does not match the entries',
+      'no valid "dateReleased"',
+      '"dateReleased" is in the future',
+      '"dateReleased" is older than 14 days',
+    ]) {
+      expect(catalogs.join('\n')).toContain(reason);
+    }
+    const sections = { ...findings, kev: [...findings.kev, ...catalogs] };
+    // Each kind of line: in KEV with and without an entry, overdue, expired, unused with a GHSA
+    // and with an invalid ID.
+    expect(sections.kev.filter((line) => line.includes('is known to be exploited'))).toHaveLength(
+      2,
+    );
+    expect(sections.kev.join('\n')).toContain('`(no entry)`');
+    expect(sections.stale.join('\n')).toContain('(invalid ID): it hid nothing');
+    expect(sections.overdue).toHaveLength(1);
+    expect(sections.stale.join('\n')).toContain('the extension expired on 2026-12-04');
+    expect(sections.stale.join('\n')).toContain('GHSA-2c4m-59x9-fr2g: it hid nothing');
+
+    const { calls, summary } = report({ passed: false, result: { sections } });
+    expect(summary).not.toMatch(/the sections of the previous run are kept/);
+    expect(sectionsOf(flag(calls[0], '--body'))).toEqual(sections);
   });
 });

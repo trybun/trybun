@@ -246,7 +246,24 @@ jobs:
           title='Image scan on main'
           old_title='Image scan fails'
           empty='{"kev":[],"overdue":[],"stale":[]}'
-          valid='type == "object" and ([.kev, .overdue, .stale] | all(type == "array")) and ([.kev[], .overdue[], .stale[]] | all(type == "string"))'
+          # The sections come from a job that installs packages, so only the lines that
+          # scripts/audit-exceptions.js writes are accepted, each matched as a whole (\z, since $
+          # also matches before a newline): no mention, link or marker can reach the issue. A
+          # change of those lines needs the same change here; scripts/image-scan-report.spec.js
+          # checks that every kind of line of the script is accepted.
+          valid='
+            def file: "`\\.trivy/(web|server|postgres|backup)/(no-fix\\.json|ignore\\.yaml)`";
+            def id: "(CVE-[0-9]{4}-[0-9]{4,}|GHSA(-[23456789cfghjmpqrvwx]{4}){3}|\\(invalid ID\\))";
+            def date: "[0-9]{4}-[0-9]{2}-[0-9]{2}";
+            def reason: "(it could not be fetched|the catalog is not a JSON object|no \"catalogVersion\"|no list \"vulnerabilities\"|an entry without a valid \"cveID\"|\"count\" is not a number above 0|\"count\" does not match the entries|no valid \"dateReleased\"|\"dateReleased\" is in the future|\"dateReleased\" is older than 14 days)";
+            def lines($patterns): type == "array"
+              and all(.[]; type == "string" and (. as $line | any($patterns[]; . as $pattern | $line | test("\\A(?:" + $pattern + ")\\z"))));
+            type == "object"
+            and (.kev | lines([
+              "- The KEV catalog cannot be used \\(" + reason + "(; " + reason + ")*\\), so no accepted finding was checked; the next run retries\\.",
+              "- " + id + " \\(image (web|server|postgres|backup)\\) is known to be exploited: remove its entry from (" + file + "|`\\(no entry\\)`) and fix the finding\\."]))
+            and (.overdue | lines(["- " + file + ": " + id + ", reviewed " + date + ", review due " + date + "\\."]))
+            and (.stale | lines(["- " + file + ": " + id + ": (the extension expired on " + date + "|it hid nothing in any slot of the image)\\."]))'
           failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" --paginate \
             | jq -r '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped") | "- " + .name + " (" + .conclusion + ")"')
           # The newest issue with the title, or with the title it had before the audit, from the
@@ -258,9 +275,9 @@ jobs:
           issue=$(jq -r '.number // empty' <<<"$found")
           state=$(jq -r '.state // empty' <<<"$found")
           found_title=$(jq -r '.title // empty' <<<"$found")
-          # The sections of the last run, from the hidden comment of the body.
+          # The sections of the last run, from the hidden comment at the end of the body.
           previous=$(jq -r '.body // ""' <<<"$found" \
-            | sed -n 's/.*<!-- image-scan-sections: \([A-Za-z0-9+/=]*\) -->.*/\1/p' | head -n 1 \
+            | sed -n 's/.*<!-- image-scan-sections: \([A-Za-z0-9+/=]*\) -->.*/\1/p' | tail -n 1 \
             | base64 -d 2>/dev/null \
             | jq -c "select($valid) | {kev, overdue, stale}" 2>/dev/null || true)
           previous=${previous:-$empty}
