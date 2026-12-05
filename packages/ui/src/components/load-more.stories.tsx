@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { expect, screen, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog.js';
@@ -83,6 +83,12 @@ function TicketRecords({ layout, ids }: { layout: Layout; ids: readonly number[]
  * only when the story lets them, as those of a browser that is offline. `instant` reads bring their
  * page in the same update as the press, so no render shows the read under way: a fast or cached
  * response that the query library reports together with its start (#677).
+ *
+ * The promise of a press settles as that of TanStack Query's `fetchNextPage`, and only after the
+ * outcome has rendered: when its page arrives or fails; when it is cancelled with no other read
+ * of the list; and, when a read in the background replaced it – cancelled during that read, or
+ * not yet started –, when that read has ended. A read that waits for the connection stays
+ * pending.
  */
 function Tickets({
   layout = 'texts',
@@ -116,6 +122,20 @@ function Tickets({
   const [isReading, setIsReading] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
   const [invited, setInvited] = useState(1);
+  /** The read of the press: its promise settles once its outcome has rendered. */
+  const read = useRef<{ settle: () => void; joined: boolean } | null>(null);
+  const [toSettle, setToSettle] = useState(0);
+  useEffect(() => {
+    if (toSettle > 0) {
+      read.current?.settle();
+      read.current = null;
+    }
+  }, [toSettle]);
+  const endTheRead = () => {
+    if (read.current !== null) {
+      setToSettle((value) => value + 1);
+    }
+  };
   const ids = [
     ...Array.from({ length: count }, (_, index) => index + 1),
     ...(archived ? [101, 102] : []),
@@ -127,16 +147,19 @@ function Tickets({
     isPaused,
     onReadingChange: setIsReading,
     hasFailed,
-    onLoadMore: () => {
-      setReads((value) => value + 1);
-      setHasFailed(false);
-      if (instant) {
-        setPage((value) => value + 1);
-        setCount((value) => value + PAGE);
-        return;
-      }
-      setIsLoading(!paused);
-    },
+    onLoadMore: () =>
+      new Promise<void>((settle) => {
+        read.current = { settle, joined: false };
+        setReads((value) => value + 1);
+        setHasFailed(false);
+        if (instant) {
+          setPage((value) => value + 1);
+          setCount((value) => value + PAGE);
+          endTheRead();
+          return;
+        }
+        setIsLoading(!paused);
+      }),
     ...(label === undefined ? {} : { label }),
   };
   return (
@@ -170,6 +193,7 @@ function Tickets({
         type="button"
         onClick={() => {
           setIsLoading(false);
+          endTheRead();
           if (fails) {
             setHasFailed(true);
             return;
@@ -182,13 +206,42 @@ function Tickets({
       >
         The page arrives
       </button>
-      <button type="button" onClick={() => setIsBusy((value) => !value)}>
+      <button
+        type="button"
+        onClick={() => {
+          if (isBusy) {
+            // The read in the background ends, and with it a read of the press that it replaced.
+            if (read.current?.joined === true) {
+              endTheRead();
+            }
+          } else if (read.current !== null && !isLoading) {
+            // It replaces a read of the press that has not started (the browser was offline).
+            read.current.joined = true;
+          }
+          setIsBusy((value) => !value);
+        }}
+      >
         Read again in the background
       </button>
       <button type="button" onClick={() => setIsLoading(true)}>
         The read starts
       </button>
-      <button type="button" onClick={() => setIsLoading(false)}>
+      <button
+        type="button"
+        onClick={() => {
+          setIsLoading(false);
+          if (read.current === null) {
+            return;
+          }
+          if (isBusy) {
+            // Cancelled by the read in the background: it ends with that read.
+            read.current.joined = true;
+          } else if (!isPaused) {
+            // Cancelled with no other read of the list; while offline the read only waits.
+            endTheRead();
+          }
+        }}
+      >
         The read is cancelled
       </button>
       <button type="button" onClick={() => setCount((value) => value + 1)}>
@@ -205,6 +258,16 @@ function Tickets({
       </button>
       <button type="button" onClick={() => setPage(1)}>
         The list has pages again
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          // A place that breaks the contract: the promise settles before its outcome shows.
+          read.current?.settle();
+          read.current = null;
+        }}
+      >
+        The read ends before its outcome shows
       </button>
       <button type="button" onClick={() => setInvited((value) => value + 1)}>
         An invitation arrives
@@ -231,7 +294,12 @@ function TicketsInADialog({ children }: { children: ReactNode }) {
 const meta = {
   title: 'Components/LoadMore',
   component: LoadMore,
-  args: { hasNextPage: true, isLoading: false, onLoadMore: () => {}, list: { current: null } },
+  args: {
+    hasNextPage: true,
+    isLoading: false,
+    onLoadMore: () => Promise.resolve(),
+    list: { current: null },
+  },
   render: () => <Tickets />,
 } satisfies Meta<typeof LoadMore>;
 
@@ -475,6 +543,94 @@ export const PageBeforeALoadingRender: Story = {
     showMore().click();
     await waitFor(() => expect(screen.getByText('Ticket 7')).toHaveFocus());
     await expect(reads()).toHaveTextContent('2');
+  },
+};
+
+// A promise that settles while the place still shows the read under way does not decide the press:
+// its outcome does, once it shows.
+export const ReadThatEndsBeforeItsOutcomeShows: Story = {
+  play: async () => {
+    await press();
+    demo('The read ends before its outcome shows');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(showMore()).toHaveTextContent('Loading…');
+    await expect(showMore()).toHaveFocus();
+    await expect(status()).toHaveTextContent('Loading…');
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(status()).toBeEmptyDOMElement();
+  },
+};
+
+/** A button whose read the story ends after the list has gone from the page. */
+function ListThatGoes() {
+  const [isShown, setIsShown] = useState(true);
+  const [reads, setReads] = useState(0);
+  const settle = useRef<() => void>(() => {});
+  return (
+    <div className="flex flex-col gap-2">
+      {isShown && (
+        <LoadMore
+          hasNextPage
+          isLoading={false}
+          onLoadMore={() =>
+            new Promise<void>((resolve) => {
+              setReads((value) => value + 1);
+              settle.current = resolve;
+            })
+          }
+          list={{ current: null }}
+        />
+      )}
+      <button type="button" onClick={() => setIsShown(false)}>
+        The list goes
+      </button>
+      <button type="button" onClick={() => settle.current()}>
+        The read ends
+      </button>
+      <output aria-label="Reads">{reads}</output>
+    </div>
+  );
+}
+
+// Until its read has ended the press is not decided, also when the place shows no read under way –
+// the page has rendered before its promise settled: the button takes no second press, which would
+// take the place of the first.
+export const PressNotDecidedYet: Story = {
+  render: () => <ListThatGoes />,
+  play: async () => {
+    const button = showMore();
+    button.focus();
+    button.click();
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    button.click();
+    await expect(reads()).toHaveTextContent('1');
+    demo('The read ends');
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'false'));
+  },
+};
+
+// A read that ends after its button has gone from the page – the person left the list – does
+// nothing: no error, and the focus is left where it is.
+export const ReadThatEndsAfterTheListHasGone: Story = {
+  render: () => <ListThatGoes />,
+  play: async () => {
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent) => errors.push(event.error);
+    window.addEventListener('error', onError);
+    showMore().focus();
+    showMore().click();
+    demo('The list goes');
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Show more|Loading/ })).toBeNull(),
+    );
+    const elsewhere = screen.getByRole('button', { name: 'The read ends' });
+    elsewhere.focus();
+    elsewhere.click();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    window.removeEventListener('error', onError);
+    await expect(errors).toEqual([]);
+    await expect(elsewhere).toHaveFocus();
   },
 };
 
@@ -793,11 +949,12 @@ export const ListThatEndsDuringARead: Story = {
   },
 };
 
-// A press whose read has not started yet, and then the list ends: the button does not stay for
-// good, the focus goes to the last record.
+// A press whose read has not started yet – it waits for the connection –, and then the list ends:
+// the button does not stay until the connection returns, the focus goes to the last record.
 export const ListThatEndsBeforeTheReadStarts: Story = {
   render: () => <Tickets paused />,
   play: async () => {
+    demo('The connection changes');
     const button = showMore();
     button.focus();
     button.click();
@@ -893,7 +1050,7 @@ export const OnePage: Story = {
     <LoadMore
       hasNextPage={false}
       isLoading={false}
-      onLoadMore={() => {}}
+      onLoadMore={() => Promise.resolve()}
       list={{ current: null }}
     />
   ),
@@ -926,7 +1083,7 @@ export const PhoneInAPlainParent: Story = {
       <LoadMore
         hasNextPage
         isLoading={false}
-        onLoadMore={() => {}}
+        onLoadMore={() => Promise.resolve()}
         list={{ current: null }}
         className="mt-4"
       />

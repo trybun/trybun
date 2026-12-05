@@ -84,8 +84,14 @@ type Place =
  *   focus to the document – or, in a dialog, to the dialog itself. When the last page showed
  *   nothing new – or a read in the background ended the list under the person who rests on the
  *   button –, the focus goes to the last record and the status says that all are shown.
+ * - A press is decided by the end of its own read: `onLoadMore` returns a promise that settles when
+ *   that read has ended, whatever its outcome, and the place has rendered the outcome. A render
+ *   that shows the read under way is not awaited: a fast or cached page can come in the same
+ *   update as the press, with no such render between them (#677). Until it is decided the button
+ *   takes no press.
  * - A read that another read of the list cancelled is decided when that read has ended, by what it
- *   brought: until then the button takes no press, so nothing tells the person to press it.
+ *   brought – its promise settles then: until then the button takes no press, so nothing tells
+ *   the person to press it.
  * - The button is dimmed while it takes no press, to 65 %: its text keeps a contrast of 4.5:1
  *   (5.17:1 on the light theme), as it stays focusable and WCAG has not decided whether such a
  *   control is "inactive" (w3c/wcag#5053).
@@ -125,7 +131,12 @@ function LoadMore({
   isBusy?: boolean;
   isPaused?: boolean;
   hasFailed?: boolean;
-  onLoadMore: () => void;
+  /**
+   * Reads the next page. The promise settles when the read of this press has ended – with a page,
+   * with nothing new, failed, or cancelled together with the read that replaced it – and the
+   * place renders that outcome; it is never awaited for its value.
+   */
+  onLoadMore: () => Promise<unknown>;
   /**
    * Told whether the read of a press is under way, a wait for the network included: the place
    * that shows the error of the last read above the button takes it away for that time.
@@ -143,9 +154,11 @@ function LoadMore({
   const [hasFocus, setHasFocus] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   /** What was there when the button was pressed, until its read is decided. */
-  const pressed = useRef<{ ids: Set<string>; itemCount: number; hasStarted: boolean } | null>(null);
+  const pressed = useRef<{ ids: Set<string>; itemCount: number; hasEnded: boolean } | null>(null);
   // The same for the render: a press is not decided yet.
   const [isUndecided, setIsUndecided] = useState(false);
+  // Counts the reads of presses that have ended, so that the end of a read renders.
+  const [endedReads, setEndedReads] = useState(0);
   // The read of a press waits for the network: it is still being read, and continues by itself.
   const isWaiting = isPaused && isUndecided;
   const isReading = isLoading || isWaiting;
@@ -168,29 +181,29 @@ function LoadMore({
       setIsUndecided(false);
     };
     const before = pressed.current;
-    if (isLoading) {
-      if (before !== null) {
-        before.hasStarted = true;
+    /** The list has ended under the person who rests on the button: it goes, and they move. */
+    const endTheList = () => {
+      if (isStillHere) {
+        leaveTheButton(shownItems(list?.current));
+        setHasSpoken(true);
+        setMessage(t('allShown'));
+      }
+    };
+    if (before === null) {
+      // No press is being decided. When the list has ended meanwhile – a read in the background
+      // brought its last page –, the button goes once no read is under way.
+      if (!isLoading && !hasNextPage) {
+        endTheList();
       }
       return;
     }
-    if (before !== null && isBusy) {
-      // A read in the background before the read of the press has started – the browser was
-      // offline – has taken its place.
-      before.hasStarted = true;
-    }
-    if (before === null || !before.hasStarted) {
-      // No read of this button is under way, or its read has not started. When the list has
-      // ended meanwhile – a read in the background brought its last page –, the button goes, and
-      // the person who rests on it is moved first.
-      if (!hasNextPage) {
-        // A press whose read never started is over with its list.
+    if (!before.hasEnded || isLoading) {
+      // The read of the press has not ended, or the place does not show its outcome yet. A read
+      // that waits for the connection for a list that has ended meanwhile is over with it: it
+      // would read nothing, and the button would stay until the connection returns.
+      if (!before.hasEnded && !isLoading && isPaused && !hasNextPage) {
         decide();
-        if (isStillHere) {
-          leaveTheButton(shownItems(list?.current));
-          setHasSpoken(true);
-          setMessage(t('allShown'));
-        }
+        endTheList();
       }
       return;
     }
@@ -220,7 +233,18 @@ function LoadMore({
     } else if (!hasFailed) {
       setMessage(hasNextPage ? t('notLoaded') : t('allShown'));
     }
-  }, [isLoading, isBusy, isPaused, hasFailed, hasNextPage, list, itemCount, fallbackFocus, t]);
+  }, [
+    endedReads,
+    isLoading,
+    isBusy,
+    isPaused,
+    hasFailed,
+    hasNextPage,
+    list,
+    itemCount,
+    fallbackFocus,
+    t,
+  ]);
 
   return (
     <>
@@ -239,7 +263,7 @@ function LoadMore({
             'w-full aria-disabled:pointer-events-none aria-disabled:opacity-65 md:w-fit',
             className,
           )}
-          disabled={isReading || isBusy || !hasNextPage}
+          disabled={isReading || isUndecided || isBusy || !hasNextPage}
           focusableWhenDisabled
           onFocus={() => setHasFocus(true)}
           // A window that loses the focus blurs the button, which stays the active element.
@@ -247,15 +271,21 @@ function LoadMore({
           onClick={(event) => {
             // Safari does not focus a button on a click, and the focus says who is still here.
             event.currentTarget.focus();
-            pressed.current = {
+            const press = {
               ids: new Set(shownItems(list?.current).map(idOf)),
               itemCount,
-              hasStarted: false,
+              hasEnded: false,
             };
+            pressed.current = press;
             setIsUndecided(true);
             setHasSpoken(true);
             setMessage('');
-            onLoadMore();
+            // A read that ends after its press was decided marks only that press, which is gone.
+            const onEnd = () => {
+              press.hasEnded = true;
+              setEndedReads((count) => count + 1);
+            };
+            void onLoadMore().then(onEnd, onEnd);
           }}
         >
           {isReading ? t('loading') : (label ?? t('show'))}
