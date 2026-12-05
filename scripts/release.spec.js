@@ -565,9 +565,11 @@ describe('daily image scan (.github/workflows/image-scan.yml)', () => {
     // The result of a failed audit (KEV) is uploaded too, for the job `report`.
     expect(upload.if).toBe('${{ always() }}');
     expect(upload.uses).toMatch(/^actions\/upload-artifact@[0-9a-f]{40}$/);
+    // A re-run of the failed jobs replaces the result of the first attempt instead of adding one.
     expect(upload.with).toEqual({
       name: 'audit-result',
       path: 'audit-result.json',
+      overwrite: true,
       'if-no-files-found': 'warn',
       'retention-days': 1,
     });

@@ -203,11 +203,14 @@ jobs:
       - name: Audit the accepted findings
         run: node scripts/audit-exceptions.js audit "$RUNNER_TEMP/audit" audit-result.json
       # A missing result file (the audit could not run) keeps the previous sections of the issue.
+      # `overwrite`: "Re-run failed jobs" would otherwise leave the result of the first attempt
+      # beside the new one, and `report` could read the old one (tested on PR #684).
       - if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: audit-result
           path: audit-result.json
+          overwrite: true
           if-no-files-found: warn
           retention-days: 1
 
