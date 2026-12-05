@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | `draft` |
+| Status | `approved` |
 | Created | 2026-12-05 |
 | Plan task | – |
 | System specification sections | §13.1, §13.4, §15.5, §2.14 (*Automated quality gates*, row *Generated code*); [`docs/brand/README.md`](../../docs/brand/README.md) |
@@ -259,3 +259,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-05 – Answers to Q1–Q3.
 - 2026-12-05 – Review 2 (#689): rich-text tags instead of raw HTML, outlined logo and e-mail PNG as brand assets, root devDependencies and wiring, own Vitest project for the snapshot test, the rule for e-mails with exclusions, synchronous title data, select and checkboxes, the password-reset E2E with Mailpit, tracked unreachable pages.
 - 2026-12-05 – Review 3 (#689): `workflow-notification` covered (workflows on by default), HTML keys by the suffix `Html` with escaped literals and `<br></br>`, snapshot of the placeholders of Java-formatted keys, sub-namespaces `keycloak.login` and `keycloak.email`, the turbo root task, exact versions, the required check, ChoiceFormat for 0.
+- 2026-12-05 – Approved by the maintainer (merge of #689).
