@@ -29,8 +29,10 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
+    "@fontsource-variable/manrope": "^5.3.0",
     "@formatjs/icu-messageformat-parser": "^3.5.23",
     "@vitest/coverage-v8": "^5.1.1",
+    "postcss": "^8.5.30",
     "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "turbo": "2.11.13",

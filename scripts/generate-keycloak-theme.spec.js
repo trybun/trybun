@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
   findStaleFiles,
   readCatalogues,
+  readResourceSources,
+  renderResources,
   renderTheme,
   THEME_DIR,
   toJavaMessageFormat,
@@ -74,7 +76,42 @@ describe('findStaleFiles', () => {
     ]);
   });
 
-  it('finds the committed theme up to date with the catalogues', () => {
-    expect(findStaleFiles(renderTheme(readCatalogues()), THEME_DIR)).toEqual([]);
+  it('compares binary files byte for byte and finds stale font files', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
+    mkdirSync(join(dir, 'resources/fonts'), { recursive: true });
+    writeFileSync(join(dir, 'resources/fonts/same.woff2'), Buffer.from([1, 2, 3]));
+    writeFileSync(join(dir, 'resources/fonts/changed.woff2'), Buffer.from([1, 2, 3]));
+    writeFileSync(join(dir, 'resources/fonts/removed.woff2'), Buffer.from([9]));
+    const files = new Map([
+      ['resources/fonts/same.woff2', Buffer.from([1, 2, 3])],
+      ['resources/fonts/changed.woff2', Buffer.from([1, 2, 4])],
+    ]);
+
+    expect(findStaleFiles(files, dir)).toEqual([
+      'resources/fonts/changed.woff2',
+      'resources/fonts/removed.woff2',
+    ]);
+  });
+
+  it('finds the committed theme up to date with its sources', () => {
+    const files = new Map([
+      ...renderTheme(readCatalogues()),
+      ...renderResources(readResourceSources()),
+    ]);
+    expect(findStaleFiles(files, THEME_DIR)).toEqual([]);
+  });
+});
+
+describe('renderResources', () => {
+  it('writes the tokens, the Latin font files and the font licence', () => {
+    const files = renderResources(readResourceSources());
+    expect([...files.keys()].sort()).toEqual([
+      'resources/css/trybun-tokens.css',
+      'resources/fonts/LICENSE',
+      'resources/fonts/manrope-latin-ext-wght-normal.woff2',
+      'resources/fonts/manrope-latin-wght-normal.woff2',
+    ]);
+    expect(files.get('resources/css/trybun-tokens.css')).toContain('--trybun-primary: #');
+    expect(String(files.get('resources/fonts/LICENSE'))).toContain('SIL Open Font License');
   });
 });

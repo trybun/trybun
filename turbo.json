@@ -20,7 +20,9 @@
     "//#keycloak-theme": {
       "inputs": [
         "scripts/generate-keycloak-theme.js",
+        "scripts/keycloak-theme-tokens.js",
         "packages/i18n/messages/**",
+        "packages/ui/src/styles/globals.css",
         "docker/keycloak/themes/trybun/**"
       ],
       "outputs": ["docker/keycloak/themes/trybun/**"]

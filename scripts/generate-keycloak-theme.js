@@ -1,15 +1,25 @@
-// Generates the Keycloak login theme `trybun` from the `keycloak` namespace of the message
-// catalogues (§13.1, §14.2): `theme.properties` and one `messages_<locale>.properties` per
-// catalogue. `--check` only compares the files with the catalogues and fails when they differ
-// (`pnpm lint`).
+// Generates the Keycloak login theme `trybun` (§13.1, §14.2, change specification
+// 2026-12-05-keycloak-sign-in-theme.md): `theme.properties` and one `messages_<locale>.properties`
+// per catalogue from the `keycloak` namespace of the message catalogues, the design tokens of
+// `@trybun/ui` (`resources/css/trybun-tokens.css`) and the Manrope files with their licence
+// (`resources/fonts/`). `--check` only compares the files with their sources and fails when they
+// differ (`pnpm lint`).
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join, relative } from 'node:path';
 import process from 'node:process';
 import { isArgumentElement, isLiteralElement, parse } from '@formatjs/icu-messageformat-parser';
+import { FONT_FILES, readFontFaces, readTokens, renderTokens } from './keycloak-theme-tokens.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const MESSAGES_DIR = join(ROOT, 'packages/i18n/messages');
 export const THEME_DIR = join(ROOT, 'docker/keycloak/themes/trybun/login');
+const GLOBALS_CSS = join(ROOT, 'packages/ui/src/styles/globals.css');
+const FONTSOURCE_DIR = dirname(
+  createRequire(import.meta.url).resolve('@fontsource-variable/manrope/package.json'),
+);
+/** Folders whose every file the generator writes, so a file it no longer writes is stale. */
+const GENERATED_DIRS = ['messages', 'resources/fonts'];
 
 const HEADER = [
   '# Generated from packages/i18n/messages by scripts/generate-keycloak-theme.js.',
@@ -76,6 +86,36 @@ export function renderTheme(catalogues) {
   return files;
 }
 
+/**
+ * The generated resources of the theme by path relative to the theme folder: the tokens and the
+ * font files with their licence.
+ * @param {{ globalsCss: string, fontsourceCss: string, readFont: (file: string) => Buffer }} sources
+ * @returns {Map<string, string | Buffer>}
+ */
+export function renderResources({ globalsCss, fontsourceCss, readFont }) {
+  const header = [
+    'Generated from packages/ui/src/styles/globals.css and @fontsource-variable/manrope by',
+    'scripts/generate-keycloak-theme.js. Do not edit: change the sources and run `pnpm build`.',
+  ];
+  return new Map([
+    [
+      'resources/css/trybun-tokens.css',
+      renderTokens(readTokens(globalsCss), readFontFaces(fontsourceCss), header),
+    ],
+    ...FONT_FILES.map((file) => [`resources/fonts/${file}`, readFont(`files/${file}`)]),
+    ['resources/fonts/LICENSE', readFont('LICENSE')],
+  ]);
+}
+
+/** The sources of the generated resources in this repository. */
+export function readResourceSources() {
+  return {
+    globalsCss: readFileSync(GLOBALS_CSS, 'utf8'),
+    fontsourceCss: readFileSync(join(FONTSOURCE_DIR, 'index.css'), 'utf8'),
+    readFont: (file) => readFileSync(join(FONTSOURCE_DIR, file)),
+  };
+}
+
 /** The catalogues of `packages/i18n/messages` by locale. */
 export function readCatalogues(dir = MESSAGES_DIR) {
   return Object.fromEntries(
@@ -89,32 +129,40 @@ export function readCatalogues(dir = MESSAGES_DIR) {
 }
 
 /**
- * The theme files that differ from the catalogues, including stale message files.
- * @param {Map<string, string>} files
+ * The theme files that differ from their sources, including stale files of the generated folders.
+ * @param {Map<string, string | Buffer>} files
  * @param {string} themeDir
  */
 export function findStaleFiles(files, themeDir) {
   const read = (path) => {
     try {
-      return readFileSync(join(themeDir, path), 'utf8');
+      return readFileSync(join(themeDir, path));
     } catch {
       return undefined;
     }
   };
-  const existing = (() => {
+  const existing = GENERATED_DIRS.flatMap((dir) => {
     try {
-      return readdirSync(join(themeDir, 'messages')).map((file) => `messages/${file}`);
+      return readdirSync(join(themeDir, dir)).map((file) => `${dir}/${file}`);
     } catch {
       return [];
     }
-  })();
+  });
   return [...new Set([...files.keys(), ...existing])]
-    .filter((path) => read(path) !== files.get(path))
+    .filter((path) => {
+      const actual = read(path);
+      const expected = files.get(path);
+      if (actual === undefined || expected === undefined) return actual !== expected;
+      return !actual.equals(Buffer.isBuffer(expected) ? expected : Buffer.from(expected));
+    })
     .sort();
 }
 
 function main() {
-  const files = renderTheme(readCatalogues());
+  const files = new Map([
+    ...renderTheme(readCatalogues()),
+    ...renderResources(readResourceSources()),
+  ]);
   if (process.argv.includes('--check')) {
     const stale = findStaleFiles(files, THEME_DIR);
     if (stale.length > 0) {
