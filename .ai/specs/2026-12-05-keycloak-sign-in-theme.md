@@ -6,7 +6,7 @@
 | Created | 2026-12-05 |
 | Plan task | – |
 | System specification sections | §13.1, §13.4, §15.5, §2.14 (*Automated quality gates*, row *Generated code*); [`docs/brand/README.md`](../../docs/brand/README.md) |
-| Related issues / PRs | #685 (this change; decisions in comments 7444629754, 7444834676, 7444907714), #689 (this specification; review 1 7445008248, decisions 7445066530), #581 (design-system foundations, *Non-goals*), #688 (account console, separate), keycloak/keycloak#52422 and #55459 (page titles upstream), [`research/2026-12-05-keycloak-sign-in-theme.md`](research/2026-12-05-keycloak-sign-in-theme.md) |
+| Related issues / PRs | #685 (this change; decisions in comments 7444629754, 7444834676, 7444907714), #689 (this specification; reviews 7445008248, 7445208215, 7445322805; decisions 7445066530, 7445225228, 7445371517), #581 (design-system foundations, *Non-goals*), #688 (account console, separate), keycloak/keycloak#52422 and #55459 (page titles upstream), [`research/2026-12-05-keycloak-sign-in-theme.md`](research/2026-12-05-keycloak-sign-in-theme.md) |
 
 ## Context
 
@@ -38,7 +38,7 @@ The research note above compares the options and records a probe on Keycloak 26.
 - They meet the rules of §13.4 that a theme can reach: 44 px targets on phones and tablets, a 3:1 boundary of form fields, the focus indicator of each kind of control, forced colours.
 - Every page has a unique translated title (WCAG 2.4.2), as far as the screen-reader test of this specification allows. Where it does not, the gap is recorded and tracked.
 - Every e-mail Keycloak can send to users shows the mark and the brand colours. Its texts are Trybun's own, in every language of the catalogues.
-- The theme keeps working across Keycloak updates. At the move to `keycloak.v3` only the hand-written files (the mapping layer and the title script) and the parent in the generator change.
+- The theme keeps working across Keycloak updates. At the move to `keycloak.v3` only the hand-written files (the mapping layer and the title script) and, in the generator, the parent and its stylesheet change.
 
 ## Non-goals
 
@@ -58,13 +58,18 @@ The research note above compares the options and records a probe on Keycloak 26.
 
    The only hand-written files are the mapping layer (point 5) and the title script (point 7).
    - **Location:** the existing generator, extended. Since it now reads `@trybun/ui`, `@trybun/i18n`, `@fontsource-variable/manrope` and `docs/brand/`, it moves out of `@trybun/i18n` to the root `scripts/` folder (Q1).
-   - **Root devDependencies:** `@formatjs/icu-messageformat-parser` (the generator's parser today), `@fontsource-variable/manrope` (used by `@trybun/ui`) and `postcss` (to read `globals.css`). The versions are those already in the lockfile, so no new package enters the supply chain; §2.10 applies to them like to every dependency.
-   - **Wiring:** `pnpm build` runs it through a root task of `turbo.json` (`//#…`) with its sources as inputs; `pnpm lint` runs its `--check`; its unit tests run in the `scripts` Vitest project.
+   - **Root devDependencies:** `@formatjs/icu-messageformat-parser` 3.5.23 (the version of `@trybun/i18n`), `@fontsource-variable/manrope` 5.3.0 (the version of `@trybun/ui`) and `postcss` 8.5.30 (the version of `@tailwindcss/postcss`, to read `globals.css`). They are already in the lockfile, so no new package enters the supply chain; §2.10 applies to them like to every dependency.
+   - **Wiring:**
+     - **Build:** the root script `keycloak-theme` (`node scripts/generate-keycloak-theme.js`) is registered in `turbo.json` as the root task `//#keycloak-theme`, with its sources as `inputs` and `docker/keycloak/themes/trybun/**` as `outputs`. The root `build` becomes `turbo run build keycloak-theme`; a root task named `build` would call itself.
+     - **Check:** the root `lint` calls `node scripts/generate-keycloak-theme.js --check` directly, like `check-prisma.js` and `check-supply-chain.js`.
+     - **Tests:** the generator's unit tests (`scripts/generate-keycloak-theme.spec.js`) run in the `scripts` Vitest project.
 2. **Messages of the catalogues** follow the rules of the existing generator: only text and positional arguments (`{0}`), turned into Java `MessageFormat`. Two extensions:
-   - **Plural:** an ICU `plural` with the categories `one` and `other` is turned into a Java `ChoiceFormat` (`{0,choice,1#…|1<…}`). This is enough for the link-expiry units, whose Polish genitive takes one form for 1 and another for every other number ("w ciągu 1 minuty", "2 minut", "5 minut", "22 minut"). A unit test of the generator checks the output for 1, 2, 5, 12 and 22.
-   - **Rich text in e-mail bodies:** the e-mail keys ending in `BodyHtml` use ICU rich-text tags, the convention of the application (`<link>{identifier}</link>`).
-     - The generator turns the tags `p`, `strong`, `br`, `ol`, `li` and `link` into HTML. `link` wraps a positional argument and becomes `<a href="{n}">`. It fails on any other tag.
+   - **Plural:** an ICU `plural` with the categories `one` and `other` is turned into a Java `ChoiceFormat` in Keycloak's own form (`{0,choice,0#…|1#…|1<…}`, `other` for 0), and `#` becomes `{0}`. This is enough for the link-expiry units, whose Polish genitive takes one form for 1 and another for every other number ("w ciągu 1 minuty", "2 minut", "5 minut", "22 minut"). A unit test of the generator checks the output for 1, 2, 5, 12 and 22.
+   - **Rich text in e-mail bodies:** the HTML keys of the e-mail theme (the keys ending in `Html`, e.g. `passwordResetBodyHtml`, `eventUserDisabledByTemporaryLockoutHtml`) use ICU rich-text tags, the convention of the application (`<link>{identifier}</link>`).
+     - The generator turns the tags `p`, `strong`, `br`, `ol`, `li` and `link` into HTML. `br` is written `<br></br>`, since `<br>` does not parse. `link` wraps a positional argument and becomes `<a href="{n}">`. It fails on any other tag.
+     - The literal text of an HTML key is HTML-escaped (`&`, `<`, `>`, `"`). A self-closing `<br/>` or `<img/>`, which the parser reads as text, therefore arrives as text, never as markup; a unit test proves it.
      - The catalogues hold no raw HTML, so the catalogue test and the pseudo-locale work unchanged.
+   - **Two bundles from one namespace:** the `keycloak` namespace has two sub-namespaces, `keycloak.login` (into `login/messages/`) and `keycloak.email` (into `email/messages/`), so a key such as `requiredAction.CONFIGURE_TOTP`, which both Keycloak bundles have, is set per theme. The key pattern admits `_` and `-` after the first character (`requiredAction.CONFIGURE_TOTP`). The existing keys move to `keycloak.login`.
      - Keycloak still passes these bodies through `kcSanitize`. Login messages never contain markup (Keycloak 26.5).
 
 ### Sign-in pages
@@ -113,7 +118,7 @@ The research note above compares the options and records a probe on Keycloak 26.
      - The generator writes `js/trybun-title-data.js`, which defines the joined pattern of every locale. It is listed before the script in `scripts=`, so both load synchronously, with no request of their own.
      - The script `js/trybun-title.js` (hand-written, no inline script, no copied template) runs at `DOMContentLoaded`. It takes the pattern of `<html lang>` and sets `document.title` from `textContent.trim()` of `<h1 id="kc-page-title">`.
      - Without the heading or the pattern, the title stays as Keycloak renders it.
-   - **The login heading** `keycloak.loginAccountTitle` becomes "Zaloguj się" / "Sign in" (the mark above the card already shows the brand), so the login's title is "Zaloguj się – Trybun", like `signIn.tabTitle` of the application. The tests that assert the old heading change with it (`apps/web/e2e/sign-in.spec.ts`, `apps/server/test/keycloak/realm.integration.spec.ts`).
+   - **The login heading** `keycloak.login.loginAccountTitle` becomes "Zaloguj się" / "Sign in" (the mark above the card already shows the brand), so the login's title is "Zaloguj się – Trybun", like `signIn.tabTitle` of the application. The tests that assert the old heading change with it (`apps/web/e2e/sign-in.spec.ts`, `apps/server/test/keycloak/realm.integration.spec.ts`).
    - **Gate:** a manual test with screen readers on a full page load:
      - NVDA with Firefox and with Chrome on Windows;
      - VoiceOver with Safari on macOS and on iOS;
@@ -150,14 +155,19 @@ The research note above compares the options and records a probe on Keycloak 26.
       - the organization invitation (`orgInvite*`, also `orgInviteBodyPersonalized*`);
       - the identity-provider link (`identityProviderLink*`);
       - the event e-mails of the `email` event listener (`event*`: failed sign-in, removed and updated credentials, password and OTP, temporary and permanent lockout);
+      - the notifications of Keycloak's workflows (`workflow-notification`: `accountNotification*`, `accountDisableNotification*`, `accountDeleteNotification*`). The `workflows` feature is enabled by default in 26.8.2 (checked on the pinned image through `/admin/serverinfo`). The template picks its subject and body keys at run time (`msg(subjectKey…)`, `msg(messageKey…)`), so the snapshot test records which keys it can pick. An Administrator's own `customMessage` stays as written;
       - the link-expiry units (`linkExpirationFormatter.timePeriodUnit.*`), in the genitive the Polish sentence needs.
     - **Excluded, with the reason:**
       - `email-test`: sent only to an Administrator who tests the SMTP settings in the admin console (Non-goals);
-      - `verifiable-credential-offer` and `workflow-notification`: they belong to Keycloak features that are not enabled in the image (`KC_FEATURES`). Enabling one brings its e-mail into this rule.
-    - **Where they come from:** the `keycloak` namespace of the catalogues, generated into `email/messages/messages_<locale>.properties`.
-12. **Guard against upstream changes** (own Vitest project `keycloak-theme`, like `trivy-policy`: excluded from `scripts` and `test:coverage`, with its own CI job that has Docker):
+      - `verifiable-credential-offer`: it belongs to the preview feature `oid4vc-vci`, disabled by default and not enabled in `compose.yaml` (checked through `/admin/serverinfo`). Enabling it brings its e-mail into this rule.
+    - **Where they come from:** the `keycloak.email` sub-namespace of the catalogues, generated into `email/messages/messages_<locale>.properties`.
+12. **Guard against upstream changes** (`scripts/keycloak-theme.spec.js` in its own Vitest project `keycloak-theme`, like `trivy-policy`: excluded from `scripts` and `test:coverage`, with its own CI job that has Docker; the maintainer adds that job to the required checks of the ruleset "Protect main" when implementation pull request (2) is merged):
     - **Image:** the test uses the Keycloak image of `compose.yaml`, like `apps/server/test/keycloak/keycloak.ts`, and extracts the themes JAR from it (`docker run --entrypoint cat`).
-    - **Arguments:** for every overridden e-mail key it reads the `msg("…", …)` calls from the `.ftl` files and compares the argument expressions, not only their number, with a recorded snapshot. It fails on any difference. Example: commit bacb4136b on Keycloak's `main` changed `{3}` of `executeActions` from text to an `<ol>` list without changing the number.
+    - **Arguments:** for every overridden e-mail key it records, in a snapshot, and compares:
+      - the `msg("…", …)` calls of the `.ftl` files, by their argument expressions, not only their number;
+      - the placeholders of the key in Keycloak's `messages_en.properties`, which also covers the keys formatted in Java (subjects such as `identityProviderLinkSubject`, `orgInviteSubject`, the `linkExpirationFormatter.*` units and the `requiredAction.*` names).
+
+      It fails on any difference. Example: commit bacb4136b on Keycloak's `main` changed `{3}` of `executeActions` from text to an `<ol>` list without changing the number.
     - **Templates:** it fails when the `base` e-mail theme has a template that point 11 neither covers nor excludes, so a new e-mail of a Keycloak update cannot go out with Keycloak's texts unnoticed.
     - **On a Keycloak update:** the texts, the expiry units and the snapshot change together.
 
@@ -202,13 +212,14 @@ The research note above compares the options and records a probe on Keycloak 26.
 
 New or changed glossary terms (code identifier, EN/PL labels):
 
-- None. The heading `keycloak.loginAccountTitle` changes to "Sign in" / "Zaloguj się", the labels of the application.
+- None. The heading `keycloak.login.loginAccountTitle` changes to "Sign in" / "Zaloguj się", the labels of the application.
 
 Also:
 - `.ai/memory/keycloak.md`: the theme files, the snapshot test, what to check on a Keycloak update and at 27.
 - `README.md`, where it lists the generated files and the Vitest projects.
 - The comment in `docker/keycloak/realm/trybun.yaml` that says "Keycloak sends no e-mails (ADR 0009)": the password reset is on.
-- `vitest.config.ts` and `.github/workflows/ci.yml` (the `keycloak-theme` project and its job), `turbo.json` (the root task).
+- `vitest.config.ts` and `.github/workflows/ci.yml` (the `keycloak-theme` project and its job), `turbo.json` (the root task), the root `package.json` (the devDependencies, `keycloak-theme`, `build`, `lint`, the `test:coverage` exclusion of `keycloak-theme`).
+- Maintainer action: add the `keycloak-theme` job to the required checks of "Protect main" when implementation pull request (2) is merged.
 
 No user documentation (`docs/user/`): the sign-in does not change in behaviour.
 
@@ -247,3 +258,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-05 – Review 1 (#689): outlined mark, one generator for the whole theme, title data from the catalogues, the login heading "Sign in", focus by kind of control, every reachable page, all five e-mails, Manrope from `@fontsource-variable/manrope`, E2E checks instead of screenshots.
 - 2026-12-05 – Answers to Q1–Q3.
 - 2026-12-05 – Review 2 (#689): rich-text tags instead of raw HTML, outlined logo and e-mail PNG as brand assets, root devDependencies and wiring, own Vitest project for the snapshot test, the rule for e-mails with exclusions, synchronous title data, select and checkboxes, the password-reset E2E with Mailpit, tracked unreachable pages.
+- 2026-12-05 – Review 3 (#689): `workflow-notification` covered (workflows on by default), HTML keys by the suffix `Html` with escaped literals and `<br></br>`, snapshot of the placeholders of Java-formatted keys, sub-namespaces `keycloak.login` and `keycloak.email`, the turbo root task, exact versions, the required check, ChoiceFormat for 0.
