@@ -80,7 +80,9 @@ function TicketRecords({ layout, ids }: { layout: Layout; ids: readonly number[]
  * A list of `pages` pages whose next page comes when the story lets it. `archived` records stand
  * after the paged ones, as in a list of two queries; `emptyLastPage` ends with a page of nothing.
  * `invitations` is a second marked list on the page, before the paged one; `paused` reads start
- * only when the story lets them, as those of a browser that is offline.
+ * only when the story lets them, as those of a browser that is offline. `instant` reads bring their
+ * page in the same update as the press, so no render shows the read under way: a fast or cached
+ * response that the query library reports together with its start (#677).
  */
 function Tickets({
   layout = 'texts',
@@ -90,6 +92,7 @@ function Tickets({
   emptyLastPage = false,
   invitations = false,
   paused = false,
+  instant = false,
   label,
 }: {
   layout?: Layout;
@@ -99,6 +102,7 @@ function Tickets({
   emptyLastPage?: boolean;
   invitations?: boolean;
   paused?: boolean;
+  instant?: boolean;
   label?: string;
 }) {
   const list = useRef<HTMLDivElement>(null);
@@ -126,6 +130,11 @@ function Tickets({
     onLoadMore: () => {
       setReads((value) => value + 1);
       setHasFailed(false);
+      if (instant) {
+        setPage((value) => value + 1);
+        setCount((value) => value + PAGE);
+        return;
+      }
       setIsLoading(!paused);
     },
     ...(label === undefined ? {} : { label }),
@@ -447,6 +456,37 @@ export const ListOutOfThePage: Story = {
     );
     await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
     await expect(screen.queryByRole('button', { name: /Show more/ })).toBeNull();
+  },
+};
+
+// A page that comes in the same update as the press – no render shows its read under way – is
+// decided as any other: the focus goes to its first record, and the button takes the next press
+// (#677).
+export const PageBeforeALoadingRender: Story = {
+  render: () => <Tickets instant />,
+  play: async () => {
+    const button = showMore();
+    button.focus();
+    button.click();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(status()).toBeEmptyDOMElement();
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
+    showMore().focus();
+    showMore().click();
+    await waitFor(() => expect(screen.getByText('Ticket 7')).toHaveFocus());
+    await expect(reads()).toHaveTextContent('2');
+  },
+};
+
+// The same for a list that is not on the page: the status says how many came.
+export const PageBeforeALoadingRenderOutOfThePage: Story = {
+  render: () => <Tickets layout="picker" label="Show more projects" instant />,
+  play: async () => {
+    const button = screen.getByRole('button', { name: 'Show more projects' });
+    button.focus();
+    button.click();
+    await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
+    await expect(button).toHaveFocus();
   },
 };
 
