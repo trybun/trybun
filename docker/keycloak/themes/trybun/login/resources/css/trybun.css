@@ -1,0 +1,70 @@
+/*
+ * The mapping layer of the Keycloak login theme (change specification
+ * 2026-12-05-keycloak-sign-in-theme.md, point 5): the only file that names PatternFly 5 or
+ * Keycloak variables and classes. Every value comes from the generated `trybun-tokens.css`
+ * (`--trybun-*`); a test fails on a literal colour, length or shadow. On the move to
+ * `keycloak.v3` (PatternFly 6) this file is migrated.
+ */
+
+/* Global variables of PatternFly 5 and of keycloak.v2. */
+:root {
+  --pf-v5-global--FontFamily--text: var(--trybun-font-sans);
+  --pf-v5-global--FontFamily--heading: var(--trybun-font-sans);
+  --pf-v5-global--FontFamily--text--vf: var(--trybun-font-sans);
+  --pf-v5-global--FontFamily--heading--vf: var(--trybun-font-sans);
+
+  --pf-v5-global--primary-color--100: var(--trybun-primary);
+  --pf-v5-global--primary-color--200: var(--trybun-primary-hover);
+  --pf-v5-global--link--Color: var(--trybun-link);
+  --pf-v5-global--link--Color--hover: var(--trybun-primary-hover);
+  --pf-v5-global--Color--100: var(--trybun-foreground);
+  --pf-v5-global--Color--200: var(--trybun-muted-foreground);
+  --pf-v5-global--BorderColor--100: var(--trybun-border);
+  --pf-v5-global--BackgroundColor--100: var(--trybun-card);
+  --pf-v5-global--BorderRadius--sm: var(--trybun-radius-control);
+  --pf-v5-global--danger-color--100: var(--trybun-destructive-text);
+
+  /* The outlined mark: an SVG shown as an image gets no web fonts (docs/brand/README.md). */
+  --keycloak-logo-url: url('../img/trybun-logo.svg');
+  --keycloak-bg-logo-url: none;
+  --keycloak-card-top-color: var(--trybun-primary);
+}
+
+/* The page: the text colour of the product (PatternFly leaves it to the browser's black). */
+.login-pf body {
+  background: var(--trybun-sunken);
+  color: var(--trybun-foreground);
+}
+
+/*
+ * The mark replaces the realm's display name, which stays in the page for assistive technology.
+ * Half the width of the card keeps it above the brand's minimum of 80 px on every screen.
+ */
+#kc-header-wrapper {
+  font-size: 0;
+}
+
+#kc-header-wrapper::before {
+  content: '';
+  display: block;
+  inline-size: 50%;
+  aspect-ratio: 420 / 100;
+  margin-inline: auto;
+  background: var(--keycloak-logo-url) no-repeat center / contain;
+}
+
+/*
+ * The card: rounded and raised only where it does not fill the width of the screen, from
+ * PatternFly's `sm` breakpoint (`--pf-v5-global--breakpoint--sm`, 576px) on.
+ */
+@media (min-width: 576px) {
+  .pf-v5-c-login__main {
+    border-radius: var(--trybun-radius-dialog);
+    box-shadow: var(--trybun-shadow-raised);
+  }
+
+  .pf-v5-c-login__main-header {
+    border-start-start-radius: var(--trybun-radius-dialog);
+    border-start-end-radius: var(--trybun-radius-dialog);
+  }
+}

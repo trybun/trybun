@@ -23,6 +23,8 @@
         "scripts/keycloak-theme-tokens.js",
         "packages/i18n/messages/**",
         "packages/ui/src/styles/globals.css",
+        "docs/brand/trybun-logo-light-outlined.svg",
+        "docs/brand/favicon.ico",
         "docker/keycloak/themes/trybun/**"
       ],
       "outputs": ["docker/keycloak/themes/trybun/**"]

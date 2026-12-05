@@ -1,8 +1,9 @@
 // Generates the Keycloak login theme `trybun` (§13.1, §14.2, change specification
 // 2026-12-05-keycloak-sign-in-theme.md): `theme.properties` and one `messages_<locale>.properties`
 // per catalogue from the `keycloak` namespace of the message catalogues, the design tokens of
-// `@trybun/ui` (`resources/css/trybun-tokens.css`) and the Manrope files with their licence
-// (`resources/fonts/`). `--check` only compares the files with their sources and fails when they
+// `@trybun/ui` (`resources/css/trybun-tokens.css`), the Manrope files with their licence
+// (`resources/fonts/`) and the outlined mark and favicon of `docs/brand` (`resources/img/`). The
+// mapping layer `resources/css/trybun.css` is written by hand. `--check` only compares the files with their sources and fails when they
 // differ (`pnpm lint`).
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -19,7 +20,8 @@ const FONTSOURCE_DIR = dirname(
   createRequire(import.meta.url).resolve('@fontsource-variable/manrope/package.json'),
 );
 /** Folders whose every file the generator writes, so a file it no longer writes is stale. */
-const GENERATED_DIRS = ['messages', 'resources/fonts'];
+const GENERATED_DIRS = ['messages', 'resources/fonts', 'resources/img'];
+const BRAND_DIR = join(ROOT, 'docs/brand');
 
 const HEADER = [
   '# Generated from packages/i18n/messages by scripts/generate-keycloak-theme.js.',
@@ -68,7 +70,16 @@ export function renderTheme(catalogues) {
   const files = new Map([
     [
       'theme.properties',
-      [...HEADER, 'parent=keycloak.v2', `locales=${locales.join(',')}`, ''].join('\n'),
+      [
+        ...HEADER,
+        'parent=keycloak.v2',
+        `locales=${locales.join(',')}`,
+        // Light only, like the application, until it has a dark theme (§15.5).
+        'darkMode=false',
+        // The parent's stylesheet first, then the generated tokens and the mapping layer.
+        'styles=css/styles.css css/trybun-tokens.css css/trybun.css',
+        '',
+      ].join('\n'),
     ],
   ]);
   for (const locale of locales) {
@@ -89,10 +100,19 @@ export function renderTheme(catalogues) {
 /**
  * The generated resources of the theme by path relative to the theme folder: the tokens and the
  * font files with their licence.
- * @param {{ globalsCss: string, fontsourceCss: string, readFont: (file: string) => Buffer }} sources
+ * @param {{
+ *   globalsCss: string,
+ *   fontsourceCss: string,
+ *   readFont: (file: string) => Buffer,
+ *   readBrand: (file: string) => Buffer,
+ * }} sources
  * @returns {Map<string, string | Buffer>}
  */
-export function renderResources({ globalsCss, fontsourceCss, readFont }) {
+export function renderResources({ globalsCss, fontsourceCss, readFont, readBrand }) {
+  const mark = readBrand('trybun-logo-light-outlined.svg');
+  if (mark.includes('<text')) {
+    throw new Error('The mark of the theme must have its wordmark as outlines, without <text>');
+  }
   const header = [
     'Generated from packages/ui/src/styles/globals.css and @fontsource-variable/manrope by',
     'scripts/generate-keycloak-theme.js. Do not edit: change the sources and run `pnpm build`.',
@@ -104,6 +124,8 @@ export function renderResources({ globalsCss, fontsourceCss, readFont }) {
     ],
     ...FONT_FILES.map((file) => [`resources/fonts/${file}`, readFont(`files/${file}`)]),
     ['resources/fonts/LICENSE', readFont('LICENSE')],
+    ['resources/img/trybun-logo.svg', mark],
+    ['resources/img/favicon.ico', readBrand('favicon.ico')],
   ]);
 }
 
@@ -113,6 +135,7 @@ export function readResourceSources() {
     globalsCss: readFileSync(GLOBALS_CSS, 'utf8'),
     fontsourceCss: readFileSync(join(FONTSOURCE_DIR, 'index.css'), 'utf8'),
     readFont: (file) => readFileSync(join(FONTSOURCE_DIR, file)),
+    readBrand: (file) => readFileSync(join(BRAND_DIR, file)),
   };
 }
 
