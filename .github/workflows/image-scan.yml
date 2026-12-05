@@ -287,12 +287,21 @@ jobs:
             | sed -n 's/.*<!-- image-scan-sections: \([A-Za-z0-9+/=]*\) -->.*/\1/p' | tail -n 1 \
             | base64 -d 2>/dev/null \
             | jq -c "select($valid) | {kev, overdue, stale}" 2>/dev/null || true)
-          previous=${previous:-$empty}
+          # No valid sections in the body (a new issue, or the body of the old title): no previous run.
+          has_previous=true
+          if [ -z "$previous" ]; then
+            has_previous=false
+            previous=$empty
+          fi
           if [ -f "$RESULT" ] && sections=$(jq -ce ".sections | select($valid) | {kev, overdue, stale}" "$RESULT" 2>/dev/null); then
             kept=''
           else
             sections=$previous
-            kept='The result of the audit of the accepted findings is missing or not valid; the sections of the previous run are kept.'
+            if [ "$has_previous" = true ]; then
+              kept='The result of the audit of the accepted findings is missing or not valid; the sections of the previous run are kept.'
+            else
+              kept='The result of the audit of the accepted findings is missing or not valid, so the state of the accepted findings is not known.'
+            fi
           fi
           # A result that is missing or not valid while its job succeeded is an error of the
           # workflow: it counts as a failed job of this one, so the issue opens or stays open as for

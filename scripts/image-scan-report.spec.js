@@ -31,6 +31,9 @@ const OVERDUE = {
 };
 const KEPT =
   'The result of the audit of the accepted findings is missing or not valid; the sections of the previous run are kept.';
+// The note when no earlier run left valid sections in the body: nothing is kept.
+const UNKNOWN =
+  'The result of the audit of the accepted findings is missing or not valid, so the state of the accepted findings is not known.';
 const REPORT_FAILED = `The scan failed in [this run](${RUN_URL}):\n\n- Report the scan (the result of the audit is missing or not valid)`;
 const marker = (sections) =>
   `<!-- image-scan-sections: ${Buffer.from(JSON.stringify(sections)).toString('base64')} -->`;
@@ -443,7 +446,7 @@ describe('the step that keeps the tracking issue', () => {
     const created = report({ issues: [] });
     expect(created.status).toBe(1);
     expect(created.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue create']);
-    expect(flag(created.calls[0], '--body')).toContain(REPORT_FAILED);
+    expect(flag(created.calls[0], '--body')).toContain(`${REPORT_FAILED}\n\n${UNKNOWN}`);
     const reopened = report({ issues: [issueWith({ state: 'CLOSED' })] });
     expect(reopened.status).toBe(1);
     expect(reopened.calls.map((call) => call.slice(0, 2).join(' '))).toEqual([
@@ -461,7 +464,7 @@ describe('the step that keeps the tracking issue', () => {
     ['failed', false, 'Audit the accepted findings (failure)'],
     ['succeeded', true, 'Report the scan (the result of the audit is missing or not valid)'],
   ])(
-    'says in a new issue that the sections are kept when the audit job %s, without claiming that nothing needs attention',
+    'says in a new issue that the state is not known when the audit job %s, without claiming that nothing needs attention',
     (_, audited, job) => {
       const { calls, summary } = report({
         passed: audited,
@@ -470,9 +473,11 @@ describe('the step that keeps the tracking issue', () => {
       });
       expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue create']);
       const body = flag(calls[0], '--body');
-      expect(body).toContain(`- ${job}\n\n${KEPT}\n\n<!-- image-scan-sections: `);
+      expect(body).toContain(`- ${job}\n\n${UNKNOWN}\n\n<!-- image-scan-sections: `);
+      expect(body).not.toContain(KEPT);
       expect(body).not.toContain('No accepted finding needs attention.');
-      expect(summary).toContain(KEPT);
+      expect(summary).toContain(UNKNOWN);
+      expect(summary).not.toContain(KEPT);
       expect(summary).not.toContain('No accepted finding needs attention.');
     },
   );
@@ -538,6 +543,26 @@ describe('the step that keeps the tracking issue', () => {
       'issue comment 610',
     ]);
     expect(flag(calls[0], '--title')).toBe('Image scan on main');
+  });
+
+  it('says that the state is not known when the body of the issue has no valid sections', () => {
+    const { calls, summary } = report({
+      passed: false,
+      audited: false,
+      issues: [issueWith({ number: 610, title: 'Image scan fails', body: 'Old text.' })],
+      failedJobs: ['Audit the accepted findings'],
+    });
+    expect(summary).toContain(UNKNOWN);
+    expect(summary).not.toContain(KEPT);
+    expect(calls.map((call) => call.slice(0, 3).join(' '))).toEqual([
+      'issue edit 610',
+      'issue comment 610',
+    ]);
+    expect(flag(calls[0], '--body')).toContain(UNKNOWN);
+    expect(sectionsOf(flag(calls[0], '--body'))).toEqual(EMPTY);
+    expect(flag(calls[1], '--body')).toBe(
+      `The scan failed in [this run](${RUN_URL}):\n\n- Audit the accepted findings (failure)\n\n${UNKNOWN}`,
+    );
   });
 
   it('takes the newest issue of either title, and ignores others of the label', () => {
@@ -692,7 +717,7 @@ describe('the lines of the audit', () => {
     expect(sections.stale.join('\n')).toContain('GHSA-2c4m-59x9-fr2g: it hid nothing');
 
     const { calls, summary } = report({ passed: false, result: { sections } });
-    expect(summary).not.toMatch(/the sections of the previous run are kept/);
+    expect(summary).not.toMatch(/the accepted findings is missing or not valid/);
     expect(sectionsOf(flag(calls[0], '--body'))).toEqual(sections);
   });
 
