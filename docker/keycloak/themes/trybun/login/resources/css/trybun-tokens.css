@@ -101,6 +101,10 @@
   --trybun-shadow-overlay: 0 1px 2px rgb(21 33 32 / 0.06), 0 8px 24px -4px rgb(21 33 32 / 0.14);
   --trybun-shadow-modal: 0 2px 4px rgb(21 33 32 / 0.06), 0 16px 40px -8px rgb(21 33 32 / 0.2);
   --trybun-brand-accent: #dca81c;
+  --trybun-focus-ring-width: 2px;
+  --trybun-focus-ring-offset: 2px;
+  --trybun-focus-ring-bordered-width: 1px;
+  --trybun-border-width: 1px;
   --trybun-control-height: 2.75rem;
   --trybun-control-sm-height: 2.75rem;
   --trybun-menu-item-height: 2.75rem;

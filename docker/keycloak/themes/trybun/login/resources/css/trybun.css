@@ -68,3 +68,152 @@
     border-start-end-radius: var(--trybun-radius-dialog);
   }
 }
+
+/*
+ * Targets (§13.4, Rule 9): every control is at least 44 px on phones and tablets
+ * (`--trybun-target-min`) and the control height of the application on a large screen with a
+ * fine pointer, where `--trybun-target-min` is 0.
+ */
+:root {
+  --trybun-control-block-size: max(var(--trybun-control-height), var(--trybun-target-min));
+}
+
+/*
+ * Form fields and the language selector: PatternFly draws their boundary and its underline with
+ * pseudo-elements; the theme draws one border in the colour of the fields of the product
+ * (`--input`, 3:1), and the danger colour on an invalid field.
+ */
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  border: none;
+}
+
+.pf-v5-c-form-control {
+  border: var(--trybun-border-width) solid var(--trybun-input);
+  border-radius: var(--trybun-radius-control);
+  background-color: var(--trybun-card);
+  color: var(--trybun-foreground);
+}
+
+.pf-v5-c-form-control:hover {
+  border-color: var(--trybun-input-hover);
+}
+
+.pf-v5-c-form-control > :is(input, select, textarea) {
+  min-block-size: var(--trybun-control-block-size);
+  color: var(--trybun-foreground);
+  outline: none;
+}
+
+.pf-v5-c-form-control:has(> [aria-invalid='true']) {
+  border-color: var(--trybun-destructive);
+}
+
+/* Buttons, including the password toggle and the buttons of the identity providers. */
+.pf-v5-c-button {
+  min-block-size: var(--trybun-control-block-size);
+  border-radius: var(--trybun-radius-control);
+}
+
+.pf-v5-c-button.pf-m-control,
+.pf-v5-c-button.pf-m-secondary {
+  border: var(--trybun-border-width) solid var(--trybun-input);
+  color: var(--trybun-foreground);
+}
+
+.pf-v5-c-button.pf-m-control::after,
+.pf-v5-c-button.pf-m-secondary::after {
+  border: none;
+}
+
+/* The password field and its toggle form one control. */
+.pf-v5-c-input-group__item:not(:last-child) > .pf-v5-c-form-control {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.pf-v5-c-input-group__item + .pf-v5-c-input-group__item > .pf-v5-c-button {
+  border-inline-start: none;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+/* Checkboxes with their labels ("Remember me", "Sign out from other devices"). */
+.pf-v5-c-check {
+  align-items: center;
+  min-block-size: var(--trybun-target-min);
+}
+
+.pf-v5-c-check__input,
+.pf-v5-c-check__label {
+  align-self: center;
+}
+
+.pf-v5-c-check__input {
+  accent-color: var(--trybun-primary);
+}
+
+/*
+ * Links outside running text ("Forgot password?", "Unable to scan?", the links of info pages).
+ * A link in a sentence (a paragraph) keeps the line height (WCAG 2.5.8, inline exception).
+ */
+.pf-v5-c-login__main a:not(.pf-v5-c-button, p a) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--trybun-target-min);
+}
+
+/*
+ * Focus (§13.4), shown after a key and not after a click (`:focus-visible`):
+ * - a bordered control: the border in the ring colour plus a 1 px ring;
+ * - a borderless element: a 2 px ring;
+ * - a filled button: a 2 px ring after a 2 px gap in the background colour;
+ * - an invalid field: the same, in the danger colour.
+ */
+.pf-v5-c-form-control:has(> :focus-visible),
+.pf-v5-c-button.pf-m-control:focus-visible,
+.pf-v5-c-button.pf-m-secondary:focus-visible {
+  border-color: var(--trybun-ring);
+  box-shadow: 0 0 0 var(--trybun-focus-ring-bordered-width) var(--trybun-ring);
+  outline: none;
+}
+
+.pf-v5-c-form-control:has(> [aria-invalid='true']:focus-visible) {
+  border-color: var(--trybun-destructive);
+  box-shadow: 0 0 0 var(--trybun-focus-ring-bordered-width) var(--trybun-destructive);
+}
+
+.pf-v5-c-login a:not(.pf-v5-c-button):focus-visible,
+.pf-v5-c-button.pf-m-link:focus-visible,
+.pf-v5-c-button.pf-m-plain:focus-visible,
+.pf-v5-c-check__input:focus-visible {
+  outline: var(--trybun-focus-ring-width) solid var(--trybun-ring);
+  outline-offset: var(--trybun-focus-ring-offset);
+  border-radius: var(--trybun-radius-inner);
+}
+
+.pf-v5-c-button.pf-m-primary:focus-visible {
+  outline: var(--trybun-focus-ring-width) solid var(--trybun-ring);
+  outline-offset: var(--trybun-focus-ring-offset);
+}
+
+/*
+ * Forced colours (Windows contrast themes) remove shadows: a 2 px outline in the colour of the
+ * system for the selection, only on the focused element (§13.4).
+ */
+@media (forced-colors: active) {
+  :focus-visible,
+  .pf-v5-c-button.pf-m-control:focus-visible,
+  .pf-v5-c-button.pf-m-secondary:focus-visible {
+    outline: var(--trybun-focus-ring-width) solid Highlight;
+    outline-offset: var(--trybun-focus-ring-offset);
+  }
+
+  .pf-v5-c-form-control:has(> :focus-visible) {
+    outline: var(--trybun-focus-ring-width) solid Highlight;
+  }
+
+  .pf-v5-c-form-control > :focus-visible {
+    outline: none;
+  }
+}
