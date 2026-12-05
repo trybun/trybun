@@ -101,7 +101,7 @@ export function RevisionsDialog({
           isFetchingNextPage={revisions.isFetchingNextPage}
           isPaused={revisions.isPaused}
           hasNextPage={revisions.hasNextPage}
-          onLoadMore={() => void revisions.fetchNextPage()}
+          onLoadMore={() => revisions.fetchNextPage()}
           list={list}
         />
       </DialogContent>

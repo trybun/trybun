@@ -84,7 +84,7 @@ export function OrganizationList({ state }: { state: OrganizationState }) {
         isFetchingNextPage={organizations.isFetchingNextPage}
         isPaused={organizations.isPaused}
         hasNextPage={organizations.hasNextPage}
-        onLoadMore={() => void organizations.fetchNextPage()}
+        onLoadMore={() => organizations.fetchNextPage()}
         list={list}
       />
     </div>

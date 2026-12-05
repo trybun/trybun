@@ -102,7 +102,7 @@ export function MyTicketsList({
         isFetchingNextPage={tickets.isFetchingNextPage}
         isPaused={tickets.isPaused}
         hasNextPage={limit === undefined && tickets.hasNextPage}
-        onLoadMore={() => void tickets.fetchNextPage()}
+        onLoadMore={() => tickets.fetchNextPage()}
         label={t('loadMore')}
         list={list}
       />

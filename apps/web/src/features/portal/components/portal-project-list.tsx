@@ -71,7 +71,7 @@ export function PortalProjectList() {
         isFetchingNextPage={projects.isFetchingNextPage}
         isPaused={projects.isPaused}
         hasNextPage={projects.hasNextPage}
-        onLoadMore={() => void projects.fetchNextPage()}
+        onLoadMore={() => projects.fetchNextPage()}
         label={t('loadMore')}
         list={list}
       />

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
-import { useRef, useState, type ReactNode } from 'react';
-import { expect, screen, waitFor } from 'storybook/test';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { expect, screen, spyOn, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog.js';
 import { LoadMore } from './load-more.js';
@@ -77,10 +77,44 @@ function TicketRecords({ layout, ids }: { layout: Layout; ids: readonly number[]
 }
 
 /**
+ * A state and a ref that always holds its latest value: the buttons of a story are clicked one
+ * after another before React renders, so each must see what the click before it did.
+ */
+function useMirrored<T>(initial: T) {
+  const [value, setValue] = useState(initial);
+  const latest = useRef(initial);
+  const set = (next: T) => {
+    latest.current = next;
+    setValue(next);
+  };
+  return [value, latest, set] as const;
+}
+
+/**
  * A list of `pages` pages whose next page comes when the story lets it. `archived` records stand
  * after the paged ones, as in a list of two queries; `emptyLastPage` ends with a page of nothing.
- * `invitations` is a second marked list on the page, before the paged one; `paused` reads start
- * only when the story lets them, as those of a browser that is offline.
+ * `invitations` is a second marked list on the page, before the paged one. `instant` reads bring
+ * their page in the same update as the press, so no render shows the read under way: a fast or
+ * cached response that the query library reports together with its start (#677).
+ *
+ * The harness is a place in general: `LoadMore` does not depend on a query library, so the stories
+ * check its contract with the props a place may give. Here `isPaused` follows the connection.
+ * TanStack Query sets it only while a read is paused, and its behaviour is checked with a real
+ * `useInfiniteQuery` in `query-load-more.spec.tsx` of the web application ("keeps reading a page
+ * whose read lost the connection, …", "says that nothing new was loaded when another read of the
+ * list cancelled the read …", "keeps the error of the earlier failure away while the retry waits
+ * for the connection, …", "decides a press made offline, which a read of the list replaced before
+ * it started, …").
+ *
+ * The reads follow that library where the stories rely on it. A read made while the connection is
+ * lost starts paused – not fetching – and resumes by itself when the connection returns: the read
+ * of the press as a page being read, a read in the background as a read in the background, which
+ * the story then ends; a press made offline replaces a paused read in the background. The promise
+ * of a press settles as that of `fetchNextPage`, and only after the outcome has rendered: when its
+ * page arrives or fails, or its read brings nothing new; when it is cancelled with no other read
+ * of the list; and, when a read in the background replaced it – cancelled during that read, or
+ * not yet started –, when that read has ended. The buttons branch on what the clicks before them
+ * did (`useMirrored`).
  */
 function Tickets({
   layout = 'texts',
@@ -89,7 +123,7 @@ function Tickets({
   archived = false,
   emptyLastPage = false,
   invitations = false,
-  paused = false,
+  instant = false,
   label,
 }: {
   layout?: Layout;
@@ -98,7 +132,7 @@ function Tickets({
   archived?: boolean;
   emptyLastPage?: boolean;
   invitations?: boolean;
-  paused?: boolean;
+  instant?: boolean;
   label?: string;
 }) {
   const list = useRef<HTMLDivElement>(null);
@@ -106,12 +140,30 @@ function Tickets({
   const [page, setPage] = useState(1);
   const [count, setCount] = useState(PAGE);
   const [reads, setReads] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isBusy, setIsBusy] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isLoading, loading, setIsLoading] = useMirrored(false);
+  const [isBusy, busy, setIsBusy] = useMirrored(false);
+  const [isPaused, offline, setIsPaused] = useMirrored(false);
   const [isReading, setIsReading] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
   const [invited, setInvited] = useState(1);
+  /** The read of the press: its promise settles once its outcome has rendered. */
+  const read = useRef<{ settle: () => void; joined: boolean } | null>(null);
+  /** A read in the background made while the connection is lost waits for it. */
+  const waitingRead = useRef(false);
+  const [toSettle, setToSettle] = useState(0);
+  const [promise, setPromise] = useState<'none' | 'pending' | 'settled'>('none');
+  useEffect(() => {
+    if (toSettle > 0 && read.current !== null) {
+      read.current.settle();
+      read.current = null;
+      setPromise('settled');
+    }
+  }, [toSettle]);
+  const endTheRead = () => {
+    if (read.current !== null) {
+      setToSettle((value) => value + 1);
+    }
+  };
   const ids = [
     ...Array.from({ length: count }, (_, index) => index + 1),
     ...(archived ? [101, 102] : []),
@@ -123,11 +175,25 @@ function Tickets({
     isPaused,
     onReadingChange: setIsReading,
     hasFailed,
-    onLoadMore: () => {
-      setReads((value) => value + 1);
-      setHasFailed(false);
-      setIsLoading(!paused);
-    },
+    onLoadMore: () =>
+      new Promise<void>((settle) => {
+        read.current = { settle, joined: false };
+        setPromise('pending');
+        setReads((value) => value + 1);
+        setHasFailed(false);
+        if (instant) {
+          setPage((value) => value + 1);
+          setCount((value) => value + PAGE);
+          endTheRead();
+          return;
+        }
+        // Without the connection the read starts paused, and takes the place of a paused read in
+        // the background, which it cancels.
+        if (offline.current) {
+          waitingRead.current = false;
+        }
+        setIsLoading(!offline.current);
+      }),
     ...(label === undefined ? {} : { label }),
   };
   return (
@@ -157,10 +223,12 @@ function Tickets({
       )}
       <output aria-label="Reads">{reads}</output>
       <output aria-label="Read of the press">{isReading ? 'under way' : 'none'}</output>
+      <output aria-label="Promise of the press">{promise}</output>
       <button
         type="button"
         onClick={() => {
           setIsLoading(false);
+          endTheRead();
           if (fails) {
             setHasFailed(true);
             return;
@@ -173,14 +241,63 @@ function Tickets({
       >
         The page arrives
       </button>
-      <button type="button" onClick={() => setIsBusy((value) => !value)}>
+      <button
+        type="button"
+        onClick={() => {
+          if (busy.current) {
+            // The read in the background ends, and with it a read of the press that it replaced.
+            if (read.current?.joined === true) {
+              endTheRead();
+            }
+            setIsBusy(false);
+            return;
+          }
+          if (read.current !== null && !loading.current) {
+            // It replaces a read of the press that has not started (the browser was offline).
+            read.current.joined = true;
+          }
+          if (offline.current) {
+            // It starts paused: not fetching until the connection returns.
+            waitingRead.current = true;
+            return;
+          }
+          setIsBusy(true);
+        }}
+      >
         Read again in the background
       </button>
       <button type="button" onClick={() => setIsLoading(true)}>
         The read starts
       </button>
-      <button type="button" onClick={() => setIsLoading(false)}>
+      <button
+        type="button"
+        onClick={() => {
+          setIsLoading(false);
+          if (read.current === null) {
+            return;
+          }
+          if (busy.current) {
+            // Cancelled by the read in the background: it ends with that read.
+            read.current.joined = true;
+          } else if (!offline.current) {
+            // Cancelled with no other read of the list.
+            endTheRead();
+          }
+          // Offline this models an attempt that failed and waits for the connection: a read that
+          // a place cancels while it waits ends at once, which no story needs.
+        }}
+      >
         The read is cancelled
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          // E.g. every record of the page is already shown.
+          setIsLoading(false);
+          endTheRead();
+        }}
+      >
+        The read brings nothing new
       </button>
       <button type="button" onClick={() => setCount((value) => value + 1)}>
         A record is added elsewhere
@@ -191,11 +308,37 @@ function Tickets({
       <button type="button" onClick={() => setHasFailed((value) => !value)}>
         An error is shown
       </button>
-      <button type="button" onClick={() => setIsPaused((value) => !value)}>
+      <button
+        type="button"
+        onClick={() => {
+          if (!offline.current) {
+            setIsPaused(true);
+            return;
+          }
+          setIsPaused(false);
+          // The reads that wait resume by themselves.
+          if (waitingRead.current) {
+            waitingRead.current = false;
+            setIsBusy(true);
+          } else if (read.current !== null && !read.current.joined && !loading.current) {
+            setIsLoading(true);
+          }
+        }}
+      >
         The connection changes
       </button>
       <button type="button" onClick={() => setPage(1)}>
         The list has pages again
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          // A place that breaks the contract: the promise settles before its outcome shows.
+          read.current?.settle();
+          read.current = null;
+        }}
+      >
+        The read ends before its outcome shows
       </button>
       <button type="button" onClick={() => setInvited((value) => value + 1)}>
         An invitation arrives
@@ -222,7 +365,12 @@ function TicketsInADialog({ children }: { children: ReactNode }) {
 const meta = {
   title: 'Components/LoadMore',
   component: LoadMore,
-  args: { hasNextPage: true, isLoading: false, onLoadMore: () => {}, list: { current: null } },
+  args: {
+    hasNextPage: true,
+    isLoading: false,
+    onLoadMore: () => Promise.resolve(),
+    list: { current: null },
+  },
   render: () => <Tickets />,
 } satisfies Meta<typeof LoadMore>;
 
@@ -233,6 +381,7 @@ type Story = StoryObj<typeof meta>;
 const showMore = () => screen.getByRole('button', { name: /Show more|Loading/ });
 const status = () => screen.getByRole('status', { name: '' });
 const reads = () => screen.getByRole('status', { name: 'Reads' });
+const promiseOfThePress = () => screen.getByRole('status', { name: 'Promise of the press' });
 
 /** Presses the button of the list, as a person on it does. */
 async function press() {
@@ -450,6 +599,168 @@ export const ListOutOfThePage: Story = {
   },
 };
 
+// A page that comes in the same update as the press – no render shows its read under way – is
+// decided as any other: the focus goes to its first record, and the button takes the next press
+// (#677).
+export const PageBeforeALoadingRender: Story = {
+  render: () => <Tickets instant />,
+  play: async () => {
+    const button = showMore();
+    button.focus();
+    button.click();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(status()).toBeEmptyDOMElement();
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
+    showMore().focus();
+    showMore().click();
+    await waitFor(() => expect(screen.getByText('Ticket 7')).toHaveFocus());
+    await expect(reads()).toHaveTextContent('2');
+  },
+};
+
+// A promise that settles while the place still shows the read under way does not decide the press:
+// its outcome does, once it shows.
+export const ReadThatEndsBeforeItsOutcomeShows: Story = {
+  play: async () => {
+    await press();
+    demo('The read ends before its outcome shows');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(showMore()).toHaveTextContent('Loading…');
+    await expect(showMore()).toHaveFocus();
+    await expect(status()).toHaveTextContent('Loading…');
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(status()).toBeEmptyDOMElement();
+  },
+};
+
+/** A button whose read the story ends after the list has gone from the page. */
+function ListThatGoes() {
+  const [isShown, setIsShown] = useState(true);
+  const [reads, setReads] = useState(0);
+  const settle = useRef<() => void>(() => {});
+  return (
+    <div className="flex flex-col gap-2">
+      {isShown && (
+        <LoadMore
+          hasNextPage
+          isLoading={false}
+          onLoadMore={() =>
+            new Promise<void>((resolve) => {
+              setReads((value) => value + 1);
+              settle.current = resolve;
+            })
+          }
+          list={{ current: null }}
+        />
+      )}
+      <button type="button" onClick={() => setIsShown(false)}>
+        The list goes
+      </button>
+      <button type="button" onClick={() => settle.current()}>
+        The read ends
+      </button>
+      <output aria-label="Reads">{reads}</output>
+    </div>
+  );
+}
+
+// Until its read has ended the press is not decided, also when the place shows no read under way –
+// the page has rendered before its promise settled: the button takes no second press, which would
+// take the place of the first.
+export const PressNotDecidedYet: Story = {
+  render: () => <ListThatGoes />,
+  play: async () => {
+    const button = showMore();
+    button.focus();
+    button.click();
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    button.click();
+    await expect(reads()).toHaveTextContent('1');
+    demo('The read ends');
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'false'));
+  },
+};
+
+/** A button whose read fails as `read` does: its promise rejects, or it throws. */
+function ReadThatFails({ read }: { read: () => Promise<unknown> }) {
+  return <LoadMore hasNextPage isLoading={false} onLoadMore={read} list={{ current: null }} />;
+}
+
+// A read whose promise rejects, or that throws, ends all the same: the press is decided, and the
+// button takes the next press.
+export const ReadWhosePromiseRejects: Story = {
+  render: () => <ReadThatFails read={() => Promise.reject(new Error('The read failed.'))} />,
+  play: async () => {
+    showMore().focus();
+    showMore().click();
+    await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
+    await expect(showMore()).toHaveFocus();
+  },
+};
+
+const THROWN = new Error('The place could not start the read.');
+
+// A throw is an error of the place – a read never throws –: it is reported, and the press ends.
+export const ReadThatThrows: Story = {
+  render: () => (
+    <ReadThatFails
+      read={() => {
+        throw THROWN;
+      }}
+    />
+  ),
+  play: async (context) => {
+    // The report is stubbed: a reported error would fail the story in the test runner and in the
+    // catalogue, which both collect the errors of the window.
+    const reported = spyOn(window, 'reportError').mockImplementation(() => {});
+    try {
+      await ReadWhosePromiseRejects.play?.(context);
+      await expect(reported).toHaveBeenCalledTimes(1);
+      await expect(reported).toHaveBeenCalledWith(THROWN);
+    } finally {
+      reported.mockRestore();
+    }
+  },
+};
+
+// A read that ends after its button has gone from the page – the person left the list – does
+// nothing: no error, and the focus is left where it is.
+export const ReadThatEndsAfterTheListHasGone: Story = {
+  render: () => <ListThatGoes />,
+  play: async () => {
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent) => errors.push(event.error);
+    window.addEventListener('error', onError);
+    showMore().focus();
+    showMore().click();
+    demo('The list goes');
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Show more|Loading/ })).toBeNull(),
+    );
+    const elsewhere = screen.getByRole('button', { name: 'The read ends' });
+    elsewhere.focus();
+    elsewhere.click();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    window.removeEventListener('error', onError);
+    await expect(errors).toEqual([]);
+    await expect(elsewhere).toHaveFocus();
+  },
+};
+
+// The same for a list that is not on the page: the status says how many came.
+export const PageBeforeALoadingRenderOutOfThePage: Story = {
+  render: () => <Tickets layout="picker" label="Show more projects" instant />,
+  play: async () => {
+    const button = screen.getByRole('button', { name: 'Show more projects' });
+    button.focus();
+    button.click();
+    await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
+    await expect(button).toHaveFocus();
+  },
+};
+
 // A page that fails says nothing here – the place shows the error – and the focus stays on the
 // button for the retry.
 export const FailedPage: Story = {
@@ -485,6 +796,7 @@ export const CancelledRetry: Story = {
     demo('The read is cancelled');
     await waitFor(() => expect(showMore()).toHaveTextContent('Show more'));
     await expect(status()).toBeEmptyDOMElement();
+    await expect(promiseOfThePress()).toHaveTextContent('pending');
     demo('An error is shown');
     demo('Read again in the background');
     await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
@@ -508,12 +820,13 @@ export const ReadThatWaitsForTheConnection: Story = {
     await expect(button).toHaveTextContent('Loading…');
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).toHaveFocus();
+    await expect(promiseOfThePress()).toHaveTextContent('pending');
     // The place is told that the read goes on, so it keeps the error of an earlier failure away.
     const readOfThePress = screen.getByRole('status', { name: 'Read of the press' });
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await expect(readOfThePress).toHaveTextContent('under way');
+    // The read resumes by itself with the connection.
     demo('The connection changes');
-    demo('The read starts');
     await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
     await expect(readOfThePress).toHaveTextContent('under way');
     arrive();
@@ -525,7 +838,6 @@ export const ReadThatWaitsForTheConnection: Story = {
 
 // A press made while the connection is lost: its read has not started, and waits all the same.
 export const PressWithoutAConnection: Story = {
-  render: () => <Tickets paused />,
   play: async () => {
     demo('The connection changes');
     const button = showMore();
@@ -549,6 +861,8 @@ export const PressWithoutAConnection: Story = {
 export const ConnectionLostWithoutAPress: Story = {
   play: async () => {
     demo('The connection changes');
+    // A read in the background waits too, without fetching: the button still takes a press.
+    demo('Read again in the background');
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await expect(showMore()).toHaveTextContent('Show more');
     await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
@@ -595,18 +909,28 @@ export const FailedReadOfAListThatEnded: Story = {
   },
 };
 
-// A read in the background that takes the place of a read not yet started – the browser was
-// offline – is decided as a cancelled one.
+// A read in the background that takes the place of a read not yet started – both wait for the
+// connection – is decided as a cancelled one, when that read has ended.
 export const ReadReplacedBeforeItStarted: Story = {
-  render: () => <Tickets paused />,
   play: async () => {
+    demo('The connection changes');
     const button = showMore();
     button.focus();
     button.click();
     await waitFor(() => expect(reads()).toHaveTextContent('1'));
     demo('Read again in the background');
-    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
-    await expect(status()).toBeEmptyDOMElement();
+    await waitFor(() =>
+      expect(status()).toHaveTextContent(
+        "You're offline – loading resumes when the connection returns.",
+      ),
+    );
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    // The connection returns: the read in the background resumes, and the press waits for it.
+    demo('The connection changes');
+    await waitFor(() => expect(button).toHaveTextContent('Show more'));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    await expect(promiseOfThePress()).toHaveTextContent('pending');
     demo('Read again in the background');
     await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
     await expect(button).toHaveFocus();
@@ -686,10 +1010,87 @@ export const CancelledByAReadInTheBackground: Story = {
     await waitFor(() => expect(button).toHaveTextContent('Show more'));
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(status()).toBeEmptyDOMElement();
+    // The read of the press goes on as the read that cancelled it.
+    await expect(promiseOfThePress()).toHaveTextContent('pending');
     demo('Read again in the background');
     await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
+    await expect(promiseOfThePress()).toHaveTextContent('settled');
     await expect(button).toHaveAttribute('aria-disabled', 'false');
     await expect(button).toHaveFocus();
+  },
+};
+
+// In a list of two queries the read of the press can end with nothing new while the other query
+// is read in the background: nothing is said while the button takes no press – then it reads again.
+export const NothingNewBesideAnotherRead: Story = {
+  play: async () => {
+    await press();
+    demo('Read again in the background');
+    demo('The read brings nothing new');
+    await waitFor(() => expect(promiseOfThePress()).toHaveTextContent('settled'));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(status()).toBeEmptyDOMElement();
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'true');
+    demo('Read again in the background');
+    await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'false');
+    await expect(showMore()).toHaveFocus();
+  },
+};
+
+// The same while the other query waits for the connection: the status says what is awaited.
+export const NothingNewBesideAWaitForTheConnection: Story = {
+  play: async () => {
+    await press();
+    // The other query is read again without the connection: its read waits.
+    demo('The connection changes');
+    demo('Read again in the background');
+    demo('The read brings nothing new');
+    await waitFor(() => expect(promiseOfThePress()).toHaveTextContent('settled'));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(status()).toHaveTextContent(
+      "You're offline – loading resumes when the connection returns.",
+    );
+    // The connection returns: that read resumes, and the press waits until it has ended.
+    demo('The connection changes');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(status()).toBeEmptyDOMElement();
+    await expect(showMore()).toHaveAttribute('aria-disabled', 'true');
+    demo('Read again in the background');
+    await waitFor(() => expect(status()).toHaveTextContent('Nothing new was loaded. Try again.'));
+    await expect(showMore()).toHaveFocus();
+  },
+};
+
+// A press made while a read in the background waits for the connection takes the place of that
+// read: it resumes with the connection as the read of the press, and its page takes the focus.
+export const PressThatReplacesAPausedRead: Story = {
+  play: async () => {
+    demo('The connection changes');
+    demo('Read again in the background');
+    showMore().focus();
+    showMore().click();
+    await waitFor(() => expect(reads()).toHaveTextContent('1'));
+    demo('The connection changes');
+    await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
+    arrive();
+    await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
+    await expect(promiseOfThePress()).toHaveTextContent('settled');
+  },
+};
+
+// A guard of the contract: a place may report `isPaused` that is not that of the read of the press
+// (TanStack Query does not, from one query). While a page is read the button stays with the focus
+// and says so, also as the list has ended meanwhile.
+export const ConnectionLostWhileTheLastPageIsRead: Story = {
+  play: async () => {
+    await press();
+    demo('The connection changes');
+    demo('The list ends');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(showMore()).toHaveFocus();
+    await expect(showMore()).toHaveTextContent('Loading…');
+    await expect(promiseOfThePress()).toHaveTextContent('pending');
   },
 };
 
@@ -711,7 +1112,9 @@ export const CancelledByAReadThatEndsTheList: Story = {
     demo('Read again in the background');
     demo('The read is cancelled');
     demo('The list ends');
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await expect(showMore()).toHaveFocus();
+    await expect(promiseOfThePress()).toHaveTextContent('pending');
     demo('Read again in the background');
     await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
     await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
@@ -753,11 +1156,11 @@ export const ListThatEndsDuringARead: Story = {
   },
 };
 
-// A press whose read has not started yet, and then the list ends: the button does not stay for
-// good, the focus goes to the last record.
+// A press whose read has not started yet – it waits for the connection –, and then the list ends:
+// the button does not stay until the connection returns, the focus goes to the last record.
 export const ListThatEndsBeforeTheReadStarts: Story = {
-  render: () => <Tickets paused />,
   play: async () => {
+    demo('The connection changes');
     const button = showMore();
     button.focus();
     button.click();
@@ -766,7 +1169,12 @@ export const ListThatEndsBeforeTheReadStarts: Story = {
     await waitFor(() => expect(screen.getByText('Ticket 3')).toHaveFocus());
     await waitFor(() => expect(status()).toHaveTextContent('All items are shown'));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
-    // The press is over with its list: what the list gains later is not taken for its page.
+    // The press is over with its list: its read, which resumes when the connection returns and
+    // ends with nothing new, decides nothing, and what the list gains later is not taken for its
+    // page.
+    demo('The connection changes');
+    demo('The read brings nothing new');
+    await waitFor(() => expect(promiseOfThePress()).toHaveTextContent('settled'));
     demo('The list has pages again');
     demo('Read again in the background');
     await waitFor(() =>
@@ -801,10 +1209,12 @@ export const ListThatEndsWithTheFocusElsewhere: Story = {
 };
 
 // A read that has not started – the browser is offline, and the query waits – ends nothing: what
-// changes meanwhile is not taken for its page, and the page that comes later is.
+// changes meanwhile is not taken for its page, and the page that comes when the connection has
+// returned is.
 export const ReadThatStartsLater: Story = {
-  render: () => <Tickets layout="picker" paused />,
+  render: () => <Tickets layout="picker" />,
   play: async () => {
+    demo('The connection changes');
     const button = showMore();
     button.focus();
     button.click();
@@ -813,8 +1223,11 @@ export const ReadThatStartsLater: Story = {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Choose a project (4)' })).toBeVisible(),
     );
-    await expect(status()).toBeEmptyDOMElement();
-    demo('The read starts');
+    await expect(status()).toHaveTextContent(
+      "You're offline – loading resumes when the connection returns.",
+    );
+    // The read resumes by itself with the connection.
+    demo('The connection changes');
     await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
     arrive();
     await waitFor(() => expect(status()).toHaveTextContent('4 more items loaded'));
@@ -853,7 +1266,7 @@ export const OnePage: Story = {
     <LoadMore
       hasNextPage={false}
       isLoading={false}
-      onLoadMore={() => {}}
+      onLoadMore={() => Promise.resolve()}
       list={{ current: null }}
     />
   ),
@@ -886,7 +1299,7 @@ export const PhoneInAPlainParent: Story = {
       <LoadMore
         hasNextPage
         isLoading={false}
-        onLoadMore={() => {}}
+        onLoadMore={() => Promise.resolve()}
         list={{ current: null }}
         className="mt-4"
       />

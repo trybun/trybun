@@ -83,7 +83,7 @@ export function ProjectOrganizations({ projectId }: { projectId: string }) {
         errorSource={failed === active ? 'active' : 'archived'}
         hasErrorElsewhere={loadError !== null}
         hasNextPage={active.hasNextPage || archived.hasNextPage}
-        onLoadMore={() => void (active.hasNextPage ? active : archived).fetchNextPage()}
+        onLoadMore={() => (active.hasNextPage ? active : archived).fetchNextPage()}
         list={list}
       />
     </Section>

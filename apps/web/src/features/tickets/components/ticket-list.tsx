@@ -422,7 +422,7 @@ function TicketResults({
         isFetchingNextPage={tickets.isFetchingNextPage}
         isPaused={tickets.isPaused}
         hasNextPage={tickets.hasNextPage}
-        onLoadMore={() => void tickets.fetchNextPage()}
+        onLoadMore={() => tickets.fetchNextPage()}
         list={list}
       />
       {outcome !== null && (

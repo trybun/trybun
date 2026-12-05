@@ -191,7 +191,7 @@ export function ProjectMembers({ project }: { project: Project }) {
         isFetchingNextPage={members.isFetchingNextPage}
         isPaused={members.isPaused}
         hasNextPage={members.hasNextPage}
-        onLoadMore={() => void members.fetchNextPage()}
+        onLoadMore={() => members.fetchNextPage()}
         list={list}
       />
       {/* After the error and **Show more** of the members: before them, the member list's **Show

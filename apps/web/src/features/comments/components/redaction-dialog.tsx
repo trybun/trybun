@@ -176,7 +176,7 @@ export function RedactionDialog({
             isFetchingNextPage={revisions.isFetchingNextPage}
             isPaused={revisions.isPaused}
             hasNextPage={revisions.hasNextPage}
-            onLoadMore={() => void revisions.fetchNextPage()}
+            onLoadMore={() => revisions.fetchNextPage()}
             list={list}
           >
             <Text className="text-muted-foreground">{t('redaction.loadAll')}</Text>

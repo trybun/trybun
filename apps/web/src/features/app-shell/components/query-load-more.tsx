@@ -1,6 +1,7 @@
 'use client';
 
 import { LoadMore } from '@trybun/ui/components/load-more';
+import { notifyManager } from '@tanstack/react-query';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { QueryErrorAlert } from './query-error-alert.js';
 import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
@@ -35,6 +36,25 @@ type LoadMoreOwnProps =
  * A list whose query changes while the button stays – a filter, a search – gives it a `key` of
  * what changes, so a read of the old list never ends in the status of the new one.
  */
+/**
+ * Reads the next page, and ends once React has rendered its outcome, as `LoadMore` requires. The
+ * promise of `fetchNextPage` settles before TanStack Query tells React of the outcome: it notifies
+ * its observers in a batch of `notifyManager`, by default in a `setTimeout(0)` (TanStack/query#8815).
+ * A callback scheduled on `notifyManager` once the read has ended runs after that batch, as the
+ * batches run first in, first out, and React renders an update of a query store before it.
+ * `query-load-more.spec.tsx` checks this order with the default scheduler.
+ */
+async function readAndRender(read: () => Promise<unknown>) {
+  try {
+    await read();
+  } finally {
+    // Also after a read that failed: its outcome is told to React in the same way.
+    await new Promise<void>((resolve) => {
+      notifyManager.schedule(resolve);
+    });
+  }
+}
+
 export function QueryLoadMore({
   error,
   errorMessage,
@@ -96,6 +116,7 @@ export function QueryLoadMore({
         {hasText && children}
         <LoadMore
           {...loadMore}
+          onLoadMore={() => readAndRender(loadMore.onLoadMore)}
           isLoading={isFetchingNextPage}
           isPaused={isPaused}
           onReadingChange={setIsReading}

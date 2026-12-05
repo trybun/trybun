@@ -2,9 +2,10 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { type ReactElement, useRef } from 'react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderInApp } from '../../../../test/dom/render.js';
 import {
+  notifyManager,
   onlineManager,
   QueryClient,
   QueryClientProvider,
@@ -33,7 +34,7 @@ const PICKER = {
   isFetchingNextPage: false,
   isPaused: false,
   hasNextPage: true,
-  onLoadMore: () => {},
+  onLoadMore: () => Promise.resolve(),
 } as const;
 
 const PAGE = { ...PICKER, list: { current: null } } as const;
@@ -42,7 +43,7 @@ afterEach(cleanup);
 
 describe('QueryLoadMore', () => {
   it('reads the next page with its button', async () => {
-    const onLoadMore = vi.fn();
+    const onLoadMore = vi.fn(() => Promise.resolve());
     renderInApp(<QueryLoadMore {...PAGE} onLoadMore={onLoadMore} />);
 
     expect(screen.queryByRole('alert')).toBeNull();
@@ -51,7 +52,7 @@ describe('QueryLoadMore', () => {
   });
 
   it('shows the error of a later page above the button, which reads the page again (#434)', async () => {
-    const onLoadMore = vi.fn();
+    const onLoadMore = vi.fn(() => Promise.resolve());
     renderInApp(<QueryLoadMore {...PAGE} error={FAILURE} onLoadMore={onLoadMore} />);
 
     const alert = screen.getByRole('alert');
@@ -89,7 +90,7 @@ describe('QueryLoadMore', () => {
   });
 
   it('keeps the button from cancelling a read of the list in the background', async () => {
-    const onLoadMore = vi.fn();
+    const onLoadMore = vi.fn(() => Promise.resolve());
     renderInApp(<QueryLoadMore {...PAGE} isFetching onLoadMore={onLoadMore} />);
 
     const button = screen.getByRole('button', { name: 'Show more' });
@@ -131,7 +132,17 @@ describe('QueryLoadMore', () => {
 
     /** Presses the button and lets its read of a list that is not on the page end with `props`. */
     async function read(props: { error: Error; itemCount: number }) {
-      const place = { ...PICKER, fallbackFocus: picker, error: props.error };
+      // The read ends, as that of a query, once its outcome is rendered.
+      let end = () => {};
+      const ended = new Promise<void>((resolve) => {
+        end = resolve;
+      });
+      const place = {
+        ...PICKER,
+        fallbackFocus: picker,
+        error: props.error,
+        onLoadMore: () => ended,
+      };
       const { rerender } = renderInApp(<QueryLoadMore {...place} itemCount={2} />);
       await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
       // The person moved on, so the status speaks.
@@ -145,6 +156,10 @@ describe('QueryLoadMore', () => {
       withProviders(<QueryLoadMore {...place} itemCount={2} isFetching isFetchingNextPage />);
       expect(status()).toBe('Loading…');
       withProviders(<QueryLoadMore {...place} itemCount={props.itemCount} />);
+      await act(async () => {
+        end();
+        await ended;
+      });
     }
 
     it('says nothing beside the error it shows when the read brought nothing new', async () => {
@@ -168,7 +183,13 @@ describe('QueryLoadMore', () => {
   });
 
   it('keeps the error of another read while the read of the press waits for the network', async () => {
-    const place = { ...PAGE, error: FAILURE, isErrorOfAnotherRead: true };
+    // The read waits for the network, so it does not end.
+    const place = {
+      ...PAGE,
+      error: FAILURE,
+      isErrorOfAnotherRead: true,
+      onLoadMore: () => new Promise<never>(() => {}),
+    };
     const { rerender } = renderInApp(<QueryLoadMore {...place} />);
     const alert = screen.getByRole('alert');
     await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
@@ -192,10 +213,16 @@ describe('QueryLoadMore', () => {
     function Numbers({
       read,
       retry = false,
+      renders,
+      throwOnError = false,
     }: {
       read: (page: number) => NumberPage | Promise<NumberPage>;
       /** Tries a failed read again, as the browser client does for a failure of the network. */
       retry?: boolean;
+      /** Gets whether each render showed a page being read. */
+      renders?: boolean[];
+      /** The promise of the read rejects when it fails (`throwOnError`). */
+      throwOnError?: boolean;
     }) {
       const picker = useRef<HTMLButtonElement>(null);
       const numbers = useInfiniteQuery({
@@ -207,6 +234,7 @@ describe('QueryLoadMore', () => {
         initialPageParam: 0,
         getNextPageParam: (page) => page.next,
       });
+      renders?.push(numbers.isFetchingNextPage);
       return (
         <>
           <button ref={picker} type="button">
@@ -219,7 +247,7 @@ describe('QueryLoadMore', () => {
             isFetchingNextPage={numbers.isFetchingNextPage}
             isPaused={numbers.isPaused}
             hasNextPage={numbers.hasNextPage}
-            onLoadMore={() => void numbers.fetchNextPage()}
+            onLoadMore={() => numbers.fetchNextPage({ throwOnError })}
             itemCount={numbers.data?.pages.flatMap((page) => page.items).length ?? 0}
             fallbackFocus={picker}
           />
@@ -423,6 +451,73 @@ describe('QueryLoadMore', () => {
       await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
       expect(status()).toBe('');
       expect(document.activeElement).toBe(button);
+    });
+
+    // The other tests run the notifications of TanStack Query in a microtask inside `act()`
+    // (`test/setup/query-notifications.ts`), which renders each of them at once. In the browser
+    // they run in a `setTimeout(0)`, after the promise of `fetchNextPage` has settled: the order
+    // that `QueryLoadMore` relies on, kept here with the defaults of the library.
+    describe('with the notifications of the browser', () => {
+      const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+      beforeEach(() => {
+        notifyManager.setScheduler((callback) => setTimeout(callback, 0));
+        notifyManager.setNotifyFunction((callback) => {
+          callback();
+        });
+      });
+      afterEach(() => {
+        environment.IS_REACT_ACT_ENVIRONMENT = true;
+        notifyManager.setScheduler(queueMicrotask);
+        notifyManager.setNotifyFunction((callback) => {
+          act(callback);
+        });
+      });
+
+      it('decides a page that came with no render of its read under way', async () => {
+        const renders: boolean[] = [];
+        renderInApp(
+          <Numbers
+            renders={renders}
+            read={(page) => (page === 0 ? FIRST_PAGE : { items: [3, 4], next: 2 })}
+          />,
+        );
+        const button = await screen.findByRole('button', { name: 'Show more' });
+        renders.length = 0;
+        // Outside `act()`, as in the browser: React renders when the notifications come.
+        environment.IS_REACT_ACT_ENVIRONMENT = false;
+        button.focus();
+        button.click();
+
+        await waitFor(() => expect(status()).toBe('2 more items loaded'));
+        // The page came in the same notification as the start of its read.
+        expect(renders).not.toContain(true);
+        expect(document.activeElement).toBe(button);
+        expect(button.getAttribute('aria-disabled')).toBe('false');
+      });
+
+      it('decides a read whose promise rejects once its error is shown', async () => {
+        renderInApp(
+          <Numbers
+            throwOnError
+            read={(page) => {
+              if (page === 0) {
+                return FIRST_PAGE;
+              }
+              throw new Error('The page could not be read.');
+            }}
+          />,
+        );
+        const button = await screen.findByRole('button', { name: 'Show more' });
+        environment.IS_REACT_ACT_ENVIRONMENT = false;
+        button.focus();
+        button.click();
+
+        await screen.findByRole('alert');
+        await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+        // The error is the message: nothing is said beside it.
+        expect(status()).toBe('');
+        expect(document.activeElement).toBe(button);
+      });
     });
   });
 
