@@ -291,9 +291,14 @@ jobs:
             sections=$previous
             kept='The result of the audit of the accepted findings is missing or not valid; the sections of the previous run are kept.'
           fi
-          # Every exit from here: a result that is missing or not valid while its job succeeded is
-          # an error of the workflow, so the run fails after the issue is kept (fail closed); a
-          # failed audit job already fails the run.
+          # A result that is missing or not valid while its job succeeded is an error of the
+          # workflow: it counts as a failed job of this one, so the issue opens or stays open as for
+          # any failed job, and the step fails at its end (fail closed). A failed audit job already
+          # fails the run.
+          if [ -n "$kept" ] && [ "$AUDITED" = true ]; then
+            failed=${failed:+$failed$'\n'}'- Report the scan (the result of the audit is missing or not valid)'
+            PASSED=false
+          fi
           finish() {
             if [ -n "$kept" ] && [ "$AUDITED" = true ]; then
               echo "::error::$kept"
@@ -323,15 +328,10 @@ jobs:
           fi
           if [ "$PASSED" = true ] && [ "$entries" -eq 0 ]; then
             if [ -n "$issue" ] && [ "$state" = OPEN ]; then
-              if [ -n "$kept" ]; then
-                # The result of this run is not known: the issue stays open.
-                gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$kept"
-              else
-                if [ "$changed" = true ]; then
-                  gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
-                fi
-                gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The scan passed again in [this run]($RUN_URL), and no accepted finding needs attention."
+              if [ "$changed" = true ]; then
+                gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
               fi
+              gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The scan passed again in [this run]($RUN_URL), and no accepted finding needs attention."
             fi
             finish
           fi
@@ -343,7 +343,7 @@ jobs:
           if [ "$PASSED" != true ]; then
             comment=$outcome
           fi
-          # Kept sections are not the result of this run: say so, also in a passing run.
+          # Kept sections are not the result of this run: say so.
           if [ -n "$kept" ]; then
             comment=${comment:+$comment$'\n\n'}$kept
           fi

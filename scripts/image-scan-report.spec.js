@@ -31,6 +31,7 @@ const OVERDUE = {
 };
 const KEPT =
   'The result of the audit of the accepted findings is missing or not valid; the sections of the previous run are kept.';
+const REPORT_FAILED = `The scan failed in [this run](${RUN_URL}):\n\n- Report the scan (the result of the audit is missing or not valid)`;
 const marker = (sections) =>
   `<!-- image-scan-sections: ${Buffer.from(JSON.stringify(sections)).toString('base64')} -->`;
 const issueWith = (fields) => ({
@@ -316,23 +317,32 @@ describe('the step that keeps the tracking issue', () => {
     );
   });
 
-  it('fails the step when the result is missing while the audit job succeeded, after the issue', () => {
+  it('counts a missing result as a failed job when the audit job succeeded, and fails the step', () => {
+    // Stale entries of the issue, so that only the failure keeps it open.
     const withEntries = report({ issues: [issueWith({ body: `Text.\n\n${marker(STALE)}` })] });
     expect(withEntries.status).toBe(1);
     expect(withEntries.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
-    expect(flag(withEntries.calls[0], '--body')).toBe(KEPT);
-    // Not closed: the result of this run is not known.
+    expect(flag(withEntries.calls[0], '--body')).toBe(`${REPORT_FAILED}\n\n${KEPT}`);
+    // An open issue with empty sections is not closed: the run failed.
     const empty = report({ issues: [issueWith({})] });
     expect(empty.status).toBe(1);
     expect(empty.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
-    expect(flag(empty.calls[0], '--body')).toBe(KEPT);
-    // No issue is opened for it: the failed run is the signal.
-    for (const issues of [[], [issueWith({ state: 'CLOSED' })]]) {
-      expect(report({ issues })).toMatchObject({ status: 1, calls: [] });
-    }
+    expect(flag(empty.calls[0], '--body')).toBe(`${REPORT_FAILED}\n\n${KEPT}`);
+    // As for any failed job, the issue is opened or reopened.
+    const created = report({ issues: [] });
+    expect(created.status).toBe(1);
+    expect(created.calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue create']);
+    expect(flag(created.calls[0], '--body')).toContain(REPORT_FAILED);
+    const reopened = report({ issues: [issueWith({ state: 'CLOSED' })] });
+    expect(reopened.status).toBe(1);
+    expect(reopened.calls.map((call) => call.slice(0, 2).join(' '))).toEqual([
+      'issue reopen',
+      'issue comment',
+    ]);
     const dryRun = report({ onMain: false, issues: [issueWith({})] });
     expect(dryRun).toMatchObject({ status: 1, calls: [] });
     expect(dryRun.stdout).toContain(`::error::${KEPT}`);
+    expect(dryRun.summary).toContain(REPORT_FAILED);
   });
 
   it('passes the step with a valid result, also when another job failed', () => {
@@ -366,9 +376,10 @@ describe('the step that keeps the tracking issue', () => {
     expect(status).toBe(1);
     expect(summary).toMatch(/the sections of the previous run are kept/);
     expect(summary).toContain(OVERDUE.overdue[0]);
-    // The sections are those of the previous run: the body stays, a comment says they are kept.
+    // The sections are those of the previous run: the body stays, a comment says the run failed
+    // and that they are kept.
     expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual(['issue comment']);
-    expect(flag(calls[0], '--body')).toBe(KEPT);
+    expect(flag(calls[0], '--body')).toBe(`${REPORT_FAILED}\n\n${KEPT}`);
   });
 
   it('reads the last marker of the body', () => {
