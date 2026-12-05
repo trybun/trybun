@@ -226,6 +226,22 @@ describe('the step that keeps the tracking issue', () => {
     );
   });
 
+  it('reopens a closed issue for a failed run alone, without the lead-in of the findings', () => {
+    const { calls } = report({
+      passed: false,
+      result: { sections: EMPTY },
+      issues: [issueWith({ state: 'CLOSED' })],
+      failedJobs: ['Scan web (main)'],
+    });
+    expect(calls.map((call) => call.slice(0, 2).join(' '))).toEqual([
+      'issue reopen',
+      'issue comment',
+    ]);
+    expect(flag(calls[1], '--body')).toBe(
+      `The scan failed in [this run](${RUN_URL}):\n\n- Scan web (main) (failure)\n\nNo accepted finding needs attention.`,
+    );
+  });
+
   it('reopens an issue closed by hand while its sections still have entries, with a comment', () => {
     const { calls } = report({
       result: { sections: STALE },

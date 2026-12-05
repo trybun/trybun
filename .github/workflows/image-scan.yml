@@ -328,7 +328,11 @@ jobs:
             comment=$outcome
           fi
           if [ "$changed" = true ] || [ "$state" = CLOSED ]; then
-            findings=$(printf 'The accepted findings that need attention:\n\n%s' "$rendered")
+            if [ "$entries" -eq 0 ]; then
+              findings=$rendered
+            else
+              findings=$(printf 'The accepted findings that need attention:\n\n%s' "$rendered")
+            fi
             comment=${comment:+$comment$'\n\n'}$findings
           fi
           if [ "$changed" = true ] || [ "$found_title" != "$title" ]; then
