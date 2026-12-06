@@ -400,6 +400,23 @@ for (const reachablePage of PAGES) {
         }
       });
 
+      test(`has the title of its heading, as the application's pages (${locale})`, async ({
+        openKeycloak,
+      }) => {
+        const page = await openKeycloak(reachablePage, { locale });
+        const { app, keycloak } = messagesOf(locale);
+        // The heading of the catalogue where the page has one of its own, so a title the script
+        // builds from a changed heading fails; Keycloak's own heading otherwise.
+        const heading =
+          reachablePage.texts(keycloak.login).heading ??
+          (await page.getByRole('heading', { level: 1 }).textContent())?.trim() ??
+          '';
+        expect(heading).not.toBe('');
+        await expect(page).toHaveTitle(
+          app.titlePart.replace('{part}', heading).replace('{rest}', app.title),
+        );
+      });
+
       test(`shows the colours, the font and the mark of Trybun (${locale})`, async ({
         openKeycloak,
       }) => {
@@ -492,6 +509,14 @@ for (const reachablePage of PAGES) {
       }
       for (const check of await page.locator('.pf-v5-c-check').all()) {
         await expectTouchTarget(check, hitAreaSize(testInfo));
+      }
+      // The box of a field clips the field inside, whose square corners and own background (a
+      // select, the autofill colour of a browser) would cover its rounded corners.
+      for (const box of await page.locator('.pf-v5-c-form-control:not(.pf-m-readonly)').all()) {
+        expect(
+          await box.evaluate((element) => getComputedStyle(element).overflow),
+          'a field box clips its field',
+        ).toMatch(/^(clip|hidden)$/);
       }
       // A read-only field has no box (point 5): it reads as text.
       for (const readOnly of await page.locator('.pf-v5-c-form-control.pf-m-readonly').all()) {

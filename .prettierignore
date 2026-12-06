@@ -12,5 +12,7 @@ docs/
 *.md
 # Raw Trivy reports, kept byte for byte as Trivy wrote them (test of the policy, §2.10).
 scripts/fixtures/trivy-policy/
-# Generated: the design tokens of the Keycloak theme (`pnpm build`, scripts/generate-keycloak-theme.js).
+# Generated: the design tokens and the page-title patterns of the Keycloak theme (`pnpm build`,
+# scripts/generate-keycloak-theme.js).
 docker/keycloak/themes/trybun/login/resources/css/trybun-tokens.css
+docker/keycloak/themes/trybun/login/resources/js/trybun-title-data.js

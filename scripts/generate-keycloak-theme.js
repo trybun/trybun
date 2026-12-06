@@ -53,6 +53,7 @@ export const HAND_WRITTEN_FILES = [
   'login/login-reset-password.ftl',
   'login/resources/css/trybun.css',
   'login/resources/js/trybun-accessibility.js',
+  'login/resources/js/trybun-title.js',
 ];
 const BRAND_DIR = join(ROOT, 'docs/brand');
 
@@ -227,6 +228,39 @@ function renderMessages(bundle, locale, messages) {
 }
 
 /**
+ * The pattern of a page title of one catalogue, `app.titlePart` with the heading as `part` and
+ * `app.title` as `rest`: the text before and after the heading, as the application builds its own
+ * titles ("Sign in – Trybun"; change specification point 7).
+ * @param {Record<string, unknown>} catalogue
+ * @param {string} locale
+ * @returns {{ before: string, after: string }}
+ */
+export function titlePattern(catalogue, locale) {
+  const app = /** @type {{ title?: unknown, titlePart?: unknown }} */ (catalogue.app ?? {});
+  if (typeof app.title !== 'string' || typeof app.titlePart !== 'string') {
+    throw new Error(`app.title and app.titlePart (${locale}) make the titles of the sign-in pages`);
+  }
+  // `app.title` as the application formats it (ICU): text only, quotes resolved.
+  const title = parse(app.title)
+    .map((element) => {
+      if (isLiteralElement(element)) return element.value;
+      throw new Error(`app.title (${locale}) holds text only`);
+    })
+    .join('');
+  const parts = { before: '', after: '' };
+  let side = /** @type {'before' | 'after'} */ ('before');
+  for (const element of parse(app.titlePart)) {
+    if (isLiteralElement(element)) parts[side] += element.value;
+    else if (isArgumentElement(element) && element.value === 'part' && side === 'before')
+      side = 'after';
+    else if (isArgumentElement(element) && element.value === 'rest') parts[side] += title;
+    else throw new Error(`app.titlePart (${locale}) holds text, {part} once and {rest}`);
+  }
+  if (side !== 'after') throw new Error(`app.titlePart (${locale}) has no {part}`);
+  return parts;
+}
+
+/**
  * The files of the theme for the catalogues, by path relative to the theme folder: the login theme
  * from the sub-namespace `keycloak.login` and, once a catalogue has `keycloak.email`, the e-mail
  * theme from it (change specification 2026-12-05-keycloak-sign-in-theme.md, points 2 and 9).
@@ -259,12 +293,25 @@ export function renderTheme(catalogues) {
         'darkMode=false',
         // The parent's stylesheet first, then the generated tokens and the mapping layer.
         'styles=css/styles.css css/trybun-tokens.css css/trybun.css',
-        // Accessibility fixes of keycloak.v2 that CSS cannot make (resources/js, by hand).
-        'scripts=js/trybun-accessibility.js',
+        // Accessibility fixes of keycloak.v2 that CSS cannot make (resources/js, by hand), then the
+        // page titles: their generated patterns before the script that uses them.
+        'scripts=js/trybun-accessibility.js js/trybun-title-data.js js/trybun-title.js',
         '',
       ].join('\n'),
     ],
   ]);
+  const titles = Object.fromEntries(
+    locales.map((locale) => [locale, titlePattern(catalogues[locale], locale)]),
+  );
+  files.set(
+    'login/resources/js/trybun-title-data.js',
+    [
+      '// Generated from app.titlePart and app.title of packages/i18n/messages by',
+      '// scripts/generate-keycloak-theme.js. Do not edit: change the catalogues and run `pnpm build`.',
+      `window.trybunTitles = Object.freeze(${JSON.stringify(titles, null, 2)});`,
+      '',
+    ].join('\n'),
+  );
   for (const locale of locales) {
     files.set(
       `login/messages/messages_${locale}.properties`,
