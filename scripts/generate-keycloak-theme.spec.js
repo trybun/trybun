@@ -12,10 +12,48 @@ import {
   readCatalogues,
   readResourceSources,
   renderResources,
+  renderAllFiles,
+  renderEmailLayout,
   renderTheme,
   THEME_DIR,
   toJavaMessageFormat,
 } from './generate-keycloak-theme.js';
+
+/**
+ * The case a Java `ChoiceFormat` picks for a number: the last limit at or below it, `n#` for
+ * "from n", `n<` for "above n" (java.text.ChoiceFormat). Checked against Java 21's
+ * MessageFormat for the patterns below (#685).
+ */
+function choose(pattern, number) {
+  const [, argument, body] = /^\{(\d+),choice,(.*)\}$/.exec(pattern) ?? [];
+  let picked = '';
+  for (const choice of body.split('|')) {
+    const [, limit, kind, text] = /^(\d+)([#<])(.*)$/.exec(choice) ?? [];
+    const from = Number(limit);
+    if (kind === '#' ? number >= from : number > from) picked = text;
+  }
+  return picked.replaceAll(`{${argument}}`, String(number));
+}
+
+/** A Java message with its choice formats picked for a number, the rest of the text kept. */
+function formatChoices(message, number) {
+  let result = '';
+  let index = 0;
+  for (let start = message.indexOf('{', index); start !== -1; start = message.indexOf('{', index)) {
+    let depth = 0;
+    let end = start;
+    do {
+      if (message[end] === '{') depth += 1;
+      if (message[end] === '}') depth -= 1;
+      end += 1;
+    } while (depth > 0);
+    const part = message.slice(start, end);
+    result +=
+      message.slice(index, start) + (/^\{\d+,choice,/.test(part) ? choose(part, number) : part);
+    index = end;
+  }
+  return result + message.slice(index);
+}
 
 describe('toJavaMessageFormat', () => {
   it.each([
@@ -30,35 +68,230 @@ describe('toJavaMessageFormat', () => {
   it.each(['Hello {name}', '{count, plural, one {#} other {#}}', '<b>bold</b>'])(
     'rejects %s, which Keycloak cannot format',
     (message) => {
-      expect(() => toJavaMessageFormat(message)).toThrow(/Only text and positional arguments/);
+      expect(() => toJavaMessageFormat(message)).toThrow(
+        /Only text, positional arguments \(\{0\}\), their plural, date and time are allowed/,
+      );
     },
   );
+
+  describe('plural', () => {
+    it("writes Keycloak's form, one for 1 and other for every other number", () => {
+      expect(toJavaMessageFormat('{0, plural, one {minuty} other {minut}}')).toBe(
+        '{0,choice,0#minut|1#minuty|1<minut}',
+      );
+    });
+
+    it.each([
+      [1, 'w ciągu 1 minuty'],
+      [2, 'w ciągu 2 minut'],
+      [5, 'w ciągu 5 minut'],
+      [12, 'w ciągu 12 minut'],
+      [22, 'w ciągu 22 minut'],
+      [0, 'w ciągu 0 minut'],
+    ])('gives the Polish genitive for %i: %s', (number, expected) => {
+      const pattern = toJavaMessageFormat('{0, plural, one {# minuty} other {# minut}}');
+      expect(`w ciągu ${choose(pattern, number)}`).toBe(expected);
+    });
+
+    it('turns # into the argument of the plural', () => {
+      expect(toJavaMessageFormat('{1, plural, one {# day} other {# days}} left')).toBe(
+        '{1,choice,0#{1} days|1#{1} day|1<{1} days} left',
+      );
+    });
+
+    it.each([
+      ['{0, plural, one {a} few {b} other {c}}', /exactly the cases one and other/],
+      ['{0, plural, =0 {none} one {a} other {b}}', /exactly the cases one and other/],
+      ['{0, plural, other {only}}', /exactly the cases one and other/],
+      ['{0, plural, offset:1 one {a} other {b}}', /exactly the cases one and other/],
+      ['{0, selectordinal, one {#st} other {#th}}', /exactly the cases one and other/],
+      ['{0, plural, one {a|b} other {c}}', /holds only text and #/],
+      ['{0, plural, one {a≤b} other {c}}', /holds only text and #/],
+      ["{0, plural, one {it''s} other {c}}", /holds only text and #/],
+      ['{0, plural, one {{1}} other {c}}', /holds only text and #/],
+    ])('rejects %s', (message, error) => {
+      expect(() => toJavaMessageFormat(message)).toThrow(error);
+    });
+  });
+});
+
+describe('the link-expiry units and days of the catalogues', () => {
+  /** "w ciągu {n} {unit}": Keycloak writes the number, a space and the unit (LinkExpirationFormatterMethod). */
+  const expiry = (locale, unit, number) => {
+    const message =
+      readCatalogues()[locale].keycloak.email[`linkExpirationFormatter.timePeriodUnit.${unit}`];
+    return `${number} ${choose(toJavaMessageFormat(message), number)}`;
+  };
+
+  it.each([
+    ['pl', 'seconds', ['1 sekundy', '2 sekund', '5 sekund', '12 sekund', '22 sekund']],
+    ['pl', 'minutes', ['1 minuty', '2 minut', '5 minut', '12 minut', '22 minut']],
+    ['pl', 'hours', ['1 godziny', '2 godzin', '5 godzin', '12 godzin', '22 godzin']],
+    ['pl', 'days', ['1 dnia', '2 dni', '5 dni', '12 dni', '22 dni']],
+    ['en', 'minutes', ['1 minute', '2 minutes', '5 minutes', '12 minutes', '22 minutes']],
+    ['en', 'days', ['1 day', '2 days', '5 days', '12 days', '22 days']],
+  ])('gives "%s" %s after "within" for 1, 2, 5, 12 and 22', (locale, unit, expected) => {
+    expect([1, 2, 5, 12, 22].map((number) => expiry(locale, unit, number))).toEqual(expected);
+  });
+
+  it.each([
+    ['pl', ['Pozostały czas: 1 dzień', 'Pozostały czas: 2 dni', 'Pozostały czas: 22 dni']],
+    ['en', ['Time left: 1 day', 'Time left: 2 days', 'Time left: 22 days']],
+  ])('counts the days left of a workflow notice (%s)', (locale, expected) => {
+    const message = toJavaMessageFormat(
+      readCatalogues()[locale].keycloak.email.accountNotificationTimeRemaining,
+    );
+    expect([1, 2, 22].map((number) => formatChoices(message, number))).toEqual(expected);
+  });
+});
+
+describe('toJavaMessageFormat of an HTML e-mail body', () => {
+  const html = (message) => toJavaMessageFormat(message, { html: true });
+
+  it('turns the rich-text tags into HTML', () => {
+    expect(
+      html(
+        '<p>Open <link>{0}</link> within <strong>{1}</strong>.</p><br></br><ol><li>{2}</li></ol>',
+      ),
+    ).toBe(
+      '<p>Open <a href="{0}">{0}</a> within <strong>{1}</strong>.</p><br></br><ol><li>{2}</li></ol>',
+    );
+  });
+
+  it('escapes literal text for HTML and for MessageFormat', () => {
+    expect(html(`Tom & Jerry's "show" > {0}`)).toBe("Tom &amp; Jerry''s &quot;show&quot; &gt; {0}");
+  });
+
+  it('writes a self-closing tag, which the parser reads as text, as text', () => {
+    expect(html('a <br/> b <img/>')).toBe('a &lt;br/&gt; b &lt;img/&gt;');
+  });
+
+  it('keeps a plural inside a tag', () => {
+    expect(html('<p>{0, plural, one {# minute} other {# minutes}}</p>')).toBe(
+      '<p>{0,choice,0#{0} minutes|1#{0} minute|1<{0} minutes}</p>',
+    );
+  });
+
+  it.each([
+    '<b>bold</b>',
+    '<a>{0}</a>',
+    '<link>text</link>',
+    '<link>{0} and {1}</link>',
+    '<link>{url}</link>',
+    '<br>x</br>',
+  ])('rejects %s', (message) => {
+    expect(() => html(message)).toThrow(/Only <p>, <strong>, <ol>, <li>/);
+  });
+
+  it('rejects rich text outside an HTML body', () => {
+    expect(() => toJavaMessageFormat('<p>x</p>')).toThrow(
+      /their plural, date and time are allowed: /,
+    );
+  });
+});
+
+describe('toJavaMessageFormat of dates, times and named links', () => {
+  const html = (message) => toJavaMessageFormat(message, { html: true });
+
+  it('keeps the style of a date and a time, which Java formats in the language of the e-mail', () => {
+    expect(toJavaMessageFormat('On {0, date, long}, {0, time, long}.')).toBe(
+      'On {0,date,long}, {0,time,long}.',
+    );
+    expect(toJavaMessageFormat('{1, date, short} {1, time, medium}')).toBe(
+      '{1,date,short} {1,time,medium}',
+    );
+  });
+
+  it.each(['{0, date, ::yyyyMMdd}', '{when, date, long}', '{0, time, ::HHmm}'])(
+    'rejects %s, a skeleton or a named argument Java cannot read',
+    (message) => {
+      expect(() => toJavaMessageFormat(message)).toThrow(/date and time are allowed/);
+    },
+  );
+
+  it('names a link by its text', () => {
+    expect(html('<p><link0>Set a new password</link0> or <link3>see {2}</link3></p>')).toBe(
+      '<p><a href="{0}">Set a new password</a> or <a href="{3}">see {2}</a></p>',
+    );
+  });
+
+  it.each(['<link0></link0>', '<link0><strong>x</strong></link0>', '<linkx>x</linkx>'])(
+    'rejects %s',
+    (message) => {
+      expect(() => html(message)).toThrow(/<linkN>text<\/linkN> are allowed/);
+    },
+  );
+
+  it('escapes the text of a plural case in an HTML body', () => {
+    expect(html('<p>{0, plural, one {Tom & "x" > y} other {z}}</p>')).toBe(
+      '<p>{0,choice,0#z|1#Tom &amp; &quot;x&quot; &gt; y|1<z}</p>',
+    );
+  });
 });
 
 describe('renderTheme', () => {
-  it('writes the theme and one ASCII message file per locale', () => {
+  it('writes the login theme and one ASCII message file per locale', () => {
     const files = renderTheme({
       pl: { keycloak: { login: { loginAccountTitle: 'Zaloguj się', b: ' x\\y\nz' } } },
       en: { keycloak: { login: { loginAccountTitle: 'Sign in' } } },
     });
 
+    // No `keycloak.email` messages: no e-mail theme.
     expect([...files.keys()]).toEqual([
-      'theme.properties',
-      'messages/messages_en.properties',
-      'messages/messages_pl.properties',
+      'login/theme.properties',
+      'login/messages/messages_en.properties',
+      'login/messages/messages_pl.properties',
     ]);
-    expect(files.get('theme.properties')).toMatch(
+    expect(files.get('login/theme.properties')).toMatch(
       /\nparent=keycloak\.v2\nlocales=en,pl\ndarkMode=false\nstyles=css\/styles\.css css\/trybun-tokens\.css css\/trybun\.css\nscripts=js\/trybun-accessibility\.js\n$/,
     );
-    expect(files.get('messages/messages_pl.properties')).toMatch(
+    expect(files.get('login/messages/messages_pl.properties')).toMatch(
       /\nb=\\ x\\\\y\\nz\nloginAccountTitle=Zaloguj si\\u0119\n$/,
     );
+  });
+
+  it('writes the e-mail theme from keycloak.email, a key per bundle', () => {
+    const files = renderTheme({
+      pl: {
+        keycloak: {
+          login: { 'requiredAction.CONFIGURE_TOTP': 'Skonfiguruj aplikację' },
+          email: {
+            'requiredAction.CONFIGURE_TOTP': 'Konfiguracja aplikacji',
+            'a-b_c': 'x',
+            bodyHtml: '<p>a & b</p>',
+            body: 'a & b',
+          },
+        },
+      },
+      en: { keycloak: { email: { 'requiredAction.CONFIGURE_TOTP': 'Set up the app' } } },
+    });
+
+    expect([...files.keys()]).toEqual([
+      'login/theme.properties',
+      'login/messages/messages_en.properties',
+      'login/messages/messages_pl.properties',
+      'email/theme.properties',
+      'email/messages/messages_en.properties',
+      'email/messages/messages_pl.properties',
+    ]);
+    expect(files.get('email/theme.properties')).toMatch(/\nparent=keycloak\nlocales=en,pl\n$/);
+    expect(files.get('login/messages/messages_pl.properties')).toMatch(
+      /\nrequiredAction\.CONFIGURE_TOTP=Skonfiguruj aplikacj\\u0119\n$/,
+    );
+    expect(files.get('email/messages/messages_pl.properties')).toMatch(
+      // Only a key ending in Html takes rich text and HTML escaping.
+      /\na-b_c=x\nbody=a & b\nbodyHtml=<p>a &amp; b<\/p>\nrequiredAction\.CONFIGURE_TOTP=Konfiguracja aplikacji\n$/,
+    );
+    expect(files.get('login/messages/messages_en.properties')).not.toMatch(/requiredAction/);
   });
 
   it.each([
     [{ en: { keycloak: { login: { nested: { key: 'x' } } } } }],
     [{ en: { keycloak: { loginAccountTitle: 'outside a theme' } } }],
+    [{ en: { keycloak: { account: { title: 'a theme the generator does not write' } } } }],
     [{ en: { keycloak: { login: { 'not a key': 'x' } } } }],
+    [{ en: { keycloak: { email: { _leading: 'x' } } } }],
+    [{ en: { keycloak: { email: { 'a/b': 'x' } } } }],
   ])('rejects a message Keycloak cannot read: %j', (catalogues) => {
     expect(() => renderTheme(catalogues)).toThrow(
       /must be a message with a Keycloak key|belong to a theme/,
@@ -69,45 +302,42 @@ describe('renderTheme', () => {
 describe('findStaleFiles', () => {
   it('lists changed, missing and extra files', () => {
     const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
-    mkdirSync(join(dir, 'messages'));
+    mkdirSync(join(dir, 'login/messages'), { recursive: true });
     writeFileSync(join(dir, 'theme.properties'), 'same');
-    writeFileSync(join(dir, 'messages/messages_en.properties'), 'old');
-    writeFileSync(join(dir, 'messages/messages_de.properties'), 'removed language');
+    writeFileSync(join(dir, 'login/messages/messages_en.properties'), 'old');
+    writeFileSync(join(dir, 'login/messages/messages_de.properties'), 'removed language');
     const files = new Map([
       ['theme.properties', 'same'],
-      ['messages/messages_en.properties', 'new'],
-      ['messages/messages_pl.properties', 'added language'],
+      ['login/messages/messages_en.properties', 'new'],
+      ['login/messages/messages_pl.properties', 'added language'],
     ]);
 
     expect(findStaleFiles(files, dir)).toEqual([
-      'messages/messages_de.properties',
-      'messages/messages_en.properties',
-      'messages/messages_pl.properties',
+      'login/messages/messages_de.properties',
+      'login/messages/messages_en.properties',
+      'login/messages/messages_pl.properties',
     ]);
   });
 
   it('compares binary files byte for byte and finds stale font files', () => {
     const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
-    mkdirSync(join(dir, 'resources/fonts'), { recursive: true });
-    writeFileSync(join(dir, 'resources/fonts/same.woff2'), Buffer.from([1, 2, 3]));
-    writeFileSync(join(dir, 'resources/fonts/changed.woff2'), Buffer.from([1, 2, 3]));
-    writeFileSync(join(dir, 'resources/fonts/removed.woff2'), Buffer.from([9]));
+    mkdirSync(join(dir, 'login/resources/fonts'), { recursive: true });
+    writeFileSync(join(dir, 'login/resources/fonts/same.woff2'), Buffer.from([1, 2, 3]));
+    writeFileSync(join(dir, 'login/resources/fonts/changed.woff2'), Buffer.from([1, 2, 3]));
+    writeFileSync(join(dir, 'login/resources/fonts/removed.woff2'), Buffer.from([9]));
     const files = new Map([
-      ['resources/fonts/same.woff2', Buffer.from([1, 2, 3])],
-      ['resources/fonts/changed.woff2', Buffer.from([1, 2, 4])],
+      ['login/resources/fonts/same.woff2', Buffer.from([1, 2, 3])],
+      ['login/resources/fonts/changed.woff2', Buffer.from([1, 2, 4])],
     ]);
 
     expect(findStaleFiles(files, dir)).toEqual([
-      'resources/fonts/changed.woff2',
-      'resources/fonts/removed.woff2',
+      'login/resources/fonts/changed.woff2',
+      'login/resources/fonts/removed.woff2',
     ]);
   });
 
   it('finds the committed theme up to date with its sources', () => {
-    const files = new Map([
-      ...renderTheme(readCatalogues()),
-      ...renderResources(readResourceSources()),
-    ]);
+    const files = renderAllFiles(readCatalogues(), readResourceSources());
     expect(findStaleFiles(files, THEME_DIR)).toEqual([]);
   });
 });
@@ -125,22 +355,22 @@ describe('findUnknownFiles', () => {
 
   it('lists a file anywhere in the theme that is neither generated nor hand-written', () => {
     const dir = themeWith([
-      'theme.properties',
+      'login/theme.properties',
       ...HAND_WRITTEN_FILES,
-      'resources/css/trybun-tokens.css',
-      'resources/css/old.css',
-      'resources/js/old.js',
-      'login.ftl',
-      'messages/messages_de.properties',
+      'login/resources/css/trybun-tokens.css',
+      'login/resources/css/old.css',
+      'login/resources/js/old.js',
+      'login/login.ftl',
+      'login/messages/messages_de.properties',
     ]);
     const files = new Map([
-      ['theme.properties', ''],
-      ['resources/css/trybun-tokens.css', ''],
+      ['login/theme.properties', ''],
+      ['login/resources/css/trybun-tokens.css', ''],
     ]);
 
     // A stale file of a generated folder is findStaleFiles' (the generator removes it).
     expect(findUnknownFiles(files, dir)).toEqual({
-      unknown: ['login.ftl', 'resources/css/old.css', 'resources/js/old.js'],
+      unknown: ['login/login.ftl', 'login/resources/css/old.css', 'login/resources/js/old.js'],
       missing: [],
     });
   });
@@ -160,9 +390,9 @@ describe('findUnknownFiles', () => {
     const dir = join(repository, 'theme');
     for (const path of [
       ...HAND_WRITTEN_FILES,
-      'resources/css/.trybun.css.swp',
+      'login/resources/css/.trybun.css.swp',
       // git quotes a path with non-ASCII letters unless it is asked for NUL-separated output.
-      'resources/css/.zażółć.css.swp',
+      'login/resources/css/.zażółć.css.swp',
       'stray.txt',
     ]) {
       mkdirSync(join(dir, path, '..'), { recursive: true });
@@ -173,10 +403,7 @@ describe('findUnknownFiles', () => {
   });
 
   it('finds nothing unknown or missing in the committed theme', () => {
-    const files = new Map([
-      ...renderTheme(readCatalogues()),
-      ...renderResources(readResourceSources()),
-    ]);
+    const files = renderAllFiles(readCatalogues(), readResourceSources());
     expect(findUnknownFiles(files, THEME_DIR)).toEqual({ unknown: [], missing: [] });
   });
 });
@@ -185,15 +412,117 @@ describe('renderResources', () => {
   it('writes the tokens, the Latin font files and the font licence', () => {
     const files = renderResources(readResourceSources());
     expect([...files.keys()].sort()).toEqual([
-      'resources/css/trybun-tokens.css',
-      'resources/fonts/LICENSE',
-      'resources/fonts/manrope-latin-ext-wght-normal.woff2',
-      'resources/fonts/manrope-latin-wght-normal.woff2',
-      'resources/img/favicon.ico',
-      'resources/img/trybun-logo.svg',
+      'login/resources/css/trybun-tokens.css',
+      'login/resources/fonts/LICENSE',
+      'login/resources/fonts/manrope-latin-ext-wght-normal.woff2',
+      'login/resources/fonts/manrope-latin-wght-normal.woff2',
+      'login/resources/img/favicon.ico',
+      'login/resources/img/trybun-logo.svg',
     ]);
-    expect(files.get('resources/css/trybun-tokens.css')).toContain('--trybun-primary: #');
-    expect(String(files.get('resources/fonts/LICENSE'))).toContain('SIL Open Font License');
+    expect(files.get('login/resources/css/trybun-tokens.css')).toContain('--trybun-primary: #');
+    expect(String(files.get('login/resources/fonts/LICENSE'))).toContain('SIL Open Font License');
+  });
+});
+
+describe('the mark of the e-mails', () => {
+  it('is copied only into a theme with an e-mail theme', () => {
+    const sources = readResourceSources();
+    const png = 'email/resources/img/trybun-logo-light.png';
+    expect(renderAllFiles({ en: { keycloak: { login: { a: 'x' } } } }, sources).has(png)).toBe(
+      false,
+    );
+    expect(
+      renderAllFiles({ en: { keycloak: { email: { emailTestSubject: 'x' } } } }, sources).get(png),
+    ).toEqual(readFileSync(join(import.meta.dirname, '../docs/brand/trybun-logo-light-email.png')));
+  });
+
+  it('is a 2× RGBA PNG of the 176 × 54 px plate around the 160 px mark', () => {
+    const png = readFileSync(
+      join(import.meta.dirname, '../docs/brand/trybun-logo-light-email.png'),
+    );
+    expect(png.subarray(1, 4).toString('ascii')).toBe('PNG');
+    // IHDR: width and height (big-endian), bit depth 8, colour type 6 (RGBA).
+    expect([png.readUInt32BE(16), png.readUInt32BE(20), png[24], png[25]]).toEqual([
+      352, 108, 8, 6,
+    ]);
+  });
+});
+
+describe('the layout of the e-mails', () => {
+  const tokens = new Map([
+    ['--sunken', '#f7fafa'],
+    ['--card', '#ffffff'],
+    ['--primary', '#035f5c'],
+    ['--link', '#035f5d'],
+    ['--foreground', '#152120'],
+    ['--muted-foreground', '#566060'],
+    ['--radius-dialog', '0.75rem'],
+  ]);
+  const layout = renderEmailLayout(tokens, ['header']);
+
+  it('writes the values of the tokens, which e-mail clients cannot read as variables', () => {
+    expect(layout).not.toMatch(/var\(--/);
+    expect(layout).toContain('background-color: #f7fafa;');
+    expect(layout).toContain('bgcolor="#ffffff"');
+    expect(layout).toContain('border-top: 4px solid #035f5c;');
+    expect(layout).toContain(
+      'a { color: #035f5d; text-decoration: underline; word-break: break-all; }',
+    );
+    expect(layout).toContain('word-break: break-word; overflow-wrap: anywhere;');
+    expect(layout).toContain('color: #152120;');
+    expect(layout).toContain('color: #566060;');
+    expect(layout).toContain('border-radius: 12px 12px 0 0;');
+  });
+
+  it('is one macro around the body, in the language and direction of the e-mail', () => {
+    expect(layout).toMatch(/^<#--\n {2}header\n-->\n<#macro emailLayout>\n<!DOCTYPE html>\n/);
+    expect(layout.match(/<#nested>/g)).toHaveLength(1);
+    expect(layout).toContain(`<html lang="\${locale.language}" dir="\${(ltr)?then('ltr','rtl')}"`);
+    expect(layout).toMatch(
+      /<div role="article" aria-roledescription="\$\{msg\('emailRoleDescription'\)\}" aria-label="\$\{subject!realmName\}" lang="\$\{locale\.language\}" dir=/,
+    );
+    expect(layout).toContain('<meta name="color-scheme" content="light only">');
+    expect(layout).toContain('<title>${subject!realmName}</title>');
+  });
+
+  it('shows the product name as text when Keycloak gives no URL for the mark', () => {
+    expect(layout).toMatch(
+      /<#if url\?\?>\n<img src="\$\{url\.resourcesUrl\}\/img\/trybun-logo-light\.png" width="176" height="54" alt="Trybun"[^>]*>\n<#else>\n<p [^>]*>Trybun<\/p>\n<\/#if>/,
+    );
+  });
+
+  it('marks every layout table as presentation', () => {
+    const tables = layout.match(/<table[^>]*>/g) ?? [];
+    expect(tables).toHaveLength(2);
+    for (const table of tables) expect(table).toContain('role="presentation"');
+  });
+
+  it('fails without a token it needs', () => {
+    const without = new Map(tokens);
+    without.delete('--sunken');
+    expect(() => renderEmailLayout(without, [])).toThrow(/globals\.css has no --sunken/);
+  });
+
+  it('uses only messages every catalogue has in keycloak.email', () => {
+    const keys = [...layout.matchAll(/msg\('([^']+)'/g)].map(([, key]) => key);
+    expect(keys.sort()).toEqual(['emailFooterReason', 'emailRoleDescription']);
+    for (const [locale, catalogue] of Object.entries(readCatalogues())) {
+      for (const key of keys) {
+        expect(catalogue.keycloak.email?.[key], `${locale}: keycloak.email.${key}`).toBeTypeOf(
+          'string',
+        );
+      }
+    }
+  });
+
+  it('is written with the e-mail theme', () => {
+    const files = renderAllFiles(readCatalogues(), readResourceSources());
+    expect(files.get('email/html/template.ftl')).toContain('<#macro emailLayout>');
+    expect(
+      renderAllFiles({ en: { keycloak: { login: { a: 'x' } } } }, readResourceSources()).has(
+        'email/html/template.ftl',
+      ),
+    ).toBe(false);
   });
 });
 
@@ -264,7 +593,9 @@ const SYSTEM_COLOURS = new Set(
 );
 
 describe('the mapping layer resources/css/trybun.css', () => {
-  const tree = postcss.parse(readFileSync(join(THEME_DIR, 'resources/css/trybun.css'), 'utf8'));
+  const tree = postcss.parse(
+    readFileSync(join(THEME_DIR, 'login/resources/css/trybun.css'), 'utf8'),
+  );
   /**
    * The custom properties of the theme's own the file declares (`--theme-*`, `--keycloak-logo-url`).
    * Not PatternFly's: PatternFly declares them again inside its components, so a reference to one
@@ -328,7 +659,7 @@ describe('the mapping layer resources/css/trybun.css', () => {
   });
 
   it('is read by the theme after the generated tokens', () => {
-    const properties = readFileSync(join(THEME_DIR, 'theme.properties'), 'utf8');
+    const properties = readFileSync(join(THEME_DIR, 'login/theme.properties'), 'utf8');
     expect(properties).toContain('styles=css/styles.css css/trybun-tokens.css css/trybun.css');
     expect(properties).toContain('darkMode=false');
   });

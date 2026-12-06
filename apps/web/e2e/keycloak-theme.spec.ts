@@ -9,7 +9,9 @@ import {
 import type { Messages } from '@trybun/i18n/catalogues';
 import { seriousViolations } from './accessibility.js';
 import { forcesColours } from './forced-colours.js';
+import { createEndUser } from './end-user-account.js';
 import { ALL_LOCALES, messagesOf } from './locales.js';
+import { firstLink, waitForEmail } from './mailpit.js';
 import { KeycloakPage } from './pages/keycloak.page.js';
 import { expectTouchTarget, hitAreaSize, minimumTargetSize } from './touch-targets.js';
 
@@ -50,13 +52,17 @@ type ReachablePage = {
   focusKinds: readonly FocusKind[];
   /** The texts of `keycloak.login` (#694) the page shows, by the role of their element. */
   texts: (login: Login) => PageTexts;
-  open: (keycloak: KeycloakPage) => Promise<void>;
+  open: (keycloak: KeycloakPage, context: OpenContext) => Promise<void>;
 };
+
+/** What opening a page may need: the application's URL and the language of the browser. */
+type OpenContext = { baseURL: string; language: 'en' | 'pl' };
 
 type Login = Messages['keycloak']['login'];
 
 type PageTexts = {
-  heading: string;
+  /** The heading, when it is a text of `keycloak.login`. */
+  heading?: string;
   /** Text above the first field, which it describes. */
   instruction?: string;
   /** The accessible description of the first field (`aria-describedby`). */
@@ -66,6 +72,20 @@ type PageTexts = {
   links?: readonly string[];
   notices?: readonly string[];
 };
+
+/**
+ * The account of the new password page, one per worker and language: every test asks for a new
+ * reset link, and opening a link does not use it up – only setting the password would. One account
+ * per test would add dozens of accounts to a run, which other tests list (#685).
+ */
+const passwordUpdateAccounts = new Map<string, Promise<string>>();
+function passwordUpdateAccount(baseURL: string, language: 'en' | 'pl'): Promise<string> {
+  const account =
+    passwordUpdateAccounts.get(language) ??
+    createEndUser(baseURL, { language, label: 'password-update' });
+  passwordUpdateAccounts.set(language, account);
+  return account;
+}
 
 const PAGES: readonly ReachablePage[] = [
   {
@@ -154,6 +174,22 @@ const PAGES: readonly ReachablePage[] = [
       await keycloak.submitPassword(TEAM_EMAIL, PASSWORD);
     },
   },
+  {
+    // The new password after the link of the reset e-mail (#685, #691), for an account of its own:
+    // the link of a seeded account would change its password for every other test.
+    name: 'password update',
+    focusKinds: ['checkbox', 'field', 'field button', 'filled button', 'select'],
+    // The heading and the button are Keycloak's own texts (`updatePasswordTitle`, `doSubmit`).
+    texts: (login) => ({ fields: [login.passwordNew], buttons: [] }),
+    open: async (keycloak, { baseURL, language }) => {
+      const email = await passwordUpdateAccount(baseURL, language);
+      const since = new Date(Date.now() - 1000);
+      await keycloak.open();
+      await keycloak.openPasswordReset();
+      await keycloak.requestPasswordReset(email);
+      await keycloak.openPasswordUpdate(firstLink(await waitForEmail(email, { since })));
+    },
+  },
 ];
 
 /**
@@ -177,7 +213,11 @@ const test = base.extend<{
       });
       contexts.push(context);
       const page = await context.newPage();
-      await reachablePage.open(new KeycloakPage(page));
+      const locale = options.locale ?? 'pl-PL';
+      await reachablePage.open(new KeycloakPage(page), {
+        baseURL: testInfo.project.use.baseURL ?? '',
+        language: locale.startsWith('en') ? 'en' : 'pl',
+      });
       await page.evaluate(() => document.fonts.ready);
       return page;
     });
@@ -329,7 +369,9 @@ for (const reachablePage of PAGES) {
         const page = await openKeycloak(reachablePage, { locale });
         const texts = reachablePage.texts(messagesOf(locale).keycloak.login);
 
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText(texts.heading);
+        if (texts.heading !== undefined) {
+          await expect(page.getByRole('heading', { level: 1 })).toHaveText(texts.heading);
+        }
         for (const name of texts.fields ?? []) {
           await expect(page.getByRole('textbox', { name, exact: true })).toBeVisible();
         }

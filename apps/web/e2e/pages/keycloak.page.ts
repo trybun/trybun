@@ -26,6 +26,7 @@ const TEXT = {
   oneTimeCode: /^(One-time code|Kod jednorazowy)$/,
   signIn: inAnyLanguage((login) => login.doLogIn),
   sendResetLink: inAnyLanguage((login) => login.doSendResetLink),
+  passwordNew: inAnyLanguage((login) => login.passwordNew),
   forgotPassword: inAnyLanguage((login) => login.doForgotPassword),
   emailSent: inAnyLanguage((login) => login.emailSentMessage, { whole: false }),
 } as const;
@@ -81,6 +82,12 @@ export class KeycloakPage {
     await this.username.fill(email);
     await this.page.getByRole('button', { name: TEXT.sendResetLink }).click();
     await expect(this.page.getByText(TEXT.emailSent)).toBeVisible();
+  }
+
+  /** The new password page of Keycloak, from the link of a password-reset e-mail. */
+  async openPasswordUpdate(link: string): Promise<void> {
+    await this.page.goto(link);
+    await expect(this.page.getByRole('textbox', { name: TEXT.passwordNew })).toBeVisible();
   }
 
   /** The one-time code page after the password of an account with a second factor. */

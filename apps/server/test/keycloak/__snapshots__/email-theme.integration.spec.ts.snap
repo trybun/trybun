@@ -1,0 +1,361 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`E-mail theme against the e-mails of the pinned Keycloak > records the arguments of the messages Trybun overrides 1`] = `
+{
+  "accountDeleteNotificationBody": [
+    "{0}",
+    "{1}",
+  ],
+  "accountDeleteNotificationSubject": [],
+  "accountDisableNotificationBody": [
+    "{0}",
+    "{1}",
+  ],
+  "accountDisableNotificationSubject": [],
+  "accountNotificationBody": [],
+  "accountNotificationGreeting": [
+    "{0}",
+  ],
+  "accountNotificationQuestions": [
+    "{0}",
+  ],
+  "accountNotificationSignature": [],
+  "accountNotificationSignatureFrom": [
+    "{0}",
+  ],
+  "accountNotificationSubject": [],
+  "accountNotificationTimeRemaining": [
+    "{0}",
+  ],
+  "emailUpdateConfirmationBody": [
+    "{2}",
+    "{1}",
+    "{0}",
+    "{3}",
+  ],
+  "emailUpdateConfirmationBodyHtml": [
+    "{2}",
+    "{1}",
+    "{0}",
+    "{0}",
+    "{3}",
+  ],
+  "emailUpdateConfirmationSubject": [],
+  "emailVerificationBody": [
+    "{2}",
+    "{0}",
+    "{3}",
+  ],
+  "emailVerificationBodyCode": [
+    "{0}",
+  ],
+  "emailVerificationBodyCodeHtml": [
+    "{0}",
+  ],
+  "emailVerificationBodyHtml": [
+    "{2}",
+    "{0}",
+    "{3}",
+  ],
+  "emailVerificationSubject": [],
+  "eventLoginErrorBody": [
+    "{0}",
+    "{1}",
+  ],
+  "eventLoginErrorBodyHtml": [
+    "{0}",
+    "{1}",
+  ],
+  "eventLoginErrorSubject": [],
+  "eventRemoveCredentialBody": [
+    "{0}",
+    "{1}",
+    "{2}",
+  ],
+  "eventRemoveCredentialBodyHtml": [
+    "{0}",
+    "{1}",
+    "{2}",
+  ],
+  "eventRemoveCredentialSubject": [],
+  "eventRemoveTotpBody": [
+    "{0}",
+    "{1}",
+  ],
+  "eventRemoveTotpBodyHtml": [
+    "{0}",
+    "{1}",
+  ],
+  "eventRemoveTotpSubject": [],
+  "eventUpdateCredentialBody": [
+    "{0}",
+    "{1}",
+    "{2}",
+  ],
+  "eventUpdateCredentialBodyHtml": [
+    "{0}",
+    "{1}",
+    "{2}",
+  ],
+  "eventUpdateCredentialSubject": [],
+  "eventUpdatePasswordBody": [
+    "{0}",
+    "{1}",
+  ],
+  "eventUpdatePasswordBodyHtml": [
+    "{0}",
+    "{1}",
+  ],
+  "eventUpdatePasswordSubject": [],
+  "eventUpdateTotpBody": [
+    "{0}",
+    "{1}",
+  ],
+  "eventUpdateTotpBodyHtml": [
+    "{0}",
+    "{1}",
+  ],
+  "eventUpdateTotpSubject": [],
+  "eventUserDisabledByPermanentLockoutBody": [
+    "{0}",
+  ],
+  "eventUserDisabledByPermanentLockoutHtml": [
+    "{0}",
+  ],
+  "eventUserDisabledByPermanentLockoutSubject": [],
+  "eventUserDisabledByTemporaryLockoutBody": [
+    "{0}",
+  ],
+  "eventUserDisabledByTemporaryLockoutHtml": [
+    "{0}",
+  ],
+  "eventUserDisabledByTemporaryLockoutSubject": [],
+  "executeActionsBody": [
+    "{2}",
+    "{3}",
+    "{0}",
+    "{4}",
+  ],
+  "executeActionsBodyHtml": [
+    "{2}",
+    "{3}",
+    "{0}",
+    "{4}",
+  ],
+  "executeActionsSubject": [],
+  "identityProviderLinkBody": [
+    "{1}",
+    "{0}",
+    "{2}",
+    "{3}",
+    "{5}",
+    "{1}",
+    "{0}",
+  ],
+  "identityProviderLinkBodyHtml": [
+    "{1}",
+    "{0}",
+    "{2}",
+    "{3}",
+    "{5}",
+    "{1}",
+    "{0}",
+  ],
+  "identityProviderLinkSubject": [
+    "{0}",
+  ],
+  "linkExpirationFormatter.timePeriodUnit.days": [
+    "{0,choice,0#days|1#day|1<days}",
+  ],
+  "linkExpirationFormatter.timePeriodUnit.hours": [
+    "{0,choice,0#hours|1#hour|1<hours}",
+  ],
+  "linkExpirationFormatter.timePeriodUnit.minutes": [
+    "{0,choice,0#minutes|1#minute|1<minutes}",
+  ],
+  "linkExpirationFormatter.timePeriodUnit.seconds": [
+    "{0,choice,0#seconds|1#second|1<seconds}",
+  ],
+  "orgInviteBody": [
+    "{3}",
+    "{0}",
+    "{4}",
+  ],
+  "orgInviteBodyHtml": [
+    "{3}",
+    "{0}",
+    "{4}",
+  ],
+  "orgInviteBodyPersonalized": [
+    "{5}",
+    "{6}",
+    "{3}",
+    "{0}",
+    "{4}",
+  ],
+  "orgInviteBodyPersonalizedHtml": [
+    "{5}",
+    "{6}",
+    "{3}",
+    "{0}",
+    "{4}",
+  ],
+  "orgInviteSubject": [
+    "{0}",
+  ],
+  "passwordResetBody": [
+    "{2}",
+    "{0}",
+    "{3}",
+  ],
+  "passwordResetBodyHtml": [
+    "{2}",
+    "{0}",
+    "{3}",
+  ],
+  "passwordResetSubject": [],
+  "requiredAction.CONFIGURE_RECOVERY_AUTHN_CODES": [],
+  "requiredAction.CONFIGURE_TOTP": [],
+  "requiredAction.TERMS_AND_CONDITIONS": [],
+  "requiredAction.UPDATE_EMAIL": [],
+  "requiredAction.UPDATE_PASSWORD": [],
+  "requiredAction.UPDATE_PROFILE": [],
+  "requiredAction.VERIFY_EMAIL": [],
+  "requiredAction.VERIFY_PROFILE": [],
+  "requiredAction.delete_account": [],
+  "requiredAction.delete_credential": [],
+  "requiredAction.idp_link": [],
+  "requiredAction.update_user_locale": [],
+  "requiredAction.webauthn-register": [],
+  "requiredAction.webauthn-register-passwordless": [],
+}
+`;
+
+exports[`E-mail theme against the e-mails of the pinned Keycloak > records what every template passes to its messages 1`] = `
+{
+  "html/email-test.ftl": [
+    "msg("emailTestBodyHtml",realmName)",
+  ],
+  "html/email-update-confirmation.ftl": [
+    "msg("emailUpdateConfirmationBodyHtml",link, newEmail, realmName, linkExpirationFormatter(linkExpiration))",
+  ],
+  "html/email-verification-with-code.ftl": [
+    "msg("emailVerificationBodyCodeHtml",code)",
+  ],
+  "html/email-verification.ftl": [
+    "msg("emailVerificationBodyHtml",link, linkExpiration, realmName, linkExpirationFormatter(linkExpiration))",
+  ],
+  "html/event-login_error.ftl": [
+    "msg("eventLoginErrorBodyHtml",event.date,event.ipAddress)",
+  ],
+  "html/event-remove_credential.ftl": [
+    "msg("eventRemoveCredentialBodyHtml", event.getDetail("credential_type")!"unknown", event.date, event.ipAddress)",
+  ],
+  "html/event-remove_totp.ftl": [
+    "msg("eventRemoveTotpBodyHtml",event.date, event.ipAddress)",
+  ],
+  "html/event-update_credential.ftl": [
+    "msg("eventUpdateCredentialBodyHtml", event.getDetail("credential_type")!"unknown", event.date, event.ipAddress)",
+  ],
+  "html/event-update_password.ftl": [
+    "msg("eventUpdatePasswordBodyHtml",event.date, event.ipAddress)",
+  ],
+  "html/event-update_totp.ftl": [
+    "msg("eventUpdateTotpBodyHtml",event.date, event.ipAddress)",
+  ],
+  "html/event-user_disabled_by_permanent_lockout.ftl": [
+    "msg("eventUserDisabledByPermanentLockoutHtml", event.date)",
+  ],
+  "html/event-user_disabled_by_temporary_lockout.ftl": [
+    "msg("eventUserDisabledByTemporaryLockoutHtml", event.date)",
+  ],
+  "html/executeActions.ftl": [
+    "msg("requiredAction.\${reqActionItem}")",
+    "msg("executeActionsBodyHtml",link, linkExpiration, realmName, requiredActionsText, linkExpirationFormatter(linkExpiration))",
+  ],
+  "html/identity-provider-link.ftl": [
+    "msg("identityProviderLinkBodyHtml", identityProviderDisplayName, realmName, identityProviderContext.username, link, linkExpiration, linkExpirationFormatter(linkExpiration))",
+  ],
+  "html/org-invite.ftl": [
+    "msg("orgInviteBodyPersonalizedHtml", link, linkExpiration, realmName, organization.name, linkExpirationFormatter(linkExpiration), firstName, lastName)",
+    "msg("orgInviteBodyHtml", link, linkExpiration, realmName, organization.name, linkExpirationFormatter(linkExpiration))",
+  ],
+  "html/password-reset.ftl": [
+    "msg("passwordResetBodyHtml",link, linkExpiration, realmName, linkExpirationFormatter(linkExpiration))",
+  ],
+  "html/verifiable-credential-offer.ftl": [
+    "msg("verifiableCredentialOfferBodyHtml", link, linkExpiration, realmName, credentialScopeDisplayName, linkExpirationFormatter(linkExpiration))",
+  ],
+  "html/workflow-notification.ftl": [
+    "msg(subjectKey, daysRemaining, reason)",
+    "msg("accountNotificationGreeting", user.firstName!user.username)",
+    "msg(messageKey, daysRemaining, reason)",
+    "msg("accountNotificationTimeRemaining", daysRemaining)",
+    "msg("accountNotificationQuestions", realmName)",
+    "msg("accountNotificationSignature")",
+    "msg("accountNotificationSignatureFrom", realmName)",
+  ],
+  "text/email-test.ftl": [
+    "msg("emailTestBody", realmName)",
+  ],
+  "text/email-update-confirmation.ftl": [
+    "msg("emailUpdateConfirmationBody",link, newEmail, realmName, linkExpirationFormatter(linkExpiration))",
+  ],
+  "text/email-verification-with-code.ftl": [
+    "msg("emailVerificationBodyCode",code)",
+  ],
+  "text/email-verification.ftl": [
+    "msg("emailVerificationBody",link, linkExpiration, realmName, linkExpirationFormatter(linkExpiration))",
+  ],
+  "text/event-login_error.ftl": [
+    "msg("eventLoginErrorBody",event.date,event.ipAddress)",
+  ],
+  "text/event-remove_credential.ftl": [
+    "msg("eventRemoveCredentialBody", event.getDetail("credential_type")!"unknown", event.date, event.ipAddress)",
+  ],
+  "text/event-remove_totp.ftl": [
+    "msg("eventRemoveTotpBody",event.date, event.ipAddress)",
+  ],
+  "text/event-update_credential.ftl": [
+    "msg("eventUpdateCredentialBody", event.getDetail("credential_type")!"unknown", event.date, event.ipAddress)",
+  ],
+  "text/event-update_password.ftl": [
+    "msg("eventUpdatePasswordBody",event.date, event.ipAddress)",
+  ],
+  "text/event-update_totp.ftl": [
+    "msg("eventUpdateTotpBody",event.date, event.ipAddress)",
+  ],
+  "text/event-user_disabled_by_permanent_lockout.ftl": [
+    "msg("eventUserDisabledByPermanentLockoutBody", event.date)",
+  ],
+  "text/event-user_disabled_by_temporary_lockout.ftl": [
+    "msg("eventUserDisabledByTemporaryLockoutBody", event.date)",
+  ],
+  "text/executeActions.ftl": [
+    "msg("requiredAction.\${reqActionItem}")",
+    "msg("executeActionsBody",link, linkExpiration, realmName, requiredActionsText, linkExpirationFormatter(linkExpiration))",
+  ],
+  "text/identity-provider-link.ftl": [
+    "msg("identityProviderLinkBody", identityProviderDisplayName, realmName, identityProviderContext.username, link, linkExpiration, linkExpirationFormatter(linkExpiration))",
+  ],
+  "text/org-invite.ftl": [
+    "msg("orgInviteBodyPersonalized", link, linkExpiration, realmName, organization.name, linkExpirationFormatter(linkExpiration), firstName, lastName)",
+    "msg("orgInviteBody", link, linkExpiration, realmName, organization.name, linkExpirationFormatter(linkExpiration))",
+  ],
+  "text/password-reset.ftl": [
+    "msg("passwordResetBody",link, linkExpiration, realmName, linkExpirationFormatter(linkExpiration))",
+  ],
+  "text/verifiable-credential-offer.ftl": [
+    "msg("verifiableCredentialOfferBody",link, linkExpiration, realmName, credentialScopeDisplayName, linkExpirationFormatter(linkExpiration))",
+  ],
+  "text/workflow-notification.ftl": [
+    "msg(subjectKey, daysRemaining, reason)",
+    "msg("accountNotificationGreeting", user.firstName!user.username)",
+    "msg(messageKey, daysRemaining, reason)",
+    "msg("accountNotificationTimeRemaining", daysRemaining)",
+    "msg("accountNotificationQuestions", realmName)",
+    "msg("accountNotificationSignature")",
+    "msg("accountNotificationSignatureFrom", realmName)",
+  ],
+}
+`;

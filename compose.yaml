@@ -230,6 +230,9 @@ services:
       KC_HEALTH_ENABLED: 'true'
       # Administrators cannot impersonate users (§13.5).
       KC_FEATURES_DISABLED: impersonation
+      # The time zone of the dates in Keycloak's e-mails: the system default of §13.1, as Keycloak
+      # knows no time zone of an account (#685).
+      TZ: ${TRYBUN_DEFAULT_TIME_ZONE:-UTC}
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${TRYBUN_KEYCLOAK_ADMIN_PASSWORD:?TRYBUN_KEYCLOAK_ADMIN_PASSWORD must be set}
     volumes:

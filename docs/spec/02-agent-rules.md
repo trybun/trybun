@@ -496,7 +496,7 @@ Every pull request passes at least the following in CI:
   | Test code | `*.spec.ts(x)`, `*.integration.spec.ts`, the `test/` folders (factories, MSW handlers, set-up), `e2e/` | Not product code |
   | Storybook stories | `*.stories.tsx` | Documentation and test cases of components; the components themselves are measured through them |
   | Process entry points that only bootstrap | `apps/server/src/main.ts`, `apps/server/src/worker.ts` | Start-up wiring; covered by starting the built application and by E2E tests |
-  | Generated code | Prisma client, `openapi-typescript` types, Keycloak theme messages generated from `@trybun/i18n` | Not written by hand; its source is tested |
+  | Generated code | Prisma client, `openapi-typescript` types, the Keycloak theme (login and e-mail messages, the tokens with their `@font-face` rules, the e-mail layout template) generated from `@trybun/i18n` and `@trybun/ui`, with the mark, its e-mail PNG and the favicon copied from `docs/brand/` and the font files with their licence from `@fontsource-variable/manrope` | Not written by hand; its source is tested |
   | Configuration files | `*.config.ts`, `*.config.mjs` (Vitest, Next.js, Playwright, ESLint, Prisma) | Tooling, not product code |
   | Type declarations | `*.d.ts` | No runtime code |
   | Database seed scripts | `apps/server/prisma/seed.ts` and the demo dataset | Tooling; the demo data is exercised by E2E tests |
