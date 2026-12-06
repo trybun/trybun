@@ -189,16 +189,73 @@ describe('renderResources with a mark that still has text', () => {
   });
 });
 
+/**
+ * The system colours of CSS Color 4 (§6.2) and its deprecated ones (Appendix A), in lower case;
+ * Chromium and WebKit accept each as a colour (`CSS.supports`, checked 2026-12-06).
+ */
+const SYSTEM_COLOURS = new Set(
+  [
+    'AccentColor',
+    'AccentColorText',
+    'ActiveText',
+    'ButtonBorder',
+    'ButtonFace',
+    'ButtonText',
+    'Canvas',
+    'CanvasText',
+    'Field',
+    'FieldText',
+    'GrayText',
+    'Highlight',
+    'HighlightText',
+    'LinkText',
+    'Mark',
+    'MarkText',
+    'SelectedItem',
+    'SelectedItemText',
+    'VisitedText',
+    'ActiveBorder',
+    'ActiveCaption',
+    'AppWorkspace',
+    'Background',
+    'ButtonHighlight',
+    'ButtonShadow',
+    'CaptionText',
+    'InactiveBorder',
+    'InactiveCaption',
+    'InactiveCaptionText',
+    'InfoBackground',
+    'InfoText',
+    'Menu',
+    'MenuText',
+    'Scrollbar',
+    'ThreeDDarkShadow',
+    'ThreeDFace',
+    'ThreeDHighlight',
+    'ThreeDLightShadow',
+    'ThreeDShadow',
+    'Window',
+    'WindowFrame',
+    'WindowText',
+  ].map((name) => name.toLowerCase()),
+);
+
 describe('the mapping layer resources/css/trybun.css', () => {
   const tree = postcss.parse(readFileSync(join(THEME_DIR, 'resources/css/trybun.css'), 'utf8'));
-  /** The custom properties the file declares itself: their values are checked like any other. */
+  /**
+   * The custom properties of the theme's own the file declares (`--theme-*`, `--keycloak-logo-url`).
+   * Not PatternFly's: PatternFly declares them again inside its components, so a reference to one
+   * need not resolve to the token the file gives it.
+   */
   const declared = new Set();
   tree.walkDecls((decl) => {
-    if (decl.prop.startsWith('--')) declared.add(decl.prop);
+    if (decl.prop.startsWith('--') && !decl.prop.startsWith('--pf-')) declared.add(decl.prop);
   });
   // The value of each declaration without what the rule allows: `--trybun-*` tokens, the file's own
   // variables and URLs (the theme's files, the check icon). Selectors and media queries are not read.
   const values = [];
+  /** The declarations outside the forced-colours rule. */
+  const ordinaryValues = [];
   tree.walkDecls((decl) => {
     const value = decl.value
       .replaceAll(/var\((--[a-z0-9-]+)\)/gi, (call, name) =>
@@ -206,6 +263,10 @@ describe('the mapping layer resources/css/trybun.css', () => {
       )
       .replaceAll(/url\('[^']*'\)/g, '');
     values.push(`${decl.prop}: ${value}`);
+    const forced = decl.parent?.parent;
+    if (!(forced?.type === 'atrule' && forced.params === '(forced-colors: active)')) {
+      ordinaryValues.push(`${decl.prop}: ${value}`);
+    }
   });
   const css = values.join(';\n');
 
@@ -216,6 +277,21 @@ describe('the mapping layer resources/css/trybun.css', () => {
     ['a variable of PatternFly or Keycloak', /var\(/i],
   ])('takes no %s, only --trybun-* tokens', (_, pattern) => {
     expect(css).not.toMatch(pattern);
+  });
+
+  it('takes the colours of the system only under forced colours', () => {
+    const used = ordinaryValues.flatMap((declaration) =>
+      (
+        declaration
+          .split(':')
+          .slice(1)
+          .join(':')
+          .match(/[a-z]+/gi) ?? []
+      )
+        .filter((word) => SYSTEM_COLOURS.has(word.toLowerCase()))
+        .map((word) => `${declaration.split(':')[0]}: ${word}`),
+    );
+    expect(used).toEqual([]);
   });
 
   it('takes no named colour of CSS, only --trybun-* tokens', () => {

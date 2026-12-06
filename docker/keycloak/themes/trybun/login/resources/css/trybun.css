@@ -49,6 +49,8 @@
   --pf-v5-global--BackgroundColor--light-100: var(--trybun-card);
   --pf-v5-global--icon--Color--light--dark: var(--trybun-muted-foreground);
   --pf-v5-global--icon--Color--dark--dark: var(--trybun-foreground);
+  /* Light text on a fill: the primary button, and the (hidden) realm name of the header. */
+  --pf-v5-global--Color--light-100: var(--trybun-primary-foreground);
 
   /* Disabled states PatternFly draws in its own greys; buttons are set by their kind below. */
   --pf-v5-global--disabled-color--100: var(--trybun-muted-foreground);
@@ -398,6 +400,16 @@
     outline-offset: var(--trybun-focus-ring-offset);
   }
 
+  /*
+   * The controls whose focus rule above outweighs `:focus-visible` keep their width and offset and
+   * take the colour of the system, as `globals.css` of the application does.
+   */
+  .pf-v5-c-login a:not(.pf-v5-c-button):focus-visible,
+  .pf-v5-c-button:is(.pf-m-primary, .pf-m-link, .pf-m-plain):focus-visible,
+  .pf-v5-c-check__input:focus-visible {
+    outline-color: Highlight;
+  }
+
   .pf-v5-c-form-control:has(> :focus-visible),
   .pf-v5-c-form-control.pf-m-readonly:has(> :focus-visible) {
     outline: var(--trybun-focus-ring-width) solid Highlight;
@@ -426,5 +438,10 @@
 
   .pf-v5-c-check__input:disabled {
     border-color: GrayText;
+  }
+
+  .pf-v5-c-check__input:checked:disabled {
+    border-color: GrayText;
+    background-color: GrayText;
   }
 }
