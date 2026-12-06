@@ -240,13 +240,20 @@ export function titlePattern(catalogue, locale) {
   if (typeof app.title !== 'string' || typeof app.titlePart !== 'string') {
     throw new Error(`app.title and app.titlePart (${locale}) make the titles of the sign-in pages`);
   }
+  // `app.title` as the application formats it (ICU): text only, quotes resolved.
+  const title = parse(app.title)
+    .map((element) => {
+      if (isLiteralElement(element)) return element.value;
+      throw new Error(`app.title (${locale}) holds text only`);
+    })
+    .join('');
   const parts = { before: '', after: '' };
   let side = /** @type {'before' | 'after'} */ ('before');
   for (const element of parse(app.titlePart)) {
     if (isLiteralElement(element)) parts[side] += element.value;
     else if (isArgumentElement(element) && element.value === 'part' && side === 'before')
       side = 'after';
-    else if (isArgumentElement(element) && element.value === 'rest') parts[side] += app.title;
+    else if (isArgumentElement(element) && element.value === 'rest') parts[side] += title;
     else throw new Error(`app.titlePart (${locale}) holds text, {part} once and {rest}`);
   }
   if (side !== 'after') throw new Error(`app.titlePart (${locale}) has no {part}`);

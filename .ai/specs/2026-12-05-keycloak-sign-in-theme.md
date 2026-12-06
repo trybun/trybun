@@ -125,7 +125,7 @@ The research note above compares the options and records a probe on Keycloak 26.
    - **Favicon:** `img/favicon.ico`, a copy of `docs/brand/favicon.ico`, as in the web application.
 7. **Page titles** (WCAG 2.4.2, §13.4):
    - **The format** is the one of the application, `{heading} – Trybun`, from the catalogue entries `app.titlePart` and `app.title`.
-     - The generator writes `js/trybun-title-data.js`, which defines the joined pattern of every locale. It is listed before the script in `scripts=`, so both load synchronously, with no request of their own.
+     - The generator writes `js/trybun-title-data.js`, which defines the joined pattern of every locale. It is listed before the script in `scripts=`, so both load synchronously with the page as two small files, with no request at run time.
      - The script `js/trybun-title.js` (hand-written, no inline script, no copied template) runs at `DOMContentLoaded`. It takes the pattern of `<html lang>` and sets `document.title` from `textContent.trim()` of `<h1 id="kc-page-title">`.
      - Without the heading or the pattern, the title stays as Keycloak renders it.
    - **The login heading** `keycloak.login.loginAccountTitle` becomes "Zaloguj się" / "Sign in" (the mark above the card already shows the brand), so the login's title is "Zaloguj się – Trybun", like `signIn.tabTitle` of the application. The tests that assert the old heading change with it (`apps/web/e2e/sign-in.spec.ts`, `apps/server/test/keycloak/realm.integration.spec.ts`).
@@ -136,8 +136,8 @@ The research note above compares the options and records a probe on Keycloak 26.
      - on the sign-in, the password reset and the 2FA set-up.
 
      The result goes into the implementation pull request with the versions used. If the new title is announced, the script and its data ship as the interim fix. If it is not, the gap of §13.4 is recorded (Changes to the system specification) and tracked by an issue; whether the script still ships for the tab, the history and the bookmarks is Q3.
-     - **Result (2026-12-06, implementation pull request (3)):** the maintainer's test announced the new title on the sign-in, the password reset and the 2FA set-up with NVDA (Firefox, Chrome) and VoiceOver (Safari, macOS); iOS was not tested. The script and its data ship as the interim fix; Q3 does not apply.
-   - **Removal:** issue #699 tracks replacing to replace the script when Keycloak offers titles per page through messages (keycloak/keycloak#55459, `loginTitle.<template>`). The titles then become generated theme messages.
+     - **Result (2026-12-06, implementation pull request (3)):** the maintainer's test announced the new title on the sign-in, the password reset and the 2FA set-up with NVDA (Firefox, Chrome, Windows) and VoiceOver (Safari, macOS and iOS), in the current stable versions of 2026-12-06. The script and its data ship as the interim fix; Q3 does not apply.
+   - **Removal:** issue #699 tracks replacing the script when Keycloak offers titles per page through messages (keycloak/keycloak#55459, `loginTitle.<template>`). The titles then become generated theme messages.
 8. **The pages covered** are every login template the realm's flows can reach. With today's configuration:
    - `login` (with and without the GitHub, Microsoft and Google buttons, and with an error);
    - `login-reset-password` and the "e-mail sent" `info`;

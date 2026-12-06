@@ -242,8 +242,32 @@ describe('titlePattern', () => {
     });
   });
 
+  it('takes app.title as the application formats it, quotes resolved', () => {
+    expect(
+      titlePattern({ app: { title: "Trybun's", titlePart: '{part} – {rest}' } }, 'en'),
+    ).toEqual({ before: '', after: " – Trybun's" });
+    expect(
+      titlePattern({ app: { title: "Try''bun", titlePart: '{part} – {rest}' } }, 'en'),
+    ).toEqual({ before: '', after: " – Try'bun" });
+  });
+
+  it('writes the patterns of every catalogue as window.trybunTitles', () => {
+    const data = renderTheme({
+      pl: { app: APP, keycloak: {} },
+      en: { app: { title: 'T', titlePart: '{rest}: {part}' }, keycloak: {} },
+    }).get('login/resources/js/trybun-title-data.js');
+    const window = {};
+    new Function('window', data)(window);
+    expect(window.trybunTitles).toEqual({
+      en: { before: 'T: ', after: '' },
+      pl: { before: '', after: ' – Trybun' },
+    });
+    expect(Object.isFrozen(window.trybunTitles)).toBe(true);
+  });
+
   it.each([
     [{}],
+    [{ app: { title: '{name}', titlePart: '{part} – {rest}' } }],
     [{ app: { title: 'Trybun' } }],
     [{ app: { title: 'Trybun', titlePart: '{rest}' } }],
     [{ app: { title: 'Trybun', titlePart: '{part} {part}' } }],

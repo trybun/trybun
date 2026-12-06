@@ -404,8 +404,13 @@ for (const reachablePage of PAGES) {
         openKeycloak,
       }) => {
         const page = await openKeycloak(reachablePage, { locale });
-        const { app } = messagesOf(locale);
-        const heading = (await page.getByRole('heading', { level: 1 }).textContent())?.trim() ?? '';
+        const { app, keycloak } = messagesOf(locale);
+        // The heading of the catalogue where the page has one of its own, so a title the script
+        // builds from a changed heading fails; Keycloak's own heading otherwise.
+        const heading =
+          reachablePage.texts(keycloak.login).heading ??
+          (await page.getByRole('heading', { level: 1 }).textContent())?.trim() ??
+          '';
         expect(heading).not.toBe('');
         await expect(page).toHaveTitle(
           app.titlePart.replace('{part}', heading).replace('{rest}', app.title),
