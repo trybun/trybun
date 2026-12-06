@@ -21,8 +21,9 @@ interface Summary {
 }
 
 /**
- * The newest e-mail to `to` that arrived after `since`, waiting for it up to `timeout` ms.
- * Each test sends to an address of its own, so parallel tests never read each other's e-mails.
+ * The newest e-mail to `to` that arrived after `since`, waiting for it up to `timeout` ms. Use an
+ * address no other worker sends to: then the newest e-mail is the test's own, as Keycloak sends an
+ * e-mail before it shows the page that says so and the tests of one worker run one after another.
  */
 export async function waitForEmail(
   to: string,

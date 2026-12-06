@@ -179,10 +179,13 @@ function toPattern(elements, message, html) {
  * `other` for every other number, 0 included – enough for the Polish genitive of the link-expiry
  * units ("1 minuty", "2 minut", "22 minut"; change specification 2026-12-05, point 2).
  *
+ * A date or a time of a positional argument with an ICU style (`{0, date, long}`, `{0, time, long}`;
+ * short, medium, long or full) keeps the style, which Java formats in the language of the e-mail.
+ *
  * With `html` (the bodies of HTML e-mails, keys ending in `Html`), the rich-text tags of the
  * application become HTML: `<p>`, `<strong>`, `<ol>`, `<li>`, `<br></br>` (an empty tag, as `<br>`
- * does not parse) and `<link>{n}</link>`, which becomes `<a href="{n}">{n}</a>`; any other tag
- * fails. Literal text is HTML-escaped, so a `<br/>` or `<img/>`, which the parser reads as text,
+ * does not parse), `<linkN>text</linkN>`, which becomes `<a href="{N}">text</a>`, and
+ * `<link>{n}</link>`, which becomes `<a href="{n}">{n}</a>`; any other tag fails. Literal text is HTML-escaped, so a `<br/>` or `<img/>`, which the parser reads as text,
  * arrives as text, never as markup.
  * @param {string} message
  * @param {{ html?: boolean }} [options]
