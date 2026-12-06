@@ -19,10 +19,11 @@ The Trybun mark is a letter **T** whose stem splits like branches in git: the De
 | `trybun-avatar-512.png` | Square avatar with white background (GitHub organization, social profiles) |
 | `favicon.ico` | Favicon, 16/32/48 px |
 | `trybun-social-preview.png` | Social preview of the GitHub repository, 1280 × 640 px, on Deep Teal |
+| `trybun-logo-light-email.png` | The outlined logo for e-mails: 160 px wide on a rounded White plate, 2× (352 × 108 px) |
 
 The wordmark in `trybun-logo-light.svg` and `trybun-logo-dark.svg` is text in the **Manrope ExtraBold** font. It shows in Manrope only where the page loads that font; elsewhere use `trybun-logo-light-outlined.svg` (see *Outlined logo* below).
 
-The Keycloak login theme keeps copies, written by `pnpm build`: `docker/keycloak/themes/trybun/login/resources/img/trybun-logo.svg` (the outlined logo) and `favicon.ico`.
+The Keycloak theme keeps copies, written by `pnpm build`: `docker/keycloak/themes/trybun/login/resources/img/trybun-logo.svg` (the outlined logo) and `favicon.ico`, and `docker/keycloak/themes/trybun/email/resources/img/trybun-logo-light.png` (the e-mail logo).
 
 The web application keeps copies: `apps/web/src/app/favicon.ico` and `apple-icon.png` (the avatar), `apps/web/public/icons/` (the primary icon as SVG and as PNG of 192 and 512 px), and `apps/web/src/app/icon.svg`, the primary icon with a `prefers-color-scheme: dark` rule that switches it to the dark-background version on a dark browser tab. The favicon follows the browser theme, not the theme of the page; Safari 26 ignores the rule and shows the light version. The header of the application loads `public/icons/trybun-icon.svg`, which has no such rule: in some browsers (Safari) an SVG image follows the theme of the system rather than the page, and the header is light.
 
@@ -31,6 +32,7 @@ The SVG files are plain SVG written from the geometry of the mark, without embed
 - `trybun-icon-512.png` and the 192 px copy: `trybun-icon.svg` at the full size of the image, transparent background;
 - `trybun-avatar-512.png`: `trybun-icon.svg` in a 352 px square at (80, 80), on White;
 - `favicon.ico`: `trybun-icon.svg` rendered at 16, 32 and 48 px, stored as PNG images;
+- `trybun-logo-light-email.png` (352 × 108, device scale factor 2): `trybun-logo-light-outlined.svg` at 160 × 38 px, centred in a 176 × 54 px plate of White (`--card`) with an 8 px radius (`--radius-container`) and 8 px padding (the clear space of the crossbar), the corners transparent. The plate keeps the dark logo readable where an e-mail client inverts the colours of the message in dark mode (Gmail for iOS, Outlook for Windows), which it does not do to images (#685);
 - `trybun-social-preview.png` (1280 × 640, Deep Teal background):
   - the mark of `trybun-logo-dark.svg` (White and Gold) with the transform `translate(285,134.6) scale(2.1875) translate(10,10) scale(0.8)`;
   - the wordmark `trybun` at x 519.3, baseline 301.5, Manrope 800, 148.2 px, letter spacing −5.97 px, White;

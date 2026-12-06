@@ -38,6 +38,7 @@ const GENERATED_DIRS = [
   'login/resources/fonts',
   'login/resources/img',
   'email/messages',
+  'email/resources/img',
 ];
 /**
  * The files of the theme written by hand: the copied templates (each names the upstream template it
@@ -257,17 +258,22 @@ export function renderTheme(catalogues) {
 }
 
 /**
- * The generated resources of the theme by path relative to the theme folder: the tokens and the
- * font files with their licence.
+ * The generated resources of the theme by path relative to the theme folder: the tokens, the font
+ * files with their licence, the mark and the favicon of the login theme, and with `email` the mark
+ * of the e-mail theme (change specification point 10: a PNG, which every e-mail client shows).
  * @param {{
  *   globalsCss: string,
  *   fontsourceCss: string,
  *   readFont: (file: string) => Buffer,
  *   readBrand: (file: string) => Buffer,
  * }} sources
+ * @param {{ email?: boolean }} [options] whether the theme has an e-mail theme
  * @returns {Map<string, string | Buffer>}
  */
-export function renderResources({ globalsCss, fontsourceCss, readFont, readBrand }) {
+export function renderResources(
+  { globalsCss, fontsourceCss, readFont, readBrand },
+  { email = false } = {},
+) {
   const mark = readBrand('trybun-logo-light-outlined.svg');
   if (mark.includes('<text')) {
     throw new Error('The mark of the theme must have its wordmark as outlines, without <text>');
@@ -285,7 +291,23 @@ export function renderResources({ globalsCss, fontsourceCss, readFont, readBrand
     ['login/resources/fonts/LICENSE', readFont('LICENSE')],
     ['login/resources/img/trybun-logo.svg', mark],
     ['login/resources/img/favicon.ico', readBrand('favicon.ico')],
+    ...(email
+      ? [['email/resources/img/trybun-logo-light.png', readBrand('trybun-logo-light-email.png')]]
+      : []),
   ]);
+}
+
+/**
+ * Every file the generator writes, by path relative to the theme folder: the theme of the
+ * catalogues and its resources, with the e-mail resources only when there is an e-mail theme.
+ * @param {Parameters<typeof renderTheme>[0]} catalogues
+ * @param {Parameters<typeof renderResources>[0]} sources
+ * @returns {Map<string, string | Buffer>}
+ */
+export function renderAllFiles(catalogues, sources) {
+  const theme = renderTheme(catalogues);
+  const email = theme.has('email/theme.properties');
+  return new Map([...theme, ...renderResources(sources, { email })]);
 }
 
 /** The sources of the generated resources in this repository. */
@@ -387,10 +409,7 @@ export function findUnknownFiles(files, themeDir) {
 }
 
 function main() {
-  const files = new Map([
-    ...renderTheme(readCatalogues()),
-    ...renderResources(readResourceSources()),
-  ]);
+  const files = renderAllFiles(readCatalogues(), readResourceSources());
   const { unknown, missing } = findUnknownFiles(files, THEME_DIR);
   const list = (paths) => paths.map((path) => `  ${relative(ROOT, join(THEME_DIR, path))}`);
   const problems = [

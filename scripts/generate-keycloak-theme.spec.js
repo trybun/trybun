@@ -12,6 +12,7 @@ import {
   readCatalogues,
   readResourceSources,
   renderResources,
+  renderAllFiles,
   renderTheme,
   THEME_DIR,
   toJavaMessageFormat,
@@ -244,10 +245,7 @@ describe('findStaleFiles', () => {
   });
 
   it('finds the committed theme up to date with its sources', () => {
-    const files = new Map([
-      ...renderTheme(readCatalogues()),
-      ...renderResources(readResourceSources()),
-    ]);
+    const files = renderAllFiles(readCatalogues(), readResourceSources());
     expect(findStaleFiles(files, THEME_DIR)).toEqual([]);
   });
 });
@@ -313,10 +311,7 @@ describe('findUnknownFiles', () => {
   });
 
   it('finds nothing unknown or missing in the committed theme', () => {
-    const files = new Map([
-      ...renderTheme(readCatalogues()),
-      ...renderResources(readResourceSources()),
-    ]);
+    const files = renderAllFiles(readCatalogues(), readResourceSources());
     expect(findUnknownFiles(files, THEME_DIR)).toEqual({ unknown: [], missing: [] });
   });
 });
@@ -334,6 +329,30 @@ describe('renderResources', () => {
     ]);
     expect(files.get('login/resources/css/trybun-tokens.css')).toContain('--trybun-primary: #');
     expect(String(files.get('login/resources/fonts/LICENSE'))).toContain('SIL Open Font License');
+  });
+});
+
+describe('the mark of the e-mails', () => {
+  it('is copied only into a theme with an e-mail theme', () => {
+    const sources = readResourceSources();
+    const png = 'email/resources/img/trybun-logo-light.png';
+    expect(renderAllFiles({ en: { keycloak: { login: { a: 'x' } } } }, sources).has(png)).toBe(
+      false,
+    );
+    expect(
+      renderAllFiles({ en: { keycloak: { email: { emailTestSubject: 'x' } } } }, sources).get(png),
+    ).toEqual(readFileSync(join(import.meta.dirname, '../docs/brand/trybun-logo-light-email.png')));
+  });
+
+  it('is a 2× RGBA PNG of the 176 × 54 px plate around the 160 px mark', () => {
+    const png = readFileSync(
+      join(import.meta.dirname, '../docs/brand/trybun-logo-light-email.png'),
+    );
+    expect(png.subarray(1, 4).toString('ascii')).toBe('PNG');
+    // IHDR: width and height (big-endian), bit depth 8, colour type 6 (RGBA).
+    expect([png.readUInt32BE(16), png.readUInt32BE(20), png[24], png[25]]).toEqual([
+      352, 108, 8, 6,
+    ]);
   });
 });
 

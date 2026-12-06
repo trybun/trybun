@@ -154,7 +154,7 @@ The research note above compares the options and records a probe on Keycloak 26.
    - **Page templates:** the page templates of the e-mails (`html/*.ftl`, `text/*.ftl`) stay Keycloak's. The plain-text e-mails keep Keycloak's plain layout, with Trybun's texts.
    - **Language:** the e-mail goes out in the language of the user's `locale` attribute (set by the API, §13.1), else the realm's default.
 10. **The mark in e-mails** is `img/trybun-logo-light.png`, a copy of the brand asset `docs/brand/trybun-logo-light-email.png`:
-    - 2× its display size, transparent background, made once from the outlined SVG by the procedure of `docs/brand/README.md` (Chromium through Playwright, grayscale antialiasing), like the other brand PNGs;
+    - the mark shown 160 px wide on a rounded plate in the card colour (#ffffff, clear space of the crossbar), 2× its display size (352 × 108 px), made once from the outlined SVG by the procedure of `docs/brand/README.md` (Chromium through Playwright, grayscale antialiasing), like the other brand PNGs. The plate, not a transparent background: a client that inverts the e-mail in dark mode (Gmail for iOS, Outlook for Windows) does not invert images, and Gmail strips `prefers-color-scheme`, so only a background inside the image keeps the dark mark readable (decided on #685);
     - loaded from `${url.resourcesUrl}` with `width`, inline `max-width` and `alt="Trybun"`;
     - no SVG (Gmail rasterizes it, Outlook 2007–2016 does not show it), no data URI, no CID.
 11. **Texts:**
@@ -287,3 +287,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-06 – #694: the texts of the sign-in pages (sentence case, verbs, Polish imperative, conditional reset confirmation, "E-mail address"), `registrationEmailAsUsername` in the realm, and the copy of `login-reset-password.ftl` with its upstream check, an exception to the rejection of template copies.
 - 2026-12-06 – Review 1 (#697): `missingUsernameMessage` overridden; the reset instruction is the field's description (`aria-describedby`, the copy renders the field and also names `field.ftl`); „Wróć do logowania”, „Spróbuj innej metody”, "Restart sign-in" / „Zacznij logowanie od nowa”; one name of the link ("password reset link"); point 15 names the copied template.
 - 2026-12-06 – Review 2 (#697): "Back to sign in" in point 5; „Podaj adres e-mail.” as the application's required-field messages; the template check reads the jar with `yauzl`, the server's ZIP library.
+- 2026-12-06 – Implementation pull request (2), step 4 (decided on #685): the e-mail mark is shown 160 px wide on a plate in the card colour instead of a transparent background, for e-mail clients that invert colours in dark mode.
