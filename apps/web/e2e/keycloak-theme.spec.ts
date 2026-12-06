@@ -27,6 +27,8 @@ const PASSWORD = 'trybun';
 /** The kinds of control of §13.4, each with its own focus indicator. */
 type FocusKind =
   | 'field'
+  // The read-only username of the one-time code page, shown as text: the ring of a borderless one.
+  | 'read-only field'
   | 'invalid field'
   | 'select'
   | 'checkbox'
@@ -92,7 +94,7 @@ const PAGES: readonly KeycloakPage[] = [
   {
     // The code is never entered, so the one-time codes of the seeded accounts stay unused.
     name: 'one-time code',
-    focusKinds: ['field', 'field button', 'filled button', 'select'],
+    focusKinds: ['field', 'field button', 'filled button', 'read-only field', 'select'],
     open: async (page) => {
       await openLogin(page);
       await page.locator('#username').fill(TEAM_EMAIL);
@@ -282,12 +284,29 @@ for (const keycloakPage of PAGES) {
       for (const check of await page.locator('.pf-v5-c-check').all()) {
         await expectTouchTarget(check, hitAreaSize(testInfo));
       }
-      const boundaries = await page.locator('.pf-v5-c-form-control').evaluateAll((fields) =>
-        fields.map((field) => ({
-          border: getComputedStyle(field).borderTopColor,
-          background: getComputedStyle(field.closest('.pf-v5-c-login__main')!).backgroundColor,
-        })),
-      );
+      // A read-only field has no box (point 5): it reads as text.
+      for (const readOnly of await page.locator('.pf-v5-c-form-control.pf-m-readonly').all()) {
+        const look = await readOnly.evaluate((field) => {
+          const style = getComputedStyle(field);
+          return {
+            border: style.borderTopStyle,
+            background: style.backgroundColor,
+            colour: getComputedStyle(field.querySelector('input')!).color,
+            foreground: getComputedStyle(document.body).color,
+          };
+        });
+        expect(look.border, 'a read-only field without a border').toBe('none');
+        expect(look.background, 'a read-only field without a fill').toBe('rgba(0, 0, 0, 0)');
+        expect(look.colour, 'a read-only value in the text colour').toBe(look.foreground);
+      }
+      const boundaries = await page
+        .locator('.pf-v5-c-form-control:not(.pf-m-readonly)')
+        .evaluateAll((fields) =>
+          fields.map((field) => ({
+            border: getComputedStyle(field).borderTopColor,
+            background: getComputedStyle(field.closest('.pf-v5-c-login__main')!).backgroundColor,
+          })),
+        );
       for (const { border, background } of boundaries) {
         expect(contrast(border, background), `boundary ${border}`).toBeGreaterThanOrEqual(3);
       }
@@ -340,9 +359,11 @@ for (const keycloakPage of PAGES) {
               : element.matches('.pf-v5-c-check__input')
                 ? 'checkbox'
                 : field !== null && element.tagName === 'INPUT'
-                  ? element.getAttribute('aria-invalid') === 'true'
-                    ? 'invalid field'
-                    : 'field'
+                  ? element.hasAttribute('readonly')
+                    ? 'read-only field'
+                    : element.getAttribute('aria-invalid') === 'true'
+                      ? 'invalid field'
+                      : 'field'
                   : element.matches('.pf-v5-c-button.pf-m-control')
                     ? 'field button'
                     : element.matches('.pf-v5-c-button.pf-m-primary')
@@ -363,6 +384,8 @@ for (const keycloakPage of PAGES) {
             shadow: host.boxShadow,
             outline: `${own.outlineStyle} ${own.outlineWidth} ${own.outlineColor}`,
             outlineOffset: own.outlineOffset,
+            hostOutline: `${host.outlineStyle} ${host.outlineWidth} ${host.outlineColor}`,
+            hostBackground: host.backgroundColor,
           };
         });
         expect(focus.visible, `${focus.kind} matches :focus-visible`).toBe(true);
@@ -392,6 +415,13 @@ for (const keycloakPage of PAGES) {
             expect(focus.border, 'checkbox: the border').toBe(tokens.ring);
             expect(focus.outline, 'checkbox: a 2 px ring').toBe(`solid 2px ${tokens.ring}`);
             expect(focus.outlineOffset, 'checkbox: after a gap').toBe(tokens.offset);
+            break;
+          }
+          case 'read-only field': {
+            expect(focus.hostOutline, 'read-only field: a 2 px ring').toBe(
+              `solid 2px ${tokens.ring}`,
+            );
+            expect(focus.shadow, 'read-only field: no ring of a box').toBe('none');
             break;
           }
           case 'link': {
