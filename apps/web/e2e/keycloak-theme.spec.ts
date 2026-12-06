@@ -24,7 +24,24 @@ const TEAM_EMAIL = 'developer@example.com';
 const UNKNOWN_EMAIL = 'nobody@example.com';
 const PASSWORD = 'trybun';
 
-type KeycloakPage = { name: string; open: (page: Page) => Promise<void> };
+/** The kinds of control of §13.4, each with its own focus indicator. */
+type FocusKind =
+  | 'field'
+  | 'invalid field'
+  | 'select'
+  | 'checkbox'
+  // A button joined to a field: the password toggle, "Restart login" by the username.
+  | 'field button'
+  | 'filled button'
+  | 'outlined button'
+  | 'link';
+
+/** A reachable page and the kinds of control the focus test must find on it. */
+type KeycloakPage = {
+  name: string;
+  focusKinds: readonly FocusKind[];
+  open: (page: Page) => Promise<void>;
+};
 
 /** Opens the Keycloak login page through the sign-in redirect of the application. */
 async function openLogin(page: Page): Promise<void> {
@@ -34,10 +51,15 @@ async function openLogin(page: Page): Promise<void> {
 }
 
 const PAGES: readonly KeycloakPage[] = [
-  { name: 'login', open: openLogin },
+  {
+    name: 'login',
+    focusKinds: ['field', 'field button', 'filled button', 'link', 'select'],
+    open: openLogin,
+  },
   {
     // An unknown account: a wrong password of a real one would count towards its lockout.
     name: 'login with an error',
+    focusKinds: ['field', 'field button', 'filled button', 'invalid field', 'link', 'select'],
     open: async (page) => {
       await openLogin(page);
       await page.locator('#username').fill(UNKNOWN_EMAIL);
@@ -48,6 +70,7 @@ const PAGES: readonly KeycloakPage[] = [
   },
   {
     name: 'password reset',
+    focusKinds: ['field', 'filled button', 'outlined button', 'select'],
     open: async (page) => {
       await openLogin(page);
       await page.locator('a[href*="reset-credentials"]').click();
@@ -57,6 +80,7 @@ const PAGES: readonly KeycloakPage[] = [
   {
     // Keycloak shows the same notice for an unknown account and sends no e-mail then.
     name: 'e-mail sent',
+    focusKinds: ['field', 'field button', 'filled button', 'link', 'select'],
     open: async (page) => {
       await openLogin(page);
       await page.locator('a[href*="reset-credentials"]').click();
@@ -68,6 +92,7 @@ const PAGES: readonly KeycloakPage[] = [
   {
     // The code is never entered, so the one-time codes of the seeded accounts stay unused.
     name: 'one-time code',
+    focusKinds: ['field', 'field button', 'filled button', 'select'],
     open: async (page) => {
       await openLogin(page);
       await page.locator('#username').fill(TEAM_EMAIL);
@@ -280,48 +305,102 @@ for (const keycloakPage of PAGES) {
         { locale: 'pl-PL', viewport, isMobile, hasTouch },
         keycloakPage,
       );
-      const ring = await page.evaluate(() => {
-        const probe = document.createElement('div');
-        probe.style.color = getComputedStyle(document.documentElement).getPropertyValue(
-          '--trybun-ring',
-        );
-        document.body.append(probe);
-        const value = getComputedStyle(probe).color;
-        probe.remove();
-        return value;
+      const tokens = await page.evaluate(() => {
+        const root = getComputedStyle(document.documentElement);
+        const colour = (name: string) => {
+          const probe = document.createElement('div');
+          probe.style.color = root.getPropertyValue(name);
+          document.body.append(probe);
+          const value = getComputedStyle(probe).color;
+          probe.remove();
+          return value;
+        };
+        return {
+          ring: colour('--trybun-ring'),
+          destructive: colour('--trybun-destructive'),
+          offset: root.getPropertyValue('--trybun-focus-ring-offset').trim(),
+        };
       });
       const focusable = page.locator(
         'input:not([type=hidden]), select, .pf-v5-c-button, .pf-v5-c-login__main a',
       );
+      const checked = new Set<FocusKind>();
       for (const control of await focusable.all()) {
         if (!(await control.isVisible())) continue;
+        // A key first: after keyboard use a focus set by script is a visible one (Selectors 4,
+        // §9.4); both engines then match `:focus-visible`, which the test requires below.
+        await page.keyboard.press('Shift');
         await control.focus();
-        // Away and back with the keyboard: a focus set by script need not be a visible one.
-        await page.keyboard.press('Shift+Tab');
-        await page.keyboard.press('Tab');
-        if (!(await control.evaluate((element) => element === document.activeElement))) continue;
+        await expect(control).toBeFocused();
         const focus = await control.evaluate((element) => {
           const field = element.closest('.pf-v5-c-form-control');
-          const isBordered =
-            field !== null || element.matches('.pf-m-control, .pf-m-secondary, select');
+          const kind =
+            element.tagName === 'SELECT'
+              ? 'select'
+              : element.matches('.pf-v5-c-check__input')
+                ? 'checkbox'
+                : field !== null && element.tagName === 'INPUT'
+                  ? element.getAttribute('aria-invalid') === 'true'
+                    ? 'invalid field'
+                    : 'field'
+                  : element.matches('.pf-v5-c-button.pf-m-control')
+                    ? 'field button'
+                    : element.matches('.pf-v5-c-button.pf-m-primary')
+                      ? 'filled button'
+                      : element.matches(
+                            '.pf-v5-c-button.pf-m-secondary, .pf-v5-c-button.pf-m-tertiary',
+                          )
+                        ? 'outlined button'
+                        : element.matches('a:not(.pf-v5-c-button), .pf-m-link, .pf-m-plain')
+                          ? 'link'
+                          : `unknown ${element.outerHTML.slice(0, 80)}`;
           const host = getComputedStyle((field ?? element) as Element);
           const own = getComputedStyle(element);
           return {
-            isBordered,
-            invalid: element.getAttribute('aria-invalid') === 'true',
+            kind,
+            visible: element.matches(':focus-visible'),
             border: host.borderTopColor,
             shadow: host.boxShadow,
             outline: `${own.outlineStyle} ${own.outlineWidth} ${own.outlineColor}`,
+            outlineOffset: own.outlineOffset,
           };
         });
-        if (focus.invalid) continue;
-        if (focus.isBordered) {
-          expect(focus.border, 'the border in the ring colour').toBe(ring);
-          expect(focus.shadow, 'a 1 px ring').toContain(`${ring} 0px 0px 0px 1px`);
-        } else {
-          expect(focus.outline, 'a 2 px ring').toBe(`solid 2px ${ring}`);
+        expect(focus.visible, `${focus.kind} matches :focus-visible`).toBe(true);
+        const bordered = (colour: string) => {
+          expect(focus.border, `${focus.kind}: the border`).toBe(colour);
+          expect(focus.shadow, `${focus.kind}: a 1 px ring`).toContain(`${colour} 0px 0px 0px 1px`);
+        };
+        switch (focus.kind) {
+          case 'field':
+          case 'select':
+          case 'field button':
+          case 'outlined button': {
+            bordered(tokens.ring);
+            break;
+          }
+          case 'invalid field': {
+            bordered(tokens.destructive);
+            break;
+          }
+          case 'filled button': {
+            expect(focus.outline, 'filled button: a 2 px ring').toBe(`solid 2px ${tokens.ring}`);
+            expect(focus.outlineOffset, 'filled button: after a gap').toBe(tokens.offset);
+            break;
+          }
+          case 'link':
+          case 'checkbox': {
+            expect(focus.outline, `${focus.kind}: a 2 px ring`).toBe(`solid 2px ${tokens.ring}`);
+            break;
+          }
+          default: {
+            throw new Error(`A control of no known kind: ${focus.kind}`);
+          }
         }
+        checked.add(focus.kind);
       }
+      expect([...checked].toSorted(), 'the kinds of control of the page').toEqual(
+        [...keycloakPage.focusKinds].toSorted(),
+      );
       await page.context().close();
     });
 

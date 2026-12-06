@@ -184,7 +184,7 @@ The research note above compares the options and records a probe on Keycloak 26.
       - only Trybun's colours: every colour of a visible element and of its `::before` and `::after` (text, background, visible borders, outline, text decoration, shadows, SVG fill and stroke) is the value of a `--trybun-*` token, `transparent` or the element's text colour; an element hidden by `visibility` (a tooltip) counts;
       - every target of point 5 at least 44 × 44 px on phones and tablets;
       - field boundaries of at least 3:1;
-      - the focus indicator of each kind of control;
+      - the focus indicator of each kind of control, an invalid field and the gap of a filled button included: each page names the kinds it has, every one must be checked and an unknown control fails;
       - with a dark `colorScheme`, a light page and no `pf-v5-theme-dark`;
       - under Chromium's `forcedColors: 'active'`, the `Highlight` outline only on the focused element;
       - the title of point 7, when the script ships.
@@ -267,4 +267,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-05 – Review 3 (#689): `workflow-notification` covered (workflows on by default), HTML keys by the suffix `Html` with escaped literals and `<br></br>`, snapshot of the placeholders of Java-formatted keys, sub-namespaces `keycloak.login` and `keycloak.email`, the turbo root task, exact versions, the required check, ChoiceFormat for 0.
 - 2026-12-05 – Approved by the maintainer (merge of #689).
 - 2026-12-05 – Implementation pull request (1): `postcss` resolves to 8.5.32; the favicon by the file `img/favicon.ico` instead of the `favicons` property; the mark as `img/trybun-logo.svg`; width variables in `globals.css`; links as tall as a control on large screens; `js/trybun-accessibility.js` for keycloak#54597; issues #690 (stale theme after an update), #691 (unreachable pages), #692 (Keycloak 27).
-- 2026-12-06 – Review 1 (#693): status colours, inline alert backgrounds, the `*--dark-*` variables and the "Restart login" tooltip in the mapping layer; no PatternFly shadow on the card below 576 px; the colour check as an allow-list of the tokens instead of "no PatternFly blue"; the "e-mail sent" page.
+- 2026-12-06 – Review 1 (#693): status colours, inline alert backgrounds, the `*--dark-*` variables and the "Restart login" tooltip in the mapping layer; no PatternFly shadow on the card below 576 px; the colour check as an allow-list of the tokens instead of "no PatternFly blue"; the "e-mail sent" page; the focus check covers the kinds of control each page names, invalid fields and the gap of a filled button.
