@@ -6,9 +6,10 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
+import type { Messages } from '@trybun/i18n/catalogues';
 import { seriousViolations } from './accessibility.js';
 import { forcesColours } from './forced-colours.js';
-import { ALL_LOCALES } from './locales.js';
+import { ALL_LOCALES, messagesOf } from './locales.js';
 import { KeycloakPage } from './pages/keycloak.page.js';
 import { expectTouchTarget, hitAreaSize, minimumTargetSize } from './touch-targets.js';
 
@@ -47,19 +48,45 @@ type FocusKind =
 type ReachablePage = {
   name: string;
   focusKinds: readonly FocusKind[];
+  /** The texts of `keycloak.login` (#694) the page shows, by the role of their element. */
+  texts: (login: Login) => PageTexts;
   open: (keycloak: KeycloakPage) => Promise<void>;
+};
+
+type Login = Messages['keycloak']['login'];
+
+type PageTexts = {
+  heading: string;
+  /** Text above the first field, which it describes. */
+  instruction?: string;
+  fields?: readonly string[];
+  buttons: readonly string[];
+  links?: readonly string[];
+  notices?: readonly string[];
 };
 
 const PAGES: readonly ReachablePage[] = [
   {
     name: 'login',
     focusKinds: ['field', 'field button', 'filled button', 'link', 'select'],
+    texts: (login) => ({
+      heading: login.loginAccountTitle,
+      fields: [login.email],
+      buttons: [login.doLogIn],
+      links: [login.doForgotPassword],
+    }),
     open: (keycloak) => keycloak.open(),
   },
   {
     // An unknown account: a wrong password of a real one would count towards its lockout.
     name: 'login with an error',
     focusKinds: ['field', 'field button', 'filled button', 'invalid field', 'link', 'select'],
+    texts: (login) => ({
+      heading: login.loginAccountTitle,
+      fields: [login.email],
+      buttons: [login.doLogIn],
+      notices: [login.invalidUserMessage],
+    }),
     open: async (keycloak) => {
       await keycloak.open();
       await keycloak.submitUnknownAccount(UNKNOWN_EMAIL, PASSWORD);
@@ -68,6 +95,13 @@ const PAGES: readonly ReachablePage[] = [
   {
     name: 'password reset',
     focusKinds: ['field', 'filled button', 'outlined button', 'select'],
+    texts: (login) => ({
+      heading: login.emailForgotTitle,
+      instruction: login.emailInstruction,
+      fields: [login.email],
+      buttons: [login.doSendResetLink],
+      links: [login.backToLogin],
+    }),
     open: async (keycloak) => {
       await keycloak.open();
       await keycloak.openPasswordReset();
@@ -77,6 +111,11 @@ const PAGES: readonly ReachablePage[] = [
     // Keycloak shows the same notice for an unknown account and sends no e-mail then.
     name: 'e-mail sent',
     focusKinds: ['field', 'field button', 'filled button', 'link', 'select'],
+    texts: (login) => ({
+      heading: login.loginAccountTitle,
+      buttons: [login.doLogIn],
+      notices: [login.emailSentMessage],
+    }),
     open: async (keycloak) => {
       await keycloak.open();
       await keycloak.openPasswordReset();
@@ -87,6 +126,8 @@ const PAGES: readonly ReachablePage[] = [
     // The code is never entered, so the one-time codes of the seeded accounts stay unused.
     name: 'one-time code',
     focusKinds: ['field', 'field button', 'filled button', 'read-only field', 'select'],
+    // keycloak.v2 takes the heading of the page from the label of its button (`doLogIn`).
+    texts: (login) => ({ heading: login.doLogIn, buttons: [login.doLogIn] }),
     open: async (keycloak) => {
       await keycloak.open();
       await keycloak.submitPassword(TEAM_EMAIL, PASSWORD);
@@ -263,6 +304,34 @@ function foreignColours(): string[] {
 for (const reachablePage of PAGES) {
   test.describe(`the Keycloak ${reachablePage.name} page`, () => {
     for (const locale of ALL_LOCALES) {
+      test(`shows the texts of @trybun/i18n (${locale})`, async ({ openKeycloak }) => {
+        const page = await openKeycloak(reachablePage, { locale });
+        const texts = reachablePage.texts(messagesOf(locale).keycloak.login);
+
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(texts.heading);
+        for (const name of texts.fields ?? []) {
+          await expect(page.getByRole('textbox', { name, exact: true })).toBeVisible();
+        }
+        for (const name of texts.buttons) {
+          await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+        }
+        for (const name of texts.links ?? []) {
+          await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+        }
+        for (const notice of texts.notices ?? []) {
+          await expect(page.getByText(notice, { exact: true })).toBeVisible();
+        }
+        if (texts.instruction !== undefined) {
+          const instruction = page.getByText(texts.instruction, { exact: true });
+          const field = page.getByRole('textbox').first();
+          const [above, below] = await Promise.all([
+            instruction.boundingBox(),
+            field.boundingBox(),
+          ]);
+          expect((above?.y ?? Infinity) + (above?.height ?? 0)).toBeLessThanOrEqual(below?.y ?? 0);
+        }
+      });
+
       test(`shows the colours, the font and the mark of Trybun (${locale})`, async ({
         openKeycloak,
       }) => {
