@@ -10,6 +10,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readThemesJar } from './themes-jar.js';
 
 const MESSAGES_DIR = join(import.meta.dirname, '../../../../packages/i18n/messages');
+/** The layout macro of the e-mail theme, generated from the tokens (point 9). */
+const LAYOUT = readFileSync(
+  join(import.meta.dirname, '../../../../docker/keycloak/themes/trybun/email/html/template.ftl'),
+  'utf8',
+);
 const LOCALES = ['en', 'pl'] as const;
 
 /** The e-mails of point 11, by template name: every one a user of the realm can receive. */
@@ -42,12 +47,17 @@ const EXCLUDED = new Map([
   ['verifiable-credential-offer', /^verifiableCredentialOffer/],
 ]);
 
-/** The messages of a `.properties` file by key (one line per message, as Keycloak writes them). */
+/**
+ * The messages of a `.properties` file by key, one line per message as Keycloak writes them. Any
+ * other line than a message, a comment or an empty one fails, so no message is skipped unseen.
+ */
 function properties(file: Buffer | undefined): Map<string, string> {
   const messages = new Map<string, string>();
   for (const line of (file ?? Buffer.alloc(0)).toString('utf8').split('\n')) {
+    if (/^\s*([#!].*)?$/.test(line)) continue;
     const match = /^([A-Za-z][\w.-]*)=(.*)$/.exec(line);
-    if (match?.[1] !== undefined) messages.set(match[1], match[2] ?? '');
+    if (match?.[1] === undefined) throw new Error(`A line the test cannot read: ${line}`);
+    messages.set(match[1], match[2] ?? '');
   }
   return messages;
 }
@@ -182,12 +192,14 @@ describe('E-mail theme against the e-mails of the pinned Keycloak', () => {
   // `workflow-notification`) are in the snapshot of the calls instead.
   it.each(LOCALES)('uses no argument a template does not pass (%s)', (locale) => {
     const passed = new Map<string, number>();
-    for (const template of templates.values()) {
+    // Keycloak's templates and the layout of the theme, which passes its own messages.
+    for (const template of [...templates.values(), LAYOUT]) {
       for (const call of messageCalls(template)) {
         const [key, ...values] = callArguments(call);
-        const literal = /^"([^"$]+)"$/.exec(key ?? '')?.[1];
-        if (literal !== undefined)
+        const literal = /^["']([^"'$]+)["']$/.exec(key ?? '')?.[1];
+        if (literal !== undefined) {
           passed.set(literal, Math.min(passed.get(literal) ?? 99, values.length));
+        }
       }
     }
     const tooMany = [...passed]
@@ -196,4 +208,29 @@ describe('E-mail theme against the e-mails of the pinned Keycloak', () => {
       .map(([key]) => key);
     expect(tooMany).toEqual([]);
   });
+
+  // Keys Keycloak formats in Java (subjects, link-expiry units, required-action names) or picks at
+  // run time get the arguments of Keycloak's own text.
+  it.each(LOCALES)(
+    "uses only the arguments of Keycloak's text for the other keys (%s)",
+    (locale) => {
+      const named = new Set(
+        [...templates.values(), LAYOUT].flatMap((template) =>
+          messageCalls(template)
+            .map((call) => /^["']([^"'$]+)["']$/.exec(callArguments(call)[0] ?? '')?.[1])
+            .filter((key): key is string => key !== undefined),
+        ),
+      );
+      const extra = Object.entries(ours[locale])
+        .filter(([key]) => !named.has(key))
+        .filter(([key, message]) => {
+          const upstream = upstreamEmail.get(key) ?? upstreamLogin.get(key);
+          expect(upstream, `${key} is a message of Keycloak`).toBeDefined();
+          const allowed = new Set(argumentNumbers(upstream ?? ''));
+          return argumentNumbers(message).some((n) => !allowed.has(n));
+        })
+        .map(([key]) => key);
+      expect(extra).toEqual([]);
+    },
+  );
 });
