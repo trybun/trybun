@@ -1,0 +1,294 @@
+// Generates the Keycloak login theme `trybun` (§13.1, §14.2, change specification
+// 2026-12-05-keycloak-sign-in-theme.md): `theme.properties` and one `messages_<locale>.properties`
+// per catalogue from the `keycloak.login` messages of the catalogues, the design tokens of
+// `@trybun/ui` (`resources/css/trybun-tokens.css`), the Manrope files with their licence
+// (`resources/fonts/`) and the outlined mark and favicon of `docs/brand` (`resources/img/`). The
+// mapping layer `resources/css/trybun.css` and the scripts of `resources/js/` are written by
+// hand. `--check` only compares the files with their sources and fails when they differ
+// (`pnpm lint`).
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { dirname, join, relative, sep } from 'node:path';
+import process from 'node:process';
+import { isArgumentElement, isLiteralElement, parse } from '@formatjs/icu-messageformat-parser';
+import { FONT_FILES, readFontFaces, readTokens, renderTokens } from './keycloak-theme-tokens.js';
+
+const ROOT = join(import.meta.dirname, '..');
+const MESSAGES_DIR = join(ROOT, 'packages/i18n/messages');
+export const THEME_DIR = join(ROOT, 'docker/keycloak/themes/trybun/login');
+const GLOBALS_CSS = join(ROOT, 'packages/ui/src/styles/globals.css');
+const FONTSOURCE_DIR = dirname(
+  createRequire(import.meta.url).resolve('@fontsource-variable/manrope/package.json'),
+);
+/** Folders whose every file the generator writes, so a file it no longer writes is stale. */
+const GENERATED_DIRS = ['messages', 'resources/fonts', 'resources/img'];
+/** The files of the theme written by hand (the mapping layer and the accessibility script). */
+export const HAND_WRITTEN_FILES = [
+  'resources/css/trybun.css',
+  'resources/js/trybun-accessibility.js',
+];
+const BRAND_DIR = join(ROOT, 'docs/brand');
+
+const HEADER = [
+  '# Generated from packages/i18n/messages by scripts/generate-keycloak-theme.js.',
+  '# Do not edit: change the catalogues and run `pnpm build`.',
+];
+const KEY = /^[A-Za-z][A-Za-z0-9.]*$/;
+
+/**
+ * An ICU message as a Java `MessageFormat` pattern, which Keycloak applies to its messages.
+ * Keycloak passes positional arguments, so only literal text and `{0}`, `{1}`… are allowed.
+ * @param {string} message
+ */
+export function toJavaMessageFormat(message) {
+  return parse(message)
+    .map((element) => {
+      if (isLiteralElement(element)) {
+        return element.value.replaceAll("'", "''").replaceAll(/[{}]/g, "'$&'");
+      }
+      if (isArgumentElement(element) && /^\d+$/.test(element.value)) {
+        return `{${element.value}}`;
+      }
+      throw new Error(`Only text and positional arguments ({0}) are allowed: ${message}`);
+    })
+    .join('');
+}
+
+/** A value of a `.properties` file: ASCII only, with Unicode escapes for everything else. */
+function escapeValue(value) {
+  return value
+    .replaceAll('\\', '\\\\')
+    .replaceAll('\n', '\\n')
+    .replace(/^\s/, (space) => `\\${space}`)
+    .replaceAll(
+      /[^\x20-\x7e]/g,
+      (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
+    );
+}
+
+/**
+ * The files of the theme for the catalogues, by path relative to the theme folder.
+ * @param {Record<string, { keycloak?: Record<string, unknown> }>} catalogues by locale; the login
+ *   theme reads the sub-namespace `keycloak.login`, and any other key of `keycloak` fails
+ * @returns {Map<string, string>}
+ */
+export function renderTheme(catalogues) {
+  const locales = Object.keys(catalogues).sort();
+  const files = new Map([
+    [
+      'theme.properties',
+      [
+        ...HEADER,
+        'parent=keycloak.v2',
+        `locales=${locales.join(',')}`,
+        // Light only, like the application, until it has a dark theme (§15.5).
+        'darkMode=false',
+        // The parent's stylesheet first, then the generated tokens and the mapping layer.
+        'styles=css/styles.css css/trybun-tokens.css css/trybun.css',
+        // Accessibility fixes of keycloak.v2 that CSS cannot make (resources/js, by hand).
+        'scripts=js/trybun-accessibility.js',
+        '',
+      ].join('\n'),
+    ],
+  ]);
+  for (const locale of locales) {
+    const { login = {}, ...other } = catalogues[locale].keycloak ?? {};
+    const unknown = Object.keys(other);
+    if (unknown.length > 0) {
+      throw new Error(
+        `keycloak.${unknown[0]} (${locale}): Keycloak messages belong to a theme (keycloak.login)`,
+      );
+    }
+    const lines = Object.entries(login).map(([key, message]) => {
+      if (!KEY.test(key) || typeof message !== 'string') {
+        throw new Error(`keycloak.login.${key} (${locale}) must be a message with a Keycloak key`);
+      }
+      return `${key}=${escapeValue(toJavaMessageFormat(message))}`;
+    });
+    files.set(
+      `messages/messages_${locale}.properties`,
+      [...HEADER, ...lines.sort(), ''].join('\n'),
+    );
+  }
+  return files;
+}
+
+/**
+ * The generated resources of the theme by path relative to the theme folder: the tokens and the
+ * font files with their licence.
+ * @param {{
+ *   globalsCss: string,
+ *   fontsourceCss: string,
+ *   readFont: (file: string) => Buffer,
+ *   readBrand: (file: string) => Buffer,
+ * }} sources
+ * @returns {Map<string, string | Buffer>}
+ */
+export function renderResources({ globalsCss, fontsourceCss, readFont, readBrand }) {
+  const mark = readBrand('trybun-logo-light-outlined.svg');
+  if (mark.includes('<text')) {
+    throw new Error('The mark of the theme must have its wordmark as outlines, without <text>');
+  }
+  const header = [
+    'Generated from packages/ui/src/styles/globals.css and @fontsource-variable/manrope by',
+    'scripts/generate-keycloak-theme.js. Do not edit: change the sources and run `pnpm build`.',
+  ];
+  return new Map([
+    [
+      'resources/css/trybun-tokens.css',
+      renderTokens(readTokens(globalsCss), readFontFaces(fontsourceCss), header),
+    ],
+    ...FONT_FILES.map((file) => [`resources/fonts/${file}`, readFont(`files/${file}`)]),
+    ['resources/fonts/LICENSE', readFont('LICENSE')],
+    ['resources/img/trybun-logo.svg', mark],
+    ['resources/img/favicon.ico', readBrand('favicon.ico')],
+  ]);
+}
+
+/** The sources of the generated resources in this repository. */
+export function readResourceSources() {
+  return {
+    globalsCss: readFileSync(GLOBALS_CSS, 'utf8'),
+    fontsourceCss: readFileSync(join(FONTSOURCE_DIR, 'index.css'), 'utf8'),
+    readFont: (file) => readFileSync(join(FONTSOURCE_DIR, file)),
+    readBrand: (file) => readFileSync(join(BRAND_DIR, file)),
+  };
+}
+
+/** The catalogues of `packages/i18n/messages` by locale. */
+export function readCatalogues(dir = MESSAGES_DIR) {
+  return Object.fromEntries(
+    readdirSync(dir)
+      .filter((file) => file.endsWith('.json'))
+      .map((file) => [
+        file.replace(/\.json$/, ''),
+        JSON.parse(readFileSync(join(dir, file), 'utf8')),
+      ]),
+  );
+}
+
+/**
+ * The theme files that differ from their sources, including stale files of the generated folders.
+ * @param {Map<string, string | Buffer>} files
+ * @param {string} themeDir
+ */
+export function findStaleFiles(files, themeDir) {
+  const read = (path) => {
+    try {
+      return readFileSync(join(themeDir, path));
+    } catch {
+      return undefined;
+    }
+  };
+  const existing = GENERATED_DIRS.flatMap((dir) => {
+    try {
+      return readdirSync(join(themeDir, dir)).map((file) => `${dir}/${file}`);
+    } catch {
+      return [];
+    }
+  });
+  return [...new Set([...files.keys(), ...existing])]
+    .filter((path) => {
+      const actual = read(path);
+      const expected = files.get(path);
+      if (actual === undefined || expected === undefined) return actual !== expected;
+      return !actual.equals(Buffer.isBuffer(expected) ? expected : Buffer.from(expected));
+    })
+    .sort();
+}
+
+/**
+ * The paths of `paths` (relative to `dir`) that git ignores – the repository's `.gitignore` or the
+ * developer's own excludes, such as `.DS_Store` or an editor's swap file. None outside a repository.
+ * Such a file is not part of the theme, though the local Keycloak, which mounts the folder, serves it.
+ * @param {string[]} paths
+ * @param {string} dir
+ */
+function ignoredByGit(paths, dir) {
+  if (paths.length === 0) return new Set();
+  // NUL-separated (`-z`): git would quote a path with non-ASCII letters otherwise.
+  const result = spawnSync('git', ['check-ignore', '-z', '--stdin'], {
+    cwd: dir,
+    input: paths.join('\0'),
+    encoding: 'utf8',
+  });
+  // 0: some are ignored, 1: none is, 128: not a repository (or git failed).
+  if (result.status !== 0) return new Set();
+  return new Set(result.stdout.split('\0').filter(Boolean));
+}
+
+/**
+ * The files of the theme the generator does not write, nobody writes by hand and git does not
+ * ignore, outside the generated folders (whose extra files `findStaleFiles` lists), and the
+ * hand-written files that are missing. The generator never removes them: a file someone added
+ * stays until it is named in `HAND_WRITTEN_FILES` or deleted.
+ * @param {Map<string, string | Buffer>} files
+ * @param {string} themeDir
+ * @returns {{ unknown: string[], missing: string[] }}
+ */
+export function findUnknownFiles(files, themeDir) {
+  const present = readdirSync(themeDir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(themeDir, join(entry.parentPath, entry.name)).split(sep).join('/'));
+  const candidates = present.filter(
+    (path) =>
+      !files.has(path) &&
+      !HAND_WRITTEN_FILES.includes(path) &&
+      !GENERATED_DIRS.some((dir) => path.startsWith(`${dir}/`)),
+  );
+  const ignored = ignoredByGit(candidates, themeDir);
+  return {
+    unknown: candidates.filter((path) => !ignored.has(path)).sort(),
+    missing: HAND_WRITTEN_FILES.filter((path) => !present.includes(path)).sort(),
+  };
+}
+
+function main() {
+  const files = new Map([
+    ...renderTheme(readCatalogues()),
+    ...renderResources(readResourceSources()),
+  ]);
+  const { unknown, missing } = findUnknownFiles(files, THEME_DIR);
+  const list = (paths) => paths.map((path) => `  ${relative(ROOT, join(THEME_DIR, path))}`);
+  const problems = [
+    ...(unknown.length > 0
+      ? [
+          'The Keycloak theme has files that are neither generated nor hand-written; delete them or',
+          'add them to HAND_WRITTEN_FILES of scripts/generate-keycloak-theme.js:',
+          ...list(unknown),
+        ]
+      : []),
+    ...(missing.length > 0
+      ? ['Hand-written files of the Keycloak theme are missing; restore them:', ...list(missing)]
+      : []),
+  ];
+  if (problems.length > 0) {
+    process.stderr.write([...problems, ''].join('\n'));
+    process.exit(1);
+  }
+  if (process.argv.includes('--check')) {
+    const stale = findStaleFiles(files, THEME_DIR);
+    if (stale.length > 0) {
+      const paths = stale.map((path) => `  ${relative(ROOT, join(THEME_DIR, path))}`);
+      process.stderr.write(
+        ['The Keycloak theme is out of date; run `pnpm build`:', ...paths, ''].join('\n'),
+      );
+      process.exit(1);
+    }
+    return;
+  }
+  for (const path of findStaleFiles(files, THEME_DIR)) {
+    const content = files.get(path);
+    if (content === undefined) {
+      rmSync(join(THEME_DIR, path));
+    } else {
+      mkdirSync(join(THEME_DIR, path, '..'), { recursive: true });
+      writeFileSync(join(THEME_DIR, path), content);
+    }
+  }
+}
+
+if (process.argv[1] === import.meta.filename) {
+  main();
+}

@@ -128,6 +128,16 @@
   /* Gold: a brand accent for the mark and illustrations only, never text, buttons or statuses. */
   --brand-accent: var(--gold);
   /*
+   * The focus indicator of §13.4: 2 px, after a 2 px gap on a filled control, and 1 px around the
+   * ring-coloured border of a bordered one; borders are 1 px. The components use the matching
+   * Tailwind utilities (`ring-2`, `ring-offset-2`, `ring-1`, `border`); these variables are not
+   * utilities, only the source of the Keycloak theme (scripts/generate-keycloak-theme.js).
+   */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --focus-ring-bordered-width: 1px;
+  --border-width: 1px;
+  /*
    * Sizes of what a person touches or clicks (§2.9, design-system foundations, Density and sizing):
    * 44 px for touch, compact only on `xl` with a fine pointer (the rule below). Not utilities, only
    * the source of the `--spacing-*` tokens in `@theme inline`.
@@ -138,6 +148,13 @@
   --nav-item-height: 2.75rem;
   --row-height: 2.75rem;
   --target-min: 2.75rem;
+  /*
+   * A choice (checkbox, radio): its 16 px box, and its hit area – 44 px for touch, 24 px when
+   * compact (WCAG 2.5.8). The components size them with `size-(--choice-size)` and
+   * `after:size-(--hit-area)`; the Keycloak theme reads them too.
+   */
+  --choice-size: 1rem;
+  --hit-area: 2.75rem;
 }
 
 /* Compact sizes: the same condition as Tailwind's `xl:pointer-fine:` variant (80rem, a fine pointer). */
@@ -149,6 +166,7 @@
     --nav-item-height: 2rem;
     --row-height: 2.5rem;
     --target-min: 0px;
+    --hit-area: 1.5rem;
   }
 }
 

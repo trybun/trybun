@@ -197,22 +197,20 @@ describe('Keycloak realm configuration', () => {
 
     it.each([
       // The language of the web application wins over the browser language.
-      [
-        { ui_locales: 'pl' },
-        { 'accept-language': 'en-US,en;q=0.9' },
-        'pl',
-        'Zaloguj się do systemu Trybun',
-      ],
-      [{ ui_locales: 'en' }, { 'accept-language': 'pl-PL,pl;q=0.9' }, 'en', 'Sign in to Trybun'],
+      [{ ui_locales: 'pl' }, { 'accept-language': 'en-US,en;q=0.9' }, 'pl', 'Zaloguj się'],
+      [{ ui_locales: 'en' }, { 'accept-language': 'pl-PL,pl;q=0.9' }, 'en', 'Sign in'],
       // Without it, the browser language.
-      [{}, { 'accept-language': 'pl-PL,pl;q=0.9' }, 'pl', 'Zaloguj się do systemu Trybun'],
+      [{}, { 'accept-language': 'pl-PL,pl;q=0.9' }, 'pl', 'Zaloguj się'],
     ])(
       'with %j and %j appears in %s with the texts of @trybun/i18n',
       async (params, headers, lang, title) => {
         const html = await loginPage(params, headers);
 
         expect(html).toContain(`lang="${lang}"`);
-        expect(html).toContain(title);
+        // The whole heading, after the comment naming the template that Keycloak writes, compared
+        // as text: Keycloak's own texts start the same way ("Sign in to your account").
+        const heading = /id="kc-page-title">(?:<!--[^>]*-->)?([^<]*)</.exec(html)?.[1];
+        expect(heading?.trim()).toBe(title);
       },
     );
   });

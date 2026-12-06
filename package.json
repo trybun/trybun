@@ -8,10 +8,10 @@
     "node": ">=24.22.0 <25"
   },
   "scripts": {
-    "build": "turbo run build",
+    "build": "turbo run build keycloak-theme",
     "dev": "docker compose -f compose.yaml -f compose.dev.yaml up -d --wait && docker compose -f compose.yaml -f compose.dev.yaml wait keycloak-config && pnpm db:migrate && pnpm db:seed && turbo run dev",
     "prepare": "node scripts/install-git-hooks.js",
-    "lint": "turbo run lint && prettier --check . && node scripts/check-prisma.js && node scripts/check-supply-chain.js && shellcheck deploy/trybun docker/backup/backup.sh scripts/restore-test.sh .ai/scripts/test-env-up.sh .ai/scripts/test-env-down.sh .ai/scripts/test-env-processes.sh .ai/scripts/test-env-browser.sh .ai/scripts/test-env-pages.sh .githooks/commit-msg .githooks/pre-push",
+    "lint": "turbo run lint && prettier --check . && node scripts/generate-keycloak-theme.js --check && node scripts/check-prisma.js && node scripts/check-supply-chain.js && shellcheck deploy/trybun docker/backup/backup.sh scripts/restore-test.sh .ai/scripts/test-env-up.sh .ai/scripts/test-env-down.sh .ai/scripts/test-env-processes.sh .ai/scripts/test-env-browser.sh .ai/scripts/test-env-pages.sh .githooks/commit-msg .githooks/pre-push",
     "format": "prettier --write .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test && vitest run --project scripts",
@@ -23,12 +23,17 @@
     "db:migrate": "pnpm --filter @trybun/server db:migrate",
     "db:seed": "pnpm --filter @trybun/server db:seed",
     "api:generate": "pnpm --filter @trybun/server openapi && pnpm --filter @trybun/web api:generate",
-    "help:generate": "pnpm --filter @trybun/web help:generate"
+    "help:generate": "pnpm --filter @trybun/web help:generate",
+    "keycloak-theme": "node scripts/generate-keycloak-theme.js"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
+    "@fontsource-variable/manrope": "^5.3.0",
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
     "@vitest/coverage-v8": "^5.1.1",
+    "color-name": "^2.1.1",
+    "postcss": "^8.5.30",
     "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "turbo": "2.11.13",

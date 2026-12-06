@@ -1,0 +1,335 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import colourNames from 'color-name';
+import postcss from 'postcss';
+import { describe, expect, it } from 'vitest';
+import {
+  findStaleFiles,
+  findUnknownFiles,
+  HAND_WRITTEN_FILES,
+  readCatalogues,
+  readResourceSources,
+  renderResources,
+  renderTheme,
+  THEME_DIR,
+  toJavaMessageFormat,
+} from './generate-keycloak-theme.js';
+
+describe('toJavaMessageFormat', () => {
+  it.each([
+    ['Sign in to Trybun', 'Sign in to Trybun'],
+    ['Sign in to {0}', 'Sign in to {0}'],
+    ["Don't wait", "Don''t wait"],
+    ["Use '{'braces'}'", "Use '{'braces'}'"],
+  ])('%s → %s', (message, expected) => {
+    expect(toJavaMessageFormat(message)).toBe(expected);
+  });
+
+  it.each(['Hello {name}', '{count, plural, one {#} other {#}}', '<b>bold</b>'])(
+    'rejects %s, which Keycloak cannot format',
+    (message) => {
+      expect(() => toJavaMessageFormat(message)).toThrow(/Only text and positional arguments/);
+    },
+  );
+});
+
+describe('renderTheme', () => {
+  it('writes the theme and one ASCII message file per locale', () => {
+    const files = renderTheme({
+      pl: { keycloak: { login: { loginAccountTitle: 'Zaloguj się', b: ' x\\y\nz' } } },
+      en: { keycloak: { login: { loginAccountTitle: 'Sign in' } } },
+    });
+
+    expect([...files.keys()]).toEqual([
+      'theme.properties',
+      'messages/messages_en.properties',
+      'messages/messages_pl.properties',
+    ]);
+    expect(files.get('theme.properties')).toMatch(
+      /\nparent=keycloak\.v2\nlocales=en,pl\ndarkMode=false\nstyles=css\/styles\.css css\/trybun-tokens\.css css\/trybun\.css\nscripts=js\/trybun-accessibility\.js\n$/,
+    );
+    expect(files.get('messages/messages_pl.properties')).toMatch(
+      /\nb=\\ x\\\\y\\nz\nloginAccountTitle=Zaloguj si\\u0119\n$/,
+    );
+  });
+
+  it.each([
+    [{ en: { keycloak: { login: { nested: { key: 'x' } } } } }],
+    [{ en: { keycloak: { loginAccountTitle: 'outside a theme' } } }],
+    [{ en: { keycloak: { login: { 'not a key': 'x' } } } }],
+  ])('rejects a message Keycloak cannot read: %j', (catalogues) => {
+    expect(() => renderTheme(catalogues)).toThrow(
+      /must be a message with a Keycloak key|belong to a theme/,
+    );
+  });
+});
+
+describe('findStaleFiles', () => {
+  it('lists changed, missing and extra files', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
+    mkdirSync(join(dir, 'messages'));
+    writeFileSync(join(dir, 'theme.properties'), 'same');
+    writeFileSync(join(dir, 'messages/messages_en.properties'), 'old');
+    writeFileSync(join(dir, 'messages/messages_de.properties'), 'removed language');
+    const files = new Map([
+      ['theme.properties', 'same'],
+      ['messages/messages_en.properties', 'new'],
+      ['messages/messages_pl.properties', 'added language'],
+    ]);
+
+    expect(findStaleFiles(files, dir)).toEqual([
+      'messages/messages_de.properties',
+      'messages/messages_en.properties',
+      'messages/messages_pl.properties',
+    ]);
+  });
+
+  it('compares binary files byte for byte and finds stale font files', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
+    mkdirSync(join(dir, 'resources/fonts'), { recursive: true });
+    writeFileSync(join(dir, 'resources/fonts/same.woff2'), Buffer.from([1, 2, 3]));
+    writeFileSync(join(dir, 'resources/fonts/changed.woff2'), Buffer.from([1, 2, 3]));
+    writeFileSync(join(dir, 'resources/fonts/removed.woff2'), Buffer.from([9]));
+    const files = new Map([
+      ['resources/fonts/same.woff2', Buffer.from([1, 2, 3])],
+      ['resources/fonts/changed.woff2', Buffer.from([1, 2, 4])],
+    ]);
+
+    expect(findStaleFiles(files, dir)).toEqual([
+      'resources/fonts/changed.woff2',
+      'resources/fonts/removed.woff2',
+    ]);
+  });
+
+  it('finds the committed theme up to date with its sources', () => {
+    const files = new Map([
+      ...renderTheme(readCatalogues()),
+      ...renderResources(readResourceSources()),
+    ]);
+    expect(findStaleFiles(files, THEME_DIR)).toEqual([]);
+  });
+});
+
+describe('findUnknownFiles', () => {
+  /** A theme folder with the given files, all empty. */
+  const themeWith = (paths) => {
+    const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
+    for (const path of paths) {
+      mkdirSync(join(dir, path, '..'), { recursive: true });
+      writeFileSync(join(dir, path), '');
+    }
+    return dir;
+  };
+
+  it('lists a file anywhere in the theme that is neither generated nor hand-written', () => {
+    const dir = themeWith([
+      'theme.properties',
+      ...HAND_WRITTEN_FILES,
+      'resources/css/trybun-tokens.css',
+      'resources/css/old.css',
+      'resources/js/old.js',
+      'login.ftl',
+      'messages/messages_de.properties',
+    ]);
+    const files = new Map([
+      ['theme.properties', ''],
+      ['resources/css/trybun-tokens.css', ''],
+    ]);
+
+    // A stale file of a generated folder is findStaleFiles' (the generator removes it).
+    expect(findUnknownFiles(files, dir)).toEqual({
+      unknown: ['login.ftl', 'resources/css/old.css', 'resources/js/old.js'],
+      missing: [],
+    });
+  });
+
+  it('lists the hand-written files that are missing apart from the unknown ones', () => {
+    expect(findUnknownFiles(new Map(), themeWith([]))).toEqual({
+      unknown: [],
+      missing: [...HAND_WRITTEN_FILES].sort(),
+    });
+  });
+
+  it('leaves out a file that git ignores, such as an editor swap file', () => {
+    // The theme is a folder of a repository, as in Trybun.
+    const repository = mkdtempSync(join(tmpdir(), 'keycloak-repository-'));
+    execFileSync('git', ['init', '--quiet'], { cwd: repository });
+    writeFileSync(join(repository, '.gitignore'), '*.swp\n');
+    const dir = join(repository, 'theme');
+    for (const path of [
+      ...HAND_WRITTEN_FILES,
+      'resources/css/.trybun.css.swp',
+      // git quotes a path with non-ASCII letters unless it is asked for NUL-separated output.
+      'resources/css/.zażółć.css.swp',
+      'stray.txt',
+    ]) {
+      mkdirSync(join(dir, path, '..'), { recursive: true });
+      writeFileSync(join(dir, path), '');
+    }
+
+    expect(findUnknownFiles(new Map(), dir).unknown).toEqual(['stray.txt']);
+  });
+
+  it('finds nothing unknown or missing in the committed theme', () => {
+    const files = new Map([
+      ...renderTheme(readCatalogues()),
+      ...renderResources(readResourceSources()),
+    ]);
+    expect(findUnknownFiles(files, THEME_DIR)).toEqual({ unknown: [], missing: [] });
+  });
+});
+
+describe('renderResources', () => {
+  it('writes the tokens, the Latin font files and the font licence', () => {
+    const files = renderResources(readResourceSources());
+    expect([...files.keys()].sort()).toEqual([
+      'resources/css/trybun-tokens.css',
+      'resources/fonts/LICENSE',
+      'resources/fonts/manrope-latin-ext-wght-normal.woff2',
+      'resources/fonts/manrope-latin-wght-normal.woff2',
+      'resources/img/favicon.ico',
+      'resources/img/trybun-logo.svg',
+    ]);
+    expect(files.get('resources/css/trybun-tokens.css')).toContain('--trybun-primary: #');
+    expect(String(files.get('resources/fonts/LICENSE'))).toContain('SIL Open Font License');
+  });
+});
+
+describe('renderResources with a mark that still has text', () => {
+  it('fails, because an SVG shown as an image has no web fonts', () => {
+    const sources = readResourceSources();
+    expect(() =>
+      renderResources({
+        ...sources,
+        readBrand: (file) =>
+          file.endsWith('.svg')
+            ? Buffer.from('<svg><text>trybun</text></svg>')
+            : sources.readBrand(file),
+      }),
+    ).toThrow(/without <text>/);
+  });
+});
+
+/**
+ * The system colours of CSS Color 4 (§6.2) and its deprecated ones (Appendix A), in lower case;
+ * Chromium and WebKit accept each as a colour (`CSS.supports`, checked 2026-12-06).
+ */
+const SYSTEM_COLOURS = new Set(
+  [
+    'AccentColor',
+    'AccentColorText',
+    'ActiveText',
+    'ButtonBorder',
+    'ButtonFace',
+    'ButtonText',
+    'Canvas',
+    'CanvasText',
+    'Field',
+    'FieldText',
+    'GrayText',
+    'Highlight',
+    'HighlightText',
+    'LinkText',
+    'Mark',
+    'MarkText',
+    'SelectedItem',
+    'SelectedItemText',
+    'VisitedText',
+    'ActiveBorder',
+    'ActiveCaption',
+    'AppWorkspace',
+    'Background',
+    'ButtonHighlight',
+    'ButtonShadow',
+    'CaptionText',
+    'InactiveBorder',
+    'InactiveCaption',
+    'InactiveCaptionText',
+    'InfoBackground',
+    'InfoText',
+    'Menu',
+    'MenuText',
+    'Scrollbar',
+    'ThreeDDarkShadow',
+    'ThreeDFace',
+    'ThreeDHighlight',
+    'ThreeDLightShadow',
+    'ThreeDShadow',
+    'Window',
+    'WindowFrame',
+    'WindowText',
+  ].map((name) => name.toLowerCase()),
+);
+
+describe('the mapping layer resources/css/trybun.css', () => {
+  const tree = postcss.parse(readFileSync(join(THEME_DIR, 'resources/css/trybun.css'), 'utf8'));
+  /**
+   * The custom properties of the theme's own the file declares (`--theme-*`, `--keycloak-logo-url`).
+   * Not PatternFly's: PatternFly declares them again inside its components, so a reference to one
+   * need not resolve to the token the file gives it.
+   */
+  const declared = new Set();
+  tree.walkDecls((decl) => {
+    if (decl.prop.startsWith('--') && !decl.prop.startsWith('--pf-')) declared.add(decl.prop);
+  });
+  // The value of each declaration without what the rule allows: `--trybun-*` tokens, the file's own
+  // variables and URLs (the theme's files, the check icon). Selectors and media queries are not read.
+  const values = [];
+  /** The declarations outside the forced-colours rule. */
+  const ordinaryValues = [];
+  tree.walkDecls((decl) => {
+    const value = decl.value
+      .replaceAll(/var\((--[a-z0-9-]+)\)/gi, (call, name) =>
+        name.startsWith('--trybun-') || declared.has(name) ? '' : call,
+      )
+      .replaceAll(/url\('[^']*'\)/g, '')
+      // Strings (`content: '…'`) are text, not colours.
+      .replaceAll(/'[^']*'|"[^"]*"/g, "''");
+    values.push(`${decl.prop}: ${value}`);
+    const forced = decl.parent?.parent;
+    if (!(forced?.type === 'atrule' && forced.params === '(forced-colors: active)')) {
+      ordinaryValues.push(`${decl.prop}: ${value}`);
+    }
+  });
+  const css = values.join(';\n');
+
+  it.each([
+    ['a hex colour', /#[0-9a-f]{3,8}\b/i],
+    ['a colour function', /\b(?:rgb|rgba|hsl|hsla|hwb|oklch|oklab|lab|lch|color)\(/i],
+    ['a length with a unit', /\b\d*\.?\d+(?:px|rem|em|ch|ex|vh|vw|vmin|vmax|pt|cm|mm|in|pc|q)\b/i],
+    ['a variable of PatternFly or Keycloak', /var\(/i],
+    ['a colour of WebKit', /-webkit-[a-z-]*(?:color|link)\b/i],
+  ])('takes no %s, only --trybun-* tokens', (_, pattern) => {
+    expect(css).not.toMatch(pattern);
+  });
+
+  /**
+   * The words of the value of each declaration that are in `names`, as `property: word`. A font
+   * declaration is left out: its system fonts (`menu`) share names with colours.
+   */
+  const wordsIn = (declarations, names) =>
+    declarations
+      .filter((declaration) => !declaration.startsWith('font'))
+      .flatMap((declaration) => {
+        const [property, ...value] = declaration.split(':');
+        return (value.join(':').match(/[a-z]+/gi) ?? [])
+          .filter((word) => names.has(word.toLowerCase()))
+          .map((word) => `${property}: ${word}`);
+      });
+
+  it('takes the colours of the system only under forced colours', () => {
+    expect(wordsIn(ordinaryValues, SYSTEM_COLOURS)).toEqual([]);
+  });
+
+  it('takes no named colour of CSS, only --trybun-* tokens', () => {
+    expect(wordsIn(values, new Set(Object.keys(colourNames)))).toEqual([]);
+  });
+
+  it('is read by the theme after the generated tokens', () => {
+    const properties = readFileSync(join(THEME_DIR, 'theme.properties'), 'utf8');
+    expect(properties).toContain('styles=css/styles.css css/trybun-tokens.css css/trybun.css');
+    expect(properties).toContain('darkMode=false');
+  });
+});

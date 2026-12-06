@@ -1,0 +1,133 @@
+/*
+ * Generated from packages/ui/src/styles/globals.css and @fontsource-variable/manrope by
+ * scripts/generate-keycloak-theme.js. Do not edit: change the sources and run `pnpm build`.
+ */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('../fonts/manrope-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('../fonts/manrope-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+:root {
+  --trybun-deep-teal: #071f20;
+  --trybun-gold: #dca81c;
+  --trybun-neutral-1: #fbfdfd;
+  --trybun-neutral-2: #f7fafa;
+  --trybun-neutral-3: #eff3f3;
+  --trybun-neutral-4: #e7ecec;
+  --trybun-neutral-5: #e0e6e6;
+  --trybun-neutral-6: #d8dfdf;
+  --trybun-neutral-7: #cdd5d4;
+  --trybun-neutral-8: #bbc4c3;
+  --trybun-neutral-9: #778181;
+  --trybun-neutral-10: #717b7b;
+  --trybun-neutral-11: #566060;
+  --trybun-neutral-12: #152120;
+  --trybun-brand-1: #f7fdfd;
+  --trybun-brand-2: #eff9f8;
+  --trybun-brand-3: #def4f2;
+  --trybun-brand-4: #d1edeb;
+  --trybun-brand-5: #c1e5e2;
+  --trybun-brand-6: #b0d9d6;
+  --trybun-brand-7: #98c9c5;
+  --trybun-brand-8: #74b2ad;
+  --trybun-brand-9: #035f5c;
+  --trybun-brand-10: #01504d;
+  --trybun-brand-11: #035f5c;
+  --trybun-brand-12: #022d2b;
+  --trybun-background: #ffffff;
+  --trybun-foreground: #152120;
+  --trybun-card: #ffffff;
+  --trybun-card-foreground: #152120;
+  --trybun-popover: #ffffff;
+  --trybun-popover-foreground: #152120;
+  --trybun-sidebar: #f7fafa;
+  --trybun-sunken: #f7fafa;
+  --trybun-primary: #035f5c;
+  --trybun-primary-foreground: #ffffff;
+  --trybun-primary-hover: #01504d;
+  --trybun-secondary: #eff3f3;
+  --trybun-secondary-foreground: #152120;
+  --trybun-muted: #eff3f3;
+  --trybun-muted-foreground: #566060;
+  --trybun-accent: #e7ecec;
+  --trybun-accent-foreground: #152120;
+  --trybun-accent-active: #e0e6e6;
+  --trybun-destructive: #c10007;
+  --trybun-destructive-foreground: #ffffff;
+  --trybun-destructive-hover: #a20306;
+  --trybun-destructive-subtle: #fef0ee;
+  --trybun-destructive-text: #8c2d28;
+  --trybun-destructive-border: #f2a89e;
+  --trybun-success: #008236;
+  --trybun-success-foreground: #ffffff;
+  --trybun-success-hover: #036e2d;
+  --trybun-success-subtle: #e6fae9;
+  --trybun-success-text: #03642b;
+  --trybun-success-border: #94cf9f;
+  --trybun-warning: #bb4d00;
+  --trybun-warning-foreground: #ffffff;
+  --trybun-warning-hover: #a04102;
+  --trybun-warning-subtle: #fef0e9;
+  --trybun-warning-text: #833b01;
+  --trybun-warning-border: #eead89;
+  --trybun-info: #2563eb;
+  --trybun-info-foreground: #ffffff;
+  --trybun-info-hover: #124fd6;
+  --trybun-info-subtle: #eef4ff;
+  --trybun-info-text: #284e99;
+  --trybun-info-border: #9ebef8;
+  --trybun-link: #035f5c;
+  --trybun-border: #d8dfdf;
+  --trybun-border-hover: #bbc4c3;
+  --trybun-input: #778181;
+  --trybun-input-hover: #717b7b;
+  --trybun-ring: #035f5c;
+  --trybun-selected: #def4f2;
+  --trybun-overlay: rgb(21 33 32 / 40%);
+  --trybun-shadow-raised: 0 1px 2px rgb(21 33 32 / 0.08), 0 4px 12px -2px rgb(21 33 32 / 0.12);
+  --trybun-shadow-overlay: 0 1px 2px rgb(21 33 32 / 0.06), 0 8px 24px -4px rgb(21 33 32 / 0.14);
+  --trybun-shadow-modal: 0 2px 4px rgb(21 33 32 / 0.06), 0 16px 40px -8px rgb(21 33 32 / 0.2);
+  --trybun-brand-accent: #dca81c;
+  --trybun-focus-ring-width: 2px;
+  --trybun-focus-ring-offset: 2px;
+  --trybun-focus-ring-bordered-width: 1px;
+  --trybun-border-width: 1px;
+  --trybun-control-height: 2.75rem;
+  --trybun-control-sm-height: 2.75rem;
+  --trybun-menu-item-height: 2.75rem;
+  --trybun-nav-item-height: 2.75rem;
+  --trybun-row-height: 2.75rem;
+  --trybun-target-min: 2.75rem;
+  --trybun-choice-size: 1rem;
+  --trybun-hit-area: 2.75rem;
+  --trybun-font-sans: 'Manrope', system-ui, sans-serif;
+  --trybun-radius-inner: 0.25rem;
+  --trybun-radius-control: 0.375rem;
+  --trybun-radius-container: 0.5rem;
+  --trybun-radius-dialog: 0.75rem;
+}
+
+@media (width >= 80rem) and (pointer: fine) {
+  :root {
+    --trybun-control-height: 2rem;
+    --trybun-control-sm-height: 1.75rem;
+    --trybun-menu-item-height: 2rem;
+    --trybun-nav-item-height: 2rem;
+    --trybun-row-height: 2.5rem;
+    --trybun-target-min: 0px;
+    --trybun-hit-area: 1.5rem;
+  }
+}

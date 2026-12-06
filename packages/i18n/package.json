@@ -11,8 +11,7 @@
     "./pseudo/messages": "./src/pseudo/messages.ts"
   },
   "scripts": {
-    "build": "node scripts/generate-keycloak-theme.js",
-    "lint": "eslint . && node scripts/generate-keycloak-theme.js --check",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
