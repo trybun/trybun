@@ -14,7 +14,13 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, sep } from 'node:path';
 import process from 'node:process';
-import { isArgumentElement, isLiteralElement, parse } from '@formatjs/icu-messageformat-parser';
+import {
+  isArgumentElement,
+  isLiteralElement,
+  isPluralElement,
+  isPoundElement,
+  parse,
+} from '@formatjs/icu-messageformat-parser';
 import { FONT_FILES, readFontFaces, readTokens, renderTokens } from './keycloak-theme-tokens.js';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -51,9 +57,33 @@ const HEADER = [
 // A Keycloak message key, e.g. `doLogIn` or `requiredAction.CONFIGURE_TOTP`.
 const KEY = /^[A-Za-z][A-Za-z0-9._-]*$/;
 
+/** A positional argument of Keycloak (`0`, `1`…). */
+const POSITIONAL = /^\d+$/;
+
+/**
+ * One case of an ICU `plural` as the text of a Java `ChoiceFormat` case: literal text, and `#` as
+ * the argument. The text may not hold the characters a choice case or a message format reads.
+ * @param {import('@formatjs/icu-messageformat-parser').MessageFormatElement[]} elements
+ * @param {string} argument
+ * @param {string} message
+ */
+function toChoiceCase(elements, argument, message) {
+  return elements
+    .map((element) => {
+      if (isPoundElement(element)) return `{${argument}}`;
+      if (isLiteralElement(element) && !/[|#<≤{}']/.test(element.value)) return element.value;
+      throw new Error(`A plural case holds only text and #, without | # < ≤ { } ': ${message}`);
+    })
+    .join('');
+}
+
 /**
  * An ICU message as a Java `MessageFormat` pattern, which Keycloak applies to its messages.
- * Keycloak passes positional arguments, so only literal text and `{0}`, `{1}`… are allowed.
+ * Keycloak passes positional arguments, so only literal text, `{0}`, `{1}`… and a `plural` of a
+ * positional argument with the cases `one` and `other` are allowed. A `plural` becomes a Java
+ * `ChoiceFormat` in Keycloak's own form, `{0,choice,0#other|1#one|1<other}`: `one` for 1 and
+ * `other` for every other number, 0 included – enough for the Polish genitive of the link-expiry
+ * units ("1 minuty", "2 minut", "22 minut"; change specification 2026-12-05, point 2).
  * @param {string} message
  */
 export function toJavaMessageFormat(message) {
@@ -62,10 +92,22 @@ export function toJavaMessageFormat(message) {
       if (isLiteralElement(element)) {
         return element.value.replaceAll("'", "''").replaceAll(/[{}]/g, "'$&'");
       }
-      if (isArgumentElement(element) && /^\d+$/.test(element.value)) {
+      if (isArgumentElement(element) && POSITIONAL.test(element.value)) {
         return `{${element.value}}`;
       }
-      throw new Error(`Only text and positional arguments ({0}) are allowed: ${message}`);
+      if (isPluralElement(element) && POSITIONAL.test(element.value)) {
+        const cases = Object.keys(element.options).sort().join(',');
+        if (element.pluralType !== 'cardinal' || element.offset !== 0 || cases !== 'one,other') {
+          throw new Error(`A plural has exactly the cases one and other, no offset: ${message}`);
+        }
+        const [one, other] = ['one', 'other'].map((name) =>
+          toChoiceCase(element.options[name].value, element.value, message),
+        );
+        return `{${element.value},choice,0#${other}|1#${one}|1<${other}}`;
+      }
+      throw new Error(
+        `Only text, positional arguments ({0}) and their plural are allowed: ${message}`,
+      );
     })
     .join('');
 }

@@ -30,9 +30,67 @@ describe('toJavaMessageFormat', () => {
   it.each(['Hello {name}', '{count, plural, one {#} other {#}}', '<b>bold</b>'])(
     'rejects %s, which Keycloak cannot format',
     (message) => {
-      expect(() => toJavaMessageFormat(message)).toThrow(/Only text and positional arguments/);
+      expect(() => toJavaMessageFormat(message)).toThrow(
+        /Only text, positional arguments \(\{0\}\) and their plural are allowed/,
+      );
     },
   );
+
+  describe('plural', () => {
+    /**
+     * The case a Java `ChoiceFormat` picks for a number: the last limit at or below it, `n#` for
+     * "from n", `n<` for "above n" (java.text.ChoiceFormat). Checked against Java 21's
+     * MessageFormat for the patterns below (#685).
+     */
+    const choose = (pattern, number) => {
+      const [, argument, body] = /^\{(\d+),choice,(.*)\}$/.exec(pattern) ?? [];
+      let picked = '';
+      for (const choice of body.split('|')) {
+        const [, limit, kind, text] = /^(\d+)([#<])(.*)$/.exec(choice) ?? [];
+        const from = Number(limit);
+        if (kind === '#' ? number >= from : number > from) picked = text;
+      }
+      return picked.replaceAll(`{${argument}}`, String(number));
+    };
+
+    it("writes Keycloak's form, one for 1 and other for every other number", () => {
+      expect(toJavaMessageFormat('{0, plural, one {minuty} other {minut}}')).toBe(
+        '{0,choice,0#minut|1#minuty|1<minut}',
+      );
+    });
+
+    it.each([
+      [1, 'w ciągu 1 minuty'],
+      [2, 'w ciągu 2 minut'],
+      [5, 'w ciągu 5 minut'],
+      [12, 'w ciągu 12 minut'],
+      [22, 'w ciągu 22 minut'],
+      [0, 'w ciągu 0 minut'],
+    ])('gives the Polish genitive for %i: %s', (number, expected) => {
+      const pattern = toJavaMessageFormat('{0, plural, one {# minuty} other {# minut}}');
+      expect(`w ciągu ${choose(pattern, number)}`).toBe(expected);
+    });
+
+    it('turns # into the argument of the plural', () => {
+      expect(toJavaMessageFormat('{1, plural, one {# day} other {# days}} left')).toBe(
+        '{1,choice,0#{1} days|1#{1} day|1<{1} days} left',
+      );
+    });
+
+    it.each([
+      ['{0, plural, one {a} few {b} other {c}}', /exactly the cases one and other/],
+      ['{0, plural, =0 {none} one {a} other {b}}', /exactly the cases one and other/],
+      ['{0, plural, other {only}}', /exactly the cases one and other/],
+      ['{0, plural, offset:1 one {a} other {b}}', /exactly the cases one and other/],
+      ['{0, selectordinal, one {#st} other {#th}}', /exactly the cases one and other/],
+      ['{0, plural, one {a|b} other {c}}', /holds only text and #/],
+      ['{0, plural, one {a≤b} other {c}}', /holds only text and #/],
+      ["{0, plural, one {it''s} other {c}}", /holds only text and #/],
+      ['{0, plural, one {{1}} other {c}}', /holds only text and #/],
+    ])('rejects %s', (message, error) => {
+      expect(() => toJavaMessageFormat(message)).toThrow(error);
+    });
+  });
 });
 
 describe('renderTheme', () => {
