@@ -19,6 +19,42 @@ import {
   toJavaMessageFormat,
 } from './generate-keycloak-theme.js';
 
+/**
+ * The case a Java `ChoiceFormat` picks for a number: the last limit at or below it, `n#` for
+ * "from n", `n<` for "above n" (java.text.ChoiceFormat). Checked against Java 21's
+ * MessageFormat for the patterns below (#685).
+ */
+function choose(pattern, number) {
+  const [, argument, body] = /^\{(\d+),choice,(.*)\}$/.exec(pattern) ?? [];
+  let picked = '';
+  for (const choice of body.split('|')) {
+    const [, limit, kind, text] = /^(\d+)([#<])(.*)$/.exec(choice) ?? [];
+    const from = Number(limit);
+    if (kind === '#' ? number >= from : number > from) picked = text;
+  }
+  return picked.replaceAll(`{${argument}}`, String(number));
+}
+
+/** A Java message with its choice formats picked for a number, the rest of the text kept. */
+function formatChoices(message, number) {
+  let result = '';
+  let index = 0;
+  for (let start = message.indexOf('{', index); start !== -1; start = message.indexOf('{', index)) {
+    let depth = 0;
+    let end = start;
+    do {
+      if (message[end] === '{') depth += 1;
+      if (message[end] === '}') depth -= 1;
+      end += 1;
+    } while (depth > 0);
+    const part = message.slice(start, end);
+    result +=
+      message.slice(index, start) + (/^\{\d+,choice,/.test(part) ? choose(part, number) : part);
+    index = end;
+  }
+  return result + message.slice(index);
+}
+
 describe('toJavaMessageFormat', () => {
   it.each([
     ['Sign in to Trybun', 'Sign in to Trybun'],
@@ -39,22 +75,6 @@ describe('toJavaMessageFormat', () => {
   );
 
   describe('plural', () => {
-    /**
-     * The case a Java `ChoiceFormat` picks for a number: the last limit at or below it, `n#` for
-     * "from n", `n<` for "above n" (java.text.ChoiceFormat). Checked against Java 21's
-     * MessageFormat for the patterns below (#685).
-     */
-    const choose = (pattern, number) => {
-      const [, argument, body] = /^\{(\d+),choice,(.*)\}$/.exec(pattern) ?? [];
-      let picked = '';
-      for (const choice of body.split('|')) {
-        const [, limit, kind, text] = /^(\d+)([#<])(.*)$/.exec(choice) ?? [];
-        const from = Number(limit);
-        if (kind === '#' ? number >= from : number > from) picked = text;
-      }
-      return picked.replaceAll(`{${argument}}`, String(number));
-    };
-
     it("writes Keycloak's form, one for 1 and other for every other number", () => {
       expect(toJavaMessageFormat('{0, plural, one {minuty} other {minut}}')).toBe(
         '{0,choice,0#minut|1#minuty|1<minut}',
@@ -92,6 +112,36 @@ describe('toJavaMessageFormat', () => {
     ])('rejects %s', (message, error) => {
       expect(() => toJavaMessageFormat(message)).toThrow(error);
     });
+  });
+});
+
+describe('the link-expiry units and days of the catalogues', () => {
+  /** "w ciągu {n} {unit}": Keycloak writes the number, a space and the unit (LinkExpirationFormatterMethod). */
+  const expiry = (locale, unit, number) => {
+    const message =
+      readCatalogues()[locale].keycloak.email[`linkExpirationFormatter.timePeriodUnit.${unit}`];
+    return `${number} ${choose(toJavaMessageFormat(message), number)}`;
+  };
+
+  it.each([
+    ['pl', 'seconds', ['1 sekundy', '2 sekund', '5 sekund', '12 sekund', '22 sekund']],
+    ['pl', 'minutes', ['1 minuty', '2 minut', '5 minut', '12 minut', '22 minut']],
+    ['pl', 'hours', ['1 godziny', '2 godzin', '5 godzin', '12 godzin', '22 godzin']],
+    ['pl', 'days', ['1 dnia', '2 dni', '5 dni', '12 dni', '22 dni']],
+    ['en', 'minutes', ['1 minute', '2 minutes', '5 minutes', '12 minutes', '22 minutes']],
+    ['en', 'days', ['1 day', '2 days', '5 days', '12 days', '22 days']],
+  ])('gives "%s" %s after "within" for 1, 2, 5, 12 and 22', (locale, unit, expected) => {
+    expect([1, 2, 5, 12, 22].map((number) => expiry(locale, unit, number))).toEqual(expected);
+  });
+
+  it.each([
+    ['pl', ['Pozostały czas: 1 dzień', 'Pozostały czas: 2 dni', 'Pozostały czas: 22 dni']],
+    ['en', ['Time left: 1 day', 'Time left: 2 days', 'Time left: 22 days']],
+  ])('counts the days left of a workflow notice (%s)', (locale, expected) => {
+    const message = toJavaMessageFormat(
+      readCatalogues()[locale].keycloak.email.accountNotificationTimeRemaining,
+    );
+    expect([1, 2, 22].map((number) => formatChoices(message, number))).toEqual(expected);
   });
 });
 
