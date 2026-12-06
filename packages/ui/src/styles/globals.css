@@ -148,6 +148,13 @@
   --nav-item-height: 2.75rem;
   --row-height: 2.75rem;
   --target-min: 2.75rem;
+  /*
+   * A choice (checkbox, radio): its 16 px box, and its hit area – 44 px for touch, 24 px when
+   * compact (WCAG 2.5.8). The components size them with `size-(--choice-size)` and
+   * `after:size-(--hit-area)`; the Keycloak theme reads them too.
+   */
+  --choice-size: 1rem;
+  --hit-area: 2.75rem;
 }
 
 /* Compact sizes: the same condition as Tailwind's `xl:pointer-fine:` variant (80rem, a fine pointer). */
@@ -159,6 +166,7 @@
     --nav-item-height: 2rem;
     --row-height: 2.5rem;
     --target-min: 0px;
+    --hit-area: 1.5rem;
   }
 }
 

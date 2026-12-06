@@ -102,10 +102,12 @@ The research note above compares the options and records a probe on Keycloak 26.
    - **Widths:** the focus indicator and the borders take their widths from `--focus-ring-width`, `--focus-ring-offset`, `--focus-ring-bordered-width` and `--border-width`, variables added to `:root` of `globals.css` with the values of the Tailwind utilities the components use (`ring-2`, `ring-offset-2`, `ring-1`, `border`).
    - **Form fields:** the text colour of the product, a boundary of `--input` (3:1, WCAG 1.4.11), and the danger colour on an invalid field (`aria-invalid`). PatternFly's underline is removed.
    - **Focus, by kind of control (§13.4):**
-     - a bordered control (field, the language selector `<select>`, checkbox, outlined button) gets the border in `--ring` plus a 1 px ring;
-     - a borderless element (text link, password toggle) gets a 2 px ring;
+     - a bordered control (field, the language selector `<select>`, outlined button, and a button joined to a field: the password toggle and "Restart login", which PatternFly 5 draws as part of the field's group) gets the border in `--ring` plus a 1 px ring;
+     - a borderless element (text link) gets a 2 px ring;
+     - a checkbox, as `Checkbox` of the application, gets the border in `--ring` and a 2 px ring after a 2 px gap;
      - a filled button gets a 2 px ring after a 2 px gap in the background colour;
      - an invalid field keeps the danger colour of §13.4.
+   - **Checkboxes:** drawn on the real input as `Checkbox` of the application (`appearance: none`, as Primer does; `accent-color` sets neither the border nor the size, nor the colour of the check in Safari): `--choice-size`, the `--input` border, the `--primary` fill with the application's check icon as a mask, and a hit area of `--hit-area` (44 px, 24 px compact). Both are new variables of `globals.css`, which `Checkbox` and `RadioGroupItem` of the application use too. Under forced colours the box takes `CanvasText`, a checked one `Highlight` with the check in `HighlightText`.
    - **Forced colours:** a 2 px outline in `Highlight` only on the focused element; no shadows.
    - **The card:** `--radius-dialog`, `--shadow-raised`, the `--sunken` page background, the brand top border.
    - **Identity-provider buttons:** styled by their button classes, not by the icon classes that Keycloak 26.8 changed (#50992).
@@ -268,3 +270,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-05 – Approved by the maintainer (merge of #689).
 - 2026-12-05 – Implementation pull request (1): `postcss` resolves to 8.5.32; the favicon by the file `img/favicon.ico` instead of the `favicons` property; the mark as `img/trybun-logo.svg`; width variables in `globals.css`; links as tall as a control on large screens; `js/trybun-accessibility.js` for keycloak#54597; issues #690 (stale theme after an update), #691 (unreachable pages), #692 (Keycloak 27).
 - 2026-12-06 – Review 1 (#693): status colours, inline alert backgrounds, the `*--dark-*` variables and the "Restart login" tooltip in the mapping layer; no PatternFly shadow on the card below 576 px; the colour check as an allow-list of the tokens instead of "no PatternFly blue"; the "e-mail sent" page; the focus check covers the kinds of control each page names, invalid fields and the gap of a filled button.
+- 2026-12-06 – Review 1 (#693), m1 and m2: checkboxes as the application's (`appearance: none`, `--choice-size`, `--hit-area`); the password toggle and "Restart login" are bordered as part of their field (point 5 named the toggle borderless). The change-password page with its checkbox joins the E2E pages in implementation pull request (2); a manual measurement with `rememberMe` on is recorded on #693.

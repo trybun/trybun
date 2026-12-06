@@ -387,8 +387,14 @@ for (const keycloakPage of PAGES) {
             expect(focus.outlineOffset, 'filled button: after a gap').toBe(tokens.offset);
             break;
           }
-          case 'link':
           case 'checkbox': {
+            // As in the application: the border in the ring colour and a 2 px ring after a gap.
+            expect(focus.border, 'checkbox: the border').toBe(tokens.ring);
+            expect(focus.outline, 'checkbox: a 2 px ring').toBe(`solid 2px ${tokens.ring}`);
+            expect(focus.outlineOffset, 'checkbox: after a gap').toBe(tokens.offset);
+            break;
+          }
+          case 'link': {
             expect(focus.outline, `${focus.kind}: a 2 px ring`).toBe(`solid 2px ${tokens.ring}`);
             break;
           }

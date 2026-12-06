@@ -4,8 +4,8 @@ import { Checkbox as CheckboxPrimitive } from '@base-ui/react/checkbox';
 import { cn } from '@trybun/ui/lib/utils';
 import { CheckIcon } from 'lucide-react';
 
-// The box is 16 px; the `after` element extends the hit area to 44 px on phones and tablets (§2.9)
-// and to 24 px on desktop with a precise pointer, so an unlabelled checkbox meets WCAG 2.5.8 by its
+// The box is 16 px (`--choice-size`); the `after` element extends the hit area (`--hit-area`) to
+// 44 px on phones and tablets (§2.9) and to 24 px on desktop with a precise pointer, so an unlabelled checkbox meets WCAG 2.5.8 by its
 // size (#658). It has a fixed size and is centred on the box, not set by insets: an inset counts
 // from inside the border, and browsers round a border down to whole device pixels (CSS Values 4),
 // so at 150 % a 1 px border is 0.67 px and an inset area would grow. Inside a choice card – a
@@ -16,7 +16,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        'peer relative flex size-4 shrink-0 items-center justify-center rounded-inner border border-input transition-colors group-has-[:focus-visible]/field-label:ring-0! group-has-[:focus-visible]/field-label:ring-offset-0! group-has-[:focus-visible]/field-label:not-data-checked:border-input! after:absolute after:top-1/2 after:left-1/2 after:size-11 after:-translate-1/2 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive aria-invalid:aria-checked:border-primary xl:pointer-fine:after:size-6 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary data-disabled:cursor-not-allowed data-disabled:opacity-50',
+        'peer relative flex size-(--choice-size) shrink-0 items-center justify-center rounded-inner border border-input transition-colors group-has-[:focus-visible]/field-label:ring-0! group-has-[:focus-visible]/field-label:ring-offset-0! group-has-[:focus-visible]/field-label:not-data-checked:border-input! after:absolute after:top-1/2 after:left-1/2 after:size-(--hit-area) after:-translate-1/2 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive aria-invalid:aria-checked:border-primary data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary data-disabled:cursor-not-allowed data-disabled:opacity-50',
         className,
       )}
       {...props}

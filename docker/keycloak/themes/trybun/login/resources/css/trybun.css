@@ -203,7 +203,7 @@
 /* Checkboxes with their labels ("Remember me", "Sign out from other devices"). */
 .pf-v5-c-check {
   align-items: center;
-  min-block-size: var(--trybun-target-min);
+  min-block-size: var(--trybun-hit-area);
 }
 
 .pf-v5-c-check__input,
@@ -211,8 +211,47 @@
   align-self: center;
 }
 
+/*
+ * The checkbox of the application (`Checkbox` of packages/ui), drawn on the real input, as Primer
+ * does: `accent-color` can set neither its border nor its size, nor the colour of the check in
+ * Safari. The check is the application's icon (lucide `check`, ISC) as a mask, filled with the
+ * text colour of the primary fill.
+ */
 .pf-v5-c-check__input {
-  accent-color: var(--trybun-primary);
+  appearance: none;
+  display: grid;
+  place-content: center;
+  inline-size: var(--trybun-choice-size);
+  block-size: var(--trybun-choice-size);
+  margin: 0;
+  border: var(--trybun-border-width) solid var(--trybun-input);
+  border-radius: var(--trybun-radius-inner);
+  background-color: transparent;
+  transform: none;
+}
+
+.pf-v5-c-check__input::before {
+  content: '';
+  inline-size: calc(var(--trybun-choice-size) * 0.875);
+  block-size: calc(var(--trybun-choice-size) * 0.875);
+  background-color: var(--trybun-primary-foreground);
+  mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 6 9 17l-5-5%22/%3E%3C/svg%3E')
+    center / contain no-repeat;
+  visibility: hidden;
+}
+
+.pf-v5-c-check__input:checked {
+  border-color: var(--trybun-primary);
+  background-color: var(--trybun-primary);
+}
+
+.pf-v5-c-check__input:checked::before {
+  visibility: visible;
+}
+
+.pf-v5-c-check__input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 /*
@@ -248,11 +287,17 @@
 
 .pf-v5-c-login a:not(.pf-v5-c-button):focus-visible,
 .pf-v5-c-button.pf-m-link:focus-visible,
-.pf-v5-c-button.pf-m-plain:focus-visible,
-.pf-v5-c-check__input:focus-visible {
+.pf-v5-c-button.pf-m-plain:focus-visible {
   outline: var(--trybun-focus-ring-width) solid var(--trybun-ring);
   outline-offset: var(--trybun-focus-ring-offset);
   border-radius: var(--trybun-radius-inner);
+}
+
+/* A checkbox as in the application: the border in the ring colour and a 2 px ring after a gap. */
+.pf-v5-c-check__input:focus-visible {
+  border-color: var(--trybun-ring);
+  outline: var(--trybun-focus-ring-width) solid var(--trybun-ring);
+  outline-offset: var(--trybun-focus-ring-offset);
 }
 
 .pf-v5-c-button.pf-m-primary:focus-visible {
@@ -278,5 +323,26 @@
 
   .pf-v5-c-form-control > :focus-visible {
     outline: none;
+  }
+
+  /*
+   * The drawn checkbox in system colours: forced colours replace its fill, so the check takes the
+   * text colour of a selection on the selection colour.
+   */
+  .pf-v5-c-check__input {
+    border-color: CanvasText;
+  }
+
+  .pf-v5-c-check__input:checked {
+    border-color: Highlight;
+    background-color: Highlight;
+  }
+
+  .pf-v5-c-check__input::before {
+    background-color: HighlightText;
+  }
+
+  .pf-v5-c-check__input:disabled {
+    border-color: GrayText;
   }
 }
