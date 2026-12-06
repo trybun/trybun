@@ -27,6 +27,8 @@ interface Realm {
   displayNameHtml?: string;
   bruteForceProtected?: boolean;
   registrationAllowed?: boolean;
+  loginTheme?: string;
+  emailTheme?: string;
   registrationEmailAsUsername?: boolean;
   editUsernameAllowed?: boolean;
 }
@@ -91,6 +93,8 @@ describe('Keycloak realm configuration', () => {
       bruteForceProtected: true,
       failureFactor: 5,
       registrationAllowed: false,
+      loginTheme: 'trybun',
+      emailTheme: 'trybun',
     });
   });
 

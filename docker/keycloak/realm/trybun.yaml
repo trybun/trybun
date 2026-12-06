@@ -27,6 +27,9 @@ internationalizationEnabled: true
 supportedLocales: [en, pl]
 defaultLocale: $(env:TRYBUN_DEFAULT_LANGUAGE:-en)
 loginTheme: trybun
+# E-mails (§13.1, change specification 2026-12-05-keycloak-sign-in-theme.md): the e-mail theme of
+# `trybun`, with Trybun's layout and texts, in the language of the user's `locale` attribute.
+emailTheme: trybun
 
 # Password policy (§7.4, §13.5): OWASP ASVS 5.0 and NIST SP 800-63B – at least 15 and at most 64
 # characters, not the e-mail address or user name, not in the blocklist of common passwords

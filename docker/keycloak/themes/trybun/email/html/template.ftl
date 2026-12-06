@@ -17,7 +17,7 @@
 <style>
 p { margin: 0 0 16px; }
 h2 { margin: 0 0 16px; font-size: 20px; line-height: 28px; }
-a { color: #035f5c; text-decoration: underline; }
+a { color: #035f5c; text-decoration: underline; word-break: break-all; }
 ol, ul { margin: 0 0 16px; padding: 0 0 0 24px; }
 li { margin: 0 0 8px; }
 table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
@@ -41,7 +41,10 @@ table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt;
 </tr>
 <tr>
 <td bgcolor="#ffffff" style="background-color: #ffffff; border-radius: 0 0 12px 12px; padding: 16px 32px 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #152120;">
-<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #152120;">
+<#-- A link shows its address, which may be one long word (an action token). Keycloak's sanitizer
+  removes a style of the link itself, so the body breaks such a word instead of widening the
+  e-mail, and the style block breaks links anywhere (caniemail css-word-break). -->
+<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #152120; word-break: break-word; overflow-wrap: anywhere;">
 <#nested>
 </div>
 </td>

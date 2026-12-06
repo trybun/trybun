@@ -357,7 +357,7 @@ export function renderEmailLayout(tokens, header) {
 <style>
 p { margin: 0 0 16px; }
 h2 { margin: 0 0 16px; font-size: 20px; line-height: 28px; }
-a { color: ${link}; text-decoration: underline; }
+a { color: ${link}; text-decoration: underline; word-break: break-all; }
 ol, ul { margin: 0 0 16px; padding: 0 0 0 24px; }
 li { margin: 0 0 8px; }
 table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
@@ -381,7 +381,10 @@ table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt;
 </tr>
 <tr>
 <td bgcolor="${card}" style="background-color: ${card}; border-radius: 0 0 ${radius} ${radius}; padding: 16px 32px 16px; font-family: ${EMAIL_FONTS}; font-size: 16px; line-height: 24px; color: ${text};">
-<div style="font-family: ${EMAIL_FONTS}; font-size: 16px; line-height: 24px; color: ${text};">
+<#-- A link shows its address, which may be one long word (an action token). Keycloak's sanitizer
+  removes a style of the link itself, so the body breaks such a word instead of widening the
+  e-mail, and the style block breaks links anywhere (caniemail css-word-break). -->
+<div style="font-family: ${EMAIL_FONTS}; font-size: 16px; line-height: 24px; color: ${text}; word-break: break-word; overflow-wrap: anywhere;">
 <#nested>
 </div>
 </td>

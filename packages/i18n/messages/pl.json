@@ -1301,7 +1301,31 @@
     },
     "email": {
       "emailRoleDescription": "wiadomość e-mail",
-      "emailFooterReason": "Otrzymujesz tę wiadomość, ponieważ masz konto w {0}."
+      "emailFooterReason": "Otrzymujesz tę wiadomość, ponieważ masz konto w {0}.",
+      "passwordResetSubject": "Zresetuj hasło",
+      "passwordResetBody": "Ktoś poprosił o zresetowanie hasła do Twojego konta {2}. Jeśli to Ty, otwórz ten link, aby ustawić nowe hasło:\n\n{0}\n\nLink wygaśnie w ciągu {3}.\n\nJeśli to nie Ty, zignoruj tę wiadomość. Twoje hasło się nie zmieni.",
+      "passwordResetBodyHtml": "<p>Ktoś poprosił o zresetowanie hasła do Twojego konta {2}. Jeśli to Ty, otwórz ten link, aby ustawić nowe hasło:</p><p><link>{0}</link></p><p>Link wygaśnie w ciągu {3}.</p><p>Jeśli to nie Ty, zignoruj tę wiadomość. Twoje hasło się nie zmieni.</p>",
+      "executeActionsSubject": "Zaktualizuj konto",
+      "executeActionsBody": "Administrator prosi Cię o zaktualizowanie konta {2}. Do zrobienia: {3}.\n\nOtwórz ten link, aby zacząć:\n\n{0}\n\nLink wygaśnie w ciągu {4}.\n\nJeśli nie spodziewasz się tej prośby, zignoruj tę wiadomość i zapytaj Administratora. Na Twoim koncie nic się nie zmieni.",
+      "executeActionsBodyHtml": "<p>Administrator prosi Cię o zaktualizowanie konta {2}. Do zrobienia: {3}.</p><p>Otwórz ten link, aby zacząć:</p><p><link>{0}</link></p><p>Link wygaśnie w ciągu {4}.</p><p>Jeśli nie spodziewasz się tej prośby, zignoruj tę wiadomość i zapytaj Administratora. Na Twoim koncie nic się nie zmieni.</p>",
+      "requiredAction.CONFIGURE_TOTP": "skonfiguruj uwierzytelnianie dwuskładnikowe w aplikacji uwierzytelniającej",
+      "requiredAction.TERMS_AND_CONDITIONS": "zaakceptuj regulamin",
+      "requiredAction.UPDATE_PASSWORD": "ustaw nowe hasło",
+      "requiredAction.UPDATE_PROFILE": "zaktualizuj profil",
+      "requiredAction.VERIFY_EMAIL": "potwierdź adres e-mail",
+      "requiredAction.UPDATE_EMAIL": "zmień adres e-mail",
+      "requiredAction.VERIFY_PROFILE": "uzupełnij profil",
+      "requiredAction.delete_account": "usuń konto",
+      "requiredAction.delete_credential": "usuń metodę logowania",
+      "requiredAction.idp_link": "połącz dostawcę logowania",
+      "requiredAction.update_user_locale": "wybierz język",
+      "requiredAction.webauthn-register": "zarejestruj klucz bezpieczeństwa",
+      "requiredAction.webauthn-register-passwordless": "zarejestruj klucz dostępu",
+      "requiredAction.CONFIGURE_RECOVERY_AUTHN_CODES": "wygeneruj kody odzyskiwania",
+      "linkExpirationFormatter.timePeriodUnit.seconds": "{0, plural, one {sekundy} other {sekund}}",
+      "linkExpirationFormatter.timePeriodUnit.minutes": "{0, plural, one {minuty} other {minut}}",
+      "linkExpirationFormatter.timePeriodUnit.hours": "{0, plural, one {godziny} other {godzin}}",
+      "linkExpirationFormatter.timePeriodUnit.days": "{0, plural, one {dnia} other {dni}}"
     }
   }
 }

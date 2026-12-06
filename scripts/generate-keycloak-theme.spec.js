@@ -374,7 +374,10 @@ describe('the layout of the e-mails', () => {
     expect(layout).toContain('background-color: #f7fafa;');
     expect(layout).toContain('bgcolor="#ffffff"');
     expect(layout).toContain('border-top: 4px solid #035f5c;');
-    expect(layout).toContain('a { color: #035f5d; text-decoration: underline; }');
+    expect(layout).toContain(
+      'a { color: #035f5d; text-decoration: underline; word-break: break-all; }',
+    );
+    expect(layout).toContain('word-break: break-word; overflow-wrap: anywhere;');
     expect(layout).toContain('color: #152120;');
     expect(layout).toContain('color: #566060;');
     expect(layout).toContain('border-radius: 12px 12px 0 0;');
