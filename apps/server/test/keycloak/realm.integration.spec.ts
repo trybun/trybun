@@ -130,10 +130,23 @@ describe('Keycloak realm configuration', () => {
       });
     }
 
-    it('keeps the user name equal to the e-mail address', async () => {
+    it('keeps the user name equal to the e-mail address when the Administrator changes it', async () => {
       expect(await admin<Realm>('GET', '')).toMatchObject({
         registrationEmailAsUsername: true,
         editUsernameAllowed: false,
+      });
+      const username = await createUser({ team: false, otp: false });
+      const [created] = await admin<{ id: string }[]>(
+        'GET',
+        `/users?exact=true&username=${encodeURIComponent(username)}`,
+      );
+      const changed = `${randomUUID()}@example.com`;
+
+      await admin('PUT', `/users/${created?.id ?? ''}`, { email: changed, emailVerified: true });
+
+      expect(await admin('GET', `/users/${created?.id ?? ''}`)).toMatchObject({
+        email: changed,
+        username: changed,
       });
     });
 
@@ -154,13 +167,15 @@ describe('Keycloak realm configuration', () => {
       expect(email?.readOnly).toBe(true);
 
       const changed = `${randomUUID()}@example.com`;
-      await account(accessToken ?? '', 'POST', {
+      // Keycloak accepts the request and ignores the read-only attribute.
+      const update = await account(accessToken ?? '', 'POST', {
         id: current.id,
         username: current.username,
         email: changed,
         firstName: current.firstName,
         lastName: current.lastName,
       });
+      expect(update.status).toBe(204);
       const [user] = await admin<{ email: string; username: string }[]>(
         'GET',
         `/users?exact=true&username=${encodeURIComponent(username)}`,
