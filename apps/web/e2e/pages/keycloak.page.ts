@@ -70,6 +70,12 @@ export class KeycloakPage {
     await expect(this.page.getByRole('button', { name: TEXT.sendResetLink })).toBeVisible();
   }
 
+  /** The password-reset page with the error of an empty field. */
+  async submitEmptyPasswordReset(): Promise<void> {
+    await this.page.getByRole('button', { name: TEXT.sendResetLink }).click();
+    await expect(this.username).toHaveAttribute('aria-invalid', 'true');
+  }
+
   /** The notice that the e-mail is on its way, which Keycloak shows for any account. */
   async requestPasswordReset(email: string): Promise<void> {
     await this.username.fill(email);

@@ -38,7 +38,7 @@ type FocusKind =
   | 'invalid field'
   | 'select'
   | 'checkbox'
-  // A button joined to a field: the password toggle, "Restart login" by the username.
+  // A button joined to a field: the password toggle, "Restart sign-in" by the username.
   | 'field button'
   | 'filled button'
   | 'outlined button'
@@ -59,6 +59,8 @@ type PageTexts = {
   heading: string;
   /** Text above the first field, which it describes. */
   instruction?: string;
+  /** The accessible description of the first field (`aria-describedby`). */
+  fieldDescription?: string;
   fields?: readonly string[];
   buttons: readonly string[];
   links?: readonly string[];
@@ -98,6 +100,7 @@ const PAGES: readonly ReachablePage[] = [
     texts: (login) => ({
       heading: login.emailForgotTitle,
       instruction: login.emailInstruction,
+      fieldDescription: login.emailInstruction,
       fields: [login.email],
       buttons: [login.doSendResetLink],
       links: [login.backToLogin],
@@ -105,6 +108,24 @@ const PAGES: readonly ReachablePage[] = [
     open: async (keycloak) => {
       await keycloak.open();
       await keycloak.openPasswordReset();
+    },
+  },
+  {
+    name: 'password reset with an error',
+    focusKinds: ['filled button', 'invalid field', 'outlined button', 'select'],
+    texts: (login) => ({
+      heading: login.emailForgotTitle,
+      instruction: login.emailInstruction,
+      fieldDescription: `${login.emailInstruction} ${login.missingUsernameMessage}`,
+      fields: [login.email],
+      buttons: [login.doSendResetLink],
+      links: [login.backToLogin],
+      notices: [login.missingUsernameMessage],
+    }),
+    open: async (keycloak) => {
+      await keycloak.open();
+      await keycloak.openPasswordReset();
+      await keycloak.submitEmptyPasswordReset();
     },
   },
   {
@@ -330,6 +351,11 @@ for (const reachablePage of PAGES) {
           ]);
           expect((above?.y ?? Infinity) + (above?.height ?? 0)).toBeLessThanOrEqual(below?.y ?? 0);
         }
+        if (texts.fieldDescription !== undefined) {
+          await expect(page.getByRole('textbox').first()).toHaveAccessibleDescription(
+            texts.fieldDescription,
+          );
+        }
       });
 
       test(`shows the colours, the font and the mark of Trybun (${locale})`, async ({
@@ -407,7 +433,7 @@ for (const reachablePage of PAGES) {
       );
       for (const control of await controls.all()) {
         if (!(await control.isVisible())) continue;
-        // A button with no visible text (an icon: the password toggle, "Restart login") is a
+        // A button with no visible text (an icon: the password toggle, "Restart sign-in") is a
         // square target; a control with text grows with its text.
         const isIcon = await control.evaluate(
           (element) =>
