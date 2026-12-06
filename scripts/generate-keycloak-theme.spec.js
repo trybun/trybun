@@ -93,6 +93,49 @@ describe('toJavaMessageFormat', () => {
   });
 });
 
+describe('toJavaMessageFormat of an HTML e-mail body', () => {
+  const html = (message) => toJavaMessageFormat(message, { html: true });
+
+  it('turns the rich-text tags into HTML', () => {
+    expect(
+      html(
+        '<p>Open <link>{0}</link> within <strong>{1}</strong>.</p><br></br><ol><li>{2}</li></ol>',
+      ),
+    ).toBe(
+      '<p>Open <a href="{0}">{0}</a> within <strong>{1}</strong>.</p><br></br><ol><li>{2}</li></ol>',
+    );
+  });
+
+  it('escapes literal text for HTML and for MessageFormat', () => {
+    expect(html(`Tom & Jerry's "show" > {0}`)).toBe("Tom &amp; Jerry''s &quot;show&quot; &gt; {0}");
+  });
+
+  it('writes a self-closing tag, which the parser reads as text, as text', () => {
+    expect(html('a <br/> b <img/>')).toBe('a &lt;br/&gt; b &lt;img/&gt;');
+  });
+
+  it('keeps a plural inside a tag', () => {
+    expect(html('<p>{0, plural, one {# minute} other {# minutes}}</p>')).toBe(
+      '<p>{0,choice,0#{0} minutes|1#{0} minute|1<{0} minutes}</p>',
+    );
+  });
+
+  it.each([
+    '<b>bold</b>',
+    '<a>{0}</a>',
+    '<link>text</link>',
+    '<link>{0} and {1}</link>',
+    '<link>{url}</link>',
+    '<br>x</br>',
+  ])('rejects %s', (message) => {
+    expect(() => html(message)).toThrow(/Only <p>, <strong>, <ol>, <li>/);
+  });
+
+  it('rejects rich text outside an HTML body', () => {
+    expect(() => toJavaMessageFormat('<p>x</p>')).toThrow(/and their plural are allowed: /);
+  });
+});
+
 describe('renderTheme', () => {
   it('writes the login theme and one ASCII message file per locale', () => {
     const files = renderTheme({
@@ -119,7 +162,12 @@ describe('renderTheme', () => {
       pl: {
         keycloak: {
           login: { 'requiredAction.CONFIGURE_TOTP': 'Skonfiguruj aplikację' },
-          email: { 'requiredAction.CONFIGURE_TOTP': 'Konfiguracja aplikacji', 'a-b_c': 'x' },
+          email: {
+            'requiredAction.CONFIGURE_TOTP': 'Konfiguracja aplikacji',
+            'a-b_c': 'x',
+            bodyHtml: '<p>a & b</p>',
+            body: 'a & b',
+          },
         },
       },
       en: { keycloak: { email: { 'requiredAction.CONFIGURE_TOTP': 'Set up the app' } } },
@@ -138,7 +186,8 @@ describe('renderTheme', () => {
       /\nrequiredAction\.CONFIGURE_TOTP=Skonfiguruj aplikacj\\u0119\n$/,
     );
     expect(files.get('email/messages/messages_pl.properties')).toMatch(
-      /\na-b_c=x\nrequiredAction\.CONFIGURE_TOTP=Konfiguracja aplikacji\n$/,
+      // Only a key ending in Html takes rich text and HTML escaping.
+      /\na-b_c=x\nbody=a & b\nbodyHtml=<p>a &amp; b<\/p>\nrequiredAction\.CONFIGURE_TOTP=Konfiguracja aplikacji\n$/,
     );
     expect(files.get('login/messages/messages_en.properties')).not.toMatch(/requiredAction/);
   });

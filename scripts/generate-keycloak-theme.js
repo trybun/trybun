@@ -19,6 +19,7 @@ import {
   isLiteralElement,
   isPluralElement,
   isPoundElement,
+  isTagElement,
   parse,
 } from '@formatjs/icu-messageformat-parser';
 import { FONT_FILES, readFontFaces, readTokens, renderTokens } from './keycloak-theme-tokens.js';
@@ -77,20 +78,31 @@ function toChoiceCase(elements, argument, message) {
     .join('');
 }
 
+/** The rich-text tags of an HTML e-mail body that become the HTML element of the same name. */
+const HTML_TAGS = new Set(['p', 'strong', 'ol', 'li']);
+
+/** Literal text inside an HTML body: `&`, `<`, `>` and `"` as character references. */
+function escapeHtml(text) {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
 /**
- * An ICU message as a Java `MessageFormat` pattern, which Keycloak applies to its messages.
- * Keycloak passes positional arguments, so only literal text, `{0}`, `{1}`… and a `plural` of a
- * positional argument with the cases `one` and `other` are allowed. A `plural` becomes a Java
- * `ChoiceFormat` in Keycloak's own form, `{0,choice,0#other|1#one|1<other}`: `one` for 1 and
- * `other` for every other number, 0 included – enough for the Polish genitive of the link-expiry
- * units ("1 minuty", "2 minut", "22 minut"; change specification 2026-12-05, point 2).
- * @param {string} message
+ * ICU elements as a Java `MessageFormat` pattern.
+ * @param {import('@formatjs/icu-messageformat-parser').MessageFormatElement[]} elements
+ * @param {string} message the whole message, for the errors
+ * @param {boolean} html whether rich-text tags become HTML and literal text is HTML-escaped
+ * @returns {string}
  */
-export function toJavaMessageFormat(message) {
-  return parse(message)
+function toPattern(elements, message, html) {
+  return elements
     .map((element) => {
       if (isLiteralElement(element)) {
-        return element.value.replaceAll("'", "''").replaceAll(/[{}]/g, "'$&'");
+        const text = html ? escapeHtml(element.value) : element.value;
+        return text.replaceAll("'", "''").replaceAll(/[{}]/g, "'$&'");
       }
       if (isArgumentElement(element) && POSITIONAL.test(element.value)) {
         return `{${element.value}}`;
@@ -105,11 +117,50 @@ export function toJavaMessageFormat(message) {
         );
         return `{${element.value},choice,0#${other}|1#${one}|1<${other}}`;
       }
+      if (html && isTagElement(element)) {
+        const { value: tag, children } = element;
+        if (HTML_TAGS.has(tag)) {
+          return `<${tag}>${toPattern(children, message, html)}</${tag}>`;
+        }
+        if (tag === 'br' && children.length === 0) return '<br></br>';
+        const [argument] = children;
+        if (
+          tag === 'link' &&
+          children.length === 1 &&
+          isArgumentElement(argument) &&
+          POSITIONAL.test(argument.value)
+        ) {
+          return `<a href="{${argument.value}}">{${argument.value}}</a>`;
+        }
+        throw new Error(
+          `Only <p>, <strong>, <ol>, <li>, an empty <br></br> and <link> around one positional argument are allowed: ${message}`,
+        );
+      }
       throw new Error(
-        `Only text, positional arguments ({0}) and their plural are allowed: ${message}`,
+        `Only text, positional arguments ({0}) and their plural are allowed${html ? ', with rich-text tags' : ''}: ${message}`,
       );
     })
     .join('');
+}
+
+/**
+ * An ICU message as a Java `MessageFormat` pattern, which Keycloak applies to its messages.
+ * Keycloak passes positional arguments, so only literal text, `{0}`, `{1}`… and a `plural` of a
+ * positional argument with the cases `one` and `other` are allowed. A `plural` becomes a Java
+ * `ChoiceFormat` in Keycloak's own form, `{0,choice,0#other|1#one|1<other}`: `one` for 1 and
+ * `other` for every other number, 0 included – enough for the Polish genitive of the link-expiry
+ * units ("1 minuty", "2 minut", "22 minut"; change specification 2026-12-05, point 2).
+ *
+ * With `html` (the bodies of HTML e-mails, keys ending in `Html`), the rich-text tags of the
+ * application become HTML: `<p>`, `<strong>`, `<ol>`, `<li>`, `<br></br>` (an empty tag, as `<br>`
+ * does not parse) and `<link>{n}</link>`, which becomes `<a href="{n}">{n}</a>`; any other tag
+ * fails. Literal text is HTML-escaped, so a `<br/>` or `<img/>`, which the parser reads as text,
+ * arrives as text, never as markup.
+ * @param {string} message
+ * @param {{ html?: boolean }} [options]
+ */
+export function toJavaMessageFormat(message, { html = false } = {}) {
+  return toPattern(parse(message), message, html);
 }
 
 /** A value of a `.properties` file: ASCII only, with Unicode escapes for everything else. */
@@ -137,7 +188,9 @@ function renderMessages(bundle, locale, messages) {
         `keycloak.${bundle}.${key} (${locale}) must be a message with a Keycloak key`,
       );
     }
-    return `${key}=${escapeValue(toJavaMessageFormat(message))}`;
+    // The HTML bodies of the e-mails take rich text (change specification point 2).
+    const html = bundle === 'email' && key.endsWith('Html');
+    return `${key}=${escapeValue(toJavaMessageFormat(message, { html }))}`;
   });
   return [...HEADER, ...lines.sort(), ''].join('\n');
 }
