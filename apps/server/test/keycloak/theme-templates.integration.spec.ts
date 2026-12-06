@@ -6,9 +6,9 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { unzipSync } from 'fflate';
 import { GenericContainer, type StartedTestContainer } from 'testcontainers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import yauzl from 'yauzl';
 import { KEYCLOAK_IMAGE } from './keycloak.js';
 
 const THEME_DIR = join(import.meta.dirname, '../../../../docker/keycloak/themes/trybun/login');
@@ -37,9 +37,46 @@ function untar(archive: Buffer): Map<string, Buffer> {
   return files;
 }
 
+/** The entries of a ZIP archive (a jar) whose names `keep` accepts, by name. */
+async function unzip(
+  archive: Buffer,
+  keep: (name: string) => boolean,
+): Promise<Map<string, Buffer>> {
+  const zip = await new Promise<yauzl.ZipFile>((resolve, reject) => {
+    yauzl.fromBuffer(archive, { lazyEntries: true }, (error, file) =>
+      error ? reject(error) : resolve(file),
+    );
+  });
+  const files = new Map<string, Buffer>();
+  return new Promise((resolve, reject) => {
+    zip.on('error', reject);
+    zip.on('end', () => resolve(files));
+    zip.on('entry', (entry: yauzl.Entry) => {
+      if (!keep(entry.fileName)) {
+        zip.readEntry();
+        return;
+      }
+      zip.openReadStream(entry, (error, stream) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        const chunks: Buffer[] = [];
+        stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+        stream.on('error', reject);
+        stream.on('end', () => {
+          files.set(entry.fileName, Buffer.concat(chunks));
+          zip.readEntry();
+        });
+      });
+    });
+    zip.readEntry();
+  });
+}
+
 describe('Copied templates of the login theme', () => {
   let container: StartedTestContainer;
-  let upstream: Record<string, Uint8Array>;
+  let upstream: Map<string, Buffer>;
 
   beforeAll(async () => {
     container = await new GenericContainer(KEYCLOAK_IMAGE)
@@ -52,7 +89,7 @@ describe('Copied templates of the login theme', () => {
     }
     const [jarFile] = untar(Buffer.concat(chunks)).values();
     if (jarFile === undefined) throw new Error(`${jar} is not in ${KEYCLOAK_IMAGE}`);
-    upstream = unzipSync(jarFile, { filter: (file) => file.name.endsWith('.ftl') });
+    upstream = await unzip(jarFile, (name) => name.endsWith('.ftl'));
   }, 180_000);
 
   afterAll(async () => {
@@ -78,11 +115,11 @@ describe('Copied templates of the login theme', () => {
     );
     for (const { path, version, sha256 } of sources) {
       expect(version, `${path}: the Keycloak version of the pinned image`).toBe(IMAGE_VERSION);
-      const template = upstream[`theme/${path}`];
+      const template = upstream.get(`theme/${path}`);
       expect(template, `${path} is not in the themes of ${IMAGE_VERSION}`).toBeDefined();
       expect(
         createHash('sha256')
-          .update(template ?? new Uint8Array())
+          .update(template ?? Buffer.alloc(0))
           .digest('hex'),
         `${path} changed upstream: merge its changes into ${file}, then update its header`,
       ).toBe(sha256);

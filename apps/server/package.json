@@ -83,7 +83,6 @@
     "@types/webpack-node-externals": "^3.0.4",
     "@types/yauzl": "^3.4.0",
     "eslint": "^10.15.0",
-    "fflate": "^0.8.3",
     "msw": "^3.0.7",
     "openapi-fetch": "^0.17.0",
     "openapi-typescript": "^7.13.0",
