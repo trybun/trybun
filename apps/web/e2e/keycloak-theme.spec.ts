@@ -73,6 +73,20 @@ type PageTexts = {
   notices?: readonly string[];
 };
 
+/**
+ * The account of the new password page, one per worker and language: every test asks for a new
+ * reset link, and opening a link does not use it up – only setting the password would. One account
+ * per test would add dozens of accounts to a run, which other tests list (#685).
+ */
+const passwordUpdateAccounts = new Map<string, Promise<string>>();
+function passwordUpdateAccount(baseURL: string, language: 'en' | 'pl'): Promise<string> {
+  const account =
+    passwordUpdateAccounts.get(language) ??
+    createEndUser(baseURL, { language, label: 'password-update' });
+  passwordUpdateAccounts.set(language, account);
+  return account;
+}
+
 const PAGES: readonly ReachablePage[] = [
   {
     name: 'login',
@@ -168,7 +182,7 @@ const PAGES: readonly ReachablePage[] = [
     // The heading and the button are Keycloak's own texts (`updatePasswordTitle`, `doSubmit`).
     texts: (login) => ({ fields: [login.passwordNew], buttons: [] }),
     open: async (keycloak, { baseURL, language }) => {
-      const email = await createEndUser(baseURL, { language, label: 'password-update' });
+      const email = await passwordUpdateAccount(baseURL, language);
       const since = new Date(Date.now() - 1000);
       await keycloak.open();
       await keycloak.openPasswordReset();

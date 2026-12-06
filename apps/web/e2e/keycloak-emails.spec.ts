@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { createEndUser } from './end-user-account.js';
 import { ALL_LOCALES, messagesOf } from './locales.js';
@@ -10,6 +12,17 @@ import { KeycloakPage } from './pages/keycloak.page.js';
  * own, read from Mailpit, in the language of the account. Its link leads to the new password page,
  * which `keycloak-theme.spec.ts` checks like the other sign-in pages.
  */
+/** The brand colour of the top border: `--primary` of the generated tokens of the theme. */
+const PRIMARY = /--trybun-primary: (#[0-9a-f]{6});/.exec(
+  readFileSync(
+    join(
+      import.meta.dirname,
+      '../../../docker/keycloak/themes/trybun/login/resources/css/trybun-tokens.css',
+    ),
+    'utf8',
+  ),
+)?.[1];
+
 test.describe('the password-reset e-mail of Keycloak', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -30,7 +43,8 @@ test.describe('the password-reset e-mail of Keycloak', () => {
       const texts = messagesOf(locale).keycloak.email;
       expect(message.subject).toBe(texts.passwordResetSubject);
       expect(message.html).toContain(`<html lang="${locale}" dir="ltr"`);
-      expect(message.html).toMatch(/border-top: 4px solid #[0-9a-f]{6};/);
+      expect(PRIMARY).toBeDefined();
+      expect(message.html).toContain(`border-top: 4px solid ${PRIMARY ?? ''};`);
 
       // The e-mail as a client shows it, on a phone: the mark loads, the footer names why it came,
       // and the long link (an action token) does not widen the e-mail.
@@ -45,9 +59,20 @@ test.describe('the password-reset e-mail of Keycloak', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         390,
       );
+      // The link names its action; the full address follows as a fallback (#685, WCAG 2.4.4).
+      const address = firstLink(message);
+      const action = /<link0>(.*?)<\/link0>/.exec(texts.passwordResetBodyHtml)?.[1] ?? '';
+      await expect(page.getByRole('link', { name: action, exact: true })).toHaveAttribute(
+        'href',
+        address,
+      );
+      await expect(page.getByRole('link', { name: address, exact: true })).toHaveAttribute(
+        'href',
+        address,
+      );
 
       // The link opens the new password page of the same account.
-      await keycloak.openPasswordUpdate(firstLink(message));
+      await keycloak.openPasswordUpdate(address);
     });
   }
 });

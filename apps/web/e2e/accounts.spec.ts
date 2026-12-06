@@ -1,8 +1,9 @@
-import { type Browser, devices, expect, request, test } from '@playwright/test';
+import { type Browser, devices, expect, test } from '@playwright/test';
 import { DEFAULT_PAGE_LIMIT } from '@trybun/contracts/pagination';
 import { seriousViolations } from './accessibility.js';
 import { BffReads } from './bff-reads.js';
 import { expectFullContentWidth } from './content-width.js';
+import { inviteEndUsers } from './end-user-account.js';
 import { AccountsPage } from './pages/accounts.page.js';
 import { AppShellPage } from './pages/app-shell.page.js';
 import { SignInPage } from './pages/sign-in.page.js';
@@ -20,35 +21,6 @@ const END_USERS: Readonly<Record<string, string>> = {
   tablet: 'Walgierz Mierzejewski',
   desktop: 'Daria Rusin',
 };
-
-/**
- * Invites each address to the Customer portal project as an end user through the BFF (§14.4), as
- * the Administrator: an invited account with one pending invitation each (§7.4).
- */
-async function inviteThroughBff(baseURL: string, emails: readonly string[]): Promise<void> {
-  const api = await request.newContext({
-    baseURL,
-    storageState: ADMIN_STORAGE_STATE,
-    extraHTTPHeaders: { Origin: new URL(baseURL).origin },
-  });
-  try {
-    const projects = await api.get('/api/v1/projects', {
-      params: { state: 'active', query: 'Customer portal' },
-    });
-    expect(projects.status()).toBe(200);
-    const { items } = (await projects.json()) as { items: { id: string; name: string }[] };
-    const project = items.find(({ name }) => name === 'Customer portal');
-    expect(project, 'Customer portal').toBeDefined();
-    for (const email of emails) {
-      const created = await api.post('/api/v1/invitations', {
-        data: { email, target: { type: 'project', projectId: project?.id, role: 'end_user' } },
-      });
-      expect(created.status(), email).toBe(201);
-    }
-  } finally {
-    await api.dispose();
-  }
-}
 
 /** A fresh browser of a person who signs in with the seeded password and one-time code. */
 async function signedInDevice(browser: Browser, email: string) {
@@ -254,7 +226,7 @@ test.describe('accounts of the Administrator', () => {
       (_, index) => `${stamp}-${String(index).padStart(2, '0')}@example.org`,
     );
     const target = 'Project Customer portal, End user';
-    await inviteThroughBff(baseURL ?? '', emails);
+    await inviteEndUsers(baseURL ?? '', emails);
     const accounts = new AccountsPage(page);
     const reads = new BffReads(page, '/api/v1/invitations');
     await accounts.goto('?state=invited');
