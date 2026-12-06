@@ -157,11 +157,18 @@
   border: none;
 }
 
+/*
+ * The box of a field: its border and radius are on this wrapper, while the field inside has square
+ * corners and may paint a background of its own – a `<select>`, or the autofill colour of a browser
+ * on an `<input>` –, which would cover the rounded corners. The wrapper clips them; its focus ring
+ * is its own box shadow or outline, which the clipping leaves alone.
+ */
 .pf-v5-c-form-control {
   border: var(--trybun-border-width) solid var(--trybun-input);
   border-radius: var(--trybun-radius-control);
   background-color: var(--trybun-card);
   color: var(--trybun-foreground);
+  overflow: clip;
 }
 
 .pf-v5-c-form-control:hover {

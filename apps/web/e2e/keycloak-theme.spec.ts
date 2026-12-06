@@ -505,6 +505,14 @@ for (const reachablePage of PAGES) {
       for (const check of await page.locator('.pf-v5-c-check').all()) {
         await expectTouchTarget(check, hitAreaSize(testInfo));
       }
+      // The box of a field clips the field inside, whose square corners and own background (a
+      // select, the autofill colour of a browser) would cover its rounded corners.
+      for (const box of await page.locator('.pf-v5-c-form-control:not(.pf-m-readonly)').all()) {
+        expect(
+          await box.evaluate((element) => getComputedStyle(element).overflow),
+          'a field box clips its field',
+        ).toMatch(/^(clip|hidden)$/);
+      }
       // A read-only field has no box (point 5): it reads as text.
       for (const readOnly of await page.locator('.pf-v5-c-form-control.pf-m-readonly').all()) {
         const look = await readOnly.evaluate((field) => {
