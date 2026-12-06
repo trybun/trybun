@@ -15,6 +15,7 @@ import {
   renderAllFiles,
   renderEmailLayout,
   renderTheme,
+  titlePattern,
   THEME_DIR,
   toJavaMessageFormat,
 } from './generate-keycloak-theme.js';
@@ -54,6 +55,9 @@ function formatChoices(message, number) {
   }
   return result + message.slice(index);
 }
+
+/** The title entries of a catalogue (`app.title`, `app.titlePart`), as every catalogue has them. */
+const APP = { title: 'Trybun', titlePart: '{part} – {rest}' };
 
 describe('toJavaMessageFormat', () => {
   it.each([
@@ -229,21 +233,42 @@ describe('toJavaMessageFormat of dates, times and named links', () => {
   });
 });
 
+describe('titlePattern', () => {
+  it('puts the heading where app.titlePart has {part}, and app.title as {rest}', () => {
+    expect(titlePattern({ app: APP }, 'en')).toEqual({ before: '', after: ' – Trybun' });
+    expect(titlePattern({ app: { title: 'Trybun', titlePart: '{rest}: {part}' } }, 'xx')).toEqual({
+      before: 'Trybun: ',
+      after: '',
+    });
+  });
+
+  it.each([
+    [{}],
+    [{ app: { title: 'Trybun' } }],
+    [{ app: { title: 'Trybun', titlePart: '{rest}' } }],
+    [{ app: { title: 'Trybun', titlePart: '{part} {part}' } }],
+    [{ app: { title: 'Trybun', titlePart: '{part} – {other}' } }],
+  ])('rejects %j', (catalogue) => {
+    expect(() => titlePattern(catalogue, 'en')).toThrow(/app\.title/);
+  });
+});
+
 describe('renderTheme', () => {
   it('writes the login theme and one ASCII message file per locale', () => {
     const files = renderTheme({
-      pl: { keycloak: { login: { loginAccountTitle: 'Zaloguj się', b: ' x\\y\nz' } } },
-      en: { keycloak: { login: { loginAccountTitle: 'Sign in' } } },
+      pl: { app: APP, keycloak: { login: { loginAccountTitle: 'Zaloguj się', b: ' x\\y\nz' } } },
+      en: { app: APP, keycloak: { login: { loginAccountTitle: 'Sign in' } } },
     });
 
     // No `keycloak.email` messages: no e-mail theme.
     expect([...files.keys()]).toEqual([
       'login/theme.properties',
+      'login/resources/js/trybun-title-data.js',
       'login/messages/messages_en.properties',
       'login/messages/messages_pl.properties',
     ]);
     expect(files.get('login/theme.properties')).toMatch(
-      /\nparent=keycloak\.v2\nlocales=en,pl\ndarkMode=false\nstyles=css\/styles\.css css\/trybun-tokens\.css css\/trybun\.css\nscripts=js\/trybun-accessibility\.js\n$/,
+      /\nparent=keycloak\.v2\nlocales=en,pl\ndarkMode=false\nstyles=css\/styles\.css css\/trybun-tokens\.css css\/trybun\.css\nscripts=js\/trybun-accessibility\.js js\/trybun-title-data\.js js\/trybun-title\.js\n$/,
     );
     expect(files.get('login/messages/messages_pl.properties')).toMatch(
       /\nb=\\ x\\\\y\\nz\nloginAccountTitle=Zaloguj si\\u0119\n$/,
@@ -253,6 +278,7 @@ describe('renderTheme', () => {
   it('writes the e-mail theme from keycloak.email, a key per bundle', () => {
     const files = renderTheme({
       pl: {
+        app: APP,
         keycloak: {
           login: { 'requiredAction.CONFIGURE_TOTP': 'Skonfiguruj aplikację' },
           email: {
@@ -263,11 +289,12 @@ describe('renderTheme', () => {
           },
         },
       },
-      en: { keycloak: { email: { 'requiredAction.CONFIGURE_TOTP': 'Set up the app' } } },
+      en: { app: APP, keycloak: { email: { 'requiredAction.CONFIGURE_TOTP': 'Set up the app' } } },
     });
 
     expect([...files.keys()]).toEqual([
       'login/theme.properties',
+      'login/resources/js/trybun-title-data.js',
       'login/messages/messages_en.properties',
       'login/messages/messages_pl.properties',
       'email/theme.properties',
@@ -286,12 +313,16 @@ describe('renderTheme', () => {
   });
 
   it.each([
-    [{ en: { keycloak: { login: { nested: { key: 'x' } } } } }],
-    [{ en: { keycloak: { loginAccountTitle: 'outside a theme' } } }],
-    [{ en: { keycloak: { account: { title: 'a theme the generator does not write' } } } }],
-    [{ en: { keycloak: { login: { 'not a key': 'x' } } } }],
-    [{ en: { keycloak: { email: { _leading: 'x' } } } }],
-    [{ en: { keycloak: { email: { 'a/b': 'x' } } } }],
+    [{ en: { app: APP, keycloak: { login: { nested: { key: 'x' } } } } }],
+    [{ en: { app: APP, keycloak: { loginAccountTitle: 'outside a theme' } } }],
+    [
+      {
+        en: { app: APP, keycloak: { account: { title: 'a theme the generator does not write' } } },
+      },
+    ],
+    [{ en: { app: APP, keycloak: { login: { 'not a key': 'x' } } } }],
+    [{ en: { app: APP, keycloak: { email: { _leading: 'x' } } } }],
+    [{ en: { app: APP, keycloak: { email: { 'a/b': 'x' } } } }],
   ])('rejects a message Keycloak cannot read: %j', (catalogues) => {
     expect(() => renderTheme(catalogues)).toThrow(
       /must be a message with a Keycloak key|belong to a theme/,
@@ -428,11 +459,14 @@ describe('the mark of the e-mails', () => {
   it('is copied only into a theme with an e-mail theme', () => {
     const sources = readResourceSources();
     const png = 'email/resources/img/trybun-logo-light.png';
-    expect(renderAllFiles({ en: { keycloak: { login: { a: 'x' } } } }, sources).has(png)).toBe(
-      false,
-    );
     expect(
-      renderAllFiles({ en: { keycloak: { email: { emailTestSubject: 'x' } } } }, sources).get(png),
+      renderAllFiles({ en: { app: APP, keycloak: { login: { a: 'x' } } } }, sources).has(png),
+    ).toBe(false);
+    expect(
+      renderAllFiles(
+        { en: { app: APP, keycloak: { email: { emailTestSubject: 'x' } } } },
+        sources,
+      ).get(png),
     ).toEqual(readFileSync(join(import.meta.dirname, '../docs/brand/trybun-logo-light-email.png')));
   });
 
@@ -519,9 +553,10 @@ describe('the layout of the e-mails', () => {
     const files = renderAllFiles(readCatalogues(), readResourceSources());
     expect(files.get('email/html/template.ftl')).toContain('<#macro emailLayout>');
     expect(
-      renderAllFiles({ en: { keycloak: { login: { a: 'x' } } } }, readResourceSources()).has(
-        'email/html/template.ftl',
-      ),
+      renderAllFiles(
+        { en: { app: APP, keycloak: { login: { a: 'x' } } } },
+        readResourceSources(),
+      ).has('email/html/template.ftl'),
     ).toBe(false);
   });
 });

@@ -400,6 +400,18 @@ for (const reachablePage of PAGES) {
         }
       });
 
+      test(`has the title of its heading, as the application's pages (${locale})`, async ({
+        openKeycloak,
+      }) => {
+        const page = await openKeycloak(reachablePage, { locale });
+        const { app } = messagesOf(locale);
+        const heading = (await page.getByRole('heading', { level: 1 }).textContent())?.trim() ?? '';
+        expect(heading).not.toBe('');
+        await expect(page).toHaveTitle(
+          app.titlePart.replace('{part}', heading).replace('{rest}', app.title),
+        );
+      });
+
       test(`shows the colours, the font and the mark of Trybun (${locale})`, async ({
         openKeycloak,
       }) => {
