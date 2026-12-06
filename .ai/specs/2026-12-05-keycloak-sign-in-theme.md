@@ -91,6 +91,7 @@ The research note above compares the options and records a probe on Keycloak 26.
    `.dark` is not read (light only).
 5. **Mapping layer** (`css/trybun.css`, written by hand), the only file that names PatternFly or Keycloak variables and classes. It sets values only from `--trybun-*`; a test fails on a literal colour, length or shadow in it. It covers:
    - **Global variables:** the PF5 colour, link, text, border, radius and font variables, plus `--keycloak-logo-*` and `--keycloak-card-top-color`.
+   - **Status and component colours:** the PF5 status colours (`--100` for icons and accent borders, `--200` for alert titles and the error text under a field, as the `-text` tokens), the background of inline alerts as the `-subtle` tokens, and the `*--dark-*` variables from which PF5 declares the global colours again inside `.pf-v5-c-alert`, `.pf-v5-c-data-list` and `.pf-v5-c-form-control`. The tooltip of "Restart login" takes the colours, radius and opacity of the application's tooltip.
    - **Targets:** at least `--trybun-target-min` (44 px) on phones and tablets for:
      - buttons, and the GitHub, Microsoft and Google buttons;
      - form fields (the `<input>` itself, not only its wrapper) and the language selector;
@@ -180,13 +181,14 @@ The research note above compares the options and records a probe on Keycloak 26.
     - **What it checks:** on every page of point 8 that the E2E environment reaches, in every language of the catalogues, on a phone, a tablet and a desktop, it asserts through computed styles and bounding boxes:
       - brand colours on the primary button, links and focus;
       - Manrope as the computed font and loaded;
-      - no PatternFly blue;
+      - only Trybun's colours: every colour of a visible element and of its `::before` and `::after` (text, background, visible borders, outline, text decoration, shadows, SVG fill and stroke) is the value of a `--trybun-*` token, `transparent` or the element's text colour; an element hidden by `visibility` (a tooltip) counts;
       - every target of point 5 at least 44 × 44 px on phones and tablets;
       - field boundaries of at least 3:1;
       - the focus indicator of each kind of control;
       - with a dark `colorScheme`, a light page and no `pf-v5-theme-dark`;
       - under Chromium's `forcedColors: 'active'`, the `Highlight` outline only on the focused element;
       - the title of point 7, when the script ships.
+    - **The "e-mail sent" page:** the notice after a password-reset request for an unknown account (Keycloak shows the same notice and sends no e-mail) is one of the reached pages.
     - **The axe check** of `accessibility.ts` runs on these pages too.
     - **No screenshot comparison.** It would be a new pattern, and it cannot prove colours or sizes.
     - **Pseudo-locale:** the width checks of §2.9 in `en-XA` do not apply. `en-XA` is not a language of Keycloak (§13.1), and Keycloak's own texts cannot be pseudo-localized.
@@ -265,3 +267,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-05 – Review 3 (#689): `workflow-notification` covered (workflows on by default), HTML keys by the suffix `Html` with escaped literals and `<br></br>`, snapshot of the placeholders of Java-formatted keys, sub-namespaces `keycloak.login` and `keycloak.email`, the turbo root task, exact versions, the required check, ChoiceFormat for 0.
 - 2026-12-05 – Approved by the maintainer (merge of #689).
 - 2026-12-05 – Implementation pull request (1): `postcss` resolves to 8.5.32; the favicon by the file `img/favicon.ico` instead of the `favicons` property; the mark as `img/trybun-logo.svg`; width variables in `globals.css`; links as tall as a control on large screens; `js/trybun-accessibility.js` for keycloak#54597; issues #690 (stale theme after an update), #691 (unreachable pages), #692 (Keycloak 27).
+- 2026-12-06 – Review 1 (#693): status colours, inline alert backgrounds, the `*--dark-*` variables and the "Restart login" tooltip in the mapping layer; no PatternFly shadow on the card below 576 px; the colour check as an allow-list of the tokens instead of "no PatternFly blue"; the "e-mail sent" page.

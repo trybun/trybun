@@ -22,7 +22,33 @@
   --pf-v5-global--BorderColor--100: var(--trybun-border);
   --pf-v5-global--BackgroundColor--100: var(--trybun-card);
   --pf-v5-global--BorderRadius--sm: var(--trybun-radius-control);
-  --pf-v5-global--danger-color--100: var(--trybun-destructive-text);
+  /*
+   * Status colours: `--100` colours icons and the accent border of an alert, `--200` its title and
+   * the error text under a field, which the application writes in the `-text` tokens.
+   */
+  --pf-v5-global--success-color--100: var(--trybun-success);
+  --pf-v5-global--success-color--200: var(--trybun-success-text);
+  --pf-v5-global--danger-color--100: var(--trybun-destructive);
+  --pf-v5-global--danger-color--200: var(--trybun-destructive-text);
+  --pf-v5-global--warning-color--100: var(--trybun-warning);
+  --pf-v5-global--warning-color--200: var(--trybun-warning-text);
+  --pf-v5-global--info-color--100: var(--trybun-info);
+  --pf-v5-global--info-color--200: var(--trybun-info-text);
+
+  /*
+   * PatternFly 5 declares the global colours again inside some components (`.pf-v5-c-alert`,
+   * `.pf-v5-c-data-list`, `.pf-v5-c-form-control`…) from these `dark` variables: they take the same
+   * tokens as the global ones above.
+   */
+  --pf-v5-global--Color--dark-100: var(--trybun-foreground);
+  --pf-v5-global--Color--dark-200: var(--trybun-muted-foreground);
+  --pf-v5-global--BorderColor--dark-100: var(--trybun-border);
+  --pf-v5-global--primary-color--dark-100: var(--trybun-primary);
+  --pf-v5-global--link--Color--dark: var(--trybun-link);
+  --pf-v5-global--link--Color--dark--hover: var(--trybun-primary-hover);
+  --pf-v5-global--BackgroundColor--light-100: var(--trybun-card);
+  --pf-v5-global--icon--Color--light--dark: var(--trybun-muted-foreground);
+  --pf-v5-global--icon--Color--dark--dark: var(--trybun-foreground);
 
   /* The outlined mark: an SVG shown as an image gets no web fonts (docs/brand/README.md). */
   --keycloak-logo-url: url('../img/trybun-logo.svg');
@@ -31,9 +57,40 @@
 }
 
 /* The page: the text colour of the product (PatternFly leaves it to the browser's black). */
+.login-pf,
+.login-pf body {
+  color: var(--trybun-foreground);
+}
+
 .login-pf body {
   background: var(--trybun-sunken);
-  color: var(--trybun-foreground);
+}
+
+/* The background of an inline alert: the subtle fill of its status, as in the application. */
+.pf-v5-c-alert {
+  --pf-v5-c-alert--m-inline--m-success--BackgroundColor: var(--trybun-success-subtle);
+  --pf-v5-c-alert--m-inline--m-danger--BackgroundColor: var(--trybun-destructive-subtle);
+  --pf-v5-c-alert--m-inline--m-warning--BackgroundColor: var(--trybun-warning-subtle);
+  --pf-v5-c-alert--m-inline--m-info--BackgroundColor: var(--trybun-info-subtle);
+}
+
+/*
+ * The tooltip of "Restart login" (keycloak.v2 `styles.css`, black and translucent): the colours,
+ * the radius and the opacity of the tooltip of the application.
+ */
+.kc-login-tooltip .kc-tooltip-text {
+  background-color: var(--trybun-foreground);
+  color: var(--trybun-background);
+  border-radius: var(--trybun-radius-control);
+  box-shadow: none;
+}
+
+.kc-login-tooltip:hover .kc-tooltip-text {
+  opacity: 1;
+}
+
+.kc-login-tooltip .kc-tooltip-text::after {
+  border-color: transparent var(--trybun-foreground) transparent transparent;
 }
 
 /*
@@ -55,8 +112,13 @@
 
 /*
  * The card: rounded and raised only where it does not fill the width of the screen, from
- * PatternFly's `sm` breakpoint (`--pf-v5-global--breakpoint--sm`, 576px) on.
+ * PatternFly's `sm` breakpoint (`--pf-v5-global--breakpoint--sm`, 576px) on. Below it the card
+ * fills the screen without PatternFly's shadow.
  */
+.pf-v5-c-login__main {
+  box-shadow: none;
+}
+
 @media (min-width: 576px) {
   .pf-v5-c-login__main {
     border-radius: var(--trybun-radius-dialog);

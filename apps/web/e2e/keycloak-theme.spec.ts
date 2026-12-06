@@ -55,6 +55,17 @@ const PAGES: readonly KeycloakPage[] = [
     },
   },
   {
+    // Keycloak shows the same notice for an unknown account and sends no e-mail then.
+    name: 'e-mail sent',
+    open: async (page) => {
+      await openLogin(page);
+      await page.locator('a[href*="reset-credentials"]').click();
+      await page.locator('#username').fill(UNKNOWN_EMAIL);
+      await page.locator('[type=submit]').click();
+      await page.locator('.pf-v5-c-alert').waitFor();
+    },
+  },
+  {
     // The code is never entered, so the one-time codes of the seeded accounts stay unused.
     name: 'one-time code',
     open: async (page) => {
@@ -117,18 +128,6 @@ for (const keycloakPage of PAGES) {
             probe.remove();
             return value;
           };
-          const blues = Array.from({ length: 7 }, (_, index) =>
-            token(`--pf-v5-global--palette--blue-${(index + 1) * 100}`),
-          );
-          const visible = [...document.querySelectorAll<HTMLElement>('body *')].filter(
-            (element) => element.offsetParent !== null,
-          );
-          const used = new Set(
-            visible.flatMap((element) => {
-              const style = getComputedStyle(element);
-              return [style.color, style.backgroundColor, style.borderTopColor];
-            }),
-          );
           const button = getComputedStyle(document.querySelector('#kc-login, [type=submit]')!);
           const mark = getComputedStyle(document.querySelector('#kc-header-wrapper')!, '::before');
           return {
@@ -140,7 +139,6 @@ for (const keycloakPage of PAGES) {
             bodyColour: getComputedStyle(document.body).color,
             mark: mark.backgroundImage,
             markWidth: parseFloat(mark.width),
-            blueUsed: blues.filter((blue) => used.has(blue)),
           };
         });
 
@@ -150,10 +148,93 @@ for (const keycloakPage of PAGES) {
         expect(styles.bodyFont).toMatch(/^Manrope\b/);
         expect(styles.mark).toContain('/img/trybun-logo.svg');
         expect(styles.markWidth, 'the brand minimum of the mark').toBeGreaterThanOrEqual(80);
-        expect(styles.blueUsed, 'no PatternFly blue').toEqual([]);
         await page.context().close();
       });
     }
+
+    test('uses only the colours of Trybun', async ({ browser, viewport, isMobile, hasTouch }) => {
+      const page = await openIn(
+        browser,
+        { locale: 'pl-PL', viewport, isMobile, hasTouch },
+        keycloakPage,
+      );
+      const foreign = await page.evaluate(() => {
+        // The values of every `--trybun-*` token, resolved as a colour and as a shadow.
+        const names = new Set<string>();
+        for (const sheet of document.styleSheets) {
+          for (const rule of sheet.cssRules) {
+            const rules = rule instanceof CSSMediaRule ? [...rule.cssRules] : [rule];
+            for (const inner of rules) {
+              if (!(inner instanceof CSSStyleRule)) continue;
+              for (const property of inner.style) {
+                if (property.startsWith('--trybun-')) names.add(property);
+              }
+            }
+          }
+        }
+        const colours = (value: string) => value.match(/rgba?\([^)]*\)/g) ?? [];
+        const allowed = new Set(['rgba(0, 0, 0, 0)']);
+        const probe = document.createElement('div');
+        document.body.append(probe);
+        for (const name of names) {
+          probe.style.color = `var(${name})`;
+          probe.style.boxShadow = `var(${name})`;
+          const style = getComputedStyle(probe);
+          for (const colour of [...colours(style.color), ...colours(style.boxShadow)]) {
+            allowed.add(colour);
+          }
+        }
+        probe.remove();
+
+        const found: string[] = [];
+        const check = (element: Element, pseudo: string | null) => {
+          const style = getComputedStyle(element, pseudo);
+          if (pseudo !== null && style.content === 'none') return;
+          const used: [string, string][] = [
+            ['color', style.color],
+            ['background-color', style.backgroundColor],
+            ['outline-color', style.outlineStyle === 'none' ? style.color : style.outlineColor],
+            ['text-decoration-color', style.textDecorationColor],
+            ...colours(style.boxShadow).map((colour): [string, string] => ['box-shadow', colour]),
+          ];
+          for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+            if (
+              style[`border${side}Style`] !== 'none' &&
+              parseFloat(style[`border${side}Width`]) > 0
+            ) {
+              used.push([`border-${side.toLowerCase()}-color`, style[`border${side}Color`]]);
+            }
+          }
+          if (element instanceof SVGElement) {
+            for (const [property, value] of [
+              ['fill', style.fill],
+              ['stroke', style.stroke],
+            ] as const) {
+              if (value !== 'none') used.push([property, value]);
+            }
+          }
+          const label = `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}.${[...element.classList].join('.')}${pseudo ?? ''}`;
+          for (const [property, value] of used) {
+            if (!allowed.has(value)) found.push(`${label} ${property}: ${value}`);
+          }
+        };
+        // Hidden by `visibility` still counts: a tooltip shows on hover.
+        const visible: Element[] = [
+          document.documentElement,
+          document.body,
+          ...[...document.querySelectorAll('body *')].filter(
+            (element) => element.getClientRects().length > 0,
+          ),
+        ];
+        for (const element of visible) {
+          for (const pseudo of [null, '::before', '::after']) check(element, pseudo);
+        }
+        return [...new Set(found)];
+      });
+
+      expect(foreign, 'colours that are no token of Trybun').toEqual([]);
+      await page.context().close();
+    });
 
     test('gives every control the target size and its fields a 3:1 boundary', async ({
       browser,
