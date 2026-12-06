@@ -1280,6 +1280,17 @@
   "keycloak": {
     "login": {
       "loginAccountTitle": "Sign in",
+      "doLogIn": "Sign in",
+      "doForgotPassword": "Forgot password?",
+      "emailForgotTitle": "Forgot your password?",
+      "doTryAnotherWay": "Try another way",
+      "passwordNew": "New password",
+      "backToLogin": "Back to sign in",
+      "email": "E-mail address",
+      "invalidUserMessage": "Invalid e-mail address or password.",
+      "emailInstruction": "Enter the e-mail address of your account and we will send you a link to set a new password.",
+      "doSendResetLink": "Send reset link",
+      "emailSentMessage": "If an account exists for that e-mail address, you'll receive an e-mail with a link to set a new password.",
       "invalidPasswordMinLengthMessage": "The password must have at least {0} characters.",
       "invalidPasswordMaxLengthMessage": "The password may have at most {0} characters.",
       "invalidPasswordNotEmailMessage": "The password must not be your e-mail address.",
