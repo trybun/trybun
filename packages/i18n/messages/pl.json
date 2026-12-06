@@ -1301,7 +1301,7 @@
     },
     "email": {
       "emailRoleDescription": "wiadomość e-mail",
-      "emailFooterReason": "Otrzymujesz tę wiadomość, ponieważ masz konto w {0}.",
+      "emailFooterReason": "Otrzymujesz tę wiadomość w związku z Twoim kontem lub zaproszeniem w {0}.",
       "passwordResetSubject": "Zresetuj hasło",
       "passwordResetBody": "Ktoś poprosił o zresetowanie hasła do Twojego konta {2}. Jeśli to Ty, otwórz ten link, aby ustawić nowe hasło:\n\n{0}\n\nLink wygaśnie w ciągu {3}.\n\nJeśli to nie Ty, zignoruj tę wiadomość. Twoje hasło się nie zmieni.",
       "passwordResetBodyHtml": "<p>Ktoś poprosił o zresetowanie hasła do Twojego konta {2}. Jeśli to Ty, otwórz ten link, aby ustawić nowe hasło:</p><p><link>{0}</link></p><p>Link wygaśnie w ciągu {3}.</p><p>Jeśli to nie Ty, zignoruj tę wiadomość. Twoje hasło się nie zmieni.</p>",

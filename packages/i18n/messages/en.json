@@ -1301,7 +1301,7 @@
     },
     "email": {
       "emailRoleDescription": "e-mail",
-      "emailFooterReason": "You receive this e-mail because you have an account in {0}.",
+      "emailFooterReason": "You receive this e-mail because of your account or an invitation in {0}.",
       "passwordResetSubject": "Reset your password",
       "passwordResetBody": "Someone asked to reset the password of your {2} account. If it was you, open this link to set a new password:\n\n{0}\n\nThe link expires within {3}.\n\nIf it was not you, ignore this e-mail. Your password stays as it is.",
       "passwordResetBodyHtml": "<p>Someone asked to reset the password of your {2} account. If it was you, open this link to set a new password:</p><p><link>{0}</link></p><p>The link expires within {3}.</p><p>If it was not you, ignore this e-mail. Your password stays as it is.</p>",
