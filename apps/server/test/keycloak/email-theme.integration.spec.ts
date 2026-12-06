@@ -104,9 +104,11 @@ function callArguments(call: string): string[] {
 
 /** The argument numbers a message uses, e.g. `[0, 3]` of "Open {0} within {3}". */
 function argumentNumbers(message: string): number[] {
-  return [...new Set([...message.matchAll(/\{(\d+)/g)].map(([, number]) => Number(number)))].sort(
-    (a, b) => a - b,
+  // `<link3>text</link3>` of an HTML body links to argument 3.
+  const numbers = [...message.matchAll(/\{(\d+)|<link(\d+)>/g)].map(([, n, link]) =>
+    Number(n ?? link),
   );
+  return [...new Set(numbers)].sort((a, b) => a - b);
 }
 
 describe('E-mail theme against the e-mails of the pinned Keycloak', () => {
@@ -186,6 +188,25 @@ describe('E-mail theme against the e-mails of the pinned Keycloak', () => {
         }),
     );
     expect(placeholders).toMatchSnapshot();
+  });
+
+  // A named link, its fallback address and the address of the plain text lead to the same place.
+  it.each(LOCALES)('links every action of an e-mail to one argument (%s)', (locale) => {
+    const mismatched = Object.entries(ours[locale])
+      .filter(([key, message]) => key.endsWith('Html') && /<link\d+>/.test(message))
+      .filter(([key, message]) => {
+        const named = [...message.matchAll(/<link(\d+)>/g)].map(([, n]) => n);
+        const fallback = [...message.matchAll(/<link>\{(\d+)\}<\/link>/g)].map(([, n]) => n);
+        const text = ours[locale][key.replace(/Html$/, '')] ?? '';
+        const address = text
+          .split('\n\n')
+          .map((paragraph) => /^\{(\d+)\}$/.exec(paragraph)?.[1])
+          .filter((n): n is string => n !== undefined);
+        const all = new Set([...named, ...fallback, ...address]);
+        return all.size !== 1 || fallback.length !== 1 || address.length !== 1;
+      })
+      .map(([key]) => key);
+    expect(mismatched).toEqual([]);
   });
 
   // Keys a template picks at run time (`requiredAction.${…}`, the subject and message keys of
