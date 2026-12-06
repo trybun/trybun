@@ -158,7 +158,13 @@ describe('findUnknownFiles', () => {
     execFileSync('git', ['init', '--quiet'], { cwd: repository });
     writeFileSync(join(repository, '.gitignore'), '*.swp\n');
     const dir = join(repository, 'theme');
-    for (const path of [...HAND_WRITTEN_FILES, 'resources/css/.trybun.css.swp', 'stray.txt']) {
+    for (const path of [
+      ...HAND_WRITTEN_FILES,
+      'resources/css/.trybun.css.swp',
+      // git quotes a path with non-ASCII letters unless it is asked for NUL-separated output.
+      'resources/css/.zażółć.css.swp',
+      'stray.txt',
+    ]) {
       mkdirSync(join(dir, path, '..'), { recursive: true });
       writeFileSync(join(dir, path), '');
     }
@@ -278,7 +284,9 @@ describe('the mapping layer resources/css/trybun.css', () => {
       .replaceAll(/var\((--[a-z0-9-]+)\)/gi, (call, name) =>
         name.startsWith('--trybun-') || declared.has(name) ? '' : call,
       )
-      .replaceAll(/url\('[^']*'\)/g, '');
+      .replaceAll(/url\('[^']*'\)/g, '')
+      // Strings (`content: '…'`) are text, not colours.
+      .replaceAll(/'[^']*'|"[^"]*"/g, "''");
     values.push(`${decl.prop}: ${value}`);
     const forced = decl.parent?.parent;
     if (!(forced?.type === 'atrule' && forced.params === '(forced-colors: active)')) {
@@ -292,38 +300,31 @@ describe('the mapping layer resources/css/trybun.css', () => {
     ['a colour function', /\b(?:rgb|rgba|hsl|hsla|hwb|oklch|oklab|lab|lch|color)\(/i],
     ['a length with a unit', /\b\d*\.?\d+(?:px|rem|em|ch|ex|vh|vw|vmin|vmax|pt|cm|mm|in|pc|q)\b/i],
     ['a variable of PatternFly or Keycloak', /var\(/i],
+    ['a colour of WebKit', /-webkit-[a-z-]*(?:color|link)\b/i],
   ])('takes no %s, only --trybun-* tokens', (_, pattern) => {
     expect(css).not.toMatch(pattern);
   });
 
+  /**
+   * The words of the value of each declaration that are in `names`, as `property: word`. A font
+   * declaration is left out: its system fonts (`menu`) share names with colours.
+   */
+  const wordsIn = (declarations, names) =>
+    declarations
+      .filter((declaration) => !declaration.startsWith('font'))
+      .flatMap((declaration) => {
+        const [property, ...value] = declaration.split(':');
+        return (value.join(':').match(/[a-z]+/gi) ?? [])
+          .filter((word) => names.has(word.toLowerCase()))
+          .map((word) => `${property}: ${word}`);
+      });
+
   it('takes the colours of the system only under forced colours', () => {
-    const used = ordinaryValues.flatMap((declaration) =>
-      (
-        declaration
-          .split(':')
-          .slice(1)
-          .join(':')
-          .match(/[a-z]+/gi) ?? []
-      )
-        .filter((word) => SYSTEM_COLOURS.has(word.toLowerCase()))
-        .map((word) => `${declaration.split(':')[0]}: ${word}`),
-    );
-    expect(used).toEqual([]);
+    expect(wordsIn(ordinaryValues, SYSTEM_COLOURS)).toEqual([]);
   });
 
   it('takes no named colour of CSS, only --trybun-* tokens', () => {
-    const named = values.flatMap((declaration) =>
-      (
-        declaration
-          .split(':')
-          .slice(1)
-          .join(':')
-          .match(/[a-z]+/gi) ?? []
-      )
-        .filter((word) => Object.hasOwn(colourNames, word.toLowerCase()))
-        .map((word) => `${declaration.split(':')[0]}: ${word}`),
-    );
-    expect(named).toEqual([]);
+    expect(wordsIn(values, new Set(Object.keys(colourNames)))).toEqual([]);
   });
 
   it('is read by the theme after the generated tokens', () => {

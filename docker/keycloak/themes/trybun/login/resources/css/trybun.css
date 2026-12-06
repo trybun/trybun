@@ -226,7 +226,7 @@
 }
 
 .pf-v5-c-button.pf-m-control {
-  --pf-v5-c-button--m-control--disabled--BackgroundColor: transparent;
+  --pf-v5-c-button--m-control--disabled--BackgroundColor: var(--trybun-card);
   --pf-v5-c-button--disabled--Color: var(--trybun-foreground);
 }
 

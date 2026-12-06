@@ -201,19 +201,21 @@ export function findStaleFiles(files, themeDir) {
 /**
  * The paths of `paths` (relative to `dir`) that git ignores – the repository's `.gitignore` or the
  * developer's own excludes, such as `.DS_Store` or an editor's swap file. None outside a repository.
+ * Such a file is not part of the theme, though the local Keycloak, which mounts the folder, serves it.
  * @param {string[]} paths
  * @param {string} dir
  */
 function ignoredByGit(paths, dir) {
   if (paths.length === 0) return new Set();
-  const result = spawnSync('git', ['check-ignore', '--stdin'], {
+  // NUL-separated (`-z`): git would quote a path with non-ASCII letters otherwise.
+  const result = spawnSync('git', ['check-ignore', '-z', '--stdin'], {
     cwd: dir,
-    input: paths.join('\n'),
+    input: paths.join('\0'),
     encoding: 'utf8',
   });
   // 0: some are ignored, 1: none is, 128: not a repository (or git failed).
   if (result.status !== 0) return new Set();
-  return new Set(result.stdout.split('\n').filter(Boolean));
+  return new Set(result.stdout.split('\0').filter(Boolean));
 }
 
 /**
