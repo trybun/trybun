@@ -171,8 +171,8 @@ The research note above compares the options and records a probe on Keycloak 26.
       - `email-test`: sent only to an Administrator who tests the SMTP settings in the admin console (Non-goals);
       - `verifiable-credential-offer`: it belongs to the preview feature `oid4vc-vci`, disabled by default and not enabled in `compose.yaml` (checked through `/admin/serverinfo`). Enabling it brings its e-mail into this rule.
     - **Where they come from:** the `keycloak.email` sub-namespace of the catalogues, generated into `email/messages/messages_<locale>.properties`.
-12. **Guard against upstream changes** (`scripts/keycloak-theme.spec.js` in its own Vitest project `keycloak-theme`, like `trivy-policy`: excluded from `scripts` and `test:coverage`, with its own CI job that has Docker; the maintainer adds that job to the required checks of the ruleset "Protect main" when implementation pull request (2) is merged):
-    - **Image:** the test uses the Keycloak image of `compose.yaml`, like `apps/server/test/keycloak/keycloak.ts`, and extracts the themes JAR from it (`docker run --entrypoint cat`).
+12. **Guard against upstream changes** (`apps/server/test/keycloak/email-theme.integration.spec.ts`, next to the check of the copied templates of #694 and with its reading of the themes jar (`themes-jar.ts`), in the Keycloak integration tests that the required job "Tests and coverage" runs with Docker; decided on #685 instead of an own Vitest project and CI job, which would give the same check with one more job and one more required check):
+    - **Image:** the test uses the Keycloak image of `compose.yaml`, like `apps/server/test/keycloak/keycloak.ts`, and reads the themes JAR from it without starting Keycloak.
     - **Arguments:** for every overridden e-mail key it records, in a snapshot, and compares:
       - the `msg("…", …)` calls of the `.ftl` files, by their argument expressions, not only their number;
       - the placeholders of the key in Keycloak's `messages_en.properties`, which also covers the keys formatted in Java (subjects such as `identityProviderLinkSubject`, `orgInviteSubject`, the `linkExpirationFormatter.*` units and the `requiredAction.*` names).
@@ -231,8 +231,8 @@ Also:
 - `README.md`, where it lists the generated files and the Vitest projects.
 - The comment in `docker/keycloak/realm/trybun.yaml` that says "Keycloak sends no e-mails (ADR 0009)": the password reset is on.
 - `packages/ui/src/styles/globals.css`: the width variables of point 5.
-- `vitest.config.ts` and `.github/workflows/ci.yml` (the `keycloak-theme` project and its job), `turbo.json` (the root task), the root `package.json` (the devDependencies, `keycloak-theme`, `build`, `lint`, the `test:coverage` exclusion of `keycloak-theme`).
-- Maintainer action: add the `keycloak-theme` job to the required checks of "Protect main" when implementation pull request (2) is merged.
+- `turbo.json` (the root task), the root `package.json` (the devDependencies, `keycloak-theme`, `build`, `lint`); the guard of point 12 is an integration test of `apps/server`, so no own Vitest project or CI job.
+- Maintainer action: none – the guard runs in the required job "Tests and coverage" (decided on #685, replacing the own `keycloak-theme` job).
 
 No user documentation (`docs/user/`): the sign-in does not change in behaviour.
 
@@ -292,3 +292,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-06 – Implementation pull request (2), step 6a: Trybun's texts of the password reset and the action e-mail, the 14 required-action names (every one an Administrator can enable) as lower-case instructions for the list of the action e-mail, the link-expiry units in the Polish genitive; the realm uses the e-mail theme. Long link addresses break inside the body (Keycloak's sanitizer removes styles of the links).
 - 2026-12-06 – Implementation pull request (2), step 6b: Trybun's texts of the e-mail verification (with a link and with a code), the confirmation of an e-mail change, the organization invitation (also personalized) and the identity-provider link.
 - 2026-12-06 – Implementation pull request (2), step 6c: Trybun's texts of the event e-mails (failed sign-in, changed and removed password, authenticator app and sign-in methods, temporary and permanent lockout) and of the workflow notifications (days as a plural). Every e-mail of point 11 now has Trybun's texts; only `email-test` and `verifiable-credential-offer` keep Keycloak's (excluded). The footer line names the account or an invitation (an invitee may have no account).
+- 2026-12-06 – Implementation pull request (2), step 7 (decided on #685): the guard against upstream changes is `apps/server/test/keycloak/email-theme.integration.spec.ts` in the required job "Tests and coverage", with the jar reading shared with the check of the copied templates, instead of an own Vitest project and CI job; no required check to add. It also checks that every message of the e-mails and every required-action name has Trybun's text in every language and that no text uses an argument its template does not pass.
