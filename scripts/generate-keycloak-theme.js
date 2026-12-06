@@ -16,10 +16,12 @@ import { dirname, join, relative, sep } from 'node:path';
 import process from 'node:process';
 import {
   isArgumentElement,
+  isDateElement,
   isLiteralElement,
   isPluralElement,
   isPoundElement,
   isTagElement,
+  isTimeElement,
   parse,
 } from '@formatjs/icu-messageformat-parser';
 import { FONT_FILES, readFontFaces, readTokens, renderTokens } from './keycloak-theme-tokens.js';
@@ -65,20 +67,27 @@ const POSITIONAL = /^\d+$/;
 
 /**
  * One case of an ICU `plural` as the text of a Java `ChoiceFormat` case: literal text, and `#` as
- * the argument. The text may not hold the characters a choice case or a message format reads.
+ * the argument. The text may not hold the characters a choice case or a message format reads; in
+ * an HTML body it is HTML-escaped like any literal text.
  * @param {import('@formatjs/icu-messageformat-parser').MessageFormatElement[]} elements
  * @param {string} argument
  * @param {string} message
+ * @param {boolean} html
  */
-function toChoiceCase(elements, argument, message) {
+function toChoiceCase(elements, argument, message, html) {
   return elements
     .map((element) => {
       if (isPoundElement(element)) return `{${argument}}`;
-      if (isLiteralElement(element) && !/[|#<≤{}']/.test(element.value)) return element.value;
+      if (isLiteralElement(element) && !/[|#<≤{}']/.test(element.value)) {
+        return html ? escapeHtml(element.value) : element.value;
+      }
       throw new Error(`A plural case holds only text and #, without | # < ≤ { } ': ${message}`);
     })
     .join('');
 }
+
+/** The styles of a date or time that Java's `MessageFormat` has under the same names. */
+const DATE_TIME_STYLES = new Set(['short', 'medium', 'long', 'full']);
 
 /** The rich-text tags of an HTML e-mail body that become the HTML element of the same name. */
 const HTML_TAGS = new Set(['p', 'strong', 'ol', 'li']);
@@ -115,9 +124,19 @@ function toPattern(elements, message, html) {
           throw new Error(`A plural has exactly the cases one and other, no offset: ${message}`);
         }
         const [one, other] = ['one', 'other'].map((name) =>
-          toChoiceCase(element.options[name].value, element.value, message),
+          toChoiceCase(element.options[name].value, element.value, message, html),
         );
         return `{${element.value},choice,0#${other}|1#${one}|1<${other}}`;
+      }
+      if (
+        (isDateElement(element) || isTimeElement(element)) &&
+        POSITIONAL.test(element.value) &&
+        typeof element.style === 'string' &&
+        DATE_TIME_STYLES.has(element.style)
+      ) {
+        // E.g. `{0, date, long}`: Java formats it in the language of the e-mail, with the time
+        // zone in the style `long` of a time.
+        return `{${element.value},${isDateElement(element) ? 'date' : 'time'},${element.style}}`;
       }
       if (html && isTagElement(element)) {
         const { value: tag, children } = element;
@@ -125,6 +144,12 @@ function toPattern(elements, message, html) {
           return `<${tag}>${toPattern(children, message, html)}</${tag}>`;
         }
         if (tag === 'br' && children.length === 0) return '<br></br>';
+        // `<link0>Set a new password</link0>`: a link to the address of argument 0, named by its
+        // text (WCAG 2.4.4; #685).
+        const linkTo = /^link(\d+)$/.exec(tag)?.[1];
+        if (linkTo !== undefined && children.length > 0 && !children.some(isTagElement)) {
+          return `<a href="{${linkTo}}">${toPattern(children, message, html)}</a>`;
+        }
         const [argument] = children;
         if (
           tag === 'link' &&
@@ -135,11 +160,11 @@ function toPattern(elements, message, html) {
           return `<a href="{${argument.value}}">{${argument.value}}</a>`;
         }
         throw new Error(
-          `Only <p>, <strong>, <ol>, <li>, an empty <br></br> and <link> around one positional argument are allowed: ${message}`,
+          `Only <p>, <strong>, <ol>, <li>, an empty <br></br>, <link> around one positional argument and <linkN>text</linkN> are allowed: ${message}`,
         );
       }
       throw new Error(
-        `Only text, positional arguments ({0}) and their plural are allowed${html ? ', with rich-text tags' : ''}: ${message}`,
+        `Only text, positional arguments ({0}), their plural, date and time are allowed${html ? ', with rich-text tags' : ''}: ${message}`,
       );
     })
     .join('');

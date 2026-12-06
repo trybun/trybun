@@ -33,7 +33,7 @@ describe('toJavaMessageFormat', () => {
     'rejects %s, which Keycloak cannot format',
     (message) => {
       expect(() => toJavaMessageFormat(message)).toThrow(
-        /Only text, positional arguments \(\{0\}\) and their plural are allowed/,
+        /Only text, positional arguments \(\{0\}\), their plural, date and time are allowed/,
       );
     },
   );
@@ -134,7 +134,48 @@ describe('toJavaMessageFormat of an HTML e-mail body', () => {
   });
 
   it('rejects rich text outside an HTML body', () => {
-    expect(() => toJavaMessageFormat('<p>x</p>')).toThrow(/and their plural are allowed: /);
+    expect(() => toJavaMessageFormat('<p>x</p>')).toThrow(
+      /their plural, date and time are allowed: /,
+    );
+  });
+});
+
+describe('toJavaMessageFormat of dates, times and named links', () => {
+  const html = (message) => toJavaMessageFormat(message, { html: true });
+
+  it('keeps the style of a date and a time, which Java formats in the language of the e-mail', () => {
+    expect(toJavaMessageFormat('On {0, date, long}, {0, time, long}.')).toBe(
+      'On {0,date,long}, {0,time,long}.',
+    );
+    expect(toJavaMessageFormat('{1, date, short} {1, time, medium}')).toBe(
+      '{1,date,short} {1,time,medium}',
+    );
+  });
+
+  it.each(['{0, date, ::yyyyMMdd}', '{when, date, long}', '{0, time, ::HHmm}'])(
+    'rejects %s, a skeleton or a named argument Java cannot read',
+    (message) => {
+      expect(() => toJavaMessageFormat(message)).toThrow(/date and time are allowed/);
+    },
+  );
+
+  it('names a link by its text', () => {
+    expect(html('<p><link0>Set a new password</link0> or <link3>see {2}</link3></p>')).toBe(
+      '<p><a href="{0}">Set a new password</a> or <a href="{3}">see {2}</a></p>',
+    );
+  });
+
+  it.each(['<link0></link0>', '<link0><strong>x</strong></link0>', '<linkx>x</linkx>'])(
+    'rejects %s',
+    (message) => {
+      expect(() => html(message)).toThrow(/<linkN>text<\/linkN> are allowed/);
+    },
+  );
+
+  it('escapes the text of a plural case in an HTML body', () => {
+    expect(html('<p>{0, plural, one {Tom & "x" > y} other {z}}</p>')).toBe(
+      '<p>{0,choice,0#z|1#Tom &amp; &quot;x&quot; &gt; y|1<z}</p>',
+    );
   });
 });
 
