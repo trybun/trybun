@@ -1,9 +1,13 @@
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import colourNames from 'color-name';
+import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 import {
   findStaleFiles,
+  findUnknownFiles,
+  HAND_WRITTEN_FILES,
   readCatalogues,
   readResourceSources,
   renderResources,
@@ -107,6 +111,53 @@ describe('findStaleFiles', () => {
   });
 });
 
+describe('findUnknownFiles', () => {
+  it('lists a file anywhere in the theme that is neither generated nor hand-written', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
+    mkdirSync(join(dir, 'resources/css'), { recursive: true });
+    mkdirSync(join(dir, 'resources/js'), { recursive: true });
+    mkdirSync(join(dir, 'messages'), { recursive: true });
+    for (const path of [
+      'theme.properties',
+      'resources/css/trybun.css',
+      'resources/css/trybun-tokens.css',
+      'resources/js/trybun-accessibility.js',
+      'resources/css/old.css',
+      'resources/js/old.js',
+      'login.ftl',
+      'messages/messages_de.properties',
+    ]) {
+      writeFileSync(join(dir, path), '');
+    }
+    const files = new Map([
+      ['theme.properties', ''],
+      ['resources/css/trybun-tokens.css', ''],
+    ]);
+
+    // A stale file of a generated folder is findStaleFiles' (the generator removes it).
+    expect(findUnknownFiles(files, dir)).toEqual([
+      'login.ftl',
+      'resources/css/old.css',
+      'resources/js/old.js',
+    ]);
+  });
+
+  it('lists a hand-written file that is missing', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
+    expect(findUnknownFiles(new Map(), dir)).toEqual(
+      HAND_WRITTEN_FILES.map((path) => `${path} (missing)`),
+    );
+  });
+
+  it('finds nothing unknown in the committed theme', () => {
+    const files = new Map([
+      ...renderTheme(readCatalogues()),
+      ...renderResources(readResourceSources()),
+    ]);
+    expect(findUnknownFiles(files, THEME_DIR)).toEqual([]);
+  });
+});
+
 describe('renderResources', () => {
   it('writes the tokens, the Latin font files and the font licence', () => {
     const files = renderResources(readResourceSources());
@@ -139,21 +190,47 @@ describe('renderResources with a mark that still has text', () => {
 });
 
 describe('the mapping layer resources/css/trybun.css', () => {
-  const css = readFileSync(join(THEME_DIR, 'resources/css/trybun.css'), 'utf8')
-    // Comments, then the values the rule allows: variables, URLs of the theme's own files.
-    .replaceAll(/\/\*[\s\S]*?\*\//g, '')
-    .replaceAll(/var\(--[a-z0-9-]+\)/g, '')
-    .replaceAll(/url\('[^']*'\)/g, '')
-    // Breakpoints of media queries are PatternFly's, not tokens.
-    .replaceAll(/@media[^{]*\{/g, '@media {');
+  const tree = postcss.parse(readFileSync(join(THEME_DIR, 'resources/css/trybun.css'), 'utf8'));
+  /** The custom properties the file declares itself: their values are checked like any other. */
+  const declared = new Set();
+  tree.walkDecls((decl) => {
+    if (decl.prop.startsWith('--')) declared.add(decl.prop);
+  });
+  // The value of each declaration without what the rule allows: `--trybun-*` tokens, the file's own
+  // variables and URLs (the theme's files, the check icon). Selectors and media queries are not read.
+  const values = [];
+  tree.walkDecls((decl) => {
+    const value = decl.value
+      .replaceAll(/var\((--[a-z0-9-]+)\)/gi, (call, name) =>
+        name.startsWith('--trybun-') || declared.has(name) ? '' : call,
+      )
+      .replaceAll(/url\('[^']*'\)/g, '');
+    values.push(`${decl.prop}: ${value}`);
+  });
+  const css = values.join(';\n');
 
   it.each([
     ['a hex colour', /#[0-9a-f]{3,8}\b/i],
-    ['a colour function', /\b(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\(/i],
-    ['a length with a unit', /\b\d*\.?\d+(?:px|rem|em|ch|ex|vh|vw|vmin|vmax|pt)\b/i],
-    ['a named colour', /:\s*(?:white|black|red|blue|green|gray|grey)\s*;/i],
+    ['a colour function', /\b(?:rgb|rgba|hsl|hsla|hwb|oklch|oklab|lab|lch|color)\(/i],
+    ['a length with a unit', /\b\d*\.?\d+(?:px|rem|em|ch|ex|vh|vw|vmin|vmax|pt|cm|mm|in|pc|q)\b/i],
+    ['a variable of PatternFly or Keycloak', /var\(/i],
   ])('takes no %s, only --trybun-* tokens', (_, pattern) => {
     expect(css).not.toMatch(pattern);
+  });
+
+  it('takes no named colour of CSS, only --trybun-* tokens', () => {
+    const named = values.flatMap((declaration) =>
+      (
+        declaration
+          .split(':')
+          .slice(1)
+          .join(':')
+          .match(/[a-z]+/gi) ?? []
+      )
+        .filter((word) => Object.hasOwn(colourNames, word.toLowerCase()))
+        .map((word) => `${declaration.split(':')[0]}: ${word}`),
+    );
+    expect(named).toEqual([]);
   });
 
   it('is read by the theme after the generated tokens', () => {

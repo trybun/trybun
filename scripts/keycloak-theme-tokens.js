@@ -93,7 +93,8 @@ function customProperties(rule) {
  * The light tokens of `globals.css`: the custom properties of `:root`, the radii and the sans font
  * of `@theme inline`, and the `:root` of the compact media rule. `.dark` is not read.
  * @param {string} css the content of `globals.css`
- * @returns {{ root: Map<string, string>, compact: Map<string, string> }} resolved values by name
+ * @returns {{ root: Map<string, string>, compact: Map<string, string> }} resolved values by name;
+ *   `compact` holds every token whose value differs with the compact sizes, derived ones included
  */
 export function readTokens(css) {
   const tree = postcss.parse(css);
@@ -124,10 +125,13 @@ export function readTokens(css) {
   for (const [name, value] of [...root, ...theme]) {
     resolved.set(name, resolveValue(value, root));
   }
+  // Every token is resolved again with the compact sizes, so one derived from them (in :root or
+  // @theme) changes with them; the media rule holds the tokens whose value changes.
   const compact = new Map();
   const compactScope = new Map([...root, ...compactDeclared]);
-  for (const [name, value] of compactDeclared) {
-    compact.set(name, resolveValue(value, compactScope));
+  for (const [name, value] of [...compactScope, ...theme]) {
+    const compactValue = resolveValue(value, compactScope);
+    if (compactValue !== resolved.get(name)) compact.set(name, compactValue);
   }
   return { root: resolved, compact };
 }

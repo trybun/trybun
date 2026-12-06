@@ -8,7 +8,7 @@
 // (`pnpm lint`).
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import process from 'node:process';
 import { isArgumentElement, isLiteralElement, parse } from '@formatjs/icu-messageformat-parser';
 import { FONT_FILES, readFontFaces, readTokens, renderTokens } from './keycloak-theme-tokens.js';
@@ -22,6 +22,11 @@ const FONTSOURCE_DIR = dirname(
 );
 /** Folders whose every file the generator writes, so a file it no longer writes is stale. */
 const GENERATED_DIRS = ['messages', 'resources/fonts', 'resources/img'];
+/** The files of the theme written by hand (the mapping layer and the accessibility script). */
+export const HAND_WRITTEN_FILES = [
+  'resources/css/trybun.css',
+  'resources/js/trybun-accessibility.js',
+];
 const BRAND_DIR = join(ROOT, 'docs/brand');
 
 const HEADER = [
@@ -192,11 +197,47 @@ export function findStaleFiles(files, themeDir) {
     .sort();
 }
 
+/**
+ * The files of the theme the generator does not write and nobody writes by hand, outside the
+ * generated folders (whose extra files `findStaleFiles` lists), and the missing hand-written files.
+ * The generator never removes them: a file someone added stays until it is named here or deleted.
+ * @param {Map<string, string | Buffer>} files
+ * @param {string} themeDir
+ */
+export function findUnknownFiles(files, themeDir) {
+  const present = readdirSync(themeDir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(themeDir, join(entry.parentPath, entry.name)).split(sep).join('/'));
+  const unknown = present.filter(
+    (path) =>
+      !files.has(path) &&
+      !HAND_WRITTEN_FILES.includes(path) &&
+      !GENERATED_DIRS.some((dir) => path.startsWith(`${dir}/`)),
+  );
+  const missing = HAND_WRITTEN_FILES.filter((path) => !present.includes(path)).map(
+    (path) => `${path} (missing)`,
+  );
+  return [...unknown, ...missing].sort();
+}
+
 function main() {
   const files = new Map([
     ...renderTheme(readCatalogues()),
     ...renderResources(readResourceSources()),
   ]);
+  const unknown = findUnknownFiles(files, THEME_DIR);
+  if (unknown.length > 0) {
+    const paths = unknown.map((path) => `  ${relative(ROOT, join(THEME_DIR, path))}`);
+    process.stderr.write(
+      [
+        'The Keycloak theme has files that are neither generated nor hand-written; delete them or',
+        'add them to HAND_WRITTEN_FILES of scripts/generate-keycloak-theme.js:',
+        ...paths,
+        '',
+      ].join('\n'),
+    );
+    process.exit(1);
+  }
   if (process.argv.includes('--check')) {
     const stale = findStaleFiles(files, THEME_DIR);
     if (stale.length > 0) {

@@ -82,6 +82,18 @@ describe('readTokens', () => {
     });
   });
 
+  it('re-resolves in the compact media rule a :root token derived from a compact size', () => {
+    const { compact } = readTokens(
+      css.replace('--target-min: 2.75rem; }', '--target-min: 2.75rem; --hit: var(--target-min); }'),
+    );
+    expect(compact.get('--hit')).toBe('0px');
+  });
+
+  it('puts in the compact media rule only the tokens whose value changes there', () => {
+    const { compact } = readTokens(css);
+    expect([...compact.keys()].sort()).toEqual(['--control-height', '--target-min']);
+  });
+
   it('fails without the compact media rule', () => {
     expect(() => readTokens(':root { --a: 1px; }')).toThrow(/no @media/);
   });
