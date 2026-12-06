@@ -36,29 +36,62 @@ describe('toJavaMessageFormat', () => {
 });
 
 describe('renderTheme', () => {
-  it('writes the theme and one ASCII message file per locale', () => {
+  it('writes the login theme and one ASCII message file per locale', () => {
     const files = renderTheme({
       pl: { keycloak: { login: { loginAccountTitle: 'Zaloguj się', b: ' x\\y\nz' } } },
       en: { keycloak: { login: { loginAccountTitle: 'Sign in' } } },
     });
 
+    // No `keycloak.email` messages: no e-mail theme.
     expect([...files.keys()]).toEqual([
-      'theme.properties',
-      'messages/messages_en.properties',
-      'messages/messages_pl.properties',
+      'login/theme.properties',
+      'login/messages/messages_en.properties',
+      'login/messages/messages_pl.properties',
     ]);
-    expect(files.get('theme.properties')).toMatch(
+    expect(files.get('login/theme.properties')).toMatch(
       /\nparent=keycloak\.v2\nlocales=en,pl\ndarkMode=false\nstyles=css\/styles\.css css\/trybun-tokens\.css css\/trybun\.css\nscripts=js\/trybun-accessibility\.js\n$/,
     );
-    expect(files.get('messages/messages_pl.properties')).toMatch(
+    expect(files.get('login/messages/messages_pl.properties')).toMatch(
       /\nb=\\ x\\\\y\\nz\nloginAccountTitle=Zaloguj si\\u0119\n$/,
     );
+  });
+
+  it('writes the e-mail theme from keycloak.email, a key per bundle', () => {
+    const files = renderTheme({
+      pl: {
+        keycloak: {
+          login: { 'requiredAction.CONFIGURE_TOTP': 'Skonfiguruj aplikację' },
+          email: { 'requiredAction.CONFIGURE_TOTP': 'Konfiguracja aplikacji', 'a-b_c': 'x' },
+        },
+      },
+      en: { keycloak: { email: { 'requiredAction.CONFIGURE_TOTP': 'Set up the app' } } },
+    });
+
+    expect([...files.keys()]).toEqual([
+      'login/theme.properties',
+      'login/messages/messages_en.properties',
+      'login/messages/messages_pl.properties',
+      'email/theme.properties',
+      'email/messages/messages_en.properties',
+      'email/messages/messages_pl.properties',
+    ]);
+    expect(files.get('email/theme.properties')).toMatch(/\nparent=keycloak\nlocales=en,pl\n$/);
+    expect(files.get('login/messages/messages_pl.properties')).toMatch(
+      /\nrequiredAction\.CONFIGURE_TOTP=Skonfiguruj aplikacj\\u0119\n$/,
+    );
+    expect(files.get('email/messages/messages_pl.properties')).toMatch(
+      /\na-b_c=x\nrequiredAction\.CONFIGURE_TOTP=Konfiguracja aplikacji\n$/,
+    );
+    expect(files.get('login/messages/messages_en.properties')).not.toMatch(/requiredAction/);
   });
 
   it.each([
     [{ en: { keycloak: { login: { nested: { key: 'x' } } } } }],
     [{ en: { keycloak: { loginAccountTitle: 'outside a theme' } } }],
+    [{ en: { keycloak: { account: { title: 'a theme the generator does not write' } } } }],
     [{ en: { keycloak: { login: { 'not a key': 'x' } } } }],
+    [{ en: { keycloak: { email: { _leading: 'x' } } } }],
+    [{ en: { keycloak: { email: { 'a/b': 'x' } } } }],
   ])('rejects a message Keycloak cannot read: %j', (catalogues) => {
     expect(() => renderTheme(catalogues)).toThrow(
       /must be a message with a Keycloak key|belong to a theme/,
@@ -69,37 +102,37 @@ describe('renderTheme', () => {
 describe('findStaleFiles', () => {
   it('lists changed, missing and extra files', () => {
     const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
-    mkdirSync(join(dir, 'messages'));
+    mkdirSync(join(dir, 'login/messages'), { recursive: true });
     writeFileSync(join(dir, 'theme.properties'), 'same');
-    writeFileSync(join(dir, 'messages/messages_en.properties'), 'old');
-    writeFileSync(join(dir, 'messages/messages_de.properties'), 'removed language');
+    writeFileSync(join(dir, 'login/messages/messages_en.properties'), 'old');
+    writeFileSync(join(dir, 'login/messages/messages_de.properties'), 'removed language');
     const files = new Map([
       ['theme.properties', 'same'],
-      ['messages/messages_en.properties', 'new'],
-      ['messages/messages_pl.properties', 'added language'],
+      ['login/messages/messages_en.properties', 'new'],
+      ['login/messages/messages_pl.properties', 'added language'],
     ]);
 
     expect(findStaleFiles(files, dir)).toEqual([
-      'messages/messages_de.properties',
-      'messages/messages_en.properties',
-      'messages/messages_pl.properties',
+      'login/messages/messages_de.properties',
+      'login/messages/messages_en.properties',
+      'login/messages/messages_pl.properties',
     ]);
   });
 
   it('compares binary files byte for byte and finds stale font files', () => {
     const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
-    mkdirSync(join(dir, 'resources/fonts'), { recursive: true });
-    writeFileSync(join(dir, 'resources/fonts/same.woff2'), Buffer.from([1, 2, 3]));
-    writeFileSync(join(dir, 'resources/fonts/changed.woff2'), Buffer.from([1, 2, 3]));
-    writeFileSync(join(dir, 'resources/fonts/removed.woff2'), Buffer.from([9]));
+    mkdirSync(join(dir, 'login/resources/fonts'), { recursive: true });
+    writeFileSync(join(dir, 'login/resources/fonts/same.woff2'), Buffer.from([1, 2, 3]));
+    writeFileSync(join(dir, 'login/resources/fonts/changed.woff2'), Buffer.from([1, 2, 3]));
+    writeFileSync(join(dir, 'login/resources/fonts/removed.woff2'), Buffer.from([9]));
     const files = new Map([
-      ['resources/fonts/same.woff2', Buffer.from([1, 2, 3])],
-      ['resources/fonts/changed.woff2', Buffer.from([1, 2, 4])],
+      ['login/resources/fonts/same.woff2', Buffer.from([1, 2, 3])],
+      ['login/resources/fonts/changed.woff2', Buffer.from([1, 2, 4])],
     ]);
 
     expect(findStaleFiles(files, dir)).toEqual([
-      'resources/fonts/changed.woff2',
-      'resources/fonts/removed.woff2',
+      'login/resources/fonts/changed.woff2',
+      'login/resources/fonts/removed.woff2',
     ]);
   });
 
@@ -125,22 +158,22 @@ describe('findUnknownFiles', () => {
 
   it('lists a file anywhere in the theme that is neither generated nor hand-written', () => {
     const dir = themeWith([
-      'theme.properties',
+      'login/theme.properties',
       ...HAND_WRITTEN_FILES,
-      'resources/css/trybun-tokens.css',
-      'resources/css/old.css',
-      'resources/js/old.js',
-      'login.ftl',
-      'messages/messages_de.properties',
+      'login/resources/css/trybun-tokens.css',
+      'login/resources/css/old.css',
+      'login/resources/js/old.js',
+      'login/login.ftl',
+      'login/messages/messages_de.properties',
     ]);
     const files = new Map([
-      ['theme.properties', ''],
-      ['resources/css/trybun-tokens.css', ''],
+      ['login/theme.properties', ''],
+      ['login/resources/css/trybun-tokens.css', ''],
     ]);
 
     // A stale file of a generated folder is findStaleFiles' (the generator removes it).
     expect(findUnknownFiles(files, dir)).toEqual({
-      unknown: ['login.ftl', 'resources/css/old.css', 'resources/js/old.js'],
+      unknown: ['login/login.ftl', 'login/resources/css/old.css', 'login/resources/js/old.js'],
       missing: [],
     });
   });
@@ -160,9 +193,9 @@ describe('findUnknownFiles', () => {
     const dir = join(repository, 'theme');
     for (const path of [
       ...HAND_WRITTEN_FILES,
-      'resources/css/.trybun.css.swp',
+      'login/resources/css/.trybun.css.swp',
       // git quotes a path with non-ASCII letters unless it is asked for NUL-separated output.
-      'resources/css/.zażółć.css.swp',
+      'login/resources/css/.zażółć.css.swp',
       'stray.txt',
     ]) {
       mkdirSync(join(dir, path, '..'), { recursive: true });
@@ -185,15 +218,15 @@ describe('renderResources', () => {
   it('writes the tokens, the Latin font files and the font licence', () => {
     const files = renderResources(readResourceSources());
     expect([...files.keys()].sort()).toEqual([
-      'resources/css/trybun-tokens.css',
-      'resources/fonts/LICENSE',
-      'resources/fonts/manrope-latin-ext-wght-normal.woff2',
-      'resources/fonts/manrope-latin-wght-normal.woff2',
-      'resources/img/favicon.ico',
-      'resources/img/trybun-logo.svg',
+      'login/resources/css/trybun-tokens.css',
+      'login/resources/fonts/LICENSE',
+      'login/resources/fonts/manrope-latin-ext-wght-normal.woff2',
+      'login/resources/fonts/manrope-latin-wght-normal.woff2',
+      'login/resources/img/favicon.ico',
+      'login/resources/img/trybun-logo.svg',
     ]);
-    expect(files.get('resources/css/trybun-tokens.css')).toContain('--trybun-primary: #');
-    expect(String(files.get('resources/fonts/LICENSE'))).toContain('SIL Open Font License');
+    expect(files.get('login/resources/css/trybun-tokens.css')).toContain('--trybun-primary: #');
+    expect(String(files.get('login/resources/fonts/LICENSE'))).toContain('SIL Open Font License');
   });
 });
 
@@ -264,7 +297,9 @@ const SYSTEM_COLOURS = new Set(
 );
 
 describe('the mapping layer resources/css/trybun.css', () => {
-  const tree = postcss.parse(readFileSync(join(THEME_DIR, 'resources/css/trybun.css'), 'utf8'));
+  const tree = postcss.parse(
+    readFileSync(join(THEME_DIR, 'login/resources/css/trybun.css'), 'utf8'),
+  );
   /**
    * The custom properties of the theme's own the file declares (`--theme-*`, `--keycloak-logo-url`).
    * Not PatternFly's: PatternFly declares them again inside its components, so a reference to one
@@ -328,7 +363,7 @@ describe('the mapping layer resources/css/trybun.css', () => {
   });
 
   it('is read by the theme after the generated tokens', () => {
-    const properties = readFileSync(join(THEME_DIR, 'theme.properties'), 'utf8');
+    const properties = readFileSync(join(THEME_DIR, 'login/theme.properties'), 'utf8');
     expect(properties).toContain('styles=css/styles.css css/trybun-tokens.css css/trybun.css');
     expect(properties).toContain('darkMode=false');
   });

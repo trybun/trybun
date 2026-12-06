@@ -1,11 +1,14 @@
-// Generates the Keycloak login theme `trybun` (§13.1, §14.2, change specification
-// 2026-12-05-keycloak-sign-in-theme.md): `theme.properties` and one `messages_<locale>.properties`
-// per catalogue from the `keycloak.login` messages of the catalogues, the design tokens of
-// `@trybun/ui` (`resources/css/trybun-tokens.css`), the Manrope files with their licence
-// (`resources/fonts/`) and the outlined mark and favicon of `docs/brand` (`resources/img/`). The
-// mapping layer `resources/css/trybun.css`, the scripts of `resources/js/` and the few copied
-// templates are written by hand. `--check` only compares the files with their sources and fails
-// when they differ (`pnpm lint`).
+// Generates the Keycloak theme `trybun` (§13.1, §14.2, change specification
+// 2026-12-05-keycloak-sign-in-theme.md), the whole folder docker/keycloak/themes/trybun:
+// - the login theme (`login/`): `theme.properties` and one `messages_<locale>.properties` per
+//   catalogue from the `keycloak.login` messages, the design tokens of `@trybun/ui`
+//   (`resources/css/trybun-tokens.css`), the Manrope files with their licence (`resources/fonts/`)
+//   and the outlined mark and favicon of `docs/brand` (`resources/img/`);
+// - the e-mail theme (`email/`), once the catalogues have `keycloak.email` messages:
+//   `theme.properties` and the messages.
+// The mapping layer `login/resources/css/trybun.css`, the scripts of `login/resources/js/` and the
+// few copied templates are written by hand. `--check` only compares the files with their sources
+// and fails when they differ (`pnpm lint`).
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -16,22 +19,28 @@ import { FONT_FILES, readFontFaces, readTokens, renderTokens } from './keycloak-
 
 const ROOT = join(import.meta.dirname, '..');
 const MESSAGES_DIR = join(ROOT, 'packages/i18n/messages');
-export const THEME_DIR = join(ROOT, 'docker/keycloak/themes/trybun/login');
+/** The theme `trybun`: its login theme in `login/`, its e-mail theme in `email/`. */
+export const THEME_DIR = join(ROOT, 'docker/keycloak/themes/trybun');
 const GLOBALS_CSS = join(ROOT, 'packages/ui/src/styles/globals.css');
 const FONTSOURCE_DIR = dirname(
   createRequire(import.meta.url).resolve('@fontsource-variable/manrope/package.json'),
 );
 /** Folders whose every file the generator writes, so a file it no longer writes is stale. */
-const GENERATED_DIRS = ['messages', 'resources/fonts', 'resources/img'];
+const GENERATED_DIRS = [
+  'login/messages',
+  'login/resources/fonts',
+  'login/resources/img',
+  'email/messages',
+];
 /**
  * The files of the theme written by hand: the copied templates (each names the upstream template it
  * copies, checked by apps/server/test/keycloak/theme-templates.integration.spec.ts), the mapping
  * layer and the accessibility script.
  */
 export const HAND_WRITTEN_FILES = [
-  'login-reset-password.ftl',
-  'resources/css/trybun.css',
-  'resources/js/trybun-accessibility.js',
+  'login/login-reset-password.ftl',
+  'login/resources/css/trybun.css',
+  'login/resources/js/trybun-accessibility.js',
 ];
 const BRAND_DIR = join(ROOT, 'docs/brand');
 
@@ -39,7 +48,8 @@ const HEADER = [
   '# Generated from packages/i18n/messages by scripts/generate-keycloak-theme.js.',
   '# Do not edit: change the catalogues and run `pnpm build`.',
 ];
-const KEY = /^[A-Za-z][A-Za-z0-9.]*$/;
+// A Keycloak message key, e.g. `doLogIn` or `requiredAction.CONFIGURE_TOTP`.
+const KEY = /^[A-Za-z][A-Za-z0-9._-]*$/;
 
 /**
  * An ICU message as a Java `MessageFormat` pattern, which Keycloak applies to its messages.
@@ -73,16 +83,48 @@ function escapeValue(value) {
 }
 
 /**
- * The files of the theme for the catalogues, by path relative to the theme folder.
- * @param {Record<string, { keycloak?: Record<string, unknown> }>} catalogues by locale; the login
- *   theme reads the sub-namespace `keycloak.login`, and any other key of `keycloak` fails
+ * The messages of one bundle of one locale as a `.properties` file.
+ * @param {string} bundle `login` or `email`
+ * @param {string} locale
+ * @param {Record<string, unknown>} messages
+ */
+function renderMessages(bundle, locale, messages) {
+  const lines = Object.entries(messages).map(([key, message]) => {
+    if (!KEY.test(key) || typeof message !== 'string') {
+      throw new Error(
+        `keycloak.${bundle}.${key} (${locale}) must be a message with a Keycloak key`,
+      );
+    }
+    return `${key}=${escapeValue(toJavaMessageFormat(message))}`;
+  });
+  return [...HEADER, ...lines.sort(), ''].join('\n');
+}
+
+/**
+ * The files of the theme for the catalogues, by path relative to the theme folder: the login theme
+ * from the sub-namespace `keycloak.login` and, once a catalogue has `keycloak.email`, the e-mail
+ * theme from it (change specification 2026-12-05-keycloak-sign-in-theme.md, points 2 and 9).
+ * @param {Record<string, { keycloak?: Record<string, unknown> }>} catalogues by locale; any other
+ *   key of `keycloak` fails
  * @returns {Map<string, string>}
  */
 export function renderTheme(catalogues) {
   const locales = Object.keys(catalogues).sort();
+  const bundles = Object.fromEntries(
+    locales.map((locale) => {
+      const { login = {}, email = {}, ...other } = catalogues[locale].keycloak ?? {};
+      const unknown = Object.keys(other);
+      if (unknown.length > 0) {
+        throw new Error(
+          `keycloak.${unknown[0]} (${locale}): Keycloak messages belong to a theme (keycloak.login, keycloak.email)`,
+        );
+      }
+      return [locale, { login, email }];
+    }),
+  );
   const files = new Map([
     [
-      'theme.properties',
+      'login/theme.properties',
       [
         ...HEADER,
         'parent=keycloak.v2',
@@ -98,23 +140,23 @@ export function renderTheme(catalogues) {
     ],
   ]);
   for (const locale of locales) {
-    const { login = {}, ...other } = catalogues[locale].keycloak ?? {};
-    const unknown = Object.keys(other);
-    if (unknown.length > 0) {
-      throw new Error(
-        `keycloak.${unknown[0]} (${locale}): Keycloak messages belong to a theme (keycloak.login)`,
+    files.set(
+      `login/messages/messages_${locale}.properties`,
+      renderMessages('login', locale, bundles[locale].login),
+    );
+  }
+  const hasEmail = locales.some((locale) => Object.keys(bundles[locale].email).length > 0);
+  if (hasEmail) {
+    files.set(
+      'email/theme.properties',
+      [...HEADER, 'parent=keycloak', `locales=${locales.join(',')}`, ''].join('\n'),
+    );
+    for (const locale of locales) {
+      files.set(
+        `email/messages/messages_${locale}.properties`,
+        renderMessages('email', locale, bundles[locale].email),
       );
     }
-    const lines = Object.entries(login).map(([key, message]) => {
-      if (!KEY.test(key) || typeof message !== 'string') {
-        throw new Error(`keycloak.login.${key} (${locale}) must be a message with a Keycloak key`);
-      }
-      return `${key}=${escapeValue(toJavaMessageFormat(message))}`;
-    });
-    files.set(
-      `messages/messages_${locale}.properties`,
-      [...HEADER, ...lines.sort(), ''].join('\n'),
-    );
   }
   return files;
 }
@@ -141,13 +183,13 @@ export function renderResources({ globalsCss, fontsourceCss, readFont, readBrand
   ];
   return new Map([
     [
-      'resources/css/trybun-tokens.css',
+      'login/resources/css/trybun-tokens.css',
       renderTokens(readTokens(globalsCss), readFontFaces(fontsourceCss), header),
     ],
-    ...FONT_FILES.map((file) => [`resources/fonts/${file}`, readFont(`files/${file}`)]),
-    ['resources/fonts/LICENSE', readFont('LICENSE')],
-    ['resources/img/trybun-logo.svg', mark],
-    ['resources/img/favicon.ico', readBrand('favicon.ico')],
+    ...FONT_FILES.map((file) => [`login/resources/fonts/${file}`, readFont(`files/${file}`)]),
+    ['login/resources/fonts/LICENSE', readFont('LICENSE')],
+    ['login/resources/img/trybun-logo.svg', mark],
+    ['login/resources/img/favicon.ico', readBrand('favicon.ico')],
   ]);
 }
 
