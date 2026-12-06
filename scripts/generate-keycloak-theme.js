@@ -7,6 +7,7 @@
 // hand. `--check` only compares the files with their sources and fails when they differ
 // (`pnpm lint`).
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, sep } from 'node:path';
 import process from 'node:process';
@@ -198,26 +199,47 @@ export function findStaleFiles(files, themeDir) {
 }
 
 /**
- * The files of the theme the generator does not write and nobody writes by hand, outside the
- * generated folders (whose extra files `findStaleFiles` lists), and the missing hand-written files.
- * The generator never removes them: a file someone added stays until it is named here or deleted.
+ * The paths of `paths` (relative to `dir`) that git ignores – the repository's `.gitignore` or the
+ * developer's own excludes, such as `.DS_Store` or an editor's swap file. None outside a repository.
+ * @param {string[]} paths
+ * @param {string} dir
+ */
+function ignoredByGit(paths, dir) {
+  if (paths.length === 0) return new Set();
+  const result = spawnSync('git', ['check-ignore', '--stdin'], {
+    cwd: dir,
+    input: paths.join('\n'),
+    encoding: 'utf8',
+  });
+  // 0: some are ignored, 1: none is, 128: not a repository (or git failed).
+  if (result.status !== 0) return new Set();
+  return new Set(result.stdout.split('\n').filter(Boolean));
+}
+
+/**
+ * The files of the theme the generator does not write, nobody writes by hand and git does not
+ * ignore, outside the generated folders (whose extra files `findStaleFiles` lists), and the
+ * hand-written files that are missing. The generator never removes them: a file someone added
+ * stays until it is named in `HAND_WRITTEN_FILES` or deleted.
  * @param {Map<string, string | Buffer>} files
  * @param {string} themeDir
+ * @returns {{ unknown: string[], missing: string[] }}
  */
 export function findUnknownFiles(files, themeDir) {
   const present = readdirSync(themeDir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => relative(themeDir, join(entry.parentPath, entry.name)).split(sep).join('/'));
-  const unknown = present.filter(
+  const candidates = present.filter(
     (path) =>
       !files.has(path) &&
       !HAND_WRITTEN_FILES.includes(path) &&
       !GENERATED_DIRS.some((dir) => path.startsWith(`${dir}/`)),
   );
-  const missing = HAND_WRITTEN_FILES.filter((path) => !present.includes(path)).map(
-    (path) => `${path} (missing)`,
-  );
-  return [...unknown, ...missing].sort();
+  const ignored = ignoredByGit(candidates, themeDir);
+  return {
+    unknown: candidates.filter((path) => !ignored.has(path)).sort(),
+    missing: HAND_WRITTEN_FILES.filter((path) => !present.includes(path)).sort(),
+  };
 }
 
 function main() {
@@ -225,17 +247,22 @@ function main() {
     ...renderTheme(readCatalogues()),
     ...renderResources(readResourceSources()),
   ]);
-  const unknown = findUnknownFiles(files, THEME_DIR);
-  if (unknown.length > 0) {
-    const paths = unknown.map((path) => `  ${relative(ROOT, join(THEME_DIR, path))}`);
-    process.stderr.write(
-      [
-        'The Keycloak theme has files that are neither generated nor hand-written; delete them or',
-        'add them to HAND_WRITTEN_FILES of scripts/generate-keycloak-theme.js:',
-        ...paths,
-        '',
-      ].join('\n'),
-    );
+  const { unknown, missing } = findUnknownFiles(files, THEME_DIR);
+  const list = (paths) => paths.map((path) => `  ${relative(ROOT, join(THEME_DIR, path))}`);
+  const problems = [
+    ...(unknown.length > 0
+      ? [
+          'The Keycloak theme has files that are neither generated nor hand-written; delete them or',
+          'add them to HAND_WRITTEN_FILES of scripts/generate-keycloak-theme.js:',
+          ...list(unknown),
+        ]
+      : []),
+    ...(missing.length > 0
+      ? ['Hand-written files of the Keycloak theme are missing; restore them:', ...list(missing)]
+      : []),
+  ];
+  if (problems.length > 0) {
+    process.stderr.write([...problems, ''].join('\n'));
     process.exit(1);
   }
   if (process.argv.includes('--check')) {

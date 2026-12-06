@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -112,49 +113,65 @@ describe('findStaleFiles', () => {
 });
 
 describe('findUnknownFiles', () => {
-  it('lists a file anywhere in the theme that is neither generated nor hand-written', () => {
+  /** A theme folder with the given files, all empty. */
+  const themeWith = (paths) => {
     const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
-    mkdirSync(join(dir, 'resources/css'), { recursive: true });
-    mkdirSync(join(dir, 'resources/js'), { recursive: true });
-    mkdirSync(join(dir, 'messages'), { recursive: true });
-    for (const path of [
+    for (const path of paths) {
+      mkdirSync(join(dir, path, '..'), { recursive: true });
+      writeFileSync(join(dir, path), '');
+    }
+    return dir;
+  };
+
+  it('lists a file anywhere in the theme that is neither generated nor hand-written', () => {
+    const dir = themeWith([
       'theme.properties',
-      'resources/css/trybun.css',
+      ...HAND_WRITTEN_FILES,
       'resources/css/trybun-tokens.css',
-      'resources/js/trybun-accessibility.js',
       'resources/css/old.css',
       'resources/js/old.js',
       'login.ftl',
       'messages/messages_de.properties',
-    ]) {
-      writeFileSync(join(dir, path), '');
-    }
+    ]);
     const files = new Map([
       ['theme.properties', ''],
       ['resources/css/trybun-tokens.css', ''],
     ]);
 
     // A stale file of a generated folder is findStaleFiles' (the generator removes it).
-    expect(findUnknownFiles(files, dir)).toEqual([
-      'login.ftl',
-      'resources/css/old.css',
-      'resources/js/old.js',
-    ]);
+    expect(findUnknownFiles(files, dir)).toEqual({
+      unknown: ['login.ftl', 'resources/css/old.css', 'resources/js/old.js'],
+      missing: [],
+    });
   });
 
-  it('lists a hand-written file that is missing', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
-    expect(findUnknownFiles(new Map(), dir)).toEqual(
-      HAND_WRITTEN_FILES.map((path) => `${path} (missing)`),
-    );
+  it('lists the hand-written files that are missing apart from the unknown ones', () => {
+    expect(findUnknownFiles(new Map(), themeWith([]))).toEqual({
+      unknown: [],
+      missing: [...HAND_WRITTEN_FILES].sort(),
+    });
   });
 
-  it('finds nothing unknown in the committed theme', () => {
+  it('leaves out a file that git ignores, such as an editor swap file', () => {
+    // The theme is a folder of a repository, as in Trybun.
+    const repository = mkdtempSync(join(tmpdir(), 'keycloak-repository-'));
+    execFileSync('git', ['init', '--quiet'], { cwd: repository });
+    writeFileSync(join(repository, '.gitignore'), '*.swp\n');
+    const dir = join(repository, 'theme');
+    for (const path of [...HAND_WRITTEN_FILES, 'resources/css/.trybun.css.swp', 'stray.txt']) {
+      mkdirSync(join(dir, path, '..'), { recursive: true });
+      writeFileSync(join(dir, path), '');
+    }
+
+    expect(findUnknownFiles(new Map(), dir).unknown).toEqual(['stray.txt']);
+  });
+
+  it('finds nothing unknown or missing in the committed theme', () => {
     const files = new Map([
       ...renderTheme(readCatalogues()),
       ...renderResources(readResourceSources()),
     ]);
-    expect(findUnknownFiles(files, THEME_DIR)).toEqual([]);
+    expect(findUnknownFiles(files, THEME_DIR)).toEqual({ unknown: [], missing: [] });
   });
 });
 

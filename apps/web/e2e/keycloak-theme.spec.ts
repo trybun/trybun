@@ -416,9 +416,20 @@ for (const reachablePage of PAGES) {
             outline: `${own.outlineStyle} ${own.outlineWidth} ${own.outlineColor}`,
             outlineOffset: own.outlineOffset,
             hostOutline: `${host.outlineStyle} ${host.outlineWidth} ${host.outlineColor}`,
+            hostOutlineOffset: host.outlineOffset,
+            // In a joined group (a field and its button), the focused part above its neighbours.
+            aboveNeighbours: (() => {
+              const item = element.closest('.pf-v5-c-input-group__item');
+              if (item === null) return true;
+              const zIndex = (node: Element) => Number(getComputedStyle(node).zIndex) || 0;
+              return [...item.parentElement!.children]
+                .filter((sibling) => sibling !== item)
+                .every((sibling) => zIndex(item) > zIndex(sibling));
+            })(),
           };
         });
         const focus = { kind, ...styles };
+        expect(focus.aboveNeighbours, `${kind}: above the other parts of its group`).toBe(true);
         const bordered = (colour: string) => {
           expect(focus.border, `${focus.kind}: the border`).toBe(colour);
           expect(focus.shadow, `${focus.kind}: a 1 px ring`).toContain(`${colour} 0px 0px 0px 1px`);
@@ -452,6 +463,8 @@ for (const reachablePage of PAGES) {
               `solid 2px ${tokens.ring}`,
             );
             expect(focus.shadow, 'read-only field: no ring of a box').toBe('none');
+            // A gap, unlike a link: the field has no padding, so a ring right around would touch it.
+            expect(focus.hostOutlineOffset, 'read-only field: after a gap').toBe(tokens.offset);
             break;
           }
           case 'link': {
@@ -515,9 +528,11 @@ for (const reachablePage of PAGES) {
         probe.remove();
         return value;
       });
+      const covered = new Set<string>();
       for (const control of await focusableControls(page)) {
         await focusFromKeyboard(page, control);
         const kind = await control.evaluate(focusKindOf);
+        covered.add(kind);
         // A field shows the outline around its box (the `.pf-v5-c-form-control`), not on the input.
         const focused = await control.evaluate((element) => {
           const host = element.closest('.pf-v5-c-form-control') ?? element;
@@ -534,6 +549,9 @@ for (const reachablePage of PAGES) {
           focused.name,
         ]);
       }
+      expect([...covered].toSorted(), 'the kinds of control of the page').toEqual(
+        [...reachablePage.focusKinds].toSorted(),
+      );
       // At rest no control shows an outline.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       expect(await outlined(), 'no outline at rest').toEqual([]);

@@ -262,6 +262,15 @@
   border: none;
 }
 
+/*
+ * The part of a joined group that has the focus is drawn above its neighbour, so its ring shows on
+ * the joined edge too (as Bootstrap's input group does).
+ */
+.pf-v5-c-input-group__item:has(:focus-visible) {
+  position: relative;
+  z-index: 1;
+}
+
 /* The password field and its toggle form one control. */
 .pf-v5-c-input-group__item:not(:last-child) > .pf-v5-c-form-control {
   border-start-end-radius: 0;
@@ -376,7 +385,10 @@
   outline-offset: var(--trybun-focus-ring-offset);
 }
 
-/* The read-only username has no box: the ring of a borderless element. */
+/*
+ * The read-only username has no box: the ring of a borderless element, but after the gap of the
+ * focus ring, as the field has no padding and a ring right around would touch its letters.
+ */
 .pf-v5-c-form-control.pf-m-readonly:has(> :focus-visible) {
   box-shadow: none;
   outline: var(--trybun-focus-ring-width) solid var(--trybun-ring);
