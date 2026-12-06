@@ -103,7 +103,7 @@ The research note above compares the options and records a probe on Keycloak 26.
    - **Form fields:** the text colour of the product, a boundary of `--input` (3:1, WCAG 1.4.11), and the danger colour on an invalid field (`aria-invalid`). PatternFly's underline is removed.
    - **Focus, by kind of control (§13.4):**
      - a bordered control (field, the language selector `<select>`, outlined button, and a button joined to a field: the password toggle and "Restart login", which PatternFly 5 draws as part of the field's group) gets the border in `--ring` plus a 1 px ring;
-     - a borderless element (text link, the read-only username) gets a 2 px ring;
+     - a borderless element (text link, the read-only username) gets a 2 px ring, right around a link as `TextLink` of the application;
      - a checkbox, as `Checkbox` of the application, gets the border in `--ring` and a 2 px ring after a 2 px gap;
      - a filled button gets a 2 px ring after a 2 px gap in the background colour;
      - an invalid field keeps the danger colour of §13.4.
@@ -276,3 +276,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-06 – Review 1 (#693), m3 and m4: outlined buttons as the application's outline button; the read-only username without a box; disabled fields as `Input`. The identity-provider buttons were measured by hand with a temporary provider (#691).
 - 2026-12-06 – Review 1 (#693), m9 and m10: the width of icon buttons; forced colours for every kind of control and at rest, which found the read-only username without the `Highlight` outline.
 - 2026-12-06 – Review 1 (#693), m5–m7: the literal test allows only `--trybun-*` and own variables and reads named colours from `color-name`; `--check` walks the whole theme folder; compact tokens include derived ones.
+- 2026-12-06 – Review 1 (#693), m8, m11 and nits: the E2E reaches the pages through a page object with role locators in both languages, and a fixture closes every context; links get their ring without a gap, as `TextLink`; the local size variable of the theme is `--theme-control-block-size`.

@@ -207,9 +207,10 @@ describe('Keycloak realm configuration', () => {
         const html = await loginPage(params, headers);
 
         expect(html).toContain(`lang="${lang}"`);
-        // The whole heading, after the comment naming the template that Keycloak writes: its own
-        // texts start the same way ("Sign in to your account").
-        expect(html).toMatch(new RegExp(`id="kc-page-title">(?:<!--[^>]*-->)?\\s*${title}\\s*<`));
+        // The whole heading, after the comment naming the template that Keycloak writes, compared
+        // as text: Keycloak's own texts start the same way ("Sign in to your account").
+        const heading = /id="kc-page-title">(?:<!--[^>]*-->)?([^<]*)</.exec(html)?.[1];
+        expect(heading?.trim()).toBe(title);
       },
     );
   });

@@ -1,7 +1,15 @@
-import { expect, type Browser, type Locator, type Page, test } from '@playwright/test';
+import {
+  type BrowserContext,
+  type BrowserContextOptions,
+  test as base,
+  expect,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import { seriousViolations } from './accessibility.js';
 import { forcesColours } from './forced-colours.js';
 import { ALL_LOCALES } from './locales.js';
+import { KeycloakPage } from './pages/keycloak.page.js';
 import { expectTouchTarget, hitAreaSize, minimumTargetSize } from './touch-targets.js';
 
 /**
@@ -15,9 +23,6 @@ import { expectTouchTarget, hitAreaSize, minimumTargetSize } from './touch-targe
  * and their buttons (no provider in the development realm), `VERIFY_PROFILE`, the new password
  * after the reset link, "page expired", and the `error` and `info` pages.
  */
-
-// Without a session: the browser state of a person who has not signed in.
-test.use({ storageState: { cookies: [], origins: [] } });
 
 /** A seeded team account (password, then a one-time code) and an account that does not exist. */
 const TEAM_EMAIL = 'developer@example.com';
@@ -39,87 +44,84 @@ type FocusKind =
   | 'link';
 
 /** A reachable page and the kinds of control the focus test must find on it. */
-type KeycloakPage = {
+type ReachablePage = {
   name: string;
   focusKinds: readonly FocusKind[];
-  open: (page: Page) => Promise<void>;
+  open: (keycloak: KeycloakPage) => Promise<void>;
 };
 
-/** Opens the Keycloak login page through the sign-in redirect of the application. */
-async function openLogin(page: Page): Promise<void> {
-  await page.goto('/');
-  await page.waitForURL(/\/auth\/realms\/trybun\/protocol\/openid-connect\/auth/);
-  await page.locator('#kc-login').waitFor();
-}
-
-const PAGES: readonly KeycloakPage[] = [
+const PAGES: readonly ReachablePage[] = [
   {
     name: 'login',
     focusKinds: ['field', 'field button', 'filled button', 'link', 'select'],
-    open: openLogin,
+    open: (keycloak) => keycloak.open(),
   },
   {
     // An unknown account: a wrong password of a real one would count towards its lockout.
     name: 'login with an error',
     focusKinds: ['field', 'field button', 'filled button', 'invalid field', 'link', 'select'],
-    open: async (page) => {
-      await openLogin(page);
-      await page.locator('#username').fill(UNKNOWN_EMAIL);
-      await page.locator('#password').fill(PASSWORD);
-      await page.locator('#kc-login').click();
-      await page.locator('[aria-invalid="true"]').first().waitFor();
+    open: async (keycloak) => {
+      await keycloak.open();
+      await keycloak.submitUnknownAccount(UNKNOWN_EMAIL, PASSWORD);
     },
   },
   {
     name: 'password reset',
     focusKinds: ['field', 'filled button', 'outlined button', 'select'],
-    open: async (page) => {
-      await openLogin(page);
-      await page.locator('a[href*="reset-credentials"]').click();
-      await page.locator('#username').waitFor();
+    open: async (keycloak) => {
+      await keycloak.open();
+      await keycloak.openPasswordReset();
     },
   },
   {
     // Keycloak shows the same notice for an unknown account and sends no e-mail then.
     name: 'e-mail sent',
     focusKinds: ['field', 'field button', 'filled button', 'link', 'select'],
-    open: async (page) => {
-      await openLogin(page);
-      await page.locator('a[href*="reset-credentials"]').click();
-      await page.locator('#username').fill(UNKNOWN_EMAIL);
-      await page.locator('[type=submit]').click();
-      await page.locator('.pf-v5-c-alert').waitFor();
+    open: async (keycloak) => {
+      await keycloak.open();
+      await keycloak.openPasswordReset();
+      await keycloak.requestPasswordReset(UNKNOWN_EMAIL);
     },
   },
   {
     // The code is never entered, so the one-time codes of the seeded accounts stay unused.
     name: 'one-time code',
     focusKinds: ['field', 'field button', 'filled button', 'read-only field', 'select'],
-    open: async (page) => {
-      await openLogin(page);
-      await page.locator('#username').fill(TEAM_EMAIL);
-      await page.locator('#password').fill(PASSWORD);
-      await page.locator('#kc-login').click();
-      await page.locator('#otp').waitFor();
+    open: async (keycloak) => {
+      await keycloak.open();
+      await keycloak.submitPassword(TEAM_EMAIL, PASSWORD);
     },
   },
 ];
 
-/** Opens a page of Keycloak in a new context with the browser language of `locale`. */
-async function openIn(
-  browser: Browser,
-  contextOptions: Parameters<Browser['newContext']>[0],
-  keycloakPage: KeycloakPage,
-): Promise<Page> {
-  const context = await browser.newContext({
-    ...contextOptions,
-    storageState: { cookies: [], origins: [] },
-  });
-  const page = await context.newPage();
-  await keycloakPage.open(page);
-  await page.evaluate(() => document.fonts.ready);
-  return page;
-}
+/**
+ * `openKeycloak(page, options)` opens a reachable page in a context of its own – the device of the
+ * project, Polish unless `options` names a language, without a session – and every context it
+ * opened is closed after the test, also after a failure.
+ */
+const test = base.extend<{
+  openKeycloak: (page: ReachablePage, options?: BrowserContextOptions) => Promise<Page>;
+}>({
+  // The second argument is Playwright's `use`, named otherwise: React's rules of hooks take a call
+  // of `use` for a hook.
+  openKeycloak: async ({ browser }, provide, testInfo) => {
+    const contexts: BrowserContext[] = [];
+    await provide(async (reachablePage, options = {}) => {
+      const context = await browser.newContext({
+        ...testInfo.project.use,
+        locale: 'pl-PL',
+        ...options,
+        storageState: { cookies: [], origins: [] },
+      });
+      contexts.push(context);
+      const page = await context.newPage();
+      await reachablePage.open(new KeycloakPage(page));
+      await page.evaluate(() => document.fonts.ready);
+      return page;
+    });
+    await Promise.all(contexts.map((context) => context.close()));
+  },
+});
 
 /** The WCAG 2 contrast ratio of two computed colours (`rgb(…)`), the second one opaque. */
 function contrast(foreground: string, background: string): number {
@@ -156,11 +158,14 @@ function focusKindOf(element: Element): FocusKind | `unknown ${string}` {
   return `unknown ${element.outerHTML.slice(0, 80)}`;
 }
 
-/** The visible controls a person can focus with the keyboard. */
+/** The visible controls a person can focus with the keyboard, by their roles. */
 async function focusableControls(page: Page): Promise<Locator[]> {
-  const controls = page.locator(
-    'input:not([type=hidden]), select, .pf-v5-c-button, .pf-v5-c-login__main a',
-  );
+  const controls = page
+    .getByRole('textbox')
+    .or(page.getByRole('combobox'))
+    .or(page.getByRole('checkbox'))
+    .or(page.getByRole('button'))
+    .or(page.getByRole('link'));
   const visible: Locator[] = [];
   for (const control of await controls.all()) {
     if (await control.isVisible()) visible.push(control);
@@ -179,16 +184,13 @@ async function focusFromKeyboard(page: Page, control: Locator): Promise<void> {
   expect(await control.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
 }
 
-for (const keycloakPage of PAGES) {
-  test.describe(`the Keycloak ${keycloakPage.name} page`, () => {
+for (const reachablePage of PAGES) {
+  test.describe(`the Keycloak ${reachablePage.name} page`, () => {
     for (const locale of ALL_LOCALES) {
       test(`shows the colours, the font and the mark of Trybun (${locale})`, async ({
-        browser,
-        viewport,
-        isMobile,
-        hasTouch,
+        openKeycloak,
       }) => {
-        const page = await openIn(browser, { locale, viewport, isMobile, hasTouch }, keycloakPage);
+        const page = await openKeycloak(reachablePage, { locale });
         const styles = await page.evaluate(() => {
           const root = getComputedStyle(document.documentElement);
           const token = (name: string) => {
@@ -219,16 +221,11 @@ for (const keycloakPage of PAGES) {
         expect(styles.bodyFont).toMatch(/^Manrope\b/);
         expect(styles.mark).toContain('/img/trybun-logo.svg');
         expect(styles.markWidth, 'the brand minimum of the mark').toBeGreaterThanOrEqual(80);
-        await page.context().close();
       });
     }
 
-    test('uses only the colours of Trybun', async ({ browser, viewport, isMobile, hasTouch }) => {
-      const page = await openIn(
-        browser,
-        { locale: 'pl-PL', viewport, isMobile, hasTouch },
-        keycloakPage,
-      );
+    test('uses only the colours of Trybun', async ({ openKeycloak }) => {
+      const page = await openKeycloak(reachablePage);
       const foreign = await page.evaluate(() => {
         // The values of every `--trybun-*` token, resolved as a colour and as a shadow.
         const names = new Set<string>();
@@ -304,20 +301,12 @@ for (const keycloakPage of PAGES) {
       });
 
       expect(foreign, 'colours that are no token of Trybun').toEqual([]);
-      await page.context().close();
     });
 
     test('gives every control the target size and its fields a 3:1 boundary', async ({
-      browser,
-      viewport,
-      isMobile,
-      hasTouch,
+      openKeycloak,
     }, testInfo) => {
-      const page = await openIn(
-        browser,
-        { locale: 'pl-PL', viewport, isMobile, hasTouch },
-        keycloakPage,
-      );
+      const page = await openKeycloak(reachablePage);
       const minimum = minimumTargetSize(testInfo);
       const controls = page.locator(
         '.pf-v5-c-form-control, .pf-v5-c-button, .pf-v5-c-login__main a:not(.pf-v5-c-button, p a)',
@@ -368,20 +357,10 @@ for (const keycloakPage of PAGES) {
       for (const { border, background } of boundaries) {
         expect(contrast(border, background), `boundary ${border}`).toBeGreaterThanOrEqual(3);
       }
-      await page.context().close();
     });
 
-    test('shows the focus of each kind of control', async ({
-      browser,
-      viewport,
-      isMobile,
-      hasTouch,
-    }) => {
-      const page = await openIn(
-        browser,
-        { locale: 'pl-PL', viewport, isMobile, hasTouch },
-        keycloakPage,
-      );
+    test('shows the focus of each kind of control', async ({ openKeycloak }) => {
+      const page = await openKeycloak(reachablePage);
       const tokens = await page.evaluate(() => {
         const root = getComputedStyle(document.documentElement);
         const colour = (name: string) => {
@@ -452,6 +431,7 @@ for (const keycloakPage of PAGES) {
           }
           case 'link': {
             expect(focus.outline, `${focus.kind}: a 2 px ring`).toBe(`solid 2px ${tokens.ring}`);
+            expect(focus.outlineOffset, 'link: right around it, as TextLink').toBe('0px');
             break;
           }
           default: {
@@ -461,40 +441,35 @@ for (const keycloakPage of PAGES) {
         checked.add(focus.kind);
       }
       expect([...checked].toSorted(), 'the kinds of control of the page').toEqual(
-        [...keycloakPage.focusKinds].toSorted(),
+        [...reachablePage.focusKinds].toSorted(),
       );
-      await page.context().close();
     });
 
-    test('stays light under a dark system setting', async ({
-      browser,
-      viewport,
-      isMobile,
-      hasTouch,
-    }) => {
-      const page = await openIn(
-        browser,
-        { locale: 'pl-PL', viewport, isMobile, hasTouch, colorScheme: 'dark' },
-        keycloakPage,
-      );
+    test('stays light under a dark system setting', async ({ openKeycloak }) => {
+      const page = await openKeycloak(reachablePage, { colorScheme: 'dark' });
       await expect(page.locator('html')).not.toHaveClass(/pf-v5-theme-dark/);
       await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'light');
-      await page.context().close();
+      const background = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        probe.style.color = getComputedStyle(document.documentElement).getPropertyValue(
+          '--trybun-sunken',
+        );
+        document.body.append(probe);
+        const sunken = getComputedStyle(probe).color;
+        probe.remove();
+        return { body: getComputedStyle(document.body).backgroundColor, sunken };
+      });
+      expect(background.body, 'the light page background').toBe(background.sunken);
     });
 
     test('shows the focus outline in forced colours only on the focused control', async ({
-      browser,
-      viewport,
+      openKeycloak,
     }, testInfo) => {
       test.skip(
         !forcesColours(testInfo.project.name),
         'Playwright forces colours in Chromium only',
       );
-      const page = await openIn(
-        browser,
-        { locale: 'pl-PL', viewport, forcedColors: 'active' },
-        keycloakPage,
-      );
+      const page = await openKeycloak(reachablePage, { forcedColors: 'active' });
       /** The elements of the page that show an outline, by a readable name. */
       const outlined = () =>
         page.evaluate(() =>
@@ -537,22 +512,11 @@ for (const keycloakPage of PAGES) {
       // At rest no control shows an outline.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       expect(await outlined(), 'no outline at rest').toEqual([]);
-      await page.context().close();
     });
 
-    test('has no serious accessibility violations', async ({
-      browser,
-      viewport,
-      isMobile,
-      hasTouch,
-    }) => {
-      const page = await openIn(
-        browser,
-        { locale: 'pl-PL', viewport, isMobile, hasTouch },
-        keycloakPage,
-      );
+    test('has no serious accessibility violations', async ({ openKeycloak }) => {
+      const page = await openKeycloak(reachablePage);
       expect(await seriousViolations(page)).toEqual([]);
-      await page.context().close();
     });
   });
 }

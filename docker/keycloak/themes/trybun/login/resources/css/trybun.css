@@ -137,7 +137,7 @@
  * fine pointer, where `--trybun-target-min` is 0.
  */
 :root {
-  --trybun-control-block-size: max(var(--trybun-control-height), var(--trybun-target-min));
+  --theme-control-block-size: max(var(--trybun-control-height), var(--trybun-target-min));
 }
 
 /*
@@ -162,7 +162,7 @@
 }
 
 .pf-v5-c-form-control > :is(input, select, textarea) {
-  min-block-size: var(--trybun-control-block-size);
+  min-block-size: var(--theme-control-block-size);
   color: var(--trybun-foreground);
   outline: none;
 }
@@ -195,7 +195,7 @@
 
 /* Buttons, including the password toggle and the buttons of the identity providers. */
 .pf-v5-c-button {
-  min-block-size: var(--trybun-control-block-size);
+  min-block-size: var(--theme-control-block-size);
   border-radius: var(--trybun-radius-control);
 }
 
@@ -299,7 +299,7 @@
 .pf-v5-c-login__main a:not(.pf-v5-c-button, p a) {
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--trybun-control-block-size);
+  min-block-size: var(--theme-control-block-size);
 }
 
 /*
@@ -321,11 +321,12 @@
   box-shadow: 0 0 0 var(--trybun-focus-ring-bordered-width) var(--trybun-destructive);
 }
 
+/* A borderless element: the 2 px ring right around it, as `TextLink` of the application. */
 .pf-v5-c-login a:not(.pf-v5-c-button):focus-visible,
 .pf-v5-c-button.pf-m-link:focus-visible,
 .pf-v5-c-button.pf-m-plain:focus-visible {
   outline: var(--trybun-focus-ring-width) solid var(--trybun-ring);
-  outline-offset: var(--trybun-focus-ring-offset);
+  outline-offset: 0;
   border-radius: var(--trybun-radius-inner);
 }
 
