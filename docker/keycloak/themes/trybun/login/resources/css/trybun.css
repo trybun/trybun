@@ -50,6 +50,11 @@
   --pf-v5-global--icon--Color--light--dark: var(--trybun-muted-foreground);
   --pf-v5-global--icon--Color--dark--dark: var(--trybun-foreground);
 
+  /* Disabled states PatternFly draws in its own greys; buttons are set by their kind below. */
+  --pf-v5-global--disabled-color--100: var(--trybun-muted-foreground);
+  --pf-v5-global--disabled-color--200: var(--trybun-muted);
+  --pf-v5-global--disabled-color--300: var(--trybun-muted);
+
   /* The outlined mark: an SVG shown as an image gets no web fonts (docs/brand/README.md). */
   --keycloak-logo-url: url('../img/trybun-logo.svg');
   --keycloak-bg-logo-url: none;
@@ -197,6 +202,38 @@
 .pf-v5-c-button {
   min-block-size: var(--theme-control-block-size);
   border-radius: var(--trybun-radius-control);
+}
+
+/*
+ * A disabled button as `Button` of the application: the colours of its kind at half opacity.
+ * Keycloak disables the submit button while the form is sent (`onsubmit` of `login.ftl` and
+ * `login-otp.ftl`), so every sign-in shows this state.
+ */
+.pf-v5-c-button:is(:disabled, .pf-m-disabled, .pf-m-aria-disabled) {
+  opacity: 0.5;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--disabled--BackgroundColor: var(--trybun-primary);
+  --pf-v5-c-button--disabled--Color: var(--trybun-primary-foreground);
+}
+
+.pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary) {
+  --pf-v5-c-button--disabled--BackgroundColor: transparent;
+  --pf-v5-c-button--disabled--Color: var(--trybun-foreground);
+}
+
+.pf-v5-c-button.pf-m-control {
+  --pf-v5-c-button--m-control--disabled--BackgroundColor: transparent;
+  --pf-v5-c-button--disabled--Color: var(--trybun-foreground);
+}
+
+.pf-v5-c-button.pf-m-link {
+  --pf-v5-c-button--m-link--disabled--Color: var(--trybun-link);
+}
+
+.pf-v5-c-button.pf-m-plain {
+  --pf-v5-c-button--m-plain--disabled--Color: var(--trybun-foreground);
 }
 
 .pf-v5-c-button.pf-m-control {

@@ -184,6 +184,82 @@ async function focusFromKeyboard(page: Page, control: Locator): Promise<void> {
   expect(await control.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
 }
 
+/**
+ * The colours of the visible elements of the page that are no value of a `--trybun-*` token
+ * (an allow-list), with their element and property. It runs in the page (`evaluate`), so it uses
+ * nothing from outside its body.
+ */
+function foreignColours(): string[] {
+  // The values of every `--trybun-*` token, resolved as a colour and as a shadow.
+  const names = new Set<string>();
+  for (const sheet of document.styleSheets) {
+    for (const rule of sheet.cssRules) {
+      const rules = rule instanceof CSSMediaRule ? [...rule.cssRules] : [rule];
+      for (const inner of rules) {
+        if (!(inner instanceof CSSStyleRule)) continue;
+        for (const property of inner.style) {
+          if (property.startsWith('--trybun-')) names.add(property);
+        }
+      }
+    }
+  }
+  const colours = (value: string) => value.match(/rgba?\([^)]*\)/g) ?? [];
+  const allowed = new Set(['rgba(0, 0, 0, 0)']);
+  const probe = document.createElement('div');
+  document.body.append(probe);
+  for (const name of names) {
+    probe.style.color = `var(${name})`;
+    probe.style.boxShadow = `var(${name})`;
+    const style = getComputedStyle(probe);
+    for (const colour of [...colours(style.color), ...colours(style.boxShadow)]) {
+      allowed.add(colour);
+    }
+  }
+  probe.remove();
+
+  const found: string[] = [];
+  const check = (element: Element, pseudo: string | null) => {
+    const style = getComputedStyle(element, pseudo);
+    if (pseudo !== null && style.content === 'none') return;
+    const used: [string, string][] = [
+      ['color', style.color],
+      ['background-color', style.backgroundColor],
+      ['outline-color', style.outlineStyle === 'none' ? style.color : style.outlineColor],
+      ['text-decoration-color', style.textDecorationColor],
+      ...colours(style.boxShadow).map((colour): [string, string] => ['box-shadow', colour]),
+    ];
+    for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+      if (style[`border${side}Style`] !== 'none' && parseFloat(style[`border${side}Width`]) > 0) {
+        used.push([`border-${side.toLowerCase()}-color`, style[`border${side}Color`]]);
+      }
+    }
+    if (element instanceof SVGElement) {
+      for (const [property, value] of [
+        ['fill', style.fill],
+        ['stroke', style.stroke],
+      ] as const) {
+        if (value !== 'none') used.push([property, value]);
+      }
+    }
+    const label = `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}.${[...element.classList].join('.')}${pseudo ?? ''}`;
+    for (const [property, value] of used) {
+      if (!allowed.has(value)) found.push(`${label} ${property}: ${value}`);
+    }
+  };
+  // Hidden by `visibility` still counts: a tooltip shows on hover.
+  const visible: Element[] = [
+    document.documentElement,
+    document.body,
+    ...[...document.querySelectorAll('body *')].filter(
+      (element) => element.getClientRects().length > 0,
+    ),
+  ];
+  for (const element of visible) {
+    for (const pseudo of [null, '::before', '::after']) check(element, pseudo);
+  }
+  return [...new Set(found)];
+}
+
 for (const reachablePage of PAGES) {
   test.describe(`the Keycloak ${reachablePage.name} page`, () => {
     for (const locale of ALL_LOCALES) {
@@ -226,81 +302,30 @@ for (const reachablePage of PAGES) {
 
     test('uses only the colours of Trybun', async ({ openKeycloak }) => {
       const page = await openKeycloak(reachablePage);
-      const foreign = await page.evaluate(() => {
-        // The values of every `--trybun-*` token, resolved as a colour and as a shadow.
-        const names = new Set<string>();
-        for (const sheet of document.styleSheets) {
-          for (const rule of sheet.cssRules) {
-            const rules = rule instanceof CSSMediaRule ? [...rule.cssRules] : [rule];
-            for (const inner of rules) {
-              if (!(inner instanceof CSSStyleRule)) continue;
-              for (const property of inner.style) {
-                if (property.startsWith('--trybun-')) names.add(property);
-              }
-            }
-          }
-        }
-        const colours = (value: string) => value.match(/rgba?\([^)]*\)/g) ?? [];
-        const allowed = new Set(['rgba(0, 0, 0, 0)']);
-        const probe = document.createElement('div');
-        document.body.append(probe);
-        for (const name of names) {
-          probe.style.color = `var(${name})`;
-          probe.style.boxShadow = `var(${name})`;
-          const style = getComputedStyle(probe);
-          for (const colour of [...colours(style.color), ...colours(style.boxShadow)]) {
-            allowed.add(colour);
-          }
-        }
-        probe.remove();
+      expect(await page.evaluate(foreignColours), 'colours that are no token of Trybun').toEqual(
+        [],
+      );
 
-        const found: string[] = [];
-        const check = (element: Element, pseudo: string | null) => {
-          const style = getComputedStyle(element, pseudo);
-          if (pseudo !== null && style.content === 'none') return;
-          const used: [string, string][] = [
-            ['color', style.color],
-            ['background-color', style.backgroundColor],
-            ['outline-color', style.outlineStyle === 'none' ? style.color : style.outlineColor],
-            ['text-decoration-color', style.textDecorationColor],
-            ...colours(style.boxShadow).map((colour): [string, string] => ['box-shadow', colour]),
-          ];
-          for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
-            if (
-              style[`border${side}Style`] !== 'none' &&
-              parseFloat(style[`border${side}Width`]) > 0
-            ) {
-              used.push([`border-${side.toLowerCase()}-color`, style[`border${side}Color`]]);
-            }
-          }
-          if (element instanceof SVGElement) {
-            for (const [property, value] of [
-              ['fill', style.fill],
-              ['stroke', style.stroke],
-            ] as const) {
-              if (value !== 'none') used.push([property, value]);
-            }
-          }
-          const label = `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}.${[...element.classList].join('.')}${pseudo ?? ''}`;
-          for (const [property, value] of used) {
-            if (!allowed.has(value)) found.push(`${label} ${property}: ${value}`);
-          }
-        };
-        // Hidden by `visibility` still counts: a tooltip shows on hover.
-        const visible: Element[] = [
-          document.documentElement,
-          document.body,
-          ...[...document.querySelectorAll('body *')].filter(
-            (element) => element.getClientRects().length > 0,
-          ),
-        ];
-        for (const element of visible) {
-          for (const pseudo of [null, '::before', '::after']) check(element, pseudo);
-        }
-        return [...new Set(found)];
+      // Keycloak disables the submit button while the form is sent (`onsubmit` of login.ftl and
+      // login-otp.ftl): a disabled button keeps the colours of its kind at half opacity.
+      await page.evaluate(() => {
+        for (const button of document.querySelectorAll('button')) button.disabled = true;
       });
-
-      expect(foreign, 'colours that are no token of Trybun').toEqual([]);
+      expect(await page.evaluate(foreignColours), 'colours of disabled buttons').toEqual([]);
+      const submit = page.locator('button[type=submit]').first();
+      const disabled = await submit.evaluate((element) => {
+        const probe = document.createElement('div');
+        probe.style.color = getComputedStyle(document.documentElement).getPropertyValue(
+          '--trybun-primary',
+        );
+        document.body.append(probe);
+        const primary = getComputedStyle(probe).color;
+        probe.remove();
+        const style = getComputedStyle(element);
+        return { background: style.backgroundColor, opacity: style.opacity, primary };
+      });
+      expect(disabled.background, 'a disabled filled button keeps its fill').toBe(disabled.primary);
+      expect(disabled.opacity, 'at half opacity').toBe('0.5');
     });
 
     test('gives every control the target size and its fields a 3:1 boundary', async ({
