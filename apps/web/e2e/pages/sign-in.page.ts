@@ -1,5 +1,9 @@
 import { expect, type Page } from '@playwright/test';
+import { messagesOf } from '../locales.js';
 import { SEEDED_OTP_SECRET, totp, TOTP_PERIOD_MS } from '../totp.js';
+
+/** The texts of the theme `trybun` (`keycloak.login`) of the English login screen of the tests. */
+const LOGIN = messagesOf('en').keycloak.login;
 
 /** The Keycloak login screen the sign-in redirect leads to (§14.4). */
 export class SignInPage {
@@ -7,17 +11,17 @@ export class SignInPage {
 
   /** Signs in with a seeded team account: password, then the one-time code (§7.4). */
   async signIn(email: string, password = 'trybun'): Promise<void> {
-    await this.page.getByLabel('Username or email').fill(email);
+    await this.page.getByLabel(LOGIN.email).fill(email);
     await this.page.getByLabel('Password', { exact: true }).fill(password);
-    await this.page.getByRole('button', { name: 'Sign In' }).click();
+    await this.page.getByRole('button', { name: LOGIN.doLogIn, exact: true }).click();
     await this.enterOneTimeCode();
   }
 
   /** Signs in with a seeded end user: the password only, end users have no second factor (§7.4). */
   async signInWithPassword(email: string, password = 'trybun'): Promise<void> {
-    await this.page.getByLabel('Username or email').fill(email);
+    await this.page.getByLabel(LOGIN.email).fill(email);
     await this.page.getByLabel('Password', { exact: true }).fill(password);
-    await this.page.getByRole('button', { name: 'Sign In' }).click();
+    await this.page.getByRole('button', { name: LOGIN.doLogIn, exact: true }).click();
     await expect(
       this.page.getByRole('button', { name: /^(Account menu|Menu konta)$/ }),
     ).toBeVisible();
@@ -41,6 +45,6 @@ export class SignInPage {
 
   private async submitCode(): Promise<void> {
     await this.page.getByLabel('One-time code').fill(totp(SEEDED_OTP_SECRET));
-    await this.page.getByRole('button', { name: 'Sign In' }).click();
+    await this.page.getByRole('button', { name: LOGIN.doLogIn, exact: true }).click();
   }
 }

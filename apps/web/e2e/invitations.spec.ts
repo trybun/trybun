@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { seriousViolations } from './accessibility.js';
+import { messagesOf } from './locales.js';
 import { AccountsPage } from './pages/accounts.page.js';
 import { AppShellPage } from './pages/app-shell.page.js';
 import { InvitationPage } from './pages/invitation.page.js';
@@ -84,10 +85,14 @@ test.describe('invitations', () => {
 
     await invitation.acceptWithPassword('Ewa', 'Klientka', PASSWORD);
 
-    // Keycloak asks for the password just set, with the invited address pre-filled.
-    await expect(visitorPage.getByLabel('Username or email')).toHaveValue(email);
+    // Keycloak asks for the password just set, with the invited address pre-filled. The invitation
+    // page has a field of the same name, so the test waits for Keycloak's page first.
+    await expect(visitorPage).toHaveURL(/\/auth\/realms\/trybun\//);
+    await expect(visitorPage.getByLabel(messagesOf('en').keycloak.login.email)).toHaveValue(email);
     await visitorPage.getByLabel('Password', { exact: true }).fill(PASSWORD);
-    await visitorPage.getByRole('button', { name: 'Sign In' }).click();
+    await visitorPage
+      .getByRole('button', { name: messagesOf('en').keycloak.login.doLogIn, exact: true })
+      .click();
 
     // The landing of the project: its home in the portal (§5.7, S1-09 Q18).
     await expect(visitorPage).toHaveURL(/\/portal\/projects\/[0-9a-f-]+$/);

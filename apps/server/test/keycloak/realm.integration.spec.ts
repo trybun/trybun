@@ -6,7 +6,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/platform/config/load-config.js';
 import { KeycloakAccessTokenVerifier } from '../../src/platform/authentication/keycloak-access-token-verifier.js';
 import { TEST_ENV } from '../env.js';
-import { refreshAccessToken, signIn, signInToRequiredAction } from './browser-sign-in.js';
+import {
+  refreshAccessToken,
+  signIn,
+  type SignInClient,
+  signInToRequiredAction,
+} from './browser-sign-in.js';
 import {
   adminApi,
   applyRealmConfig,
@@ -22,6 +27,8 @@ interface Realm {
   displayNameHtml?: string;
   bruteForceProtected?: boolean;
   registrationAllowed?: boolean;
+  registrationEmailAsUsername?: boolean;
+  editUsernameAllowed?: boolean;
 }
 
 const OTP_SECRET = 'integration-test-otp';
@@ -84,6 +91,81 @@ describe('Keycloak realm configuration', () => {
       bruteForceProtected: true,
       failureFactor: 5,
       registrationAllowed: false,
+    });
+  });
+
+  describe('e-mail address as the user name (§7.4, #694)', () => {
+    interface AccountAttribute {
+      name: string;
+      readOnly: boolean;
+    }
+    interface Account {
+      id: string;
+      username: string;
+      email: string;
+      firstName: string;
+      lastName: string;
+      userProfileMetadata: { attributes: AccountAttribute[] };
+    }
+
+    /** The account console of Keycloak, a public client every user of the realm can sign in to. */
+    const accountConsole = (): SignInClient => ({
+      id: 'account-console',
+      redirectUri: `${keycloak.url}/realms/trybun/account/`,
+    });
+
+    async function account(
+      accessToken: string,
+      method: 'GET' | 'POST',
+      body?: unknown,
+    ): Promise<Response> {
+      return fetch(`${keycloak.url}/realms/trybun/account/?userProfileMetadata=true`, {
+        method,
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          accept: 'application/json',
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    }
+
+    it('keeps the user name equal to the e-mail address', async () => {
+      expect(await admin<Realm>('GET', '')).toMatchObject({
+        registrationEmailAsUsername: true,
+        editUsernameAllowed: false,
+      });
+    });
+
+    it('does not let users change their e-mail address themselves', async () => {
+      // A user as the server creates one, through the Admin API with the default roles of the realm.
+      const username = await createUser({ team: false, otp: false });
+      const { accessToken } = await signIn(
+        keycloak,
+        { username, password: PASSWORD },
+        accountConsole(),
+      );
+      expect(accessToken).toBeDefined();
+
+      const response = await account(accessToken ?? '', 'GET');
+      expect(response.status).toBe(200);
+      const current = (await response.json()) as Account;
+      const email = current.userProfileMetadata.attributes.find((a) => a.name === 'email');
+      expect(email?.readOnly).toBe(true);
+
+      const changed = `${randomUUID()}@example.com`;
+      await account(accessToken ?? '', 'POST', {
+        id: current.id,
+        username: current.username,
+        email: changed,
+        firstName: current.firstName,
+        lastName: current.lastName,
+      });
+      const [user] = await admin<{ email: string; username: string }[]>(
+        'GET',
+        `/users?exact=true&username=${encodeURIComponent(username)}`,
+      );
+      expect(user).toMatchObject({ email: username, username });
     });
   });
 

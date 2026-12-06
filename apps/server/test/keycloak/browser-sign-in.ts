@@ -21,9 +21,24 @@ export function totp(secret: string, now = Date.now()): string {
   return String((hmac.readUInt32BE(offset) & 0x7f_ff_ff_ff) % 1_000_000).padStart(6, '0');
 }
 
+/** The OIDC client a sign-in is for: its ID, redirect URI and, for a confidential client, secret. */
+export interface SignInClient {
+  id: string;
+  redirectUri: string;
+  secret?: string;
+}
+
+/** The web application (§14.4), the client of every sign-in unless a test names another. */
+const WEB_CLIENT: SignInClient = {
+  id: 'trybun-web',
+  redirectUri: REDIRECT_URI,
+  secret: WEB_CLIENT_SECRET,
+};
+
 export async function signIn(
   keycloak: TestKeycloak,
   credentials: { username: string; password: string; otpSecret?: string },
+  client: SignInClient = WEB_CLIENT,
 ): Promise<SignInResult> {
   const cookies = new Map<string, string>();
   async function send(url: string, form?: Record<string, string>): Promise<Response> {
@@ -46,8 +61,8 @@ export async function signIn(
   const verifier = randomBytes(32).toString('base64url');
   const authorize = new URL(`${keycloak.url}/realms/trybun/protocol/openid-connect/auth`);
   authorize.search = new URLSearchParams({
-    client_id: 'trybun-web',
-    redirect_uri: REDIRECT_URI,
+    client_id: client.id,
+    redirect_uri: client.redirectUri,
     response_type: 'code',
     scope: 'openid',
     state: randomBytes(8).toString('hex'),
@@ -65,7 +80,7 @@ export async function signIn(
     });
   }
   const location = response.headers.get('location') ?? '';
-  const code = location.startsWith(REDIRECT_URI)
+  const code = location.startsWith(client.redirectUri)
     ? new URL(location).searchParams.get('code')
     : null;
   if (code === null) {
@@ -76,9 +91,9 @@ export async function signIn(
     body: new URLSearchParams({
       grant_type: 'authorization_code',
       code,
-      redirect_uri: REDIRECT_URI,
-      client_id: 'trybun-web',
-      client_secret: WEB_CLIENT_SECRET,
+      redirect_uri: client.redirectUri,
+      client_id: client.id,
+      ...(client.secret === undefined ? {} : { client_secret: client.secret }),
       code_verifier: verifier,
     }),
   });
