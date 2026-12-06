@@ -1325,7 +1325,23 @@
       "linkExpirationFormatter.timePeriodUnit.seconds": "{0, plural, one {sekundy} other {sekund}}",
       "linkExpirationFormatter.timePeriodUnit.minutes": "{0, plural, one {minuty} other {minut}}",
       "linkExpirationFormatter.timePeriodUnit.hours": "{0, plural, one {godziny} other {godzin}}",
-      "linkExpirationFormatter.timePeriodUnit.days": "{0, plural, one {dnia} other {dni}}"
+      "linkExpirationFormatter.timePeriodUnit.days": "{0, plural, one {dnia} other {dni}}",
+      "emailVerificationSubject": "Potwierdź adres e-mail",
+      "emailUpdateConfirmationSubject": "Potwierdź nowy adres e-mail",
+      "orgInviteSubject": "Zaproszenie do organizacji {0}",
+      "identityProviderLinkSubject": "Połącz konto {0}",
+      "emailVerificationBody": "Potwierdź, że ten adres e-mail należy do Twojego konta {2}. Otwórz ten link, aby potwierdzić adres:\n\n{0}\n\nLink wygaśnie w ciągu {3}.\n\nJeśli nie masz konta {2}, zignoruj tę wiadomość.",
+      "emailVerificationBodyHtml": "<p>Potwierdź, że ten adres e-mail należy do Twojego konta {2}. Otwórz ten link, aby potwierdzić adres:</p><p><link>{0}</link></p><p>Link wygaśnie w ciągu {3}.</p><p>Jeśli nie masz konta {2}, zignoruj tę wiadomość.</p>",
+      "emailUpdateConfirmationBody": "Ktoś poprosił o zmianę adresu e-mail Twojego konta {2} na {1}. Jeśli to Ty, otwórz ten link, aby potwierdzić nowy adres:\n\n{0}\n\nLink wygaśnie w ciągu {3}.\n\nJeśli to nie Ty, zignoruj tę wiadomość. Twój adres się nie zmieni.",
+      "emailUpdateConfirmationBodyHtml": "<p>Ktoś poprosił o zmianę adresu e-mail Twojego konta {2} na {1}. Jeśli to Ty, otwórz ten link, aby potwierdzić nowy adres:</p><p><link>{0}</link></p><p>Link wygaśnie w ciągu {3}.</p><p>Jeśli to nie Ty, zignoruj tę wiadomość. Twój adres się nie zmieni.</p>",
+      "orgInviteBody": "Masz zaproszenie do organizacji {3} w {2}. Otwórz ten link, aby przyjąć zaproszenie:\n\n{0}\n\nLink wygaśnie w ciągu {4}.\n\nJeśli nie chcesz dołączyć, zignoruj tę wiadomość.",
+      "orgInviteBodyHtml": "<p>Masz zaproszenie do organizacji {3} w {2}. Otwórz ten link, aby przyjąć zaproszenie:</p><p><link>{0}</link></p><p>Link wygaśnie w ciągu {4}.</p><p>Jeśli nie chcesz dołączyć, zignoruj tę wiadomość.</p>",
+      "identityProviderLinkBody": "Ktoś poprosił o połączenie Twojego konta {1} z kontem {0} użytkownika {2}. Jeśli to Ty, otwórz ten link, aby połączyć konta:\n\n{3}\n\nLink wygaśnie w ciągu {5}.\n\nPo połączeniu zalogujesz się do {1} przez {0}. Jeśli to nie Ty, zignoruj tę wiadomość. Na Twoim koncie nic się nie zmieni.",
+      "identityProviderLinkBodyHtml": "<p>Ktoś poprosił o połączenie Twojego konta {1} z kontem {0} użytkownika {2}. Jeśli to Ty, otwórz ten link, aby połączyć konta:</p><p><link>{3}</link></p><p>Link wygaśnie w ciągu {5}.</p><p>Po połączeniu zalogujesz się do {1} przez {0}. Jeśli to nie Ty, zignoruj tę wiadomość. Na Twoim koncie nic się nie zmieni.</p>",
+      "orgInviteBodyPersonalized": "Dzień dobry {5} {6},\n\nMasz zaproszenie do organizacji {3} w {2}. Otwórz ten link, aby przyjąć zaproszenie:\n\n{0}\n\nLink wygaśnie w ciągu {4}.\n\nJeśli nie chcesz dołączyć, zignoruj tę wiadomość.",
+      "orgInviteBodyPersonalizedHtml": "<p>Dzień dobry {5} {6},</p><p>Masz zaproszenie do organizacji {3} w {2}. Otwórz ten link, aby przyjąć zaproszenie:</p><p><link>{0}</link></p><p>Link wygaśnie w ciągu {4}.</p><p>Jeśli nie chcesz dołączyć, zignoruj tę wiadomość.</p>",
+      "emailVerificationBodyCode": "Aby potwierdzić adres e-mail, wpisz ten kod:\n\n{0}",
+      "emailVerificationBodyCodeHtml": "<p>Aby potwierdzić adres e-mail, wpisz ten kod:</p><p><strong>{0}</strong></p>"
     }
   }
 }
