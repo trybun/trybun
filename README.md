@@ -66,8 +66,8 @@ Run from the repository root:
 |---|---|
 | `pnpm install` | Install dependencies from the lockfile and turn on the Git hooks of `.githooks/` |
 | `pnpm dev` | Start the infrastructure in Docker Compose, apply the migrations and the demo dataset, then the web application, the API and the Worker with hot reload (variables from `.env` or the environment) |
-| `pnpm build` | Build all applications, generate the Keycloak login theme from the message catalogues, the design tokens and the brand assets, and check that Zod stays out of the first load of the application shell |
-| `pnpm lint` | Lint all packages, check the formatting, the Keycloak login theme against its sources, the help content against the user documentation and the Prisma schema mappings, reject Prisma ORM 8 packages in the lockfile, workflow triggers that expose secrets to forks, and actions or images not pinned to a SHA or digest, and check the shell scripts (`trybun`, the backup service, the restore test, the test environment of the QA skills) with ShellCheck |
+| `pnpm build` | Build all applications, generate the Keycloak theme (sign-in pages and e-mails) from the message catalogues, the design tokens and the brand assets, and check that Zod stays out of the first load of the application shell |
+| `pnpm lint` | Lint all packages, check the formatting, the Keycloak theme against its sources, the help content against the user documentation and the Prisma schema mappings, reject Prisma ORM 8 packages in the lockfile, workflow triggers that expose secrets to forks, and actions or images not pinned to a SHA or digest, and check the shell scripts (`trybun`, the backup service, the restore test, the test environment of the QA skills) with ShellCheck |
 | `pnpm lint:spec` | Check that every `§N.M` reference points to an existing section of the specification |
 | `pnpm format` | Format all files with Prettier |
 | `pnpm typecheck` | TypeScript strict type check |
@@ -122,7 +122,7 @@ pnpm workspaces with Turborepo ([§14.6](docs/spec/14-architecture.md)). Applica
 | `apps/server` | `@trybun/server` | NestJS backend: the API (`src/main.ts`) and the Worker (`src/worker.ts`) |
 | `packages/contracts` | `@trybun/contracts` | Zod schemas, types and error codes shared by web and server |
 | `packages/ui` | `@trybun/ui` | Component library (shadcn/ui on Base UI, Tailwind CSS) |
-| `packages/i18n` | `@trybun/i18n` | Message catalogues (EN, PL) in ICU MessageFormat for web, server and the Keycloak login theme |
+| `packages/i18n` | `@trybun/i18n` | Message catalogues (EN, PL) in ICU MessageFormat for web, server and the Keycloak theme (sign-in pages and e-mails) |
 | `packages/markdown` | `@trybun/markdown` | The Markdown rule set of the web views, the editor's preview and the e-mails: sanitize schema, allowed links, attachment images |
 | `packages/tsconfig` | `@trybun/tsconfig` | Shared TypeScript configuration (strict) |
 | `packages/eslint-config` | `@trybun/eslint-config` | Shared lint rules: naming conventions, package and layer boundaries, Tailwind classes |
@@ -143,7 +143,7 @@ All configuration comes from environment variables ([§15.3](docs/spec/15-deploy
 
 ## Translations
 
-Every text of the web application, the server's e-mails and API messages, and the Keycloak login screens comes from the ICU message catalogues in [`packages/i18n/messages/`](packages/i18n/messages) – English (`en.json`, the reference) and Polish (`pl.json`) ([§13.1](docs/spec/13-non-functional.md)). Add a text to both catalogues under the namespace of its feature; an error code of the API gets its message under `errors.<code>` ([§17.2](docs/spec/17-conventions.md)); `pnpm typecheck` rejects a key that is not in the catalogues, and `pnpm test` rejects a catalogue with missing, extra or malformed messages. The `keycloak` namespace becomes the login theme in [`docker/keycloak/themes/trybun/`](docker/keycloak/themes/trybun) on `pnpm build`; commit the generated files. The language is never in the URL: the web application uses the language chosen in the application, else the browser language, else `TRYBUN_DEFAULT_LANGUAGE`.
+Every text of the web application, the server's e-mails and API messages, and the Keycloak sign-in pages and e-mails comes from the ICU message catalogues in [`packages/i18n/messages/`](packages/i18n/messages) – English (`en.json`, the reference) and Polish (`pl.json`) ([§13.1](docs/spec/13-non-functional.md)). Add a text to both catalogues under the namespace of its feature; an error code of the API gets its message under `errors.<code>` ([§17.2](docs/spec/17-conventions.md)); `pnpm typecheck` rejects a key that is not in the catalogues, and `pnpm test` rejects a catalogue with missing, extra or malformed messages. The `keycloak` namespace becomes the Keycloak theme in [`docker/keycloak/themes/trybun/`](docker/keycloak/themes/trybun) on `pnpm build` – `keycloak.login` the sign-in pages, `keycloak.email` the e-mails; commit the generated files. The language is never in the URL: the web application uses the language chosen in the application, else the browser language, else `TRYBUN_DEFAULT_LANGUAGE`.
 
 ## Deployment
 

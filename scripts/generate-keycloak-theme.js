@@ -5,7 +5,8 @@
 //   (`resources/css/trybun-tokens.css`), the Manrope files with their licence (`resources/fonts/`)
 //   and the outlined mark and favicon of `docs/brand` (`resources/img/`);
 // - the e-mail theme (`email/`), once the catalogues have `keycloak.email` messages:
-//   `theme.properties` and the messages.
+//   `theme.properties`, the messages, the layout `html/template.ftl` with the token values and the
+//   e-mail mark of `docs/brand` (`resources/img/`).
 // The mapping layer `login/resources/css/trybun.css`, the scripts of `login/resources/js/` and the
 // few copied templates are written by hand. `--check` only compares the files with their sources
 // and fails when they differ (`pnpm lint`).

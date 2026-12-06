@@ -256,8 +256,8 @@ authenticationFlows:
         priority: 40
         authenticatorFlow: true
   # Never linked by a matching e-mail address alone (§7.4): the person signs in to the existing
-  # user with its password and, if configured, its one-time password. No e-mail verification:
-  # Keycloak sends no e-mails (ADR 0009).
+  # user with its password and, if configured, its one-time password. No e-mail verification
+  # step: signing in to the existing user proves the account (ADR 0009).
   - alias: trybun first broker login reauthentication
     description: Sign-in to the existing user before it is linked.
     providerId: basic-flow

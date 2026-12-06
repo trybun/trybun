@@ -102,10 +102,10 @@ Run from the repository root; local environment: [§15.12](docs/spec/15-deployme
 | `pnpm e2e` | E2E tests (Playwright, phone/tablet/desktop, axe) and the Lighthouse budget against the local environment |
 | `pnpm api:generate` | OpenAPI document of the API and the typed API client of `web` after a change of the endpoints |
 | `pnpm help:generate` | Help content of `web` (pages and search indexes) after a change of the user documentation in `docs/user/` |
-| `pnpm lint` | Lint, formatting, Keycloak login theme up to date with the catalogues, help content up to date with `docs/user/`, Prisma checks (schema mappings, no Prisma ORM 8) and supply-chain checks (fork-safe triggers, SHA and digest pinning) and ShellCheck of the shell scripts (`trybun`, backup service, restore test, QA test environment) |
+| `pnpm lint` | Lint, formatting, Keycloak theme (sign-in pages and e-mails) up to date with its sources, help content up to date with `docs/user/`, Prisma checks (schema mappings, no Prisma ORM 8) and supply-chain checks (fork-safe triggers, SHA and digest pinning) and ShellCheck of the shell scripts (`trybun`, backup service, restore test, QA test environment) |
 | `pnpm lint:spec` | Specification consistency: `§N.M` references (links: lychee in CI) |
 | `pnpm format` | Format all files with Prettier |
 | `pnpm typecheck` | TypeScript strict type check |
-| `pnpm build` | Build all applications, generate the Keycloak login theme from the message catalogues and check that Zod stays out of the first load of the application shell |
+| `pnpm build` | Build all applications, generate the Keycloak theme (sign-in pages and e-mails) from the message catalogues, the design tokens and the brand assets and check that Zod stays out of the first load of the application shell |
 | `pnpm db:migrate` | Apply database migrations |
 | `pnpm db:seed` | Load the deterministic demo dataset |

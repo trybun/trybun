@@ -25,6 +25,7 @@
         "packages/ui/src/styles/globals.css",
         "docs/brand/trybun-logo-light-outlined.svg",
         "docs/brand/favicon.ico",
+        "docs/brand/trybun-logo-light-email.png",
         "docker/keycloak/themes/trybun/**"
       ],
       "outputs": ["docker/keycloak/themes/trybun/**"]
