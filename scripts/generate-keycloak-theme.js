@@ -39,6 +39,7 @@ const GENERATED_DIRS = [
   'login/resources/img',
   'email/messages',
   'email/resources/img',
+  'email/html',
 ];
 /**
  * The files of the theme written by hand: the copied templates (each names the upstream template it
@@ -292,9 +293,113 @@ export function renderResources(
     ['login/resources/img/trybun-logo.svg', mark],
     ['login/resources/img/favicon.ico', readBrand('favicon.ico')],
     ...(email
-      ? [['email/resources/img/trybun-logo-light.png', readBrand('trybun-logo-light-email.png')]]
+      ? [
+          ['email/resources/img/trybun-logo-light.png', readBrand('trybun-logo-light-email.png')],
+          [
+            'email/html/template.ftl',
+            renderEmailLayout(readTokens(globalsCss).root, [
+              'Generated from packages/ui/src/styles/globals.css by scripts/generate-keycloak-theme.js.',
+              'Do not edit: change the sources and run `pnpm build`.',
+            ]),
+          ],
+        ]
       : []),
   ]);
+}
+
+/** The fonts of the e-mails: system fonts, as web fonts reach few e-mail clients (#685). */
+const EMAIL_FONTS = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`;
+
+/**
+ * The layout macro `emailLayout` of the e-mail theme (`email/html/template.ftl`; change
+ * specification point 9, decisions on #685): one column of at most 600 px on the `--sunken`
+ * background, a `--card` card with the `--primary` top border of the sign-in card, the mark (or the
+ * product name as text when Keycloak sends without a request and has no `url`), the body in the
+ * fonts and colours of the application and a footer with the product name and why the e-mail was
+ * sent. E-mail clients read no custom properties, so the values of the tokens are written in.
+ * @param {Map<string, string>} tokens the resolved tokens of `globals.css`
+ * @param {string[]} header
+ */
+export function renderEmailLayout(tokens, header) {
+  const token = (name) => {
+    const value = tokens.get(name);
+    if (value === undefined) throw new Error(`globals.css has no ${name} for the e-mail layout`);
+    return value;
+  };
+  const px = (value) => {
+    const rem = /^([\d.]+)rem$/.exec(value);
+    return rem ? `${Number(rem[1]) * 16}px` : value;
+  };
+  const page = token('--sunken');
+  const card = token('--card');
+  const brand = token('--primary');
+  const link = token('--link');
+  const text = token('--foreground');
+  const muted = token('--muted-foreground');
+  const radius = px(token('--radius-dialog'));
+  const lang = 'lang="${locale.language}" dir="${(ltr)?then(\'ltr\',\'rtl\')}"';
+  const label = '${subject!realmName}';
+  return `<#--
+  ${header.join('\n  ')}
+-->
+<#macro emailLayout>
+<!DOCTYPE html>
+<html ${lang} xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting" content="true">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>${label}</title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>
+p { margin: 0 0 16px; }
+h2 { margin: 0 0 16px; font-size: 20px; line-height: 28px; }
+a { color: ${link}; text-decoration: underline; }
+ol, ul { margin: 0 0 16px; padding: 0 0 0 24px; }
+li { margin: 0 0 8px; }
+table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+</style>
+<!--[if mso]><style>body, table, td, div, p, a, li, h2 { font-family: 'Segoe UI', Arial, sans-serif !important; }</style><![endif]-->
+</head>
+<body xml:lang="\${locale.language}" style="margin: 0; padding: 0; background-color: ${page};">
+<div role="article" aria-roledescription="\${msg('emailRoleDescription')}" aria-label="${label}" ${lang} style="background-color: ${page}; padding: 32px 16px; font-size: medium; font-size: max(16px, 1rem);">
+<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<div style="max-width: 600px; margin: 0 auto;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%;">
+<tr>
+<td bgcolor="${card}" style="background-color: ${card}; border-top: 4px solid ${brand}; border-radius: ${radius} ${radius} 0 0; padding: 24px 32px 16px 24px;">
+<#-- 24 px, not 32: the plate of the mark adds the other 8 px, so the mark lines up with the text. -->
+<#if url??>
+<img src="\${url.resourcesUrl}/img/trybun-logo-light.png" width="176" height="54" alt="Trybun" style="display: block; width: 176px; max-width: 100%; height: auto; border: 0;">
+<#else>
+<p style="margin: 0; padding: 8px; font-family: ${EMAIL_FONTS}; font-size: 24px; line-height: 38px; font-weight: 800; color: ${text};">Trybun</p>
+</#if>
+</td>
+</tr>
+<tr>
+<td bgcolor="${card}" style="background-color: ${card}; border-radius: 0 0 ${radius} ${radius}; padding: 16px 32px 16px; font-family: ${EMAIL_FONTS}; font-size: 16px; line-height: 24px; color: ${text};">
+<div style="font-family: ${EMAIL_FONTS}; font-size: 16px; line-height: 24px; color: ${text};">
+<#nested>
+</div>
+</td>
+</tr>
+<tr>
+<td style="padding: 24px 32px 0; font-family: ${EMAIL_FONTS}; font-size: 14px; line-height: 20px; color: ${muted}; text-align: center;">
+<p style="margin: 0 0 4px;">Trybun</p>
+<p style="margin: 0;">\${msg('emailFooterReason', realmName)}</p>
+</td>
+</tr>
+</table>
+</div>
+<!--[if mso]></td></tr></table><![endif]-->
+</div>
+</body>
+</html>
+</#macro>
+`;
 }
 
 /**

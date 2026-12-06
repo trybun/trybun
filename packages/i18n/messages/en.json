@@ -1298,6 +1298,10 @@
       "invalidPasswordBlacklistedMessage": "This password is too common. Choose another one, e.g. a phrase of several words.",
       "missingUsernameMessage": "Enter your e-mail address.",
       "restartLoginTooltip": "Restart sign-in"
+    },
+    "email": {
+      "emailRoleDescription": "e-mail",
+      "emailFooterReason": "You receive this e-mail because you have an account in {0}."
     }
   }
 }

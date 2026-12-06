@@ -13,6 +13,7 @@ import {
   readResourceSources,
   renderResources,
   renderAllFiles,
+  renderEmailLayout,
   renderTheme,
   THEME_DIR,
   toJavaMessageFormat,
@@ -353,6 +354,81 @@ describe('the mark of the e-mails', () => {
     expect([png.readUInt32BE(16), png.readUInt32BE(20), png[24], png[25]]).toEqual([
       352, 108, 8, 6,
     ]);
+  });
+});
+
+describe('the layout of the e-mails', () => {
+  const tokens = new Map([
+    ['--sunken', '#f7fafa'],
+    ['--card', '#ffffff'],
+    ['--primary', '#035f5c'],
+    ['--link', '#035f5d'],
+    ['--foreground', '#152120'],
+    ['--muted-foreground', '#566060'],
+    ['--radius-dialog', '0.75rem'],
+  ]);
+  const layout = renderEmailLayout(tokens, ['header']);
+
+  it('writes the values of the tokens, which e-mail clients cannot read as variables', () => {
+    expect(layout).not.toMatch(/var\(--/);
+    expect(layout).toContain('background-color: #f7fafa;');
+    expect(layout).toContain('bgcolor="#ffffff"');
+    expect(layout).toContain('border-top: 4px solid #035f5c;');
+    expect(layout).toContain('a { color: #035f5d; text-decoration: underline; }');
+    expect(layout).toContain('color: #152120;');
+    expect(layout).toContain('color: #566060;');
+    expect(layout).toContain('border-radius: 12px 12px 0 0;');
+  });
+
+  it('is one macro around the body, in the language and direction of the e-mail', () => {
+    expect(layout).toMatch(/^<#--\n {2}header\n-->\n<#macro emailLayout>\n<!DOCTYPE html>\n/);
+    expect(layout.match(/<#nested>/g)).toHaveLength(1);
+    expect(layout).toContain(`<html lang="\${locale.language}" dir="\${(ltr)?then('ltr','rtl')}"`);
+    expect(layout).toMatch(
+      /<div role="article" aria-roledescription="\$\{msg\('emailRoleDescription'\)\}" aria-label="\$\{subject!realmName\}" lang="\$\{locale\.language\}" dir=/,
+    );
+    expect(layout).toContain('<meta name="color-scheme" content="light only">');
+    expect(layout).toContain('<title>${subject!realmName}</title>');
+  });
+
+  it('shows the product name as text when Keycloak gives no URL for the mark', () => {
+    expect(layout).toMatch(
+      /<#if url\?\?>\n<img src="\$\{url\.resourcesUrl\}\/img\/trybun-logo-light\.png" width="176" height="54" alt="Trybun"[^>]*>\n<#else>\n<p [^>]*>Trybun<\/p>\n<\/#if>/,
+    );
+  });
+
+  it('marks every layout table as presentation', () => {
+    const tables = layout.match(/<table[^>]*>/g) ?? [];
+    expect(tables).toHaveLength(2);
+    for (const table of tables) expect(table).toContain('role="presentation"');
+  });
+
+  it('fails without a token it needs', () => {
+    const without = new Map(tokens);
+    without.delete('--sunken');
+    expect(() => renderEmailLayout(without, [])).toThrow(/globals\.css has no --sunken/);
+  });
+
+  it('uses only messages every catalogue has in keycloak.email', () => {
+    const keys = [...layout.matchAll(/msg\('([^']+)'/g)].map(([, key]) => key);
+    expect(keys.sort()).toEqual(['emailFooterReason', 'emailRoleDescription']);
+    for (const [locale, catalogue] of Object.entries(readCatalogues())) {
+      for (const key of keys) {
+        expect(catalogue.keycloak.email?.[key], `${locale}: keycloak.email.${key}`).toBeTypeOf(
+          'string',
+        );
+      }
+    }
+  });
+
+  it('is written with the e-mail theme', () => {
+    const files = renderAllFiles(readCatalogues(), readResourceSources());
+    expect(files.get('email/html/template.ftl')).toContain('<#macro emailLayout>');
+    expect(
+      renderAllFiles({ en: { keycloak: { login: { a: 'x' } } } }, readResourceSources()).has(
+        'email/html/template.ftl',
+      ),
+    ).toBe(false);
   });
 });
 

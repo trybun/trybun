@@ -1298,6 +1298,10 @@
       "invalidPasswordBlacklistedMessage": "To hasło jest zbyt popularne. Wybierz inne, np. frazę z kilku słów.",
       "missingUsernameMessage": "Podaj adres e-mail.",
       "restartLoginTooltip": "Zacznij logowanie od nowa"
+    },
+    "email": {
+      "emailRoleDescription": "wiadomość e-mail",
+      "emailFooterReason": "Otrzymujesz tę wiadomość, ponieważ masz konto w {0}."
     }
   }
 }
