@@ -3,9 +3,9 @@
 // per catalogue from the `keycloak.login` messages of the catalogues, the design tokens of
 // `@trybun/ui` (`resources/css/trybun-tokens.css`), the Manrope files with their licence
 // (`resources/fonts/`) and the outlined mark and favicon of `docs/brand` (`resources/img/`). The
-// mapping layer `resources/css/trybun.css` and the scripts of `resources/js/` are written by
-// hand. `--check` only compares the files with their sources and fails when they differ
-// (`pnpm lint`).
+// mapping layer `resources/css/trybun.css`, the scripts of `resources/js/` and the few copied
+// templates are written by hand. `--check` only compares the files with their sources and fails
+// when they differ (`pnpm lint`).
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -23,8 +23,13 @@ const FONTSOURCE_DIR = dirname(
 );
 /** Folders whose every file the generator writes, so a file it no longer writes is stale. */
 const GENERATED_DIRS = ['messages', 'resources/fonts', 'resources/img'];
-/** The files of the theme written by hand (the mapping layer and the accessibility script). */
+/**
+ * The files of the theme written by hand: the copied templates (each names the upstream template it
+ * copies, checked by apps/server/test/keycloak/theme-templates.integration.spec.ts), the mapping
+ * layer and the accessibility script.
+ */
 export const HAND_WRITTEN_FILES = [
+  'login-reset-password.ftl',
   'resources/css/trybun.css',
   'resources/js/trybun-accessibility.js',
 ];

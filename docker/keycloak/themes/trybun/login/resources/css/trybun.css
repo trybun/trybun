@@ -82,7 +82,7 @@
 }
 
 /*
- * The tooltip of "Restart login" (keycloak.v2 `styles.css`, black and translucent): the colours,
+ * The tooltip of "Restart sign-in" (keycloak.v2 `styles.css`, black and translucent): the colours,
  * the radius and the opacity of the tooltip of the application.
  */
 .kc-login-tooltip .kc-tooltip-text {
@@ -244,7 +244,7 @@
 }
 
 /*
- * Outlined buttons ("Back to login", the buttons of the identity providers) as `Button` of the
+ * Outlined buttons ("Back to sign in", the buttons of the identity providers) as `Button` of the
  * application with `variant="outline"`.
  */
 .pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary) {

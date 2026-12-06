@@ -1,19 +1,33 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import type { Messages } from '@trybun/i18n/catalogues';
+import { ALL_LOCALES, messagesOf } from '../locales.js';
+
+/** A text in any language of the catalogues, from `keycloak.login`; `whole` anchors it. */
+function inAnyLanguage(
+  pick: (login: Messages['keycloak']['login']) => string,
+  { whole = true } = {},
+): RegExp {
+  const texts = ALL_LOCALES.map((locale) =>
+    pick(messagesOf(locale).keycloak.login).replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`),
+  );
+  const alternatives = `(${texts.join('|')})`;
+  return new RegExp(whole ? `^${alternatives}$` : alternatives);
+}
 
 /**
- * The names of the controls and notices of the Keycloak sign-in pages in both languages of the
- * catalogues, from the messages of Keycloak 26.8.2 (`theme/base/login/messages`), which the theme
- * `trybun` does not override. A Keycloak update that changes one fails the test that uses it.
+ * The names of the controls and notices of the Keycloak sign-in pages in every language of the
+ * catalogues: the texts the theme `trybun` overrides from `keycloak.login` of `@trybun/i18n`
+ * (#694), the others from the messages of Keycloak 26.8.2 (`theme/base/login/messages`). A
+ * Keycloak update that changes one of its own fails the test that uses it.
  */
 const TEXT = {
-  username: /^(Username or email|Nazwa użytkownika lub e-mail)$/,
+  email: inAnyLanguage((login) => login.email),
   password: /^(Password|Hasło)$/,
   oneTimeCode: /^(One-time code|Kod jednorazowy)$/,
-  signIn: /^(Sign In|Logowanie)$/,
-  submit: /^(Submit|Zatwierdź)$/,
-  forgotPassword: /^(Forgot Password\?|Nie pamiętasz hasła\?)$/,
-  emailSent:
-    /You should receive an email shortly with further instructions\.|Powinieneś otrzymywać wkrótce pocztę z dalszymi instrukcjami\./,
+  signIn: inAnyLanguage((login) => login.doLogIn),
+  sendResetLink: inAnyLanguage((login) => login.doSendResetLink),
+  forgotPassword: inAnyLanguage((login) => login.doForgotPassword),
+  emailSent: inAnyLanguage((login) => login.emailSentMessage, { whole: false }),
 } as const;
 
 /**
@@ -24,7 +38,7 @@ export class KeycloakPage {
   constructor(private readonly page: Page) {}
 
   private get username(): Locator {
-    return this.page.getByRole('textbox', { name: TEXT.username });
+    return this.page.getByRole('textbox', { name: TEXT.email });
   }
 
   private get password(): Locator {
@@ -53,13 +67,19 @@ export class KeycloakPage {
   /** The page that asks for the account whose password to reset. */
   async openPasswordReset(): Promise<void> {
     await this.page.getByRole('link', { name: TEXT.forgotPassword }).click();
-    await expect(this.page.getByRole('button', { name: TEXT.submit })).toBeVisible();
+    await expect(this.page.getByRole('button', { name: TEXT.sendResetLink })).toBeVisible();
+  }
+
+  /** The password-reset page with the error of an empty field. */
+  async submitEmptyPasswordReset(): Promise<void> {
+    await this.page.getByRole('button', { name: TEXT.sendResetLink }).click();
+    await expect(this.username).toHaveAttribute('aria-invalid', 'true');
   }
 
   /** The notice that the e-mail is on its way, which Keycloak shows for any account. */
   async requestPasswordReset(email: string): Promise<void> {
     await this.username.fill(email);
-    await this.page.getByRole('button', { name: TEXT.submit }).click();
+    await this.page.getByRole('button', { name: TEXT.sendResetLink }).click();
     await expect(this.page.getByText(TEXT.emailSent)).toBeVisible();
   }
 

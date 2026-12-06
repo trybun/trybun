@@ -11,6 +11,11 @@ sslRequired: external
 registrationAllowed: false
 loginWithEmailAllowed: true
 duplicateEmailsAllowed: false
+# The e-mail address is the user name (§7.4, #694): Keycloak keeps them equal for users created by
+# the server, by identity-provider sign-ins and on every change, and the sign-in pages ask for the
+# e-mail address. With `editUsernameAllowed: false` users cannot change their address themselves;
+# the Administrator changes it.
+registrationEmailAsUsername: true
 editUsernameAllowed: false
 resetPasswordAllowed: true
 rememberMe: false
