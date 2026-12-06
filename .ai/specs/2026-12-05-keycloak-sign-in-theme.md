@@ -45,7 +45,7 @@ The research note above compares the options and records a probe on Keycloak 26.
 - **The account console** (`/realms/trybun/account`): research and decision in #688.
 - **The admin console.** Only Administrators use it.
 - **A dark theme** of the sign-in pages and e-mails. It comes with the dark theme of the application, in its own specification.
-- **Copies of Keycloak's FreeMarker page templates, or Keycloakify** (rejected, see Context).
+- **Copies of Keycloak's FreeMarker page templates, or Keycloakify** (rejected, see Context). One exception, decided on #694: `login-reset-password.ftl`, whose button `keycloak.v2` labels with the generic `doSubmit` of six pages. The copy names its upstream template, Keycloak version and sha256, and `apps/server/test/keycloak/theme-templates.integration.spec.ts` fails when the pinned image's template differs (point 16).
 - **Fixes of the markup of `keycloak.v2`** that CSS cannot reach (#51206 TOTP labels, #44904 time limits). They are reported upstream and checked on every Keycloak update.
 
 ## Proposed change
@@ -128,6 +128,7 @@ The research note above compares the options and records a probe on Keycloak 26.
      - The script `js/trybun-title.js` (hand-written, no inline script, no copied template) runs at `DOMContentLoaded`. It takes the pattern of `<html lang>` and sets `document.title` from `textContent.trim()` of `<h1 id="kc-page-title">`.
      - Without the heading or the pattern, the title stays as Keycloak renders it.
    - **The login heading** `keycloak.login.loginAccountTitle` becomes "Zaloguj się" / "Sign in" (the mark above the card already shows the brand), so the login's title is "Zaloguj się – Trybun", like `signIn.tabTitle` of the application. The tests that assert the old heading change with it (`apps/web/e2e/sign-in.spec.ts`, `apps/server/test/keycloak/realm.integration.spec.ts`).
+   - **The texts of the pages** (#694, research and decisions there) follow the application: sentence case and verbs on buttons in English ("Sign in", "Forgot password?", "Send reset link", "Back to sign in", without "«"), the imperative "Zaloguj się" instead of the noun "Logowanie" in Polish, a gender-neutral, conditional confirmation of the reset e-mail (it is shown for unknown accounts too), and "E-mail address" / "Adres e-mail" as the name of the sign-in field. The realm sets `registrationEmailAsUsername` (the user name is the e-mail address, §7.4), so Keycloak shows the `email` label instead of "Username or email". The password-reset page shows its instruction above the field (template copy, see Non-goals). The one-time code page takes its heading from `doLogIn` until `loginOtpTitle` (Keycloak after 26.8.2, #692).
    - **Gate:** a manual test with screen readers on a full page load:
      - NVDA with Firefox and with Chrome on Windows;
      - VoiceOver with Safari on macOS and on iOS;
@@ -208,7 +209,7 @@ The research note above compares the options and records a probe on Keycloak 26.
 ### Updates of Keycloak
 
 15. **On the move to Keycloak 27** (#692) the hand-written `css/trybun.css` and `js/trybun-title.js` are migrated to `keycloak.v3` (PatternFly 6), with Keycloak's migration script `migrate-login-theme-pf5-to-pf6.mjs` as a starting point. The generator changes the `parent` and the parent's stylesheet in `theme.properties`. The fix of keycloak#54597 leaves `js/trybun-accessibility.js`. Tokens, mark, font, e-mail theme and texts stay.
-16. **On every Keycloak update** the checks of §2.10 apply, plus the snapshot test of point 12 and the E2E checks of points 13 and 14.
+16. **On every Keycloak update** the checks of §2.10 apply, plus the snapshot test of point 12, the E2E checks of points 13 and 14 and the check of the copied templates (Non-goals): a changed upstream template is merged into the copy before its sha256 and version are updated.
 
 ## Changes to the system specification
 
@@ -216,6 +217,7 @@ The research note above compares the options and records a probe on Keycloak 26.
 |---|---|
 | §13.1 | Login screens *and Keycloak e-mails* are translated: the texts of the e-mail theme are generated from the catalogues like the login messages, and e-mails follow the user's language. |
 | §13.4 | Page titles: the sign-in pages of Keycloak get `{heading} – Trybun` from a script of the theme until Keycloak offers titles per page (or, if the screen-reader test fails: a recorded exception, tracked by an issue, until then). Targets, field boundaries, the focus indicator of each kind of control and forced colours apply to the sign-in pages. |
+| §7.4 | *Users cannot change their e-mail address themselves*: names the realm settings that make it so (`registrationEmailAsUsername`, user name not editable), #694. |
 | §15.5 | *Automatic Keycloak configuration*: the realm sets the e-mail theme `trybun`. The login theme is light only (`darkMode=false`) until the application has a dark theme. |
 | §2.14 *Automated quality gates*, row *Generated code* | Adds the Keycloak theme: `theme.properties`, the login and e-mail messages, the tokens with their `@font-face` rules, the title data and the e-mail layout template, generated from `@trybun/ui` and `@trybun/i18n`; the mark, its PNG and the favicon copied from `docs/brand/`, and the font files with their licence copied from `@fontsource-variable/manrope`. |
 | [`docs/brand/README.md`](../../docs/brand/README.md) | New assets: the outlined logo and the e-mail PNG, with their procedure. Copies of the mark: the Keycloak themes, next to the copies of the web application. |
@@ -282,3 +284,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-06 – Review 2 (#693), minors: `--pf-v5-global--Color--light-100` mapped; the literal test allows only the theme's own variables (not PatternFly's) and system colours only under forced colours; the forced-colours rule names the controls whose focus rule outweighs it; a checked, disabled checkbox takes `GrayText`. `:indeterminate` is left out on purpose: a Keycloak form cannot set it without a script, so it has no consumer.
 - 2026-12-06 – Review 2 (#693), nits: the focused part of a joined group is drawn above its neighbour (its ring showed on three sides only); the forced-colours check compares the kinds it covered; the read-only username keeps the gap of the focus ring (no padding); files git ignores do not stop the generator.
 - 2026-12-06 – Review 3 (#693), nits: point 5 and the generator paragraph describe the current state; `git check-ignore` with NUL-separated paths; the literal test ignores strings and font keywords and knows WebKit's own colours; a disabled button joined to a field keeps the card background.
+- 2026-12-06 – #694: the texts of the sign-in pages (sentence case, verbs, Polish imperative, conditional reset confirmation, "E-mail address"), `registrationEmailAsUsername` in the realm, and the copy of `login-reset-password.ftl` with its upstream check, an exception to the rejection of template copies.
