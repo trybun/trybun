@@ -1,6 +1,6 @@
-import { expect, type Browser, type Page, test } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page, test } from '@playwright/test';
 import { seriousViolations } from './accessibility.js';
-import { expectFocusOutlineInForcedColours, forcesColours } from './forced-colours.js';
+import { forcesColours } from './forced-colours.js';
 import { ALL_LOCALES } from './locales.js';
 import { expectTouchTarget, hitAreaSize, minimumTargetSize } from './touch-targets.js';
 
@@ -133,6 +133,50 @@ function contrast(foreground: string, background: string): number {
   const one = luminance(foreground);
   const other = luminance(background);
   return (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05);
+}
+
+/**
+ * The kind of control of §13.4 of a focusable element. It runs in the page (`evaluate`), so it
+ * uses nothing from outside its body.
+ */
+function focusKindOf(element: Element): FocusKind | `unknown ${string}` {
+  const field = element.closest('.pf-v5-c-form-control');
+  if (element.tagName === 'SELECT') return 'select';
+  if (element.matches('.pf-v5-c-check__input')) return 'checkbox';
+  if (field !== null && element.tagName === 'INPUT') {
+    if (element.hasAttribute('readonly')) return 'read-only field';
+    return element.getAttribute('aria-invalid') === 'true' ? 'invalid field' : 'field';
+  }
+  if (element.matches('.pf-v5-c-button.pf-m-control')) return 'field button';
+  if (element.matches('.pf-v5-c-button.pf-m-primary')) return 'filled button';
+  if (element.matches('.pf-v5-c-button.pf-m-secondary, .pf-v5-c-button.pf-m-tertiary')) {
+    return 'outlined button';
+  }
+  if (element.matches('a:not(.pf-v5-c-button), .pf-m-link, .pf-m-plain')) return 'link';
+  return `unknown ${element.outerHTML.slice(0, 80)}`;
+}
+
+/** The visible controls a person can focus with the keyboard. */
+async function focusableControls(page: Page): Promise<Locator[]> {
+  const controls = page.locator(
+    'input:not([type=hidden]), select, .pf-v5-c-button, .pf-v5-c-login__main a',
+  );
+  const visible: Locator[] = [];
+  for (const control of await controls.all()) {
+    if (await control.isVisible()) visible.push(control);
+  }
+  return visible;
+}
+
+/**
+ * Focuses a control after a key: after keyboard use a focus set by script is a visible one
+ * (Selectors 4, §9.4), which both engines show as `:focus-visible`.
+ */
+async function focusFromKeyboard(page: Page, control: Locator): Promise<void> {
+  await page.keyboard.press('Shift');
+  await control.focus();
+  await expect(control).toBeFocused();
+  expect(await control.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
 }
 
 for (const keycloakPage of PAGES) {
@@ -279,7 +323,21 @@ for (const keycloakPage of PAGES) {
         '.pf-v5-c-form-control, .pf-v5-c-button, .pf-v5-c-login__main a:not(.pf-v5-c-button, p a)',
       );
       for (const control of await controls.all()) {
-        if (await control.isVisible()) await expectTouchTarget(control, minimum);
+        if (!(await control.isVisible())) continue;
+        // A button with no visible text (an icon: the password toggle, "Restart login") is a
+        // square target; a control with text grows with its text.
+        const isIcon = await control.evaluate(
+          (element) =>
+            element.matches('.pf-v5-c-button') &&
+            ![...element.querySelectorAll('*'), element].some(
+              (node) =>
+                node.checkVisibility({ visibilityProperty: true }) &&
+                [...node.childNodes].some(
+                  (child) => child.nodeType === Node.TEXT_NODE && child.textContent!.trim() !== '',
+                ),
+            ),
+        );
+        await expectTouchTarget(control, minimum, isIcon ? ['height', 'width'] : ['height']);
       }
       for (const check of await page.locator('.pf-v5-c-check').all()) {
         await expectTouchTarget(check, hitAreaSize(testInfo));
@@ -340,55 +398,23 @@ for (const keycloakPage of PAGES) {
           offset: root.getPropertyValue('--trybun-focus-ring-offset').trim(),
         };
       });
-      const focusable = page.locator(
-        'input:not([type=hidden]), select, .pf-v5-c-button, .pf-v5-c-login__main a',
-      );
       const checked = new Set<FocusKind>();
-      for (const control of await focusable.all()) {
-        if (!(await control.isVisible())) continue;
-        // A key first: after keyboard use a focus set by script is a visible one (Selectors 4,
-        // §9.4); both engines then match `:focus-visible`, which the test requires below.
-        await page.keyboard.press('Shift');
-        await control.focus();
-        await expect(control).toBeFocused();
-        const focus = await control.evaluate((element) => {
+      for (const control of await focusableControls(page)) {
+        await focusFromKeyboard(page, control);
+        const kind = await control.evaluate(focusKindOf);
+        const styles = await control.evaluate((element) => {
           const field = element.closest('.pf-v5-c-form-control');
-          const kind =
-            element.tagName === 'SELECT'
-              ? 'select'
-              : element.matches('.pf-v5-c-check__input')
-                ? 'checkbox'
-                : field !== null && element.tagName === 'INPUT'
-                  ? element.hasAttribute('readonly')
-                    ? 'read-only field'
-                    : element.getAttribute('aria-invalid') === 'true'
-                      ? 'invalid field'
-                      : 'field'
-                  : element.matches('.pf-v5-c-button.pf-m-control')
-                    ? 'field button'
-                    : element.matches('.pf-v5-c-button.pf-m-primary')
-                      ? 'filled button'
-                      : element.matches(
-                            '.pf-v5-c-button.pf-m-secondary, .pf-v5-c-button.pf-m-tertiary',
-                          )
-                        ? 'outlined button'
-                        : element.matches('a:not(.pf-v5-c-button), .pf-m-link, .pf-m-plain')
-                          ? 'link'
-                          : `unknown ${element.outerHTML.slice(0, 80)}`;
           const host = getComputedStyle((field ?? element) as Element);
           const own = getComputedStyle(element);
           return {
-            kind,
-            visible: element.matches(':focus-visible'),
             border: host.borderTopColor,
             shadow: host.boxShadow,
             outline: `${own.outlineStyle} ${own.outlineWidth} ${own.outlineColor}`,
             outlineOffset: own.outlineOffset,
             hostOutline: `${host.outlineStyle} ${host.outlineWidth} ${host.outlineColor}`,
-            hostBackground: host.backgroundColor,
           };
         });
-        expect(focus.visible, `${focus.kind} matches :focus-visible`).toBe(true);
+        const focus = { kind, ...styles };
         const bordered = (colour: string) => {
           expect(focus.border, `${focus.kind}: the border`).toBe(colour);
           expect(focus.shadow, `${focus.kind}: a 1 px ring`).toContain(`${colour} 0px 0px 0px 1px`);
@@ -456,13 +482,61 @@ for (const keycloakPage of PAGES) {
       await page.context().close();
     });
 
-    test('shows the focus outline in forced colours', async ({ browser, viewport }, testInfo) => {
+    test('shows the focus outline in forced colours only on the focused control', async ({
+      browser,
+      viewport,
+    }, testInfo) => {
       test.skip(
         !forcesColours(testInfo.project.name),
         'Playwright forces colours in Chromium only',
       );
-      const page = await openIn(browser, { locale: 'pl-PL', viewport }, keycloakPage);
-      await expectFocusOutlineInForcedColours(page, page.locator('[type=submit]').first());
+      const page = await openIn(
+        browser,
+        { locale: 'pl-PL', viewport, forcedColors: 'active' },
+        keycloakPage,
+      );
+      /** The elements of the page that show an outline, by a readable name. */
+      const outlined = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('body *')]
+            .filter((element) => {
+              const style = getComputedStyle(element);
+              return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+            })
+            .map(
+              (element) => `${element.tagName.toLowerCase()}.${[...element.classList].join('.')}`,
+            ),
+        );
+      const highlight = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        probe.style.color = 'Highlight';
+        document.body.append(probe);
+        const value = getComputedStyle(probe).color;
+        probe.remove();
+        return value;
+      });
+      for (const control of await focusableControls(page)) {
+        await focusFromKeyboard(page, control);
+        const kind = await control.evaluate(focusKindOf);
+        // A field shows the outline around its box (the `.pf-v5-c-form-control`), not on the input.
+        const focused = await control.evaluate((element) => {
+          const host = element.closest('.pf-v5-c-form-control') ?? element;
+          const style = getComputedStyle(host);
+          return {
+            name: `${host.tagName.toLowerCase()}.${[...host.classList].join('.')}`,
+            outline: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`,
+          };
+        });
+        expect(focused.outline, `${kind}: a 2 px outline in Highlight`).toBe(
+          `solid 2px ${highlight}`,
+        );
+        expect(await outlined(), `${kind}: the outline on the focused control only`).toEqual([
+          focused.name,
+        ]);
+      }
+      // At rest no control shows an outline.
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      expect(await outlined(), 'no outline at rest').toEqual([]);
       await page.context().close();
     });
 

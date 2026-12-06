@@ -186,11 +186,11 @@ The research note above compares the options and records a probe on Keycloak 26.
       - brand colours on the primary button, links and focus;
       - Manrope as the computed font and loaded;
       - only Trybun's colours: every colour of a visible element and of its `::before` and `::after` (text, background, visible borders, outline, text decoration, shadows, SVG fill and stroke) is the value of a `--trybun-*` token, `transparent` or the element's text colour; an element hidden by `visibility` (a tooltip) counts;
-      - every target of point 5 at least 44 × 44 px on phones and tablets;
+      - every target of point 5 at least 44 px high on phones and tablets, a button without text (an icon) also 44 px wide;
       - field boundaries of at least 3:1;
       - the focus indicator of each kind of control, an invalid field and the gap of a filled button included: each page names the kinds it has, every one must be checked and an unknown control fails;
       - with a dark `colorScheme`, a light page and no `pf-v5-theme-dark`;
-      - under Chromium's `forcedColors: 'active'`, the `Highlight` outline only on the focused element;
+      - under Chromium's `forcedColors: 'active'`, for every kind of control, the 2 px `Highlight` outline only on the focused element (around the box of a field), and none at rest;
       - the title of point 7, when the script ships.
     - **The "e-mail sent" page:** the notice after a password-reset request for an unknown account (Keycloak shows the same notice and sends no e-mail) is one of the reached pages.
     - **The axe check** of `accessibility.ts` runs on these pages too.
@@ -274,3 +274,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-06 – Review 1 (#693): status colours, inline alert backgrounds, the `*--dark-*` variables and the "Restart login" tooltip in the mapping layer; no PatternFly shadow on the card below 576 px; the colour check as an allow-list of the tokens instead of "no PatternFly blue"; the "e-mail sent" page; the focus check covers the kinds of control each page names, invalid fields and the gap of a filled button.
 - 2026-12-06 – Review 1 (#693), m1 and m2: checkboxes as the application's (`appearance: none`, `--choice-size`, `--hit-area`); the password toggle and "Restart login" are bordered as part of their field (point 5 named the toggle borderless). The change-password page with its checkbox joins the E2E pages in implementation pull request (2); a manual measurement with `rememberMe` on is recorded on #693.
 - 2026-12-06 – Review 1 (#693), m3 and m4: outlined buttons as the application's outline button; the read-only username without a box; disabled fields as `Input`. The identity-provider buttons were measured by hand with a temporary provider (#691).
+- 2026-12-06 – Review 1 (#693), m9 and m10: the width of icon buttons; forced colours for every kind of control and at rest, which found the read-only username without the `Highlight` outline.

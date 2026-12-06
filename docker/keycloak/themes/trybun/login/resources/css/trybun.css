@@ -360,7 +360,8 @@
     outline-offset: var(--trybun-focus-ring-offset);
   }
 
-  .pf-v5-c-form-control:has(> :focus-visible) {
+  .pf-v5-c-form-control:has(> :focus-visible),
+  .pf-v5-c-form-control.pf-m-readonly:has(> :focus-visible) {
     outline: var(--trybun-focus-ring-width) solid Highlight;
   }
 
