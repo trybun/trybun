@@ -82,7 +82,7 @@
 }
 
 /*
- * The tooltip of "Restart login" (keycloak.v2 `styles.css`, black and translucent): the colours,
+ * The tooltip of "Restart sign-in" (keycloak.v2 `styles.css`, black and translucent): the colours,
  * the radius and the opacity of the tooltip of the application.
  */
 .kc-login-tooltip .kc-tooltip-text {

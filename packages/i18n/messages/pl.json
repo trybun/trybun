@@ -1283,19 +1283,21 @@
       "doLogIn": "Zaloguj się",
       "doForgotPassword": "Nie pamiętasz hasła?",
       "emailForgotTitle": "Nie pamiętasz hasła?",
-      "doTryAnotherWay": "Spróbuj inną metodą",
+      "doTryAnotherWay": "Spróbuj innej metody",
       "passwordNew": "Nowe hasło",
-      "backToLogin": "Powrót do logowania",
+      "backToLogin": "Wróć do logowania",
       "email": "Adres e-mail",
       "invalidUserMessage": "Nieprawidłowy adres e-mail lub hasło.",
-      "emailInstruction": "Wpisz adres e-mail swojego konta, a wyślemy Ci link do ustawienia nowego hasła.",
+      "emailInstruction": "Wpisz adres e-mail swojego konta, a wyślemy Ci link do resetowania hasła.",
       "doSendResetLink": "Wyślij link do resetowania hasła",
-      "emailSentMessage": "Jeśli ten adres e-mail jest przypisany do konta, otrzymasz wiadomość z linkiem do ustawienia nowego hasła.",
+      "emailSentMessage": "Jeśli ten adres e-mail jest przypisany do konta, otrzymasz link do resetowania hasła.",
       "invalidPasswordMinLengthMessage": "Hasło musi mieć co najmniej {0} znaków.",
       "invalidPasswordMaxLengthMessage": "Hasło może mieć najwyżej {0} znaki.",
       "invalidPasswordNotEmailMessage": "Hasło nie może być Twoim adresem e-mail.",
       "invalidPasswordNotUsernameMessage": "Hasło nie może być Twoją nazwą użytkownika.",
-      "invalidPasswordBlacklistedMessage": "To hasło jest zbyt popularne. Wybierz inne, np. frazę z kilku słów."
+      "invalidPasswordBlacklistedMessage": "To hasło jest zbyt popularne. Wybierz inne, np. frazę z kilku słów.",
+      "missingUsernameMessage": "Wpisz adres e-mail.",
+      "restartLoginTooltip": "Zacznij logowanie od nowa"
     }
   }
 }

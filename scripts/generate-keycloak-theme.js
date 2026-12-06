@@ -4,8 +4,8 @@
 // `@trybun/ui` (`resources/css/trybun-tokens.css`), the Manrope files with their licence
 // (`resources/fonts/`) and the outlined mark and favicon of `docs/brand` (`resources/img/`). The
 // mapping layer `resources/css/trybun.css`, the scripts of `resources/js/` and the few copied
-// templates are written by hand. `--check` only compares the files with their sources and fails when they differ
-// (`pnpm lint`).
+// templates are written by hand. `--check` only compares the files with their sources and fails
+// when they differ (`pnpm lint`).
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
