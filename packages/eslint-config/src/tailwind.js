@@ -123,23 +123,31 @@ const MOTION_TOKENS_ONLY =
 
 /**
  * A colour mixed with transparency by a modifier (`bg-primary/50`, `text-foreground/[0.7]`,
- * `border-input/(--alpha)`): the status quartets, `--overlay` and the other tokens are the colours
- * of every surface, so a mix escapes the contrast tests of the tokens (design-system foundations,
- * Token structure and lint). Fractions of sizes (`top-1/2`) and the line height of a text size
- * (`text-sm/6`) are not colours and stay.
+ * `border-input/(--alpha)`, `bg-(color:--x)/50`, `scrollbar-thumb-muted/50`, an arbitrary property
+ * `[color:var(--primary)]/50`): the status quartets, `--overlay` and the other tokens are the
+ * colours of every surface, so a mix escapes the contrast tests of the tokens (design-system
+ * foundations, Token structure and lint). Fractions of sizes (`top-1/2`), the line height of a text
+ * size (`text-sm/6`, `text-(length:--size)/6`) and the interpolation of a gradient
+ * (`bg-linear-to-r/[in_oklab]`) are not colours and stay; an arbitrary `text-[…]` is already
+ * rejected as an arbitrary value, whatever its modifier means. The alpha of a mask
+ * (`mask-linear-from-black/50`) stays too: a mask paints no colour, so the contrast tests do not
+ * apply (#704).
  */
 export const COLOUR_MIX =
-  '(?:^|:)!?-?(?:bg|text|border(?:-[xytrblse])?|divide|outline|ring(?:-offset)?|inset-ring|shadow|inset-shadow|drop-shadow|text-shadow|fill|stroke|from|via|to|accent|caret|placeholder|decoration)-(?!(?:xs|sm|base|lg|xl|[2-9]xl)/)[^/:]+/[\\d[(]';
+  '(?:(?:^|:)!?-?(?:text-(?!(?:xs|sm|base|lg|xl|[2-9]xl)/|\\[|\\((?!color:)[a-z-]+:)|bg-(?!(?:linear|radial|conic)(?![A-Za-z0-9]))|(?:border(?:-[xytrblse])?|divide|outline|ring(?:-offset)?|inset-ring|shadow|inset-shadow|drop-shadow|text-shadow|fill|stroke|from|via|to|accent|caret|placeholder|decoration|scrollbar-thumb|scrollbar-track)-)(?:\\([^)]*\\)|[^/:(])+|(?:^|:)!?\\[[^\\]]+\\])/[\\d[(]';
 
 const COLOUR_MIX_MESSAGE =
   'Use a colour token of the theme (a subtle status fill, `--overlay`, `--accent`) instead of mixing a colour with transparency; the tokens are what the contrast tests check.';
 
 /**
- * A `dark:` variant, or an arbitrary variant that selects the dark theme (`[.dark_&]:`): dark mode
- * works through the tokens alone, with no exceptions (§2.6), so the light and the dark theme cannot
- * drift apart class by class.
+ * A `dark:` variant, alone or composed (`not-dark:`, `group-dark/item:`, `peer-dark:`, `in-dark:`,
+ * `has-dark:`), or an arbitrary variant that selects the dark theme (`[.dark_&]:`, `in-[.dark]:`,
+ * `not-[.dark_&]:`): dark mode works through the tokens alone, with no exceptions (§2.6), so the
+ * light and the dark theme cannot drift apart class by class. A group named `dark`
+ * (`group-hover/dark:`) and `scheme-dark` do not select the theme and stay.
  */
-export const DARK_VARIANT = '(?:^|:)(?:dark|\\[[^\\]]*\\.dark(?![A-Za-z0-9-])[^\\]]*\\]):';
+export const DARK_VARIANT =
+  '(?:^|:)(?:(?:not|group|peer|in|has)-)*(?:dark|\\[[^\\]]*\\.dark(?![A-Za-z0-9-])[^\\]]*\\])(?:/[^:]*)?:';
 
 const DARK_VARIANT_MESSAGE =
   'Dark mode works through the tokens alone (§2.6): give the token its dark value in `globals.css` instead of a `dark:` class.';

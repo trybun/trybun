@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:is(.dark *));
+
 @theme {
   --color-*: initial;
   --color-primary: #141a2e;
@@ -8,6 +10,7 @@
   --radius-control: 0.375rem;
   --transition-duration-fast: 100ms;
   --spacing-icon: 1rem;
+  --shadow-raised: 0 1px 2px rgb(21 33 32 / 0.08);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 

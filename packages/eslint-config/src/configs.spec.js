@@ -642,54 +642,6 @@ describe('lint rules', () => {
       'better-tailwindcss/no-restricted-classes',
     ],
     [
-      'a colour mixed with transparency (bg-primary/50)',
-      ui,
-      'ui',
-      'src/components/banner.tsx',
-      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('bg-primary/50');\n",
-      'better-tailwindcss/no-restricted-classes',
-    ],
-    [
-      'a colour mixed with an arbitrary transparency on hover (hover:text-primary/[0.7])',
-      ui,
-      'ui',
-      'src/components/banner.tsx',
-      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('hover:text-primary/[0.7]');\n",
-      'better-tailwindcss/no-restricted-classes',
-    ],
-    [
-      'a ring colour mixed with a variable transparency (focus-visible:ring-primary/(--alpha))',
-      ui,
-      'ui',
-      'src/components/banner.tsx',
-      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('focus-visible:ring-primary/(--alpha)');\n",
-      'better-tailwindcss/no-restricted-classes',
-    ],
-    [
-      'a dark variant (dark:bg-primary)',
-      ui,
-      'ui',
-      'src/components/banner.tsx',
-      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('dark:bg-primary');\n",
-      'better-tailwindcss/no-restricted-classes',
-    ],
-    [
-      'a dark variant after another variant (md:dark:text-primary)',
-      ui,
-      'ui',
-      'src/components/banner.tsx',
-      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('md:dark:text-primary');\n",
-      'better-tailwindcss/no-restricted-classes',
-    ],
-    [
-      'an arbitrary variant of the dark theme ([.dark_&]:bg-primary)',
-      ui,
-      'ui',
-      'src/components/banner.tsx',
-      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('[.dark_&]:bg-primary');\n",
-      'better-tailwindcss/no-restricted-classes',
-    ],
-    [
       'an outline removed by an arbitrary property ([outline:none])',
       ui,
       'ui',
@@ -904,13 +856,6 @@ describe('lint rules', () => {
       "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn(\"size-8 *:size-11 [&_svg:not([class*='size-'])]:size-icon\");\n",
     ],
     [
-      'fractions of sizes and the line height of a text size, which are not colour mixes',
-      ui,
-      'ui',
-      'src/components/banner.tsx',
-      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('top-1/2 -translate-y-1/2 w-1/2 text-sm/6 bg-primary');\n",
-    ],
-    [
       'motion tokens, a zero time and the easing keywords in classes',
       ui,
       'ui',
@@ -989,6 +934,128 @@ describe('lint rules', () => {
     ],
   ])('accepts %s', async (_case, config, fixture, filePath, code) => {
     expect(await ruleIds(config, fixture, filePath, code)).toEqual([]);
+  });
+
+  describe('the colour mixes and dark variants of Tailwind classes (#581, #704)', () => {
+    const MIX = 'instead of mixing a colour with transparency';
+    const DARK = 'Dark mode works through the tokens alone';
+
+    /** The messages of the Tailwind token lint for the single class `className`. */
+    async function messagesOf(className) {
+      const eslint = new ESLint({
+        cwd: join(FIXTURES, 'ui'),
+        overrideConfigFile: true,
+        overrideConfig: [...ui, withoutTypes],
+      });
+      const code = `const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn(${JSON.stringify(className)});\n`;
+      const [result] = await eslint.lintText(code, { filePath: 'src/components/banner.tsx' });
+      return result.messages.map((message) => message.message);
+    }
+
+    // Each class compiles, in Tailwind 4.3.5, to `color-mix(… N%, transparent)` or a `--tw-*-alpha`.
+    it.each([
+      'bg-primary/50',
+      'hover:text-primary/[0.7]',
+      'focus-visible:ring-primary/(--alpha)',
+      'bg-primary/2.5',
+      '!bg-primary/[50%]',
+      'bg-primary/50!',
+      'group-hover/item:text-primary/50',
+      'border-bs-primary/50',
+      'border-x-primary/50',
+      'divide-primary/50',
+      'outline-primary/50',
+      'ring-offset-primary/50',
+      'inset-ring-primary/50',
+      'shadow-raised/50',
+      'inset-shadow-xs/50',
+      'inset-shadow-sm/50',
+      'drop-shadow-sm/50',
+      'drop-shadow-md/50',
+      'text-shadow-sm/50',
+      'fill-primary/50',
+      'stroke-primary/50',
+      'from-primary/50',
+      'via-primary/50',
+      'to-primary/50',
+      'accent-primary/50',
+      'caret-primary/50',
+      'placeholder-primary/50',
+      'decoration-primary/50',
+      'scrollbar-thumb-primary/50',
+      'scrollbar-track-primary/[0.3]',
+      'bg-(--overlay)/50',
+      'bg-(color:--overlay)/50',
+      'text-(color:--overlay)/50',
+      'border-(color:--overlay)/50',
+      '[color:var(--primary)]/50',
+      'hover:[background-color:var(--primary)]/[0.5]',
+    ])('reports %s as a colour mix, with one message', async (className) => {
+      const messages = await messagesOf(className);
+      expect(messages).toHaveLength(1);
+      expect(messages[0]).toContain(MIX);
+    });
+
+    it.each([
+      'dark:bg-primary',
+      'md:dark:text-primary',
+      'dark:md:bg-primary',
+      '*:dark:bg-primary',
+      'dark:-mt-1',
+      'not-dark:bg-primary',
+      'hover:not-dark:bg-primary',
+      'group-dark:bg-primary',
+      'group-dark/item:bg-primary',
+      'not-group-dark:bg-primary',
+      'peer-dark:bg-primary',
+      'in-dark:bg-primary',
+      'has-dark:bg-primary',
+      '[.dark_&]:bg-primary',
+      '[.dark&]:bg-primary',
+      '[&:is(.dark_*)]:bg-primary',
+      '[:where(.dark)_&]:bg-primary',
+      'in-[.dark]:bg-primary',
+      'group-[.dark]:bg-primary',
+      'peer-[.dark]:bg-primary',
+      'has-[.dark]:bg-primary',
+      'not-[.dark_&]:bg-primary',
+    ])('reports %s as a dark variant', async (className) => {
+      expect(await messagesOf(className)).toEqual([expect.stringContaining(DARK)]);
+    });
+
+    it.each([
+      // fractions of sizes and ratios
+      'top-1/2',
+      '-translate-y-1/2',
+      'inset-1/2',
+      'basis-1/3',
+      'size-1/2',
+      'aspect-4/3',
+      // the line height of a text size
+      'text-sm/6',
+      'text-sm/[1.5]',
+      'text-sm/(--line-height)',
+      'text-xs/snug',
+      'text-(length:--size)/6',
+      // the interpolation of a gradient
+      'bg-linear-to-r/srgb',
+      'bg-radial/longer',
+      'bg-linear-to-r/[in_oklab]',
+      'bg-conic-90/[in_hsl_longer_hue]',
+      'bg-linear-to-r/(--interpolation)',
+      // the alpha of a mask, which paints no colour
+      'mask-radial-to-primary/50',
+      // a group named dark, a darker class and the colour scheme
+      'group-hover/dark:bg-primary',
+      '[.darker_&]:bg-primary',
+      'scheme-dark',
+    ])('accepts %s', async (className) => {
+      expect(await messagesOf(className)).toEqual([]);
+    });
+
+    it('reports an arbitrary value with a slash once, as an arbitrary value (bg-[url(/1.png)])', async () => {
+      expect(await messagesOf('bg-[url(/1.png)]')).toEqual([expect.not.stringContaining(MIX)]);
+    });
   });
 
   // The command shims of pnpm set NODE_PATH to the folder that links every workspace package (the
