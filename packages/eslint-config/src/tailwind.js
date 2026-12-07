@@ -105,6 +105,22 @@ const BRAND_ACCENT_SHAPES_ONLY =
   'The brand accent (Gold) is only for the fill or stroke of the mark and illustrations, never text, buttons or statuses.';
 
 /**
+ * A time written in a class instead of a motion token (design-system foundations, Motion): a
+ * numbered duration or delay (`duration-150`, which Tailwind resolves to 150 ms without any
+ * token, `delay-75`, `animation-duration-300`), or a time in an arbitrary value, property or
+ * variable (`[transition:opacity_500ms]`, `duration-[calc(var(--x)*400ms)]`). A zero stops a
+ * motion and stays allowed (`duration-0`, `[transition-duration:0s]`).
+ */
+export const LITERAL_TIME =
+  '(?:(?:^|:)!?(?:duration|delay|animation-duration|animation-delay)-(?!0!?$)\\d|\\[[^\\]]*(?<![A-Za-z0-9.-])(?!0+(?:ms|s)(?![A-Za-z0-9-]))\\d*\\.?\\d+(?:ms|s)(?![A-Za-z0-9-]))';
+
+/** An easing curve written in an arbitrary value, property or variable (`ease-[cubic-bezier(…)]`). */
+export const LITERAL_CURVE = '\\[[^\\]]*(?<![A-Za-z0-9-])(?:cubic-bezier|steps|linear)\\(';
+
+const MOTION_TOKENS_ONLY =
+  'Use a motion token of the theme (`duration-fast`, `ease-sheet`, `var(--transition-duration-stack)`) instead of a time or a curve; `duration-0` and the keywords `ease-linear`, `-in`, `-out` and `-in-out` stay allowed.';
+
+/**
  * An outline removed in every mode, with any variant: `outline-none`, `outline-0` or an arbitrary
  * `outline` property. Beside a focus ring – a box shadow, which forced colours (Windows contrast
  * themes) remove – it leaves no focus indicator at all (§13.4, #610).
@@ -149,6 +165,8 @@ export function tailwind({ entryPoint }) {
               { pattern: ARBITRARY_TOKEN_VALUE, message: TOKENS_ONLY },
               { pattern: LITERAL_COLOUR, message: TOKENS_ONLY },
               { pattern: BRAND_ACCENT_OUTSIDE_SHAPES, message: BRAND_ACCENT_SHAPES_ONLY },
+              { pattern: LITERAL_TIME, message: MOTION_TOKENS_ONLY },
+              { pattern: LITERAL_CURVE, message: MOTION_TOKENS_ONLY },
               { pattern: OUTLINE_REMOVED, message: OUTLINE_REMOVED_MESSAGE },
               { pattern: OUTLINE_AT_REST, message: OUTLINE_AT_REST_MESSAGE },
             ],

@@ -363,6 +363,45 @@
 }
 
 /*
+ * Motion by role (design-system foundations, Motion): today's timing as tokens, so `duration-fast`,
+ * `ease-sheet` and the like exist and no component writes a time or a curve. A plain `@theme`, so
+ * the variables stay in `:root` and an arbitrary value can use them (the drawer's swipe `calc`, the
+ * toast stack's `transition`). Tailwind's `transition-*` utilities without a duration take the
+ * default pair below; the animations of tw-animate-css fall back to a literal 150 ms instead, so a
+ * component that animates sets `duration-*` itself. Tailwind's own `ease-linear`, `-in`, `-out` and
+ * `-in-out` keep their meaning. Components that use these names take `cn` from
+ * `@trybun/ui/lib/utils`, which merges them.
+ */
+@theme {
+  /* Popups, menus and dialogs opening and closing. */
+  --transition-duration-fast: 100ms;
+  /* Hover and state changes of controls, tooltips: Tailwind's default. */
+  --transition-duration-default: 150ms;
+  /* The drawer's swipe handle. */
+  --transition-duration-base: 200ms;
+  /* The content of a toast. */
+  --transition-duration-toast: 250ms;
+  /* The drawer's content. */
+  --transition-duration-slow: 300ms;
+  /* The drawer's close after a swipe, times its swipe strength. */
+  --transition-duration-swipe: 400ms;
+  /* The drawer's panel and overlay. */
+  --transition-duration-drawer: 450ms;
+  /* The toast stack moving and fading. */
+  --transition-duration-stack: 500ms;
+  /* Tailwind's default curve. */
+  --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Fast start, long settle: toasts, the drawer's panel. */
+  --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The drawer's overlay. */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A slight overshoot: the drawer's content. */
+  --ease-spring: cubic-bezier(0.45, 1.005, 0, 1.005);
+  --default-transition-duration: var(--transition-duration-default);
+  --default-transition-timing-function: var(--ease-default);
+}
+
+/*
  * Text styles by role (design-system foundations, Typography): size, line height and weight in one
  * class, applied through `Heading` and `Text`. Form fields stay outside them (16 px on touch, 14 px
  * when compact, Rule 9). `cn` of `@trybun/ui/lib/utils` knows the names, so a later `type-*`
