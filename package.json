@@ -27,17 +27,17 @@
     "keycloak-theme": "node scripts/generate-keycloak-theme.js"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@fontsource-variable/manrope": "^5.3.0",
     "@formatjs/icu-messageformat-parser": "^3.5.23",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "color-name": "^2.1.1",
-    "postcss": "^8.5.30",
+    "postcss": "^8.5.34",
     "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "turbo": "2.11.13",
-    "vitest": "^5.1.1",
+    "vitest": "^5.1.2",
     "yaml": "^2.9.1"
   },
   "version": "0.4.0"
