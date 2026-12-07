@@ -7,6 +7,7 @@
   --radius-*: initial;
   --radius-control: 0.375rem;
   --transition-duration-fast: 100ms;
+  --spacing-icon: 1rem;
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 

@@ -37,6 +37,16 @@ describe('cn', () => {
       'min-h-nav-item',
     ],
     ['a fixed height and a later row token', ['h-10', 'h-row'], 'h-row'],
+    ['two icon sizes', ['size-icon', 'size-icon-nav'], 'size-icon-nav'],
+    ['an icon size and a later fixed size', ['size-icon', 'size-8'], 'size-8'],
+    [
+      'an icon size of the svg of a component and of the caller',
+      [
+        "[&_svg:not([class*='size-'])]:size-icon",
+        "[&_svg:not([class*='size-'])]:size-icon-compact",
+      ],
+      "[&_svg:not([class*='size-'])]:size-icon-compact",
+    ],
     ['two duration tokens', ['duration-fast', 'duration-slow'], 'duration-slow'],
     ['a duration token and a later none', ['duration-drawer', 'duration-0'], 'duration-0'],
     ['two easing tokens', ['ease-sheet', 'ease-emphasized'], 'ease-emphasized'],

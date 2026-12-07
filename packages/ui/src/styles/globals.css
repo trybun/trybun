@@ -360,6 +360,24 @@
   --spacing-nav-item: var(--nav-item-height);
   --spacing-row: var(--row-height);
   --spacing-target: var(--target-min);
+
+  /*
+   * Icon sizes by role (design-system foundations, Icons), the same on every device, so
+   * `size-icon` and the like exist and Tailwind's `size-3` … `size-6` are left to the lint to
+   * reject. Lucide draws on a 24 px grid with a stroke of 2. A component sizes the icons it holds
+   * with `[&_svg:not([class*='size-'])]:size-icon`, which an icon's own `size-icon-*` overrides.
+   * Components that use these names take `cn` from `@trybun/ui/lib/utils`, which merges them.
+   */
+  /* A glyph inside a badge. */
+  --spacing-icon-badge: 0.75rem;
+  /* The check mark of a checkbox, the glyphs of small controls (Button `sm`). */
+  --spacing-icon-compact: 0.875rem;
+  /* The default: inline, in controls, menus and fields. */
+  --spacing-icon: 1rem;
+  /* The side navigation, and icons beside reading-size text. */
+  --spacing-icon-nav: 1.25rem;
+  /* App bars: the header actions, balanced with the 32 px avatar, and the bottom navigation. */
+  --spacing-icon-bar: 1.5rem;
 }
 
 /*

@@ -23,7 +23,7 @@ import { cn } from '@trybun/ui/lib/utils';
  * `className` (§18.6).
  */
 export const TAB_CLASS_NAME = cn(
-  '-mb-px inline-flex h-control items-center gap-1.5 border-b-2 border-transparent px-3 type-body-strong whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-inset forced-colors:border-b-0 forced-colors:pb-1 data-active:border-primary data-active:text-foreground forced-colors:data-active:border-b-4 forced-colors:data-active:pb-0 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4',
+  '-mb-px inline-flex h-control items-center gap-1.5 border-b-2 border-transparent px-3 type-body-strong whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-inset forced-colors:border-b-0 forced-colors:pb-1 data-active:border-primary data-active:text-foreground forced-colors:data-active:border-b-4 forced-colors:data-active:pb-0 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-icon',
 );
 
 /** The line under a row of tabs, on which the mark of the current tab sits. */

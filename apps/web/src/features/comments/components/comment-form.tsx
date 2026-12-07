@@ -171,7 +171,7 @@ function NewCommentForm({
                     <Field orientation="horizontal">
                       <RadioGroupItem value={option} />
                       <FieldTitle>
-                        {option === 'internal' && <LockIcon aria-hidden className="size-4" />}
+                        {option === 'internal' && <LockIcon aria-hidden className="size-icon" />}
                         {t(`kinds.${option}`)}
                       </FieldTitle>
                     </Field>

@@ -31,7 +31,7 @@ export function BottomNavigation({ navigation }: { navigation: NavigationContext
                   isCurrentPage && 'text-foreground',
                 )}
               >
-                <Icon aria-hidden className="size-6" />
+                <Icon aria-hidden className="size-icon-bar" />
                 {t(labelKey)}
               </Link>
             </li>

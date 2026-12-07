@@ -61,7 +61,7 @@ function RowLink({
             aria-hidden
             className={cn(
               'shrink-0 text-muted-foreground',
-              size === 'reading' ? 'size-5' : 'size-4',
+              size === 'reading' ? 'size-icon-nav' : 'size-icon',
             )}
           />
         </>
