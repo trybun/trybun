@@ -2,17 +2,17 @@
 
 | | |
 |---|---|
-| Status | `approved` |
+| Status | `implemented` |
 | Created | 2026-11-28 |
 | Plan task | – |
-| System specification sections | §2.6, §2.9, §13.4, §18.6; [`docs/brand/README.md`](../../docs/brand/README.md) (UI design tokens) |
-| Related issues / PRs | #581, #580 (research), [`2026-11-27-brand-teal-palette.md`](implemented/2026-11-27-brand-teal-palette.md) (its non-goal), #530, #531, #532, #533 |
+| System specification sections | §2.6, §2.9, §13.4, §18.6; [`docs/brand/README.md`](../../../docs/brand/README.md) (UI design tokens) |
+| Related issues / PRs | #581, #580 (research), [`2026-11-27-brand-teal-palette.md`](2026-11-27-brand-teal-palette.md) (its non-goal), #530, #531, #532, #533 |
 
 ## Context
 
-On 2026-11-27 the maintainer chose Plane as the direction of Trybun's UI: clear, intuitive and full of conventions users know from other tools. The teal palette ([`2026-11-27-brand-teal-palette.md`](implemented/2026-11-27-brand-teal-palette.md)) changed the brand and action colours. Its non-goals left "neutrals and surface layers, type, radii, density, motion and statuses" to this specification.
+On 2026-11-27 the maintainer chose Plane as the direction of Trybun's UI: clear, intuitive and full of conventions users know from other tools. The teal palette ([`2026-11-27-brand-teal-palette.md`](2026-11-27-brand-teal-palette.md)) changed the brand and action colours. Its non-goals left "neutrals and surface layers, type, radii, density, motion and statuses" to this specification.
 
-The research note [`research/2026-11-28-design-system-foundations.md`](research/2026-11-28-design-system-foundations.md) compares Plane's code with ten other design systems and with the accessibility evidence, and takes stock of `@trybun/ui` at `da23a6bb`. What it found in Trybun today:
+The research note [`research/2026-11-28-design-system-foundations.md`](../research/2026-11-28-design-system-foundations.md) compares Plane's code with ten other design systems and with the accessibility evidence, and takes stock of `@trybun/ui` at `da23a6bb`. What it found in Trybun today:
 
 - **No neutral scale.** Nine single values, each an sRGB mix of Ink `#141A2E` and White. Ink has chroma 0.040 at hue 270. That is 3–10 times the darkest neutrals of the other systems, and about 80° from Teal's hue 191.
 - **No surface layers.** In light, `--background`, `--card` and `--popover` are the same white, and `--secondary`, `--muted` and `--accent` the same grey. Header, side navigation and page sit on one background, and there is no sidebar token.
@@ -33,7 +33,7 @@ Plane's design system (`@makeplane/propel`) is AGPL-3.0-only and Trybun is MIT. 
 - **Surface layers** that separate the side navigation, the page, raised items and overlays, as in Plane and Atlassian.
 - **Named text styles** for every role, used through `Heading` and `Text` components in Trybun's own code.
 - **Radius, border, shadow, size and motion tokens by role**, so that equal things look equal everywhere (Rule 2, Rule 6).
-- **Tokens only.** Every value lives in [`globals.css`](../../packages/ui/src/styles/globals.css), and the lint and the story tests guard it.
+- **Tokens only.** Every value lives in [`globals.css`](../../../packages/ui/src/styles/globals.css), and the lint and the story tests guard it.
 
 ## Non-goals
 
@@ -41,7 +41,7 @@ Plane's design system (`@makeplane/propel`) is AGPL-3.0-only and Trybun is MIT. 
 - **Showing the dark theme in the application:** following the system setting, a System / Light / Dark choice in the account settings, `theme-color` and the mark in the header. It gets its own specification after this one; until then the dark theme is visible in Storybook only.
 - **A user setting for density, and high-contrast themes.** Nothing needs them yet; they can come when a user group asks.
 - **Keycloak sign-in theming.** It needs its own research and specification.
-- **The brand colours and the mark** ([`2026-11-27-brand-teal-palette.md`](implemented/2026-11-27-brand-teal-palette.md)).
+- **The brand colours and the mark** ([`2026-11-27-brand-teal-palette.md`](2026-11-27-brand-teal-palette.md)).
 - **What stops moving under reduced motion.** That is #530. This specification moves durations and easings into tokens; whether their values change is question 13.
 
 ## Proposed change
@@ -256,12 +256,12 @@ Option (b) changes popups from 100 to 200 ms, the drawer from 450 to 300 ms and 
 
 | Section | Change |
 |---|---|
-| [§2.6](../../docs/spec/02-agent-rules.md) | the token families above and the lint rules |
-| [§2.9](../../docs/spec/02-agent-rules.md) | reading text at 16 px and at most 65 characters; the compact sizes as tokens |
-| [§13.4](../../docs/spec/13-non-functional.md) | every text role ≥ 4.5:1 and every identifying border ≥ 3:1 on every surface, checked by the story tests |
-| [§18.6](../../docs/spec/18-code-patterns.md) | compact sizes through the size tokens; text through `Heading` and `Text`; registry components keep their Tailwind sizes; role radii in the adapted components |
-| [`docs/brand/README.md`](../../docs/brand/README.md) – UI design tokens and Rules | the neutral scale, surfaces, text styles, radii, shadows, sizes and durations replace "Tailwind defaults"; Ink leaves the UI table |
-| [`.ai/memory/shadcn.md`](../memory/shadcn.md) | "The theme keeps Tailwind's type scale" becomes the `type-*` mechanism of question 8 |
+| [§2.6](../../../docs/spec/02-agent-rules.md) | the token families above and the lint rules |
+| [§2.9](../../../docs/spec/02-agent-rules.md) | reading text at 16 px and at most 65 characters; the compact sizes as tokens |
+| [§13.4](../../../docs/spec/13-non-functional.md) | every text role ≥ 4.5:1 and every identifying border ≥ 3:1 on every surface, checked by the story tests |
+| [§18.6](../../../docs/spec/18-code-patterns.md) | compact sizes through the size tokens; text through `Heading` and `Text`; registry components keep their Tailwind sizes; role radii in the adapted components |
+| [`docs/brand/README.md`](../../../docs/brand/README.md) – UI design tokens and Rules | the neutral scale, surfaces, text styles, radii, shadows, sizes and durations replace "Tailwind defaults"; Ink leaves the UI table |
+| [`.ai/memory/shadcn.md`](../../memory/shadcn.md) | "The theme keeps Tailwind's type scale" becomes the `type-*` mechanism of question 8 |
 
 New or changed glossary terms: none.
 
@@ -365,18 +365,20 @@ Every question has an answer. Questions 1–14 name the options and the recommen
 
 ## Acceptance criteria
 
-- [ ] `globals.css` defines the neutral scale, surfaces, status quartets, shadows, role radii, sizes, durations and `type-*` styles of the answers, in light and dark. The `--radius` multiplier and the Ink-based UI values are gone.
-- [ ] The story test `Foundations/Colour tokens` checks, in both themes:
+- [x] `globals.css` defines the neutral scale, surfaces, status quartets, shadows, role radii, sizes, durations and `type-*` styles of the answers, in light and dark. The `--radius` multiplier and the Ink-based UI values are gone.
+- [x] The story test `Foundations/Colour tokens` checks, in both themes:
   - every text role on every surface where it is used (≥ 4.5:1);
   - `--input` on every surface where it is used (≥ 3:1);
   - every status text on its subtle fill, and the status label on every status fill (White in light, step 1 in dark) (≥ 4.5:1);
   - the Teal pairs of the teal specification.
-- [ ] In Trybun's own code the lint rejects `/NN` colour mixes, `dark:` classes, and Tailwind size, radius, shadow and duration classes where a token exists.
-- [ ] Every heading and text element in `apps/web` and in Trybun's own components uses `Heading` or `Text`; the registry components keep their Tailwind sizes. #533 is closed by this work.
-- [ ] Ticket identifiers and project keys use the UI font with tabular figures.
-- [ ] `docs/brand/README.md` lists the new tokens and no longer says that type, radii and shadows are Tailwind defaults; `.ai/memory/shadcn.md` describes the `type-*` and role-radius mechanism and the classes it adds to `shadcn diff`.
-- [ ] Works on phone, tablet and desktop (Rule 9): light theme in manual QA, dark theme in Storybook until the application shows it.
-- [ ] User documentation and product tour updated where they show the changed screens (Rules 3, 4).
+- [x] In Trybun's own code the lint rejects `/NN` colour mixes, `dark:` classes, and Tailwind size, radius, shadow and duration classes where a token exists.
+- [x] Every heading and text element in `apps/web` and in Trybun's own components uses `Heading` or `Text`; the registry components keep their Tailwind sizes. #533 is closed by this work.
+- [x] Ticket identifiers and project keys use the UI font with tabular figures.
+- [x] `docs/brand/README.md` lists the new tokens and no longer says that type, radii and shadows are Tailwind defaults; `.ai/memory/shadcn.md` describes the `type-*` and role-radius mechanism and the classes it adds to `shadcn diff`.
+- [x] Works on phone, tablet and desktop (Rule 9): light theme in manual QA, dark theme in Storybook until the application shows it.
+- [x] User documentation and product tour updated where they show the changed screens (Rules 3, 4).
+
+The evidence for each criterion is on #581: the verification of 2026-12-07 (https://github.com/trybun/trybun/issues/581#issuecomment-7496512280, gaps of criteria 4 and 6 fixed by #707) and the maintainer's manual QA of the light theme on phone, tablet and desktop, 11/11 passed on `c4d4806e` (https://github.com/trybun/trybun/issues/581#issuecomment-7498103967).
 
 ## Changelog
 
@@ -424,3 +426,4 @@ Every question has an answer. Questions 1–14 name the options and the recommen
 - 2026-12-07 – Implementation, step 7 (icon sizes, no visible change): `--spacing-icon-badge` 12, `--spacing-icon-compact` 14, `--spacing-icon` 16, `--spacing-icon-nav` 20 and `--spacing-icon-bar` 24 px in `@theme inline`, fixed like the radii; every `size-3` … `size-6` of an icon and every `[&_svg:not([class*='size-'])]:size-*` takes them, which an icon's own `size-icon-*` still overrides. The box of a combobox's checkbox item takes `size-(--choice-size)` like the checkbox; the switch's thumb, not an icon, takes `size-(--switch-thumb-size)` set to `--spacing(5)`. `cn` knows the names. The lint rejects `size-3`, `size-3.5`, `size-4`, `size-5` and `size-6` with any variant; no design system checked lints icon sizes (they hold them by the component API), but the token lint of this spec covers every size with a token. The compiled CSS keeps every width and height; besides the class names, only the order of some rules changed, which no element relies on (`cn` keeps one size per element, and no small button sits inside a menu, select, toast or tab). The hit-area example of §18 now names `after:size-(--hit-area)`, as the code has done since #658.
 - 2026-12-07 – Implementation, step 8 (lint, no visible change): the lint rejects a colour mixed with transparency by a modifier (`bg-primary/50`, `/[0.7]`, `/(--alpha)`) on every colour utility (with `scrollbar-*` and shadcn's `shimmer-color`), a colour type hint (`bg-(color:--overlay)/50`, `scrollbar-thumb-[color:var(--x)]/50`) and an arbitrary property (`[color:var(--primary)]/50`), and the `dark:` variant alone or composed (`md:dark:`, `not-dark:`, `group-dark/item:`, `peer-dark:`, `in-dark:`, `has-dark:`), every arbitrary variant of the dark theme, also with nested brackets (`[.dark_&]:`, `in-[.dark]:`, `[.dark_&[data-open]]:`), and the colour scheme of the system (`[@media(prefers-color-scheme:dark)]:`, decided on #704: the theme is switched only by `.dark`), as the acceptance criteria require; fractions of sizes (`top-1/2`), the line height of a text size (`text-sm/6`), the interpolation of a gradient (`bg-linear-to-r/[in_oklab]`) and the alpha of a mask, which paints no colour (`mask-radial-to-primary/50`, decided on #704), stay. Every utility of the theme that takes a modifier was compiled with Tailwind 4.3.5 and compared with the patterns: no colour mix passes, and nothing else is reported but `/100`, which mixes nothing and has no use. The lint does not catch an attribute selector on `class` (`[[class~=dark]_&]:`), which can match `dark` in ways a pattern cannot list, nor `@apply` in CSS, which it does not read. The code had none of either since step 1b. §2.6 lists the token rules of the lint.
 - 2026-12-07 – Implementation, step 9 (verification of the acceptance criteria, #581): Trybun's own components of `@trybun/ui` still had Tailwind sizes. The tour tip's step counter, an attachment's size and state, and the kind of a person in the mention suggestions now take `type-caption`, so they are drawn at weight 500 instead of 400, as the table of styles says for short metadata. The rest keeps its look: the text of an attachment item, the mention list and the tour tip's description take `type-body`, an attachment's name (a link or not), the label of `TableSortButton` and `TableRowHeader` – Trybun's own parts of `table.tsx` – take `type-body-strong`, the row header of the ticket table `type-body`, and the empty mention list is `EmptyText`. A footnote reference in `Markdown` stays `text-xs`, as a mark inside prose keeps the weight of its text. The fixed 44 px targets (`min-h-11`, `size-11`) and Button `lg` (`h-11`, compact `h-9`) stay: no token has their value, since `--target-min` is 0 when compact. Stories assert the size and weight of the metadata that changed, of an attachment's name and of the table's sort buttons and row headers, and the size of the unchanged texts next to them.
+- 2026-12-07 – Implemented: every acceptance criterion is met, with the evidence on #581 (verification, the fixes of #707 and the maintainer's manual QA of the light theme, 11/11 on `c4d4806e`); the status is `implemented` and the specification moved to `implemented/`.
