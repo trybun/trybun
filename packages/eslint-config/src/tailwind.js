@@ -122,6 +122,17 @@ const MOTION_TOKENS_ONLY =
   'Use a motion token of the theme (`duration-fast`, `ease-sheet`, `var(--transition-duration-stack)`) instead of a time or a curve; `duration-0` and the keywords `ease-linear`, `-in`, `-out` and `-in-out` stay allowed.';
 
 /**
+ * Tailwind's square sizes of 12 to 24 px, which the icon sizes by role replace (design-system
+ * foundations, Icons): `size-icon-badge` 12, `-compact` 14, `size-icon` 16, `-nav` 20 and `-bar`
+ * 24 px, with any variant (`[&_svg:not([class*='size-'])]:size-4`) and the important prefix or
+ * suffix. Other square sizes – an avatar's `size-8`, a target's `size-11` – stay.
+ */
+export const ICON_SIZE_NUMBERED = '(?:^|:)!?size-(?:3|3\\.5|4|5|6)!?$';
+
+const ICON_SIZE_TOKENS_ONLY =
+  'Use an icon size of the theme (`size-icon-badge` 12, `size-icon-compact` 14, `size-icon` 16, `size-icon-nav` 20, `size-icon-bar` 24 px) instead of `size-3` … `size-6`.';
+
+/**
  * An outline removed in every mode, with any variant: `outline-none`, `outline-0` or an arbitrary
  * `outline` property. Beside a focus ring – a box shadow, which forced colours (Windows contrast
  * themes) remove – it leaves no focus indicator at all (§13.4, #610).
@@ -168,6 +179,7 @@ export function tailwind({ entryPoint }) {
               { pattern: BRAND_ACCENT_OUTSIDE_SHAPES, message: BRAND_ACCENT_SHAPES_ONLY },
               { pattern: LITERAL_TIME, message: MOTION_TOKENS_ONLY },
               { pattern: LITERAL_CURVE, message: MOTION_TOKENS_ONLY },
+              { pattern: ICON_SIZE_NUMBERED, message: ICON_SIZE_TOKENS_ONLY },
               { pattern: OUTLINE_REMOVED, message: OUTLINE_REMOVED_MESSAGE },
               { pattern: OUTLINE_AT_REST, message: OUTLINE_AT_REST_MESSAGE },
             ],

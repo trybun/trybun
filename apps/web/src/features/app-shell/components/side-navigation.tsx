@@ -88,7 +88,7 @@ export function SideNavigation({
                         />
                       }
                     >
-                      <Icon aria-hidden className="size-5 shrink-0" />
+                      <Icon aria-hidden className="size-icon-nav shrink-0" />
                       <span
                         className={cn(
                           !isTabletExpanded && 'sr-only',

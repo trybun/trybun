@@ -33,7 +33,7 @@ function ComboboxInput({ className, ...props }: ComboboxPrimitive.Input.Props) {
         data-slot="combobox-trigger"
         className="absolute inset-y-0 right-0 flex w-control items-center justify-center rounded-r-control text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
       >
-        <ChevronDownIcon aria-hidden className="pointer-events-none size-4" />
+        <ChevronDownIcon aria-hidden className="pointer-events-none size-icon" />
         <span className="sr-only">{t('combobox.show')}</span>
       </ComboboxPrimitive.Trigger>
     </div>
@@ -107,10 +107,10 @@ function ComboboxItem({ className, children, ...props }: ComboboxPrimitive.Item.
       {children}
       <ComboboxPrimitive.ItemIndicator
         render={
-          <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />
+          <span className="pointer-events-none absolute right-2 flex size-icon items-center justify-center" />
         }
       >
-        <CheckIcon aria-hidden className="size-4" />
+        <CheckIcon aria-hidden className="size-icon" />
       </ComboboxPrimitive.ItemIndicator>
     </ComboboxPrimitive.Item>
   );
@@ -128,7 +128,7 @@ function ComboboxPopupInput({ className, ...props }: ComboboxPrimitive.Input.Pro
     <div data-slot="combobox-popup-input-group" className="relative border-b border-border p-1">
       <SearchIcon
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground xl:pointer-fine:left-3.5"
+        className="pointer-events-none absolute top-1/2 left-4 size-icon -translate-y-1/2 text-muted-foreground xl:pointer-fine:left-3.5"
       />
       <ComboboxPrimitive.Input
         data-slot="combobox-popup-input"
@@ -162,10 +162,10 @@ function ComboboxCheckboxItem({ className, children, ...props }: ComboboxPrimiti
       <span
         aria-hidden
         data-slot="combobox-checkbox-item-box"
-        className="flex size-4 shrink-0 items-center justify-center rounded-inner border border-input text-primary-foreground transition-colors group-aria-selected/combobox-checkbox-item:border-primary group-aria-selected/combobox-checkbox-item:bg-primary"
+        className="flex size-(--choice-size) shrink-0 items-center justify-center rounded-inner border border-input text-primary-foreground transition-colors group-aria-selected/combobox-checkbox-item:border-primary group-aria-selected/combobox-checkbox-item:bg-primary"
       >
         <ComboboxPrimitive.ItemIndicator>
-          <CheckIcon className="size-3.5" />
+          <CheckIcon className="size-icon-compact" />
         </ComboboxPrimitive.ItemIndicator>
       </span>
       {children}

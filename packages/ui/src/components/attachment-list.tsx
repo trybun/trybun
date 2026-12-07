@@ -254,7 +254,7 @@ function AttachmentItem({
           aria-hidden="true"
           className="flex size-11 shrink-0 items-center justify-center rounded-inner bg-muted text-muted-foreground"
         >
-          <TypeIcon className="size-5" />
+          <TypeIcon className="size-icon-nav" />
         </span>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -291,7 +291,7 @@ function AttachmentItem({
           <span className="whitespace-nowrap">{formattedSize}</span>
           {StateIcon !== undefined && (
             <span className={attachmentStateVariants({ state })}>
-              <StateIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              <StateIcon aria-hidden="true" className="size-icon-compact shrink-0" />
               {status}
             </span>
           )}

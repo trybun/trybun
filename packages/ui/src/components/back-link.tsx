@@ -25,7 +25,7 @@ function BackLink({ className, children, render, ...props }: useRender.Component
         ),
         children: (
           <>
-            <ChevronLeftIcon aria-hidden className="size-4" />
+            <ChevronLeftIcon aria-hidden className="size-icon" />
             {children}
           </>
         ),
