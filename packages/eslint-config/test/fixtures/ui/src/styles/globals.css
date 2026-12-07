@@ -17,3 +17,14 @@
 @utility focus-unmarked {
   outline-style: none;
 }
+
+/* A copy of the colour utility of shadcn/tailwind.css (shadcn 4.23.0), which the theme of
+   @trybun/ui imports and this fixture cannot resolve. */
+@utility shimmer-color-* {
+  --shimmer-color: --value(--color, [color]);
+  --shimmer-color: color-mix(
+    in oklch,
+    --value(--color, [color]) calc(--modifier(integer) * 1%),
+    transparent
+  );
+}

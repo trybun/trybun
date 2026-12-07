@@ -8,22 +8,29 @@ import { library } from './library.js';
 import { nestjs } from './nestjs.js';
 import { nextjs } from './nextjs.js';
 import { react } from './react.js';
-import { tailwind } from './tailwind.js';
+import { COLOUR_MIX, tailwind } from './tailwind.js';
 
 const FIXTURES = join(import.meta.dirname, '../test/fixtures');
 
 // The checked rules need no type information, so the fixtures are linted without a project.
 const withoutTypes = { ...tseslint.configs.disableTypeChecked, files: ['**/*.{ts,tsx}'] };
 
-/** Rule IDs reported for `code` in the file `filePath` of the fixture `fixture`. */
-async function ruleIds(config, fixture, filePath, code) {
+/** The messages reported for `code` in the file `filePath` of the fixture `fixture`. */
+async function messages(config, fixture, filePath, code) {
   const eslint = new ESLint({
     cwd: join(FIXTURES, fixture),
     overrideConfigFile: true,
     overrideConfig: [...config, withoutTypes],
   });
   const [result] = await eslint.lintText(code, { filePath });
-  return result.messages.map((message) => message.ruleId ?? message.message);
+  return result.messages;
+}
+
+/** Rule IDs reported for `code` in the file `filePath` of the fixture `fixture`. */
+async function ruleIds(config, fixture, filePath, code) {
+  return (await messages(config, fixture, filePath, code)).map(
+    (message) => message.ruleId ?? message.message,
+  );
 }
 
 /** Rule IDs reported for the existing fixture file `filePath`. */
@@ -940,16 +947,14 @@ describe('lint rules', () => {
     const MIX = 'instead of mixing a colour with transparency';
     const DARK = 'Dark mode works through the tokens alone';
 
-    /** The messages of the Tailwind token lint for the single class `className`. */
+    /**
+     * The messages for the single class `className`. `no-restricted-classes` reports only the first
+     * restriction a class matches, so a class gets at most one message of the token lint.
+     */
     async function messagesOf(className) {
-      const eslint = new ESLint({
-        cwd: join(FIXTURES, 'ui'),
-        overrideConfigFile: true,
-        overrideConfig: [...ui, withoutTypes],
-      });
       const code = `const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn(${JSON.stringify(className)});\n`;
-      const [result] = await eslint.lintText(code, { filePath: 'src/components/banner.tsx' });
-      return result.messages.map((message) => message.message);
+      const reported = await messages(ui, 'ui', 'src/components/banner.tsx', code);
+      return reported.map((message) => message.message);
     }
 
     // Each class compiles, in Tailwind 4.3.5, to `color-mix(… N%, transparent)` or a `--tw-*-alpha`.
@@ -990,10 +995,10 @@ describe('lint rules', () => {
       'border-(color:--overlay)/50',
       '[color:var(--primary)]/50',
       'hover:[background-color:var(--primary)]/[0.5]',
-    ])('reports %s as a colour mix, with one message', async (className) => {
-      const messages = await messagesOf(className);
-      expect(messages).toHaveLength(1);
-      expect(messages[0]).toContain(MIX);
+      'scrollbar-thumb-[color:var(--primary)]/50',
+      'shimmer-color-primary/50',
+    ])('reports %s as a colour mix', async (className) => {
+      expect(await messagesOf(className)).toEqual([expect.stringContaining(MIX)]);
     });
 
     it.each([
@@ -1019,6 +1024,11 @@ describe('lint rules', () => {
       'peer-[.dark]:bg-primary',
       'has-[.dark]:bg-primary',
       'not-[.dark_&]:bg-primary',
+      '[.dark_&[data-open]]:bg-primary',
+      '[&:not([hidden]):is(.dark_*)]:bg-primary',
+      '[@media(prefers-color-scheme:dark)]:bg-primary',
+      '[@media(prefers-color-scheme:light)]:bg-primary',
+      'not-[@media(prefers-color-scheme:dark)]:bg-primary',
     ])('reports %s as a dark variant', async (className) => {
       expect(await messagesOf(className)).toEqual([expect.stringContaining(DARK)]);
     });
@@ -1049,13 +1059,22 @@ describe('lint rules', () => {
       'group-hover/dark:bg-primary',
       '[.darker_&]:bg-primary',
       'scheme-dark',
+      '[color-scheme:dark]',
+      // arbitrary variants with nested brackets that do not select the theme
+      '[&[data-open]]:bg-primary',
+      "[&_svg:not([class*='size-'])]:size-icon",
     ])('accepts %s', async (className) => {
       expect(await messagesOf(className)).toEqual([]);
     });
 
-    it('reports an arbitrary value with a slash once, as an arbitrary value (bg-[url(/1.png)])', async () => {
-      expect(await messagesOf('bg-[url(/1.png)]')).toEqual([expect.not.stringContaining(MIX)]);
-    });
+    // The plugin would report such a class once in any case, as an arbitrary value, so the pattern
+    // itself is checked.
+    it.each(['bg-[url(/1.png)]', 'bg-[url(/a/b.png)]'])(
+      'does not take the slash in an arbitrary value for a colour mix (%s)',
+      (className) => {
+        expect(new RegExp(COLOUR_MIX).test(className)).toBe(false);
+      },
+    );
   });
 
   // The command shims of pnpm set NODE_PATH to the folder that links every workspace package (the
