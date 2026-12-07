@@ -122,6 +122,29 @@ const MOTION_TOKENS_ONLY =
   'Use a motion token of the theme (`duration-fast`, `ease-sheet`, `var(--transition-duration-stack)`) instead of a time or a curve; `duration-0` and the keywords `ease-linear`, `-in`, `-out` and `-in-out` stay allowed.';
 
 /**
+ * A colour mixed with transparency by a modifier (`bg-primary/50`, `text-foreground/[0.7]`,
+ * `border-input/(--alpha)`): the status quartets, `--overlay` and the other tokens are the colours
+ * of every surface, so a mix escapes the contrast tests of the tokens (design-system foundations,
+ * Token structure and lint). Fractions of sizes (`top-1/2`) and the line height of a text size
+ * (`text-sm/6`) are not colours and stay.
+ */
+export const COLOUR_MIX =
+  '(?:^|:)!?-?(?:bg|text|border(?:-[xytrblse])?|divide|outline|ring(?:-offset)?|inset-ring|shadow|inset-shadow|drop-shadow|text-shadow|fill|stroke|from|via|to|accent|caret|placeholder|decoration)-(?!(?:xs|sm|base|lg|xl|[2-9]xl)/)[^/:]+/[\\d[(]';
+
+const COLOUR_MIX_MESSAGE =
+  'Use a colour token of the theme (a subtle status fill, `--overlay`, `--accent`) instead of mixing a colour with transparency; the tokens are what the contrast tests check.';
+
+/**
+ * A `dark:` variant, or an arbitrary variant that selects the dark theme (`[.dark_&]:`): dark mode
+ * works through the tokens alone, with no exceptions (§2.6), so the light and the dark theme cannot
+ * drift apart class by class.
+ */
+export const DARK_VARIANT = '(?:^|:)(?:dark|\\[[^\\]]*\\.dark(?![A-Za-z0-9-])[^\\]]*\\]):';
+
+const DARK_VARIANT_MESSAGE =
+  'Dark mode works through the tokens alone (§2.6): give the token its dark value in `globals.css` instead of a `dark:` class.';
+
+/**
  * Tailwind's square sizes of 12 to 24 px, which the icon sizes by role replace (design-system
  * foundations, Icons): `size-icon-badge` 12, `-compact` 14, `size-icon` 16, `-nav` 20 and `-bar`
  * 24 px, with any variant (`[&_svg:not([class*='size-'])]:size-4`) and the important prefix or
@@ -180,6 +203,8 @@ export function tailwind({ entryPoint }) {
               { pattern: LITERAL_TIME, message: MOTION_TOKENS_ONLY },
               { pattern: LITERAL_CURVE, message: MOTION_TOKENS_ONLY },
               { pattern: ICON_SIZE_NUMBERED, message: ICON_SIZE_TOKENS_ONLY },
+              { pattern: COLOUR_MIX, message: COLOUR_MIX_MESSAGE },
+              { pattern: DARK_VARIANT, message: DARK_VARIANT_MESSAGE },
               { pattern: OUTLINE_REMOVED, message: OUTLINE_REMOVED_MESSAGE },
               { pattern: OUTLINE_AT_REST, message: OUTLINE_AT_REST_MESSAGE },
             ],
