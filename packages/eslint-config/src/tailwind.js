@@ -95,6 +95,8 @@ const TOKENS_ONLY = 'Use a token of the theme instead of an arbitrary value (§2
 /**
  * Any class that names the brand accent (Gold), except the fill or stroke of a shape: utilities,
  * `!` before or after, any opacity, and variable references such as `text-(--color-brand-accent)`.
+ * A fill or stroke with an opacity (`fill-brand-accent/50`) passes this rule so that `COLOUR_MIX`
+ * reports it with the message of a colour mix.
  * Gold is close to the warning colour and has 2.17:1 on white, so it is never text, a button or a
  * status (2026-11-27-brand-teal-palette).
  */
@@ -120,6 +122,93 @@ export const LITERAL_CURVE = '\\[[^\\]]*(?<![A-Za-z0-9-])(?:cubic-bezier|steps|l
 
 const MOTION_TOKENS_ONLY =
   'Use a motion token of the theme (`duration-fast`, `ease-sheet`, `var(--transition-duration-stack)`) instead of a time or a curve; `duration-0` and the keywords `ease-linear`, `-in`, `-out` and `-in-out` stay allowed.';
+
+/**
+ * Colour utilities whose modifier mixes the colour with transparency, besides `text-` (which also
+ * covers `text-shadow-`) and `bg-` (below), including `scrollbar-*` of Tailwind 4.3 and
+ * `shimmer-color` of `shadcn/tailwind.css`. A name covers its sides and parts (`border-x-`,
+ * `border-bs-`, `ring-offset-`), as the value that follows may contain dashes.
+ */
+const COLOUR_UTILITIES = [
+  'border',
+  'divide',
+  'outline',
+  'ring',
+  'inset-ring',
+  'shadow',
+  'inset-shadow',
+  'drop-shadow',
+  'fill',
+  'stroke',
+  'from',
+  'via',
+  'to',
+  'accent',
+  'caret',
+  'placeholder',
+  'decoration',
+  'scrollbar-thumb',
+  'scrollbar-track',
+  'shimmer-color',
+];
+
+/**
+ * `text-`, except a text size with its line height (`text-sm/6`; the sizes of Tailwind's default
+ * `--text-*` scale, as the theme defines none – a size added to the theme goes here too), a type
+ * hint that makes the value a font size in Tailwind 4.3 (`size:`, `length:`, `percentage:`,
+ * `absolute-size:`, `relative-size:`; `text-(length:--size)/6`) and an arbitrary value, which is
+ * rejected as one (a CSS-wide keyword such as `text-[inherit]/50` stays: a browser drops
+ * `color-mix` with a keyword).
+ */
+const TEXT_COLOUR =
+  'text-(?!(?:xs|sm|base|lg|xl|[2-9]xl)/|\\[|\\((?:size|length|percentage|absolute-size|relative-size):)';
+
+/** `bg-`, except a gradient, whose modifier is its interpolation (`bg-linear-to-r/[in_oklab]`). */
+const BG_COLOUR = 'bg-(?!(?:linear|radial|conic)(?![A-Za-z0-9]))';
+
+/** The value of a utility up to its modifier: a name, a `(…)` or a `[…]` (`(color:--x)`). */
+const COLOUR_VALUE = '(?:\\([^)]*\\)|\\[[^\\]]*\\]|[^/:([])+';
+
+/**
+ * A colour mixed with transparency by a modifier (`bg-primary/50`, `text-foreground/[0.7]`,
+ * `border-input/(--alpha)`, `bg-(color:--x)/50`, `scrollbar-thumb-muted/50`, an arbitrary property
+ * `[color:var(--primary)]/50`): the status quartets, `--overlay` and the other tokens are the
+ * colours of every surface, so a mix escapes the contrast tests of the tokens (design-system
+ * foundations, Token structure and lint). Fractions of sizes (`top-1/2`), the line height of a text
+ * size and the interpolation of a gradient are not colours and stay. The alpha of a mask
+ * (`mask-linear-from-black/50`) stays too: a mask paints no colour, so the contrast tests do not
+ * apply (#704). `/100`, which mixes nothing, is reported as well: it has no use.
+ */
+export const COLOUR_MIX = `(?:(?:^|:)!?-?(?:${TEXT_COLOUR}|${BG_COLOUR}|(?:${COLOUR_UTILITIES.join('|')})-)${COLOUR_VALUE}|(?:^|:)!?\\[[^\\]]+\\])/[\\d[(]`;
+
+const COLOUR_MIX_MESSAGE =
+  'Use a colour token of the theme (a subtle status fill, `--overlay`, `--accent`) instead of mixing a colour with transparency; the tokens are what the contrast tests check.';
+
+/** A character of an arbitrary variant, or one nested bracket (`[.dark_&[data-open]]`). */
+const VARIANT_PART = '(?:[^[\\]]|\\[[^\\]]*\\])';
+
+/**
+ * The inside of an arbitrary variant that selects the dark theme: a lookahead finds `.dark` or
+ * `prefers-color-scheme`, then the rest of the variant is taken in one step, as an atomic group
+ * (`(?=(…))\1`), so a long class costs quadratic time at most, not cubic.
+ */
+const DARK_VARIANT_BODY = `(?=${VARIANT_PART}*?(?:\\.dark(?![A-Za-z0-9-])|prefers-color-scheme))(?=(${VARIANT_PART}*))\\1`;
+
+/**
+ * A `dark:` variant, alone or composed (`not-dark:`, `group-dark/item:`, `peer-dark:`, `in-dark:`,
+ * `has-dark:`), an arbitrary variant that selects the dark theme (`[.dark_&]:`, `in-[.dark]:`,
+ * `not-[.dark_&]:`, `[.dark_&[data-open]]:`) or the colour scheme of the system
+ * (`[@media(prefers-color-scheme:dark)]:`, also `light`): dark mode works through the tokens alone,
+ * with no exceptions (§2.6), so the light and the dark theme cannot drift apart class by class, and
+ * the theme is switched only by `.dark`. A group named `dark` (`group-hover/dark:`), `scheme-dark`
+ * and `[color-scheme:dark]` do not select the theme and stay. The pattern does not catch an
+ * attribute selector on `class` (`[[class~=dark]_&]:`), which can match `dark` in ways a pattern
+ * cannot list (`[class*=ar]`), nor `@apply` in a CSS file, which the lint does not read.
+ */
+export const DARK_VARIANT = `(?:^|:)(?:(?:not|group|peer|in|has)-)*(?:dark|\\[${DARK_VARIANT_BODY}\\])(?:/[^:]*)?:`;
+
+const DARK_VARIANT_MESSAGE =
+  'Dark mode works through the tokens alone (§2.6): give the token its dark value in `globals.css` instead of a `dark:` class.';
 
 /**
  * Tailwind's square sizes of 12 to 24 px, which the icon sizes by role replace (design-system
@@ -180,6 +269,8 @@ export function tailwind({ entryPoint }) {
               { pattern: LITERAL_TIME, message: MOTION_TOKENS_ONLY },
               { pattern: LITERAL_CURVE, message: MOTION_TOKENS_ONLY },
               { pattern: ICON_SIZE_NUMBERED, message: ICON_SIZE_TOKENS_ONLY },
+              { pattern: COLOUR_MIX, message: COLOUR_MIX_MESSAGE },
+              { pattern: DARK_VARIANT, message: DARK_VARIANT_MESSAGE },
               { pattern: OUTLINE_REMOVED, message: OUTLINE_REMOVED_MESSAGE },
               { pattern: OUTLINE_AT_REST, message: OUTLINE_AT_REST_MESSAGE },
             ],

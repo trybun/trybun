@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:is(.dark *));
+
 @theme {
   --color-*: initial;
   --color-primary: #141a2e;
@@ -8,9 +10,21 @@
   --radius-control: 0.375rem;
   --transition-duration-fast: 100ms;
   --spacing-icon: 1rem;
+  --shadow-raised: 0 1px 2px rgb(21 33 32 / 0.08);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @utility focus-unmarked {
   outline-style: none;
+}
+
+/* A copy of the colour utility of shadcn/tailwind.css (shadcn 4.23.0), which the theme of
+   @trybun/ui imports and this fixture cannot resolve. */
+@utility shimmer-color-* {
+  --shimmer-color: --value(--color, [color]);
+  --shimmer-color: color-mix(
+    in oklch,
+    --value(--color, [color]) calc(--modifier(integer) * 1%),
+    transparent
+  );
 }

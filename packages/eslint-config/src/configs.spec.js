@@ -8,22 +8,29 @@ import { library } from './library.js';
 import { nestjs } from './nestjs.js';
 import { nextjs } from './nextjs.js';
 import { react } from './react.js';
-import { tailwind } from './tailwind.js';
+import { COLOUR_MIX, tailwind } from './tailwind.js';
 
 const FIXTURES = join(import.meta.dirname, '../test/fixtures');
 
 // The checked rules need no type information, so the fixtures are linted without a project.
 const withoutTypes = { ...tseslint.configs.disableTypeChecked, files: ['**/*.{ts,tsx}'] };
 
-/** Rule IDs reported for `code` in the file `filePath` of the fixture `fixture`. */
-async function ruleIds(config, fixture, filePath, code) {
+/** The messages reported for `code` in the file `filePath` of the fixture `fixture`. */
+async function messages(config, fixture, filePath, code) {
   const eslint = new ESLint({
     cwd: join(FIXTURES, fixture),
     overrideConfigFile: true,
     overrideConfig: [...config, withoutTypes],
   });
   const [result] = await eslint.lintText(code, { filePath });
-  return result.messages.map((message) => message.ruleId ?? message.message);
+  return result.messages;
+}
+
+/** Rule IDs reported for `code` in the file `filePath` of the fixture `fixture`. */
+async function ruleIds(config, fixture, filePath, code) {
+  return (await messages(config, fixture, filePath, code)).map(
+    (message) => message.ruleId ?? message.message,
+  );
 }
 
 /** Rule IDs reported for the existing fixture file `filePath`. */
@@ -846,7 +853,7 @@ describe('lint rules', () => {
       ui,
       'ui',
       'src/components/banner.tsx',
-      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('bg-primary fill-brand-accent hover:stroke-brand-accent/50 h-(--drawer-height) rounded-[inherit] [--bleed:3rem]');\n",
+      "const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn('bg-primary fill-brand-accent hover:stroke-brand-accent h-(--drawer-height) rounded-[inherit] [--bleed:3rem]');\n",
     ],
     [
       'an icon size token and the square sizes that are not icons',
@@ -934,6 +941,148 @@ describe('lint rules', () => {
     ],
   ])('accepts %s', async (_case, config, fixture, filePath, code) => {
     expect(await ruleIds(config, fixture, filePath, code)).toEqual([]);
+  });
+
+  describe('the colour mixes and dark variants of Tailwind classes (#581, #704)', () => {
+    const MIX = 'instead of mixing a colour with transparency';
+    const DARK = 'Dark mode works through the tokens alone';
+
+    /**
+     * The messages for the single class `className`. `no-restricted-classes` reports only the first
+     * restriction a class matches, so a class gets at most one message of the token lint.
+     */
+    async function messagesOf(className) {
+      const code = `const cn = (...classes: string[]) => classes.join(' ');\nexport const banner = cn(${JSON.stringify(className)});\n`;
+      const reported = await messages(ui, 'ui', 'src/components/banner.tsx', code);
+      return reported.map((message) => message.message);
+    }
+
+    // Each class compiles, in Tailwind 4.3.5, to `color-mix(… N%, transparent)` or a `--tw-*-alpha`.
+    it.each([
+      'bg-primary/50',
+      'hover:text-primary/[0.7]',
+      'focus-visible:ring-primary/(--alpha)',
+      'bg-primary/2.5',
+      '!bg-primary/[50%]',
+      'bg-primary/50!',
+      'group-hover/item:text-primary/50',
+      'border-bs-primary/50',
+      'border-x-primary/50',
+      'divide-primary/50',
+      'outline-primary/50',
+      'ring-offset-primary/50',
+      'inset-ring-primary/50',
+      'shadow-raised/50',
+      'inset-shadow-xs/50',
+      'inset-shadow-sm/50',
+      'drop-shadow-sm/50',
+      'drop-shadow-md/50',
+      'text-shadow-sm/50',
+      'fill-primary/50',
+      'stroke-primary/50',
+      'from-primary/50',
+      'via-primary/50',
+      'to-primary/50',
+      'accent-primary/50',
+      'caret-primary/50',
+      'placeholder-primary/50',
+      'decoration-primary/50',
+      'scrollbar-thumb-primary/50',
+      'scrollbar-track-primary/[0.3]',
+      'bg-(--overlay)/50',
+      'text-(--muted-foreground)/50',
+      'text-(number:--overlay)/50',
+      'fill-brand-accent/50',
+      'bg-(color:--overlay)/50',
+      'text-(color:--overlay)/50',
+      'border-(color:--overlay)/50',
+      '[color:var(--primary)]/50',
+      'hover:[background-color:var(--primary)]/[0.5]',
+      'scrollbar-thumb-[color:var(--primary)]/50',
+      'shimmer-color-primary/50',
+    ])('reports %s as a colour mix', async (className) => {
+      expect(await messagesOf(className)).toEqual([expect.stringContaining(MIX)]);
+    });
+
+    it.each([
+      'dark:bg-primary',
+      'md:dark:text-primary',
+      'dark:md:bg-primary',
+      '*:dark:bg-primary',
+      'dark:-mt-1',
+      'not-dark:bg-primary',
+      'hover:not-dark:bg-primary',
+      'group-dark:bg-primary',
+      'group-dark/item:bg-primary',
+      'not-group-dark:bg-primary',
+      'peer-dark:bg-primary',
+      'in-dark:bg-primary',
+      'has-dark:bg-primary',
+      '[.dark_&]:bg-primary',
+      '[.dark&]:bg-primary',
+      '[&:is(.dark_*)]:bg-primary',
+      '[:where(.dark)_&]:bg-primary',
+      'in-[.dark]:bg-primary',
+      'group-[.dark]:bg-primary',
+      'peer-[.dark]:bg-primary',
+      'has-[.dark]:bg-primary',
+      'not-[.dark_&]:bg-primary',
+      '[.dark_&[data-open]]:bg-primary',
+      '[&:not([hidden]):is(.dark_*)]:bg-primary',
+      '[@media(prefers-color-scheme:dark)]:bg-primary',
+      '[@media(prefers-color-scheme:light)]:bg-primary',
+      'not-[@media(prefers-color-scheme:dark)]:bg-primary',
+    ])('reports %s as a dark variant', async (className) => {
+      expect(await messagesOf(className)).toEqual([expect.stringContaining(DARK)]);
+    });
+
+    it.each([
+      // fractions of sizes and ratios
+      'top-1/2',
+      '-translate-y-1/2',
+      'inset-1/2',
+      'basis-1/3',
+      'size-1/2',
+      'aspect-4/3',
+      // the line height of a text size
+      'text-sm/6',
+      'text-sm/[1.5]',
+      'text-sm/(--line-height)',
+      'text-xs/snug',
+      'text-(length:--size)/6',
+      'text-(size:--size)/6',
+      'text-(percentage:--size)/6',
+      // a CSS-wide keyword, which a browser cannot mix
+      'text-[inherit]/50',
+      // the interpolation of a gradient
+      'bg-linear-to-r/srgb',
+      'bg-radial/longer',
+      'bg-linear-to-r/[in_oklab]',
+      'bg-conic-90/[in_hsl_longer_hue]',
+      'bg-linear-to-r/(--interpolation)',
+      // the alpha of a mask, which paints no colour
+      'mask-radial-to-primary/50',
+      // a group named dark, a darker class and the colour scheme
+      'group-hover/dark:bg-primary',
+      '[.darker_&]:bg-primary',
+      '[.dark-mode_&]:bg-primary',
+      'scheme-dark',
+      '[color-scheme:dark]',
+      // arbitrary variants with nested brackets that do not select the theme
+      '[&[data-open]]:bg-primary',
+      "[&_svg:not([class*='size-'])]:size-icon",
+    ])('accepts %s', async (className) => {
+      expect(await messagesOf(className)).toEqual([]);
+    });
+
+    // The plugin would report such a class once in any case, as an arbitrary value, so the pattern
+    // itself is checked.
+    it.each(['bg-[url(/1.png)]', 'bg-[url(/a/b.png)]'])(
+      'does not take the slash in an arbitrary value for a colour mix (%s)',
+      (className) => {
+        expect(new RegExp(COLOUR_MIX).test(className)).toBe(false);
+      },
+    );
   });
 
   // The command shims of pnpm set NODE_PATH to the folder that links every workspace package (the
