@@ -108,11 +108,12 @@ const BRAND_ACCENT_SHAPES_ONLY =
  * A time written in a class instead of a motion token (design-system foundations, Motion): a
  * numbered duration or delay (`duration-150`, which Tailwind resolves to 150 ms without any
  * token, `delay-75`, `animation-duration-300`), or a time in an arbitrary value, property or
- * variable (`[transition:opacity_500ms]`, `duration-[calc(var(--x)*400ms)]`). A zero stops a
+ * variable, negative or in capitals too (`[transition:opacity_500ms]`,
+ * `duration-[calc(var(--x)*400ms)]`, `[animation-delay:-1s]`, `[--fade:1S]`). A zero stops a
  * motion and stays allowed (`duration-0`, `[transition-duration:0s]`).
  */
 export const LITERAL_TIME =
-  '(?:(?:^|:)!?(?:duration|delay|animation-duration|animation-delay)-(?!0!?$)\\d|\\[[^\\]]*(?<![A-Za-z0-9.-])(?!0+(?:ms|s)(?![A-Za-z0-9-]))\\d*\\.?\\d+(?:ms|s)(?![A-Za-z0-9-]))';
+  '(?:(?:^|:)!?(?:duration|delay|animation-duration)-(?!0!?$)\\d|\\[[^\\]]*(?<![A-Za-z0-9.-])-?(?!0+[mM]?[sS](?![A-Za-z0-9-]))\\d*\\.?\\d+[mM]?[sS](?![A-Za-z0-9-]))';
 
 /** An easing curve written in an arbitrary value, property or variable (`ease-[cubic-bezier(…)]`). */
 export const LITERAL_CURVE = '\\[[^\\]]*(?<![A-Za-z0-9-])(?:cubic-bezier|steps|linear)\\(';

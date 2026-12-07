@@ -368,7 +368,10 @@
  * the variables stay in `:root` and an arbitrary value can use them (the drawer's swipe `calc`, the
  * toast stack's `transition`). Tailwind's `transition-*` utilities without a duration take the
  * default pair below; the animations of tw-animate-css fall back to a literal 150 ms instead, so a
- * component that animates sets `duration-*` itself. Tailwind's own `ease-linear`, `-in`, `-out` and
+ * component that animates sets its time itself: `duration-*` beside a `transition-*` (it times
+ * both), `animation-duration-(--transition-duration-*)` without one, as `duration-*` would then
+ * time a transition of every property (`transition-property: all`), such as the colours on a
+ * theme switch. Tailwind's own `ease-linear`, `-in`, `-out` and
  * `-in-out` keep their meaning. Components that use these names take `cn` from
  * `@trybun/ui/lib/utils`, which merges them.
  */
