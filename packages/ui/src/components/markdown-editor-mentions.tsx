@@ -14,6 +14,7 @@ import {
   type RefObject,
 } from 'react';
 import { TABLET_MEDIA_QUERY, useMediaQuery } from '../hooks/use-media-query.js';
+import { EmptyText } from './empty-text.js';
 import { mentionQueryAt, mentionToken, type MentionQuery } from './markdown-editor-mention.js';
 
 /** A person the editor suggests for a mention (S1-12). */
@@ -316,7 +317,7 @@ export function MentionSuggestionList({
               initialFocus={false}
               finalFocus={false}
               onPointerDown={keepFocus}
-              className="max-h-(--available-height) w-72 max-w-(--available-width) overflow-y-auto overscroll-contain rounded-container border border-border bg-popover p-1 text-sm text-popover-foreground shadow-overlay focus-unmarked"
+              className="max-h-(--available-height) w-72 max-w-(--available-width) overflow-y-auto overscroll-contain rounded-container border border-border bg-popover p-1 type-body text-popover-foreground shadow-overlay focus-unmarked"
             >
               <div id={listId} role="listbox" aria-label={t('mentionList')}>
                 {people.map((person, index) => (
@@ -332,7 +333,7 @@ export function MentionSuggestionList({
                     <span className="truncate">{person.displayName}</span>
                     <span
                       className={cn(
-                        'shrink-0 text-xs text-muted-foreground',
+                        'shrink-0 type-caption text-muted-foreground',
                         index === suggestions?.activeIndex && 'text-accent-foreground',
                       )}
                     >
@@ -342,9 +343,9 @@ export function MentionSuggestionList({
                 ))}
               </div>
               {people.length === 0 && (
-                <p aria-hidden className="px-2 py-3 text-center text-muted-foreground">
+                <EmptyText aria-hidden className="px-2 py-3 text-center">
                   {suggestions?.status === 'loading' ? t('mentionSearching') : t('mentionNone')}
-                </p>
+                </EmptyText>
               )}
             </PopoverPrimitive.Popup>
           </PopoverPrimitive.Positioner>

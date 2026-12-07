@@ -156,7 +156,7 @@ export function TicketTable({
                   // the title cell may hold, which a screen reader would repeat with every cell.
                   <TableRowHeader
                     key={cell.id}
-                    className={cn('font-normal', COLUMN_CLASS[cell.column.id])}
+                    className={cn('type-body', COLUMN_CLASS[cell.column.id])}
                   >
                     <table.FlexRender cell={cell} />
                   </TableRowHeader>

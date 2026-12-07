@@ -94,7 +94,8 @@ export const Default: Story = {
     await expect(rowHeaders.map((cell) => cell.textContent)).toEqual(
       TICKETS.map((ticket) => ticket.identifier),
     );
-    await expect(getComputedStyle(rowHeaders[0]!).fontWeight).toBe('500');
+    const rowHeader = getComputedStyle(rowHeaders[0]!);
+    await expect([rowHeader.fontSize, rowHeader.fontWeight]).toEqual(['14px', '500']);
     // A header row, three tickets and the footer.
     await expect(within(table).getAllByRole('row')).toHaveLength(5);
   },
@@ -463,6 +464,11 @@ export const Desktop: Story = {
     }
     for (const button of within(canvasElement).getAllByRole('button')) {
       await expect(getComputedStyle(button).minHeight).toBe('28px');
+      // The label of a sort button is medium UI text (type-body-strong), not Button sm's 12 px.
+      await expect([
+        getComputedStyle(button).fontSize,
+        getComputedStyle(button).fontWeight,
+      ]).toEqual(['14px', '500']);
       await expect(button.getBoundingClientRect().height).toBeLessThan(44);
     }
   },

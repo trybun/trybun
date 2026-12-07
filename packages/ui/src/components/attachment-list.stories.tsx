@@ -121,6 +121,22 @@ export const Default: Story = {
     }
     await expect(canvas.getByText('1.5 MB')).toBeVisible();
     await expect(canvas.getByText('734 bytes')).toBeVisible();
+    // The name in medium UI text, as a link or not; the size and the state as short metadata.
+    for (const name of [
+      canvas.getByRole('link', { name: 'screenshot.png (opens in a new tab)' }),
+      canvas.getByText('invoice.pdf'),
+    ]) {
+      await expect([getComputedStyle(name).fontSize, getComputedStyle(name).fontWeight]).toEqual([
+        '14px',
+        '500',
+      ]);
+    }
+    for (const metadata of [canvas.getByText('734 bytes'), canvas.getByText('Uploading…')]) {
+      await expect([
+        getComputedStyle(metadata).fontSize,
+        getComputedStyle(metadata).fontWeight,
+      ]).toEqual(['12px', '500']);
+    }
   },
 };
 

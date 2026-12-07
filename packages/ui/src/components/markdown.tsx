@@ -20,7 +20,8 @@ const ELEMENT_STYLES = cn(
   '[&_a]:rounded-inner [&_a]:font-medium [&_a]:text-link [&_a]:underline [&_a]:underline-offset-4 [&_a]:focus-visible:ring-2 [&_a]:focus-visible:ring-ring [&_a]:focus-visible:outline-hidden',
   '[&_blockquote]:border-l-4 [&_blockquote]:border-border [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground',
   // Code and tables are a step smaller than the text around them, at either size; the steps do
-  // not multiply (code in a table). A footnote reference keeps the 12 px floor.
+  // not multiply (code in a table). A footnote reference keeps the 12 px floor; it is `text-xs`, not
+  // `type-caption`, as a mark inside prose keeps the weight of the text around it.
   '[&_sup]:text-xs [&_sup]:leading-none',
   '[&_code]:rounded-inner [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:prose-small',
   '[&_pre]:overflow-x-auto [&_pre]:rounded-container [&_pre]:bg-sunken [&_pre]:p-4 [&_pre]:prose-small [&_pre]:leading-normal [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:prose-same',

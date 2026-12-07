@@ -202,7 +202,7 @@ function TourTipTitle({ className, children }: { className?: string; children: R
       aria-live="polite"
       className={cn('flex flex-col gap-1 pr-10 type-title-group', className)}
     >
-      <span className="text-xs font-normal text-muted-foreground">
+      <span className="type-caption text-muted-foreground">
         {t('progress', { step, count: stepCount })}
       </span>
       {children}
@@ -217,7 +217,7 @@ function TourTipDescription({ className, children }: { className?: string; child
     <Description
       data-slot="tour-tip-description"
       aria-live="polite"
-      className={cn('text-sm text-pretty text-muted-foreground', className)}
+      className={cn('type-body text-pretty text-muted-foreground', className)}
     >
       {children}
     </Description>

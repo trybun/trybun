@@ -451,6 +451,12 @@ export const MentionSuggestions: Story = {
     await expect(first).toHaveAttribute('aria-selected', 'true');
     await expect(textarea).toHaveAttribute('aria-activedescendant', first!.id);
     await expect(within(first!).getByText('Team')).toBeInTheDocument();
+    // The name in UI text, the kind of the person as short metadata (type-caption).
+    await expect(getComputedStyle(within(first!).getByText(PEOPLE[0]!.displayName)).fontSize).toBe(
+      '14px',
+    );
+    const kind = getComputedStyle(within(first!).getByText('Team'));
+    await expect([kind.fontSize, kind.fontWeight]).toEqual(['12px', '500']);
     await expect(canvas.getByRole('status')).toHaveTextContent('3 people found');
   },
 };
@@ -544,9 +550,11 @@ export const MentionEmpty: Story = {
   play: async ({ canvas, userEvent }) => {
     const textarea = canvas.getByRole<HTMLTextAreaElement>('textbox', { name: 'Description' });
     await typeInto(textarea, '@zz');
-    await expect(
-      await screen.findByText('No people found', { selector: '[data-slot=mention-suggestions] p' }),
-    ).toBeVisible();
+    const empty = await screen.findByText('No people found', {
+      selector: '[data-slot=mention-suggestions] [data-slot=text]',
+    });
+    await expect(empty).toBeVisible();
+    await expect(getComputedStyle(empty).fontSize).toBe('14px');
     await expect(canvas.getByRole('status')).toHaveTextContent('No people found');
     await expect(textarea).not.toHaveAttribute('aria-activedescendant');
     await userEvent.keyboard('{Enter}');
