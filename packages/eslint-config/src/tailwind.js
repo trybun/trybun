@@ -95,6 +95,8 @@ const TOKENS_ONLY = 'Use a token of the theme instead of an arbitrary value (§2
 /**
  * Any class that names the brand accent (Gold), except the fill or stroke of a shape: utilities,
  * `!` before or after, any opacity, and variable references such as `text-(--color-brand-accent)`.
+ * A fill or stroke with an opacity (`fill-brand-accent/50`) passes this rule so that `COLOUR_MIX`
+ * reports it with the message of a colour mix.
  * Gold is close to the warning colour and has 2.17:1 on white, so it is never text, a button or a
  * status (2026-11-27-brand-teal-palette).
  */
@@ -122,19 +124,20 @@ const MOTION_TOKENS_ONLY =
   'Use a motion token of the theme (`duration-fast`, `ease-sheet`, `var(--transition-duration-stack)`) instead of a time or a curve; `duration-0` and the keywords `ease-linear`, `-in`, `-out` and `-in-out` stay allowed.';
 
 /**
- * Colour utilities whose modifier mixes the colour with transparency, besides `text-` and `bg-`
- * (below), including `scrollbar-*` of Tailwind 4.3 and `shimmer-color` of `shadcn/tailwind.css`.
+ * Colour utilities whose modifier mixes the colour with transparency, besides `text-` (which also
+ * covers `text-shadow-`) and `bg-` (below), including `scrollbar-*` of Tailwind 4.3 and
+ * `shimmer-color` of `shadcn/tailwind.css`. A name covers its sides and parts (`border-x-`,
+ * `border-bs-`, `ring-offset-`), as the value that follows may contain dashes.
  */
 const COLOUR_UTILITIES = [
-  'border(?:-[xytrblse])?',
+  'border',
   'divide',
   'outline',
-  'ring(?:-offset)?',
+  'ring',
   'inset-ring',
   'shadow',
   'inset-shadow',
   'drop-shadow',
-  'text-shadow',
   'fill',
   'stroke',
   'from',
@@ -150,11 +153,15 @@ const COLOUR_UTILITIES = [
 ];
 
 /**
- * `text-`, except a text size with its line height (`text-sm/6`), a type hint other than `color:`
- * (`text-(length:--size)/6`) and an arbitrary value, which is rejected as one (a CSS-wide keyword
- * such as `text-[inherit]/50` stays: a browser drops `color-mix` with a keyword).
+ * `text-`, except a text size with its line height (`text-sm/6`; the sizes of Tailwind's default
+ * `--text-*` scale, as the theme defines none – a size added to the theme goes here too), a type
+ * hint that makes the value a font size in Tailwind 4.3 (`size:`, `length:`, `percentage:`,
+ * `absolute-size:`, `relative-size:`; `text-(length:--size)/6`) and an arbitrary value, which is
+ * rejected as one (a CSS-wide keyword such as `text-[inherit]/50` stays: a browser drops
+ * `color-mix` with a keyword).
  */
-const TEXT_COLOUR = 'text-(?!(?:xs|sm|base|lg|xl|[2-9]xl)/|\\[|\\((?!color:)[a-z-]+:)';
+const TEXT_COLOUR =
+  'text-(?!(?:xs|sm|base|lg|xl|[2-9]xl)/|\\[|\\((?:size|length|percentage|absolute-size|relative-size):)';
 
 /** `bg-`, except a gradient, whose modifier is its interpolation (`bg-linear-to-r/[in_oklab]`). */
 const BG_COLOUR = 'bg-(?!(?:linear|radial|conic)(?![A-Za-z0-9]))';
@@ -177,11 +184,15 @@ export const COLOUR_MIX = `(?:(?:^|:)!?-?(?:${TEXT_COLOUR}|${BG_COLOUR}|(?:${COL
 const COLOUR_MIX_MESSAGE =
   'Use a colour token of the theme (a subtle status fill, `--overlay`, `--accent`) instead of mixing a colour with transparency; the tokens are what the contrast tests check.';
 
+/** A character of an arbitrary variant, or one nested bracket (`[.dark_&[data-open]]`). */
+const VARIANT_PART = '(?:[^[\\]]|\\[[^\\]]*\\])';
+
 /**
- * The inside of an arbitrary variant, with one level of nested brackets (`[.dark_&[data-open]]`).
- * Its two alternatives share no first character, so a match never backtracks between them.
+ * The inside of an arbitrary variant that selects the dark theme: a lookahead finds `.dark` or
+ * `prefers-color-scheme`, then the rest of the variant is taken in one step, as an atomic group
+ * (`(?=(…))\1`), so a long class costs quadratic time at most, not cubic.
  */
-const VARIANT_BODY = '(?:[^[\\]]|\\[[^\\]]*\\])*';
+const DARK_VARIANT_BODY = `(?=${VARIANT_PART}*?(?:\\.dark(?![A-Za-z0-9-])|prefers-color-scheme))(?=(${VARIANT_PART}*))\\1`;
 
 /**
  * A `dark:` variant, alone or composed (`not-dark:`, `group-dark/item:`, `peer-dark:`, `in-dark:`,
@@ -190,11 +201,11 @@ const VARIANT_BODY = '(?:[^[\\]]|\\[[^\\]]*\\])*';
  * (`[@media(prefers-color-scheme:dark)]:`, also `light`): dark mode works through the tokens alone,
  * with no exceptions (§2.6), so the light and the dark theme cannot drift apart class by class, and
  * the theme is switched only by `.dark`. A group named `dark` (`group-hover/dark:`), `scheme-dark`
- * and `[color-scheme:dark]` do not select the theme and stay. A class name cannot show two cases:
- * an attribute selector on the class (`[[class~=dark]_&]:`) and `@apply` in a CSS file, which the
- * lint does not read.
+ * and `[color-scheme:dark]` do not select the theme and stay. The pattern does not catch an
+ * attribute selector on `class` (`[[class~=dark]_&]:`), which can match `dark` in ways a pattern
+ * cannot list (`[class*=ar]`), nor `@apply` in a CSS file, which the lint does not read.
  */
-export const DARK_VARIANT = `(?:^|:)(?:(?:not|group|peer|in|has)-)*(?:dark|\\[${VARIANT_BODY}(?:\\.dark(?![A-Za-z0-9-])|prefers-color-scheme)${VARIANT_BODY}\\])(?:/[^:]*)?:`;
+export const DARK_VARIANT = `(?:^|:)(?:(?:not|group|peer|in|has)-)*(?:dark|\\[${DARK_VARIANT_BODY}\\])(?:/[^:]*)?:`;
 
 const DARK_VARIANT_MESSAGE =
   'Dark mode works through the tokens alone (§2.6): give the token its dark value in `globals.css` instead of a `dark:` class.';

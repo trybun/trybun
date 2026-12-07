@@ -990,6 +990,9 @@ describe('lint rules', () => {
       'scrollbar-thumb-primary/50',
       'scrollbar-track-primary/[0.3]',
       'bg-(--overlay)/50',
+      'text-(--muted-foreground)/50',
+      'text-(number:--overlay)/50',
+      'fill-brand-accent/50',
       'bg-(color:--overlay)/50',
       'text-(color:--overlay)/50',
       'border-(color:--overlay)/50',
@@ -1047,6 +1050,10 @@ describe('lint rules', () => {
       'text-sm/(--line-height)',
       'text-xs/snug',
       'text-(length:--size)/6',
+      'text-(size:--size)/6',
+      'text-(percentage:--size)/6',
+      // a CSS-wide keyword, which a browser cannot mix
+      'text-[inherit]/50',
       // the interpolation of a gradient
       'bg-linear-to-r/srgb',
       'bg-radial/longer',
@@ -1058,6 +1065,7 @@ describe('lint rules', () => {
       // a group named dark, a darker class and the colour scheme
       'group-hover/dark:bg-primary',
       '[.darker_&]:bg-primary',
+      '[.dark-mode_&]:bg-primary',
       'scheme-dark',
       '[color-scheme:dark]',
       // arbitrary variants with nested brackets that do not select the theme
