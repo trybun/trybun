@@ -374,7 +374,7 @@
   --spacing-icon-compact: 0.875rem;
   /* The default: inline, in controls, menus and fields. */
   --spacing-icon: 1rem;
-  /* The side navigation, and icons beside reading-size text. */
+  /* The side navigation, icons beside reading-size text, and the glyph of a 44 px tile (an attachment's type). */
   --spacing-icon-nav: 1.25rem;
   /* App bars: the header actions, balanced with the 32 px avatar, and the bottom navigation. */
   --spacing-icon-bar: 1.5rem;
