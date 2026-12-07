@@ -37,6 +37,15 @@ describe('cn', () => {
       'min-h-nav-item',
     ],
     ['a fixed height and a later row token', ['h-10', 'h-row'], 'h-row'],
+    ['two duration tokens', ['duration-fast', 'duration-slow'], 'duration-slow'],
+    ['a duration token and a later none', ['duration-drawer', 'duration-0'], 'duration-0'],
+    ['two easing tokens', ['ease-sheet', 'ease-emphasized'], 'ease-emphasized'],
+    ['an easing token and a later keyword', ['ease-default', 'ease-out'], 'ease-out'],
+    [
+      'a transition and a later duration token',
+      ['transition-colors duration-default', 'duration-base'],
+      'transition-colors duration-base',
+    ],
     ['two text styles', ['type-body', 'type-caption'], 'type-caption'],
     ['prose and a later text style', ['type-body-prose', 'type-body-strong'], 'type-body-strong'],
     [
