@@ -175,7 +175,7 @@ services:
 
   valkey:
     <<: *service
-    image: valkey/valkey:9.1.3-alpine3.24@sha256:bf09d58e96d6b4524a15396b65b242bbe18beebbcc15a04d8ee75ddac62fae0b
+    image: valkey/valkey:9.2.0-alpine3.24@sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
     environment:
       VALKEY_PASSWORD: ${TRYBUN_VALKEY_PASSWORD:?TRYBUN_VALKEY_PASSWORD must be set}
       REDISCLI_AUTH: ${TRYBUN_VALKEY_PASSWORD}
@@ -197,7 +197,7 @@ services:
   seaweedfs:
     <<: *service
     profiles: [seaweedfs]
-    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+    image: chrislusf/seaweedfs:4.56@sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d
     command: [server, -dir=/data, -s3, -master.telemetry=false]
     environment:
       AWS_ACCESS_KEY_ID: ${TRYBUN_S3_ACCESS_KEY_ID:?TRYBUN_S3_ACCESS_KEY_ID must be set}
@@ -259,7 +259,7 @@ services:
 
   # One-off: Keycloak configuration as code, on installation and on every update (§15.5).
   keycloak-config:
-    image: adorsys/keycloak-config-cli:6.5.1-26.5.5@sha256:0955d98c8a341898b7aa177477edf8a1e90569ae50bbe7598141c1270b773274
+    image: adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe0823820981c5d33d0e7682a27a817f4a178ab6933387a5c2fca366f92f2
     restart: 'no'
     logging: *logging
     networks: [internal]
@@ -299,7 +299,7 @@ services:
   clamav:
     <<: *service
     profiles: [clamav]
-    image: clamav/clamav:1.5.4@sha256:7054e3f34308c384ea43cd786ea17abf899bd44af40af9f1b099853d7a5c214e
+    image: clamav/clamav:1.5.5@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56
     volumes:
       - clamav-data:/var/lib/clamav
       # A file clamd cannot scan completely is never reported clean (ADR 0008).
