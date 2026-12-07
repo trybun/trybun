@@ -64,6 +64,9 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ userEvent }) => {
     const tip = await screen.findByRole('dialog', { name: 'Step 2 of 4 Help' });
+    // The step counter is short metadata (type-caption) above the title.
+    const counter = getComputedStyle(screen.getByText('Step 2 of 4'));
+    await expect([counter.fontSize, counter.fontWeight]).toEqual(['12px', '500']);
     const next = screen.getByRole('button', { name: 'Next' });
     // Focus moves to the primary action.
     await waitFor(() => expect(next).toHaveFocus());

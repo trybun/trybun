@@ -121,6 +121,11 @@ export const Default: Story = {
     }
     await expect(canvas.getByText('1.5 MB')).toBeVisible();
     await expect(canvas.getByText('734 bytes')).toBeVisible();
+    // The name in medium UI text, the size and the state as short metadata (type-caption).
+    const name = getComputedStyle(canvas.getByText('invoice.pdf'));
+    await expect([name.fontSize, name.fontWeight]).toEqual(['14px', '500']);
+    const size = getComputedStyle(canvas.getByText('734 bytes').parentElement!);
+    await expect([size.fontSize, size.fontWeight]).toEqual(['12px', '500']);
   },
 };
 

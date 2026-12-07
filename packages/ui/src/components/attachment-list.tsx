@@ -238,7 +238,7 @@ function AttachmentItem({
       data-slot="attachment-item"
       data-state={state}
       className={cn(
-        'relative flex min-w-0 items-center gap-3 rounded-container border border-border bg-card p-2 text-sm text-card-foreground',
+        'relative flex min-w-0 items-center gap-3 rounded-container border border-border bg-card p-2 type-body text-card-foreground',
         className,
       )}
       {...props}
@@ -282,12 +282,12 @@ function AttachmentItem({
           <span
             ref={name}
             {...paging}
-            className={cn('truncate font-medium', isRemoved && 'text-muted-foreground')}
+            className={cn('truncate type-body-strong', isRemoved && 'text-muted-foreground')}
           >
             {fileName}
           </span>
         )}
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 type-caption text-muted-foreground">
           <span className="whitespace-nowrap">{formattedSize}</span>
           {StateIcon !== undefined && (
             <span className={attachmentStateVariants({ state })}>
