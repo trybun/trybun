@@ -1,7 +1,7 @@
 # ghcr.io/trybun/backup: the backup service (§15.10) – restic, rclone and the PostgreSQL client
 # of the major version of ghcr.io/trybun/postgres. Images pinned to a digest in the `FROM` lines,
 # where Dependabot updates them (§2.10).
-FROM restic/restic:0.19.1@sha256:136600b6ff6843d61d355f7f71f460a166429f35de6fd11b568fece3c9a4d510 AS restic
+FROM restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a AS restic
 FROM rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466 AS rclone
 
 FROM postgres:18.6-alpine3.24@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
