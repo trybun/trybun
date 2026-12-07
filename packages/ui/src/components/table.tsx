@@ -209,7 +209,7 @@ function TableSortButton({ className, children, ...props }: ComponentProps<typeo
         // would cut off an outline around a button of its first row (§13.4). Only the colours
         // change smoothly: the width follows the label share of the table, which a transition of
         // every property would animate for 150 ms on each resize of the table (#581).
-        '-mx-2 h-auto min-h-control-sm px-2 py-1 text-left text-sm transition-colors focus-visible:-outline-offset-2',
+        '-mx-2 h-auto min-h-control-sm px-2 py-1 text-left type-body-strong transition-colors focus-visible:-outline-offset-2',
         className,
       )}
       {...props}
@@ -243,7 +243,7 @@ function TableRowHeader({ className, ...props }: ComponentProps<'th'>) {
     <th
       data-slot="table-row-header"
       scope="row"
-      className={cn('p-2 text-left align-middle font-medium whitespace-nowrap', className)}
+      className={cn('p-2 text-left align-middle type-body-strong whitespace-nowrap', className)}
       {...props}
     />
   );
