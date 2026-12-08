@@ -50,6 +50,12 @@ const COMPOSE = `services:
       - './docker/keycloak/realm:/config/realm:ro'
 `;
 
+/**
+ * The timeout of a test that runs `docker compose config` (`composeModel`): it starts a process,
+ * whose first, cold start took 5.9 s in CI with coverage, over Vitest's default of 5 s.
+ */
+const DOCKER_TIMEOUT = 30_000;
+
 describe('packageCompose', () => {
   it('pins the images to the release and drops the build sections', () => {
     expect(packageCompose(COMPOSE, '1.4.0')).toBe(`services:
@@ -76,7 +82,7 @@ describe('packageCompose', () => {
   });
 });
 
-describe('bindMounts', () => {
+describe('bindMounts', { timeout: DOCKER_TIMEOUT }, () => {
   it('lists the files mounted from the folder of compose.yaml', () => {
     expect(bindMounts(composeModel(COMPOSE))).toEqual([
       'docker/caddy/Caddyfile',
@@ -85,7 +91,7 @@ describe('bindMounts', () => {
   });
 });
 
-describe('serviceBindMounts', () => {
+describe('serviceBindMounts', { timeout: DOCKER_TIMEOUT }, () => {
   const mountsOf = (volumes, rest = '') =>
     serviceBindMounts(
       composeModel(`services:\n  caddy:\n    image: caddy\n    volumes:\n${volumes}\n${rest}`),
@@ -227,7 +233,7 @@ describe('filesHash', () => {
   });
 });
 
-describe('withMountsLabels', () => {
+describe('withMountsLabels', { timeout: DOCKER_TIMEOUT }, () => {
   const compose = `name: trybun
 services:
   # The proxy.
@@ -295,7 +301,7 @@ volumes:
   });
 });
 
-describe('buildDeploymentPackage', () => {
+describe('buildDeploymentPackage', { timeout: DOCKER_TIMEOUT }, () => {
   const output = mkdtempSync(join(tmpdir(), 'trybun-package-'));
   afterAll(() => rmSync(output, { recursive: true, force: true }));
 
