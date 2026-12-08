@@ -79,9 +79,10 @@ The research note above compares the options and records a probe on Keycloak 26.
    - `darkMode=false`;
    - `styles=css/styles.css css/trybun-tokens.css css/trybun.css` (the parent's stylesheets first, Trybun's after them);
    - `locales` from the catalogues;
-   - `scripts=js/trybun-accessibility.js` (point 5), and when the title script ships (point 7) also `js/trybun-title-data.js js/trybun-title.js`.
+   - `scripts=js/trybun-accessibility.js` (point 5), and when the title script ships (point 7) also `js/trybun-title-data.js js/trybun-title.js`;
+   - `favicons=img/favicon.ico` (point 6) and `contentHashPattern` (below).
 
-   No `favicons` property: without it the template of `keycloak.v2` links `img/favicon.ico` of the theme's resources, which the generator writes (point 6).
+   Every stylesheet, script, font and image of the login theme carries its content hash in its file name (`css/trybun.<hash>.css`, 10 hex digits of SHA-256; #690). Keycloak's resource URLs (`/auth/resources/<id>/…`) change only with a Keycloak upgrade, and browsers keep a file for 30 days (`staticMaxAge`), so a changed file needs a new name. The generator rewrites a stylesheet's `url()` references before it hashes it, as Django's `ManifestStaticFilesStorage`, webpack and Vite do, so a changed font or mark renames the stylesheet too; `styles`, `scripts` and `favicons` name the hashed files, and `contentHashPattern` lets Keycloak serve them without redirecting an older resource version. The hand-written `css/trybun.css` and `js/*.js` live in `docker/keycloak/theme-sources/trybun/` and are copied in by the generator. The e-mail mark keeps its name, because sent e-mails refer to it.
 4. **Tokens, generated** (`css/trybun-tokens.css`): the light tokens of `packages/ui/src/styles/globals.css`, with a `--trybun-` prefix and every `var()` reference resolved to its final value. The set:
    - the colours of `:root`;
    - the shadows (`--shadow-*`);
@@ -299,3 +300,4 @@ Implementation must not start until every question has an answer.
 - 2026-12-06 – Review 1 (#698): links named by their action with a fallback address (point 2), dates with their zone, the realm name in apposition in Polish („w systemie {0}”), workflow notices without the free-text reason and without repeated lines, the expiry units of the catalogues tested for 1, 2, 5, 12 and 22, the guard also for Java-formatted keys; README, AGENTS.md, §2.14, §13.1 and §15.5 describe the e-mail theme.
 - 2026-12-06 – Review 2 (#698): the guard checks that a named link, its fallback and the plain-text address use one argument; workflow notices and the verification e-mail say each fact once; the Keycloak service gets `TZ` from `TRYBUN_DEFAULT_TIME_ZONE`, and the user's own zone is a recorded gap.
 - 2026-12-06 – Implementation pull request (3): the page titles `{heading} – Trybun` (`js/trybun-title-data.js` generated, `js/trybun-title.js` by hand), shipped after the screen-reader test announced them; removal tracked by #699. The fields of the sign-in pages clip their content, so a select or a browser's autofill colour keeps the rounded corners (reported by the maintainer).
+- 2026-12-08 – #690: content-hashed names for the stylesheets, scripts, fonts and images of the login theme, the favicon by the `favicons` property again (now to name its hashed file), the hand-written resources moved to `docker/keycloak/theme-sources/trybun/` (point 3).
