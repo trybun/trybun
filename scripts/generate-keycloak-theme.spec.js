@@ -23,6 +23,7 @@ import {
   titlePattern,
   THEME_DIR,
   toJavaMessageFormat,
+  withSourceHeader,
 } from './generate-keycloak-theme.js';
 
 /**
@@ -872,6 +873,12 @@ describe('fingerprint', () => {
     ['a bare string of image-set()', 'a { b: image-set("../img/m.svg" 1x) }', 'outside url()'],
   ])('refuses %s rather than ship a 404', (_, css, message) => {
     expect(() => stylesheet(css)).toThrow(message);
+  });
+
+  it('refuses a hand-written stylesheet that starts with @charset, which the header would break', () => {
+    expect(() => withSourceHeader('login/resources/css/x.css', '@charset "UTF-8";\na {}')).toThrow(
+      '@charset',
+    );
   });
 
   it('marks each hashed copy of a hand-written file as a copy of its source', () => {

@@ -421,6 +421,12 @@ export function renderResources(
  * @param {string} content
  */
 export function withSourceHeader(path, content) {
+  // `@charset` counts only as the very first bytes of a stylesheet, which the header takes.
+  if (/^\s*@charset\b/i.test(content)) {
+    throw new Error(
+      `${path}: @charset must be first, before the header; save the file as UTF-8 without it`,
+    );
+  }
   const text = `Copied from docker/keycloak/theme-sources/trybun/${path} by scripts/generate-keycloak-theme.js. Do not edit: edit the source and run \`pnpm keycloak-theme\`.`;
   return `${path.endsWith('.css') ? `/* ${text} */` : `// ${text}`}\n${content}`;
 }
@@ -552,7 +558,8 @@ const KEPT_URL = /^(?:data:|[a-z][a-z0-9+.-]*:|\/\/|#)/i;
  * count. A reference the rewrite cannot follow fails rather than ship a 404: `@import`, a `url()`
  * that names no font or image of the theme (a root-relative `/…` too: Keycloak serves the theme
  * under a versioned path), and any other mention of a plain name of a hashed file, such as a bare
- * string of `image-set()`.
+ * string of `image-set()`. Only stylesheets are checked: the scripts and the copied template name no
+ * resource of the theme today, and a reference added to one would need the same rewrite.
  * @param {string} path
  * @param {string} css
  * @param {Map<string, string>} names hashed path by plain path
