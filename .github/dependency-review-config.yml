@@ -20,8 +20,9 @@ allow-dependencies-licenses:
   # CC-BY-4.0 for data packages: browser support data of Browserslist.
   - pkg:npm/caniuse-lite
   # MPL-2.0 for development-only dependencies: the accessibility engine of the story tests
-  # (@storybook/addon-a11y).
+  # (@storybook/addon-a11y) and of the E2E tests (@axe-core/playwright, devDependency of apps/web).
   - pkg:npm/axe-core
+  - pkg:npm/%40axe-core/playwright
   # OFL-1.1 for fonts: the brand typeface Manrope (docs/brand/README.md), in Storybook of @trybun/ui.
   - pkg:npm/%40fontsource-variable/manrope
   # MPL-2.0 for development-only dependencies: CSS minifier of Vite and webpack and CSS compiler of
@@ -39,4 +40,22 @@ allow-dependencies-licenses:
   - pkg:npm/lightningcss-linux-x64-musl
   - pkg:npm/lightningcss-win32-arm64-msvc
   - pkg:npm/lightningcss-win32-x64-msvc
+  # LGPL-3.0-or-later for dynamically loaded optional binaries: libvips of sharp (image processing of
+  # the server's attachments and of Next.js). sharp's own binary loads libvips-cpp.so of the platform
+  # package as a shared library (#706). The wasm32 and win32 packages bundle libvips; pnpm installs
+  # only the packages of the build platform, so no image of Trybun contains them.
+  - pkg:npm/%40img/sharp-libvips-darwin-arm64
+  - pkg:npm/%40img/sharp-libvips-darwin-x64
+  - pkg:npm/%40img/sharp-libvips-linux-arm
+  - pkg:npm/%40img/sharp-libvips-linux-arm64
+  - pkg:npm/%40img/sharp-libvips-linux-ppc64
+  - pkg:npm/%40img/sharp-libvips-linux-riscv64
+  - pkg:npm/%40img/sharp-libvips-linux-s390x
+  - pkg:npm/%40img/sharp-libvips-linux-x64
+  - pkg:npm/%40img/sharp-libvips-linuxmusl-arm64
+  - pkg:npm/%40img/sharp-libvips-linuxmusl-x64
+  - pkg:npm/%40img/sharp-wasm32
+  - pkg:npm/%40img/sharp-win32-arm64
+  - pkg:npm/%40img/sharp-win32-ia32
+  - pkg:npm/%40img/sharp-win32-x64
 comment-summary-in-pr: never
