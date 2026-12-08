@@ -14,9 +14,9 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'yaml';
 import { parseVersion } from './release.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,7 +39,8 @@ const FILES = [
 ];
 
 const BUILD = /^(\s*)build:/;
-const SERVICE_KEY = /^ {2}([A-Za-z0-9._-]+):\s*(#.*)?$/;
+const SERVICE_KEY = /^ {2}([A-Za-z0-9._-]+):\s*(#.*)?\r?$/;
+const VOLUME_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
 const VERSION_DEFAULT = /\$\{TRYBUN_VERSION:-latest\}/g;
 
 /**
@@ -72,32 +73,68 @@ export function packageCompose(compose, version) {
 }
 
 /**
- * Files and folders each service of `compose.yaml` mounts from the folder of `compose.yaml` (e.g.
- * the Caddy and Keycloak configuration), by service; services without such a mount are left out.
- * Only the short syntax `./<path>:<target>[:<mode>]` (and `.` for the installation folder) is
- * used, so any other bind mount is refused rather than missed.
- * @param {string} compose
+ * The model of a Compose file as Docker Compose itself reads it (anchors, merge keys and every
+ * profile resolved; variables and paths left as written), so the package follows Compose's own
+ * reading of `compose.yaml` and needs no YAML package (the release job installs none).
+ * @param {string} compose content of a Compose file
+ * @returns {{ services: Record<string, any>, configs?: object, secrets?: object }}
+ */
+export function composeModel(compose) {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith('COMPOSE_')),
+  );
+  const json = execFileSync(
+    'docker',
+    [
+      'compose',
+      '--profile',
+      '*',
+      '--file',
+      '-',
+      'config',
+      '--no-interpolate',
+      '--no-path-resolution',
+      '--no-normalize',
+      '--format',
+      'json',
+    ],
+    { input: compose, cwd: tmpdir(), env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
+  );
+  return JSON.parse(json);
+}
+
+/**
+ * Files and folders each service mounts from the folder of `compose.yaml` (e.g. the Caddy and
+ * Keycloak configuration), by service; services without such a mount are left out. Whatever the
+ * package could not ship or hash is refused rather than missed (#690): a bind mount from outside
+ * the package (`/…`, `~/…`, `./../…`), a named volume whose name is not a plain name (e.g. `${…}`,
+ * which may become a path), and `configs` or `secrets`, which Compose also mounts from files.
+ * `.`, the installation folder itself, is skipped: an update replaces what is in it, never the
+ * folder, so its mount stays current; and it is not part of the package.
+ * @param {{ services: Record<string, any>, configs?: object, secrets?: object }} model
  * @returns {Map<string, string[]>} paths relative to the folder of `compose.yaml`
  */
-export function serviceBindMounts(compose) {
+export function serviceBindMounts(model) {
+  for (const key of ['configs', 'secrets']) {
+    if (Object.keys(model[key] ?? {}).length > 0) {
+      throw new Error(`compose.yaml has ${key}; the package does not hash their files (#690)`);
+    }
+  }
   const result = new Map();
-  const services = parse(compose, { merge: true })?.services ?? {};
-  for (const [service, definition] of Object.entries(services)) {
+  for (const [service, definition] of Object.entries(model.services ?? {})) {
     const paths = [];
-    for (const volume of definition?.volumes ?? []) {
-      if (typeof volume !== 'string') {
-        throw new Error(`${service}: write the volume in the short syntax ./<path>:<target>`);
-      }
-      const source = volume.split(':')[0];
-      if (source === '.') {
-        // The installation folder itself (backup reads `.env`): an update replaces what is in it,
-        // never the folder, so the mount stays current; and it is not part of the package.
-        continue;
-      }
-      if (source.startsWith('./')) {
-        paths.push(source.slice(2));
-      } else if (source.startsWith('/') || source.startsWith('.')) {
-        throw new Error(`${service}: the package cannot ship the bind mount ${source}`);
+    for (const { type, source } of definition.volumes ?? []) {
+      if (type === 'bind') {
+        const path = posix.normalize(source).replace(/\/$/, '');
+        if (path === '.') {
+          continue;
+        }
+        if (!source.startsWith('./') || path === '..' || path.startsWith('../')) {
+          throw new Error(`${service}: the package cannot ship the bind mount ${source}`);
+        }
+        paths.push(path);
+      } else if (type === 'volume' && source !== undefined && !VOLUME_NAME.test(source)) {
+        throw new Error(`${service}: ${source} is not the name of a volume`);
       }
     }
     if (paths.length > 0) {
@@ -109,11 +146,11 @@ export function serviceBindMounts(compose) {
 
 /**
  * Files and folders that `compose.yaml` mounts from its own folder; the package must contain them.
- * @param {string} compose
+ * @param {{ services: Record<string, any> }} model
  * @returns {string[]} paths relative to the folder of `compose.yaml`
  */
-export function bindMounts(compose) {
-  return [...new Set([...serviceBindMounts(compose).values()].flat())];
+export function bindMounts(model) {
+  return [...new Set([...serviceBindMounts(model).values()].flat())];
 }
 
 /**
@@ -155,12 +192,12 @@ export function filesHash(folder, paths) {
  * @param {Map<string, string>} hashes by service
  */
 export function withMountsLabels(compose, hashes) {
-  const services = parse(compose, { merge: true })?.services ?? {};
+  const { services } = composeModel(compose);
   for (const service of hashes.keys()) {
     if (!(service in services)) {
       throw new Error(`compose.yaml has no service ${service}`);
     }
-    if (services[service]?.labels !== undefined) {
+    if (services[service].labels !== undefined) {
       throw new Error(`${service} has labels; add ${MOUNTS_LABEL} to them`);
     }
   }
@@ -168,8 +205,8 @@ export function withMountsLabels(compose, hashes) {
   let isInServices = false;
   for (const line of compose.split('\n')) {
     lines.push(line);
-    if (/^\S/.test(line)) {
-      isInServices = /^services:\s*$/.test(line);
+    if (/^[^\s#]/.test(line)) {
+      isInServices = /^services:\s*(#.*)?\r?$/.test(line);
       continue;
     }
     const service = isInServices ? SERVICE_KEY.exec(line)?.[1] : undefined;
@@ -177,16 +214,25 @@ export function withMountsLabels(compose, hashes) {
       lines.push('    labels:', `      ${MOUNTS_LABEL}: '${hashes.get(service)}'`);
     }
   }
-  return lines.join('\n');
+  const labelled = lines.join('\n');
+  // A layout the lines above do not expect must fail here, not leave a service unlabelled.
+  for (const [service, definition] of Object.entries(composeModel(labelled).services)) {
+    const label = definition.labels?.[MOUNTS_LABEL];
+    if (label !== hashes.get(service)) {
+      throw new Error(`${service}: ${MOUNTS_LABEL} is ${label}, not ${hashes.get(service)}`);
+    }
+  }
+  return labelled;
 }
 
 /**
  * Writes the package folder and its archive.
  * @param {string} version
  * @param {string} output
+ * @param {string} [root] the repository
  * @returns {string} path of the archive
  */
-export function buildDeploymentPackage(version, output) {
+export function buildDeploymentPackage(version, output, root = ROOT) {
   if (!parseVersion(version) || version.startsWith('v')) {
     throw new Error(`Not a version: ${version}`);
   }
@@ -194,14 +240,15 @@ export function buildDeploymentPackage(version, output) {
   const folder = join(output, name);
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
-  const compose = readFileSync(join(ROOT, 'compose.yaml'), 'utf8');
-  const mounts = serviceBindMounts(compose);
-  const files = [...FILES, ...bindMounts(compose).map((path) => ({ from: path, to: path }))];
+  const compose = readFileSync(join(root, 'compose.yaml'), 'utf8');
+  const model = composeModel(compose);
+  const mounts = serviceBindMounts(model);
+  const files = [...FILES, ...bindMounts(model).map((path) => ({ from: path, to: path }))];
   for (const { from, to, isOptional } of files) {
-    if (isOptional && !existsSync(join(ROOT, from))) {
+    if (isOptional && !existsSync(join(root, from))) {
       continue;
     }
-    cpSync(join(ROOT, from), join(folder, to), { recursive: true });
+    cpSync(join(root, from), join(folder, to), { recursive: true });
   }
   // Hashed from the copies, so the labels describe exactly the files the package ships.
   const hashes = new Map(

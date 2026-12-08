@@ -18,6 +18,7 @@ import { parse as parseYaml } from 'yaml';
 import {
   bindMounts,
   buildDeploymentPackage,
+  composeModel,
   filesHash,
   MOUNTS_LABEL,
   packageCompose,
@@ -76,44 +77,66 @@ describe('packageCompose', () => {
 
 describe('bindMounts', () => {
   it('lists the files mounted from the folder of compose.yaml', () => {
-    expect(bindMounts(COMPOSE)).toEqual(['docker/caddy/Caddyfile', 'docker/keycloak/realm']);
+    expect(bindMounts(composeModel(COMPOSE))).toEqual([
+      'docker/caddy/Caddyfile',
+      'docker/keycloak/realm',
+    ]);
   });
 });
 
 describe('serviceBindMounts', () => {
+  const mountsOf = (volumes, rest = '') =>
+    serviceBindMounts(
+      composeModel(`services:\n  caddy:\n    image: caddy\n    volumes:\n${volumes}\n${rest}`),
+    );
+
   it('lists the mounted files by service, also through a merge key, without the installation folder', () => {
     const compose = `x-mounts: &mounts
   volumes:
     - ./docker/shared:/shared:ro
 services:
   caddy:
+    image: caddy
     volumes:
       - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
+      - type: bind
+        source: ./docker/caddy/sites/
+        target: /sites
   backup:
+    image: backup
     volumes:
       - .:/install:ro
   keycloak:
     <<: *mounts
+    image: keycloak
+    profiles: [sign-in]
   postgres:
     image: postgres
 `;
-    expect(serviceBindMounts(compose)).toEqual(
+    expect(serviceBindMounts(composeModel(compose))).toEqual(
       new Map([
-        ['caddy', ['docker/caddy/Caddyfile']],
+        ['caddy', ['docker/caddy/Caddyfile', 'docker/caddy/sites']],
         ['keycloak', ['docker/shared']],
       ]),
     );
   });
 
   it.each([
-    ['the long syntax', '      - type: bind\n        source: ./docker/x\n        target: /x'],
-    ['a path outside the package', '      - ../x:/x'],
+    ['a path out of the package', '      - ./../x:/x'],
+    ['a path into the package and out again', '      - ./docker/../../x:/x'],
+    ['a parent folder', '      - ../x:/x'],
     ['an absolute path', '      - /var/run/docker.sock:/var/run/docker.sock'],
+    ['the home folder', '      - ~/x:/x'],
+    ['a variable, which may name a path', "      - '${CONF:-./x}:/x'"],
   ])('refuses %s rather than miss a mount', (_, volume) => {
-    expect(() => serviceBindMounts(`services:\n  caddy:\n    volumes:\n${volume}\n`)).toThrow(
-      'caddy',
-    );
+    expect(() => mountsOf(volume)).toThrow('caddy');
+  });
+
+  it.each(['configs', 'secrets'])('refuses %s, which Compose also mounts from files', (key) => {
+    expect(() =>
+      mountsOf('      - caddy-data:/data', `${key}:\n  site:\n    file: ./site\n`),
+    ).toThrow(key);
   });
 });
 
@@ -210,10 +233,35 @@ volumes:
     ]);
   });
 
+  it('labels a service after a comment in the first column and a comment after services:', () => {
+    const commented = compose
+      .replace('services:\n', 'services: # The containers.\n')
+      .replace('  # The proxy.\n', '# The proxy.\n');
+    const parsed = parseYaml(withMountsLabels(commented, new Map([['caddy', '0']])));
+    expect(parsed.services.caddy.labels).toEqual({ [MOUNTS_LABEL]: '0' });
+  });
+
+  it.each([
+    ['a quoted key', (text) => text.replace('  caddy:\n', "  'caddy':\n")],
+    [
+      'a flow mapping',
+      (text) => text.replace('  caddy:\n    image: caddy\n', '  caddy: {image: caddy}\n'),
+    ],
+    [
+      'four spaces',
+      (text) => text.replaceAll('\n  ', '\n    ').replaceAll('\n    image', '\n        image'),
+    ],
+  ])('fails rather than leave a service without its label: %s', (_, change) => {
+    expect(() => withMountsLabels(change(compose), new Map([['caddy', '0']]))).toThrow('caddy');
+  });
+
   it('refuses a service it would miss or whose labels it would replace', () => {
     expect(() => withMountsLabels(compose, new Map([['clamav', '0']]))).toThrow('clamav');
     const withLabels = compose.replace('    image: caddy', '    image: caddy\n    labels: [a=b]');
     expect(() => withMountsLabels(withLabels, new Map([['caddy', '0']]))).toThrow('labels');
+    // Labels of a merge key would be replaced by the inserted ones without a word.
+    const merged = `x-labels: &labels\n  labels: [a=b]\n${compose.replace('    image: caddy', '    <<: *labels\n    image: caddy')}`;
+    expect(() => withMountsLabels(merged, new Map([['caddy', '0']]))).toThrow('has labels');
   });
 });
 
@@ -254,7 +302,7 @@ describe('buildDeploymentPackage', () => {
     const folder = join(output, 'trybun-0.1.0');
     const compose = readFileSync(join(folder, 'compose.yaml'), 'utf8');
     const { services } = parseYaml(compose, { merge: true });
-    const mounts = serviceBindMounts(compose);
+    const mounts = serviceBindMounts(composeModel(compose));
 
     expect([...mounts.keys()].sort()).toEqual(['caddy', 'clamav', 'keycloak', 'keycloak-config']);
     for (const [service, definition] of Object.entries(services)) {
@@ -272,6 +320,65 @@ describe('buildDeploymentPackage', () => {
     }
     expect(services).toEqual(unlabelled.services);
   });
+
+  it.each([
+    ['docker/keycloak/themes/trybun/login/resources/css/trybun.css', 'keycloak'],
+    ['docker/caddy/Caddyfile', 'caddy'],
+  ])(
+    'makes an update that changes only %s recreate only %s (#690, §15.7)',
+    (file, service) => {
+      // Two packages of the same version that differ only in one mounted file, swapped into one
+      // folder as `./trybun update` does; Compose recreates a service whose configuration hash
+      // changes.
+      const root = mkdtempSync(join(tmpdir(), 'trybun-root-'));
+      const install = mkdtempSync(join(tmpdir(), 'trybun-install-'));
+      try {
+        for (const path of ['compose.yaml', '.env.example', 'LICENSE', 'deploy', 'docker']) {
+          cpSync(join(ROOT, path), join(root, path), { recursive: true });
+        }
+        buildDeploymentPackage('0.1.0', join(root, 'old'), root);
+        writeFileSync(join(root, file), `${readFileSync(join(root, file), 'utf8')}\n# changed\n`);
+        buildDeploymentPackage('0.1.0', join(root, 'new'), root);
+        cpSync(join(root, 'old', 'trybun-0.1.0'), install, { recursive: true });
+        const settings = readFileSync(join(install, '.env.example'), 'utf8')
+          .split('\n')
+          .filter((line) => /^[A-Z_]+=/.test(line))
+          .map((line) => line.replace(/=.*/, '=x'));
+        writeFileSync(
+          join(install, '.env'),
+          [...settings, 'COMPOSE_PROFILES=seaweedfs,clamav', ''].join('\n'),
+        );
+        const env = Object.fromEntries(
+          Object.entries(process.env).filter(([name]) => !name.startsWith('COMPOSE_')),
+        );
+        const configHashes = () =>
+          execFileSync('docker', ['compose', 'config', '--hash', '*'], {
+            cwd: install,
+            env,
+            encoding: 'utf8',
+          })
+            .trim()
+            .split('\n')
+            .sort();
+        const before = configHashes();
+        for (const name of ['compose.yaml', 'docker']) {
+          renameSync(join(install, name), join(install, `${name}.previous`));
+          renameSync(join(root, 'new', 'trybun-0.1.0', name), join(install, name));
+          rmSync(join(install, `${name}.previous`), { recursive: true, force: true });
+        }
+        const after = configHashes();
+
+        expect(before).toHaveLength(12);
+        expect(
+          after.filter((line) => !before.includes(line)).map((line) => line.split(' ')[0]),
+        ).toEqual([service]);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+        rmSync(install, { recursive: true, force: true });
+      }
+    },
+    60_000,
+  );
 
   it('refuses a tag instead of a version', () => {
     expect(() => buildDeploymentPackage('v0.1.0', output)).toThrow('Not a version');
