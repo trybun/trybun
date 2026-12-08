@@ -280,10 +280,73 @@ async function focusableControls(page: Page): Promise<Locator[]> {
  * (Selectors 4, §9.4), which both engines show as `:focus-visible`.
  */
 async function focusFromKeyboard(page: Page, control: Locator): Promise<void> {
+  await recordFocus(page);
   await page.keyboard.press('Shift');
   await control.focus();
-  await expect(control).toBeFocused();
-  expect(await control.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+  try {
+    await expect(control).toBeFocused();
+    // Polled: a transient state is told apart from a focus that is gone.
+    await expect
+      .poll(() => control.evaluate((element) => element.matches(':focus-visible')))
+      .toBe(true);
+  } catch (error) {
+    // #713: on tablet in CI the focus is sometimes not there, and nothing else records where it went.
+    const diagnostics = await focusDiagnostics(page);
+    await test.info().attach('focus diagnostics (#713)', {
+      body: diagnostics,
+      contentType: 'application/json',
+    });
+    if (error instanceof Error) error.message += `\n\nFocus diagnostics (#713): ${diagnostics}`;
+    throw error;
+  }
+}
+
+/**
+ * Records in the page every focus change, the window's focus and blur and the visibility, with
+ * their time, until the page is replaced (#713): once per page, so the log is one timeline of all
+ * its controls. `focusDiagnostics` reads it.
+ */
+async function recordFocus(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    if ('trybunFocusLog' in window) return;
+    const target = (node: EventTarget | null) =>
+      node instanceof Element
+        ? `${node.tagName.toLowerCase()}${node.id === '' ? '' : `#${node.id}`}`
+        : node === window
+          ? 'window'
+          : node === document
+            ? 'document'
+            : (node?.constructor.name ?? 'null');
+    const log: string[] = [];
+    const add = (event: Event) =>
+      log.push(`${Math.round(performance.now())} ${event.type} ${target(event.target)}`);
+    for (const type of ['focusin', 'focusout']) document.addEventListener(type, add, true);
+    for (const type of ['focus', 'blur', 'pagehide']) window.addEventListener(type, add);
+    document.addEventListener('visibilitychange', add);
+    Object.assign(window, { trybunFocusLog: log });
+  });
+}
+
+/** What the page says about its focus, as JSON; no log means the page was replaced (#713). */
+async function focusDiagnostics(page: Page): Promise<string> {
+  try {
+    return JSON.stringify(
+      await page.evaluate(() => ({
+        now: Math.round(performance.now()),
+        url: location.href,
+        activeElement:
+          document.activeElement === null
+            ? null
+            : `${document.activeElement.tagName.toLowerCase()}${document.activeElement.id === '' ? '' : `#${document.activeElement.id}`}`,
+        hasFocus: document.hasFocus(),
+        visibilityState: document.visibilityState,
+        log:
+          (window as { trybunFocusLog?: string[] }).trybunFocusLog ?? 'none: the page was replaced',
+      })),
+    );
+  } catch (error) {
+    return JSON.stringify({ unreadable: String(error) });
+  }
 }
 
 /**
