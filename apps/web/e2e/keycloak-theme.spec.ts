@@ -377,14 +377,27 @@ test('the Keycloak sign-in pages load the files of the theme by their content-ha
       ...performance.getEntriesByType('resource').map((entry) => entry.name),
     ]),
   ]);
-  const own = urls.filter((url) => url.includes('/login/trybun/'));
-  const kinds = own.map((url) => /\/login\/trybun\/(css|js|fonts|img)\//.exec(url)?.[1]);
-  // The stylesheets, scripts, favicon, Manrope and the mark, which keycloak.v2's own files may join.
-  expect(new Set(kinds)).toEqual(new Set(['css', 'js', 'fonts', 'img']));
-  const ownFiles = own.filter((url) =>
-    /\/trybun-[a-z-]+\.|\/trybun\.|\/manrope-|\/favicon\./.test(url),
+  // keycloak.v2's own files (`css/styles.css`, `js/passwordVisibility.js`, …) are served under the
+  // theme's path too; the theme's files are those of the generator.
+  const ownFiles = urls.filter((url) =>
+    /\/login\/trybun\/(?:css|js|fonts|img)\/(?:trybun|manrope|favicon)[^/]*$/.test(url),
   );
-  expect(ownFiles.length).toBeGreaterThanOrEqual(9);
+  // Both Manrope files: the page is Polish, so the latin-ext range is used too.
+  expect(
+    ownFiles
+      .map((url) => url.replace(/^.*\/login\/trybun\//, '').replace(/\.[0-9a-f]{10}\./, '.'))
+      .sort(),
+  ).toEqual([
+    'css/trybun-tokens.css',
+    'css/trybun.css',
+    'fonts/manrope-latin-ext-wght-normal.woff2',
+    'fonts/manrope-latin-wght-normal.woff2',
+    'img/favicon.ico',
+    'img/trybun-logo.svg',
+    'js/trybun-accessibility.js',
+    'js/trybun-title-data.js',
+    'js/trybun-title.js',
+  ]);
   for (const url of ownFiles) {
     expect(url, 'a file of the theme without its content hash').toMatch(
       /\.[0-9a-f]{10}\.[a-z0-9]+$/,
