@@ -404,6 +404,14 @@ test('the Keycloak sign-in pages load the files of the theme by their content-ha
     );
     expect((await page.request.get(url)).status(), url).toBe(200);
   }
+  // contentHashPattern: Keycloak serves a hashed file under another resource version (a page cached
+  // before an upgrade) as it is, and redirects only its own unhashed files to the current version.
+  const otherVersion = (url: string) =>
+    url.replace(/\/resources\/[0-9a-z]{5}\//, '/resources/zzzzz/');
+  const hashed = ownFiles.find((url) => url.endsWith('.css'))!;
+  const parent = urls.find((url) => url.endsWith('/login/trybun/css/styles.css'))!;
+  expect((await page.request.get(otherVersion(hashed), { maxRedirects: 0 })).status()).toBe(200);
+  expect((await page.request.get(otherVersion(parent), { maxRedirects: 0 })).status()).toBe(307);
 });
 
 for (const reachablePage of PAGES) {

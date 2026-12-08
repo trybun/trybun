@@ -17,15 +17,13 @@ const CSS_DIR = join(
   import.meta.dirname,
   '../../../docker/keycloak/themes/trybun/login/resources/css',
 );
+// The tokens carry their content hash in the file name (#690).
+const TOKENS = readdirSync(CSS_DIR).find((file) => /^trybun-tokens\.[0-9a-f]{10}\.css$/.test(file));
+if (TOKENS === undefined) {
+  throw new Error(`No trybun-tokens.<hash>.css in ${CSS_DIR}; run pnpm keycloak-theme`);
+}
 const PRIMARY = /--trybun-primary: (#[0-9a-f]{6});/.exec(
-  readFileSync(
-    // The tokens carry their content hash in the file name (#690).
-    join(
-      CSS_DIR,
-      readdirSync(CSS_DIR).find((file) => /^trybun-tokens\.[0-9a-f]{10}\.css$/.test(file)) ?? '',
-    ),
-    'utf8',
-  ),
+  readFileSync(join(CSS_DIR, TOKENS), 'utf8'),
 )?.[1];
 
 test.describe('the password-reset e-mail of Keycloak', () => {
