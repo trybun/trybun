@@ -109,7 +109,8 @@ jobs:
       # Production builds: the Lighthouse budget applies to them. Playwright starts the API and
       # the web application (playwright.config.ts).
       - run: pnpm build
-      - run: pnpm e2e
+      # TEMPORARY (#713): only the flaky focus test, 50 times on tablet. Never merged.
+      - run: pnpm --filter @trybun/web exec playwright test e2e/keycloak-theme.spec.ts -g 'password update page.*shows the focus of each kind' --project=tablet --repeat-each=50
       # The CPU calibration of the Lighthouse test, in the job log (readable with `gh run view --log`)
       # and the job summary, for every run: the Playwright upgrade pull request compares it with
       # earlier runs (#508, #579). The path is the default `outputDir` of Playwright, where the test
