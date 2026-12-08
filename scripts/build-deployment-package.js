@@ -73,6 +73,18 @@ export function packageCompose(compose, version) {
 }
 
 /**
+ * The environment for Docker: only what reaches the Docker engine, so no setting of the person
+ * who builds the package (`COMPOSE_*`, a variable of `.env`) can change what Compose reads.
+ */
+export function dockerEnv() {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) => name === 'PATH' || name === 'HOME' || name.startsWith('DOCKER_'),
+    ),
+  );
+}
+
+/**
  * The model of a Compose file as Docker Compose itself reads it (anchors, merge keys and every
  * profile resolved; variables and paths left as written), so the package follows Compose's own
  * reading of `compose.yaml` and needs no YAML package (the release job installs none).
@@ -80,9 +92,6 @@ export function packageCompose(compose, version) {
  * @returns {{ services: Record<string, any>, configs?: object, secrets?: object }}
  */
 export function composeModel(compose) {
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !name.startsWith('COMPOSE_')),
-  );
   const json = execFileSync(
     'docker',
     [
@@ -98,7 +107,13 @@ export function composeModel(compose) {
       '--format',
       'json',
     ],
-    { input: compose, cwd: tmpdir(), env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
+    {
+      input: compose,
+      cwd: tmpdir(),
+      env: dockerEnv(),
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    },
   );
   return JSON.parse(json);
 }
@@ -108,7 +123,8 @@ export function composeModel(compose) {
  * Keycloak configuration), by service; services without such a mount are left out. Whatever the
  * package could not ship or hash is refused rather than missed (#690): a bind mount from outside
  * the package (`/…`, `~/…`, `./../…`), a named volume whose name is not a plain name (e.g. `${…}`,
- * which may become a path), and `configs` or `secrets`, which Compose also mounts from files.
+ * which may become a path), a volume on a device of the host (`driver_opts.device`), and `configs`
+ * or `secrets`, which Compose also mounts from files.
  * `.`, the installation folder itself, is skipped: an update replaces what is in it, never the
  * folder, so its mount stays current; and it is not part of the package.
  * @param {{ services: Record<string, any>, configs?: object, secrets?: object }} model
@@ -120,6 +136,11 @@ export function serviceBindMounts(model) {
       throw new Error(`compose.yaml has ${key}; the package does not hash their files (#690)`);
     }
   }
+  for (const [name, volume] of Object.entries(model.volumes ?? {})) {
+    if (volume?.driver_opts?.device !== undefined) {
+      throw new Error(`the volume ${name} mounts ${volume.driver_opts.device} of the host`);
+    }
+  }
   const result = new Map();
   for (const [service, definition] of Object.entries(model.services ?? {})) {
     const paths = [];
@@ -129,8 +150,16 @@ export function serviceBindMounts(model) {
         if (path === '.') {
           continue;
         }
-        if (!source.startsWith('./') || path === '..' || path.startsWith('../')) {
+        if (
+          path === '..' ||
+          path.startsWith('../') ||
+          path.startsWith('/') ||
+          source.startsWith('~')
+        ) {
           throw new Error(`${service}: the package cannot ship the bind mount ${source}`);
+        }
+        if (!source.startsWith('./')) {
+          throw new Error(`${service}: start the bind mount ${source} with ./`);
         }
         paths.push(path);
       } else if (type === 'volume' && source !== undefined && !VOLUME_NAME.test(source)) {

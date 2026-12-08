@@ -19,6 +19,7 @@ import {
   bindMounts,
   buildDeploymentPackage,
   composeModel,
+  dockerEnv,
   filesHash,
   MOUNTS_LABEL,
   packageCompose,
@@ -131,6 +132,35 @@ services:
     ['a variable, which may name a path', "      - '${CONF:-./x}:/x'"],
   ])('refuses %s rather than miss a mount', (_, volume) => {
     expect(() => mountsOf(volume)).toThrow('caddy');
+  });
+
+  it('refuses a volume on a folder of the host, which Compose mounts like a bind mount', () => {
+    expect(() =>
+      mountsOf(
+        '      - conf:/conf',
+        'volumes:\n  conf:\n    driver_opts: {type: none, o: bind, device: ./docker/x}\n',
+      ),
+    ).toThrow('./docker/x');
+  });
+
+  it('asks for ./ before a path in the package', () => {
+    expect(() =>
+      mountsOf('      - type: bind\n        source: docker/x\n        target: /x'),
+    ).toThrow('start the bind mount docker/x with ./');
+  });
+
+  it('gives Docker only what reaches the engine', () => {
+    const saved = { ...process.env };
+    process.env.COMPOSE_PROFILES = 'x';
+    process.env.TRYBUN_S3_ACCESS_KEY_ID = 'x';
+    try {
+      expect(
+        Object.keys(dockerEnv()).filter((name) => !/^(PATH|HOME|DOCKER_.*)$/.test(name)),
+      ).toEqual([]);
+      expect(dockerEnv().PATH).toBe(process.env.PATH);
+    } finally {
+      process.env = saved;
+    }
   });
 
   it.each(['configs', 'secrets'])('refuses %s, which Compose also mounts from files', (key) => {
@@ -342,19 +372,16 @@ describe('buildDeploymentPackage', () => {
         cpSync(join(root, 'old', 'trybun-0.1.0'), install, { recursive: true });
         const settings = readFileSync(join(install, '.env.example'), 'utf8')
           .split('\n')
-          .filter((line) => /^[A-Z_]+=/.test(line))
+          .filter((line) => /^[A-Z][A-Z0-9_]*=/.test(line))
           .map((line) => line.replace(/=.*/, '=x'));
         writeFileSync(
           join(install, '.env'),
           [...settings, 'COMPOSE_PROFILES=seaweedfs,clamav', ''].join('\n'),
         );
-        const env = Object.fromEntries(
-          Object.entries(process.env).filter(([name]) => !name.startsWith('COMPOSE_')),
-        );
         const configHashes = () =>
           execFileSync('docker', ['compose', 'config', '--hash', '*'], {
             cwd: install,
-            env,
+            env: dockerEnv(),
             encoding: 'utf8',
           })
             .trim()
