@@ -362,6 +362,37 @@ function foreignColours(): string[] {
   return [...new Set(found)];
 }
 
+test('the Keycloak sign-in pages load the files of the theme by their content-hashed names (#690)', async ({
+  openKeycloak,
+}) => {
+  // Keycloak's resource URLs change only with a Keycloak upgrade and browsers keep a file for 30
+  // days, so every file of the theme `trybun` carries its content hash in its name.
+  const page = await openKeycloak(PAGES[0]!);
+  const urls = await page.evaluate(() => [
+    ...new Set([
+      ...[...document.querySelectorAll<HTMLLinkElement>('link[href]')].map((link) => link.href),
+      ...[...document.querySelectorAll<HTMLScriptElement>('script[src]')].map(
+        (script) => script.src,
+      ),
+      ...performance.getEntriesByType('resource').map((entry) => entry.name),
+    ]),
+  ]);
+  const own = urls.filter((url) => url.includes('/login/trybun/'));
+  const kinds = own.map((url) => /\/login\/trybun\/(css|js|fonts|img)\//.exec(url)?.[1]);
+  // The stylesheets, scripts, favicon, Manrope and the mark, which keycloak.v2's own files may join.
+  expect(new Set(kinds)).toEqual(new Set(['css', 'js', 'fonts', 'img']));
+  const ownFiles = own.filter((url) =>
+    /\/trybun-[a-z-]+\.|\/trybun\.|\/manrope-|\/favicon\./.test(url),
+  );
+  expect(ownFiles.length).toBeGreaterThanOrEqual(9);
+  for (const url of ownFiles) {
+    expect(url, 'a file of the theme without its content hash').toMatch(
+      /\.[0-9a-f]{10}\.[a-z0-9]+$/,
+    );
+    expect((await page.request.get(url)).status(), url).toBe(200);
+  }
+});
+
 for (const reachablePage of PAGES) {
   test.describe(`the Keycloak ${reachablePage.name} page`, () => {
     for (const locale of ALL_LOCALES) {
@@ -449,7 +480,7 @@ for (const reachablePage of PAGES) {
         expect(styles.bodyColour).toBe(styles.foreground);
         expect(styles.fontLoaded, 'Manrope is loaded').toBe(true);
         expect(styles.bodyFont).toMatch(/^Manrope\b/);
-        expect(styles.mark).toContain('/img/trybun-logo.svg');
+        expect(styles.mark).toMatch(/\/img\/trybun-logo\.[0-9a-f]{10}\.svg/);
         expect(styles.markWidth, 'the brand minimum of the mark').toBeGreaterThanOrEqual(80);
       });
     }
