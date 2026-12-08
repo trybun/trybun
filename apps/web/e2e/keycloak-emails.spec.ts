@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { createEndUser } from './end-user-account.js';
@@ -13,14 +13,17 @@ import { KeycloakPage } from './pages/keycloak.page.js';
  * which `keycloak-theme.spec.ts` checks like the other sign-in pages.
  */
 /** The brand colour of the top border: `--primary` of the generated tokens of the theme. */
+const CSS_DIR = join(
+  import.meta.dirname,
+  '../../../docker/keycloak/themes/trybun/login/resources/css',
+);
+// The tokens carry their content hash in the file name (#690).
+const TOKENS = readdirSync(CSS_DIR).find((file) => /^trybun-tokens\.[0-9a-f]{10}\.css$/.test(file));
+if (TOKENS === undefined) {
+  throw new Error(`No trybun-tokens.<hash>.css in ${CSS_DIR}; run pnpm keycloak-theme`);
+}
 const PRIMARY = /--trybun-primary: (#[0-9a-f]{6});/.exec(
-  readFileSync(
-    join(
-      import.meta.dirname,
-      '../../../docker/keycloak/themes/trybun/login/resources/css/trybun-tokens.css',
-    ),
-    'utf8',
-  ),
+  readFileSync(join(CSS_DIR, TOKENS), 'utf8'),
 )?.[1];
 
 test.describe('the password-reset e-mail of Keycloak', () => {

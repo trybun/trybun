@@ -1,4 +1,8 @@
+/* Copied from docker/keycloak/theme-sources/trybun/login/resources/css/trybun.css by scripts/generate-keycloak-theme.js. Do not edit: edit the source and run `pnpm keycloak-theme`. */
 /*
+ * After an edit run `pnpm keycloak-theme`: it copies this file into
+ * docker/keycloak/themes/trybun with its content hash in the name (#690).
+ *
  * The mapping layer of the Keycloak login theme (change specification
  * 2026-12-05-keycloak-sign-in-theme.md, point 5): the only file that names PatternFly 5 or
  * Keycloak variables and classes. Every value comes from the generated `trybun-tokens.css`
@@ -58,7 +62,7 @@
   --pf-v5-global--disabled-color--300: var(--trybun-muted);
 
   /* The outlined mark: an SVG shown as an image gets no web fonts (docs/brand/README.md). */
-  --keycloak-logo-url: url('../img/trybun-logo.svg');
+  --keycloak-logo-url: url('../img/trybun-logo.d028091dd7.svg');
   --keycloak-bg-logo-url: none;
   --keycloak-card-top-color: var(--trybun-primary);
 }

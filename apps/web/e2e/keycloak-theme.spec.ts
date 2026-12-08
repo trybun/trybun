@@ -362,6 +362,58 @@ function foreignColours(): string[] {
   return [...new Set(found)];
 }
 
+test('the Keycloak sign-in pages load the files of the theme by their content-hashed names (#690)', async ({
+  openKeycloak,
+}) => {
+  // Keycloak's resource URLs change only with a Keycloak upgrade and browsers keep a file for 30
+  // days, so every file of the theme `trybun` carries its content hash in its name.
+  const page = await openKeycloak(PAGES[0]!);
+  const urls = await page.evaluate(() => [
+    ...new Set([
+      ...[...document.querySelectorAll<HTMLLinkElement>('link[href]')].map((link) => link.href),
+      ...[...document.querySelectorAll<HTMLScriptElement>('script[src]')].map(
+        (script) => script.src,
+      ),
+      ...performance.getEntriesByType('resource').map((entry) => entry.name),
+    ]),
+  ]);
+  // keycloak.v2's own files (`css/styles.css`, `js/passwordVisibility.js`, …) are served under the
+  // theme's path too; the theme's files are those of the generator.
+  const ownFiles = urls.filter((url) =>
+    /\/login\/trybun\/(?:css|js|fonts|img)\/(?:trybun|manrope|favicon)[^/]*$/.test(url),
+  );
+  // Both Manrope files: the page is Polish, so the latin-ext range is used too.
+  expect(
+    ownFiles
+      .map((url) => url.replace(/^.*\/login\/trybun\//, '').replace(/\.[0-9a-f]{10}\./, '.'))
+      .sort(),
+  ).toEqual([
+    'css/trybun-tokens.css',
+    'css/trybun.css',
+    'fonts/manrope-latin-ext-wght-normal.woff2',
+    'fonts/manrope-latin-wght-normal.woff2',
+    'img/favicon.ico',
+    'img/trybun-logo.svg',
+    'js/trybun-accessibility.js',
+    'js/trybun-title-data.js',
+    'js/trybun-title.js',
+  ]);
+  for (const url of ownFiles) {
+    expect(url, 'a file of the theme without its content hash').toMatch(
+      /\.[0-9a-f]{10}\.[a-z0-9]+$/,
+    );
+    expect((await page.request.get(url)).status(), url).toBe(200);
+  }
+  // contentHashPattern: Keycloak serves a hashed file under another resource version (a page cached
+  // before an upgrade) as it is, and redirects only its own unhashed files to the current version.
+  const otherVersion = (url: string) =>
+    url.replace(/\/resources\/[0-9a-z]{5}\//, '/resources/zzzzz/');
+  const hashed = ownFiles.find((url) => url.endsWith('.css'))!;
+  const parent = urls.find((url) => url.endsWith('/login/trybun/css/styles.css'))!;
+  expect((await page.request.get(otherVersion(hashed), { maxRedirects: 0 })).status()).toBe(200);
+  expect((await page.request.get(otherVersion(parent), { maxRedirects: 0 })).status()).toBe(307);
+});
+
 for (const reachablePage of PAGES) {
   test.describe(`the Keycloak ${reachablePage.name} page`, () => {
     for (const locale of ALL_LOCALES) {
@@ -449,7 +501,7 @@ for (const reachablePage of PAGES) {
         expect(styles.bodyColour).toBe(styles.foreground);
         expect(styles.fontLoaded, 'Manrope is loaded').toBe(true);
         expect(styles.bodyFont).toMatch(/^Manrope\b/);
-        expect(styles.mark).toContain('/img/trybun-logo.svg');
+        expect(styles.mark).toMatch(/\/img\/trybun-logo\.[0-9a-f]{10}\.svg/);
         expect(styles.markWidth, 'the brand minimum of the mark').toBeGreaterThanOrEqual(80);
       });
     }

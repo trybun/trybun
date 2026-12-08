@@ -1,2 +1,6 @@
 *.sh  text eol=lf
+# The Keycloak theme and the brand files it copies: their content hashes name its files (#690), so
+# a checkout with CRLF must not change their bytes.
+docker/keycloak/** text=auto eol=lf
+docs/brand/*.svg text eol=lf
 *.ps1 text

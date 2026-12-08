@@ -6,9 +6,14 @@ import colourNames from 'color-name';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 import {
+  CONTENT_HASH_PATTERN,
   findStaleFiles,
+  findSourceProblems,
   findUnknownFiles,
+  fingerprint,
   HAND_WRITTEN_FILES,
+  HAND_WRITTEN_RESOURCES,
+  hashedName,
   readCatalogues,
   readResourceSources,
   renderResources,
@@ -18,6 +23,7 @@ import {
   titlePattern,
   THEME_DIR,
   toJavaMessageFormat,
+  withSourceHeader,
 } from './generate-keycloak-theme.js';
 
 /**
@@ -292,7 +298,7 @@ describe('renderTheme', () => {
       'login/messages/messages_pl.properties',
     ]);
     expect(files.get('login/theme.properties')).toMatch(
-      /\nparent=keycloak\.v2\nlocales=en,pl\ndarkMode=false\nstyles=css\/styles\.css css\/trybun-tokens\.css css\/trybun\.css\nscripts=js\/trybun-accessibility\.js js\/trybun-title-data\.js js\/trybun-title\.js\n$/,
+      /\nparent=keycloak\.v2\nlocales=en,pl\ndarkMode=false\nstyles=css\/styles\.css css\/trybun-tokens\.css css\/trybun\.css\nscripts=js\/trybun-accessibility\.js js\/trybun-title-data\.js js\/trybun-title\.js\nfavicons=img\/favicon\.ico\ncontentHashPattern=.*\n$/,
     );
     expect(files.get('login/messages/messages_pl.properties')).toMatch(
       /\nb=\\ x\\\\y\\nz\nloginAccountTitle=Zaloguj si\\u0119\n$/,
@@ -415,6 +421,7 @@ describe('findUnknownFiles', () => {
       'login/resources/css/trybun-tokens.css',
       'login/resources/css/old.css',
       'login/resources/js/old.js',
+      'login/resources/other/old.txt',
       'login/login.ftl',
       'login/messages/messages_de.properties',
     ]);
@@ -423,9 +430,9 @@ describe('findUnknownFiles', () => {
       ['login/resources/css/trybun-tokens.css', ''],
     ]);
 
-    // A stale file of a generated folder is findStaleFiles' (the generator removes it).
+    // A stale file of a generated folder (`css/`, `js/`) is findStaleFiles' (the generator removes it).
     expect(findUnknownFiles(files, dir)).toEqual({
-      unknown: ['login/login.ftl', 'login/resources/css/old.css', 'login/resources/js/old.js'],
+      unknown: ['login/login.ftl', 'login/resources/other/old.txt'],
       missing: [],
     });
   });
@@ -464,15 +471,18 @@ describe('findUnknownFiles', () => {
 });
 
 describe('renderResources', () => {
-  it('writes the tokens, the Latin font files and the font licence', () => {
+  it('writes the tokens, the Latin font files, the font licence and the hand-written files', () => {
     const files = renderResources(readResourceSources());
     expect([...files.keys()].sort()).toEqual([
       'login/resources/css/trybun-tokens.css',
+      'login/resources/css/trybun.css',
       'login/resources/fonts/LICENSE',
       'login/resources/fonts/manrope-latin-ext-wght-normal.woff2',
       'login/resources/fonts/manrope-latin-wght-normal.woff2',
       'login/resources/img/favicon.ico',
       'login/resources/img/trybun-logo.svg',
+      'login/resources/js/trybun-accessibility.js',
+      'login/resources/js/trybun-title.js',
     ]);
     expect(files.get('login/resources/css/trybun-tokens.css')).toContain('--trybun-primary: #');
     expect(String(files.get('login/resources/fonts/LICENSE'))).toContain('SIL Open Font License');
@@ -653,7 +663,7 @@ const SYSTEM_COLOURS = new Set(
 
 describe('the mapping layer resources/css/trybun.css', () => {
   const tree = postcss.parse(
-    readFileSync(join(THEME_DIR, 'login/resources/css/trybun.css'), 'utf8'),
+    readResourceSources().readHandWritten('login/resources/css/trybun.css'),
   );
   /**
    * The custom properties of the theme's own the file declares (`--theme-*`, `--keycloak-logo-url`).
@@ -719,7 +729,196 @@ describe('the mapping layer resources/css/trybun.css', () => {
 
   it('is read by the theme after the generated tokens', () => {
     const properties = readFileSync(join(THEME_DIR, 'login/theme.properties'), 'utf8');
-    expect(properties).toContain('styles=css/styles.css css/trybun-tokens.css css/trybun.css');
+    expect(properties).toMatch(
+      /^styles=css\/styles\.css css\/trybun-tokens\.[0-9a-f]{10}\.css css\/trybun\.[0-9a-f]{10}\.css$/m,
+    );
     expect(properties).toContain('darkMode=false');
+  });
+});
+
+describe('fingerprint', () => {
+  const sources = readResourceSources();
+  const files = renderAllFiles(readCatalogues(), sources);
+  const resources = [...files.keys()].filter((path) => path.startsWith('login/resources/'));
+  /**
+   * The value of a key of `login/theme.properties`, read as java.util.Properties reads it: a
+   * backslash escapes the next character (`\\.` is `\.`, `\.` only `.`).
+   */
+  const property = (all, key) =>
+    new RegExp(`^${key}=(.*)$`, 'm')
+      .exec(all.get('login/theme.properties'))?.[1]
+      .replaceAll(/\\(.)/g, '$1');
+
+  it('names every stylesheet, script, font and image of the login theme by its content hash', () => {
+    const named = resources.filter((path) => !path.endsWith('/LICENSE'));
+    expect(named.length).toBe(9);
+    for (const path of named) {
+      const hash = /\.([0-9a-f]{10})\.[a-z0-9]+$/.exec(path)?.[1];
+      expect(hash, path).toBeDefined();
+      expect(hashedName(path.replace(`.${hash}`, ''), files.get(path))).toBe(path);
+    }
+    // The e-mail mark keeps its name: sent e-mails refer to it.
+    expect(files.has('email/resources/img/trybun-logo-light.png')).toBe(true);
+  });
+
+  it('declares a contentHashPattern that matches every hashed name and no plain one', () => {
+    const pattern = new RegExp(`^${property(files, 'contentHashPattern')}$`);
+    for (const path of resources.filter((path) => !path.endsWith('/LICENSE'))) {
+      expect(path.slice('login/resources/'.length), path).toMatch(pattern);
+    }
+    expect(property(files, 'contentHashPattern')).toBe(CONTENT_HASH_PATTERN);
+    for (const plain of ['css/trybun.css', 'img/favicon.ico', 'js/a.b.js', 'fonts/LICENSE']) {
+      expect(plain).not.toMatch(pattern);
+    }
+  });
+
+  it('names in theme.properties and in the stylesheets only files of the theme or its parent', () => {
+    const named = ['styles', 'scripts', 'favicons'].flatMap((key) =>
+      property(files, key).split(' '),
+    );
+    expect(named.filter((entry) => !files.has(`login/resources/${entry}`))).toEqual([
+      'css/styles.css',
+    ]);
+    expect(named.filter((entry) => /favicon/.test(entry))).toHaveLength(1);
+    const references = resources
+      .filter((path) => path.endsWith('.css'))
+      .flatMap((path) =>
+        [...String(files.get(path)).matchAll(/url\('(\.\.\/[^']+)'\)/g)].map(([, url]) =>
+          join('login/resources/css', url).split('\\').join('/'),
+        ),
+      );
+    expect(references.length).toBe(3);
+    expect(references.filter((path) => !files.has(path))).toEqual([]);
+  });
+
+  it.each([
+    ['a font', 'readFont', (file) => file.endsWith('latin-wght-normal.woff2'), 'trybun-tokens'],
+    ['the mark', 'readBrand', (file) => file.endsWith('.svg'), 'trybun.'],
+  ])('renames a stylesheet when %s it refers to changes', (_, reader, isChanged, stylesheet) => {
+    const changed = renderAllFiles(readCatalogues(), {
+      ...sources,
+      [reader]: (file) =>
+        isChanged(file)
+          ? Buffer.concat([sources[reader](file), Buffer.from('<!-- changed -->')])
+          : sources[reader](file),
+    });
+    const styles = (all) =>
+      property(all, 'styles')
+        .split(' ')
+        .filter((entry) => entry.includes(stylesheet));
+    expect(styles(changed)).toHaveLength(1);
+    expect(styles(changed)).not.toEqual(styles(files));
+    // The other stylesheet and the scripts keep their names.
+    expect(property(changed, 'scripts')).toBe(property(files, 'scripts'));
+  });
+
+  it('renames a hand-written script when it changes, and nothing else', () => {
+    const changed = renderAllFiles(readCatalogues(), {
+      ...sources,
+      readHandWritten: (path) =>
+        `${sources.readHandWritten(path)}${path.endsWith('trybun-title.js') ? '\n' : ''}`,
+    });
+    const differ = [...changed.keys()].filter((path) => !files.has(path));
+    expect(differ).toEqual([
+      expect.stringMatching(/^login\/resources\/js\/trybun-title\.[0-9a-f]{10}\.js$/),
+    ]);
+  });
+
+  /** `fingerprint` of one stylesheet `css/a.css` beside a mark `img/m.svg` and `img/it's.svg`. */
+  const stylesheet = (css) =>
+    String(
+      [
+        ...fingerprint(
+          new Map([
+            ['login/theme.properties', 'styles=css/a.css\n'],
+            ['login/resources/css/a.css', css],
+            ['login/resources/img/m.svg', '<svg/>'],
+            ["login/resources/img/it's.svg", '<svg></svg>'],
+            ['login/resources/img/q"x.svg', '<svg> </svg>'],
+          ]),
+        ),
+      ].find(([path]) => path.startsWith('login/resources/css/'))?.[1],
+    );
+  const mark = hashedName('login/resources/img/m.svg', '<svg/>').slice('login/resources/'.length);
+  const quoted = hashedName("login/resources/img/it's.svg", '<svg></svg>').slice(
+    'login/resources/'.length,
+  );
+  const doubleQuoted = hashedName('login/resources/img/q"x.svg', '<svg> </svg>').slice(
+    'login/resources/'.length,
+  );
+
+  it.each([
+    ['unquoted', 'a { b: url(../img/m.svg) }', `a { b: url(../${mark}) }`],
+    ['in capitals', 'a { b: URL( "../img/m.svg" ) }', `a { b: url("../${mark}") }`],
+    ['with the other quote inside', `a { b: url("../img/it's.svg") }`, `url("../${quoted}")`],
+    ['with a double quote inside', `a { b: url('../img/q"x.svg') }`, `url('../${doubleQuoted}')`],
+  ])('rewrites a url() %s', (_, css, expected) => {
+    expect(stylesheet(css)).toContain(expected);
+  });
+
+  it('keeps data, other origins and fragments, and ignores comments', () => {
+    const css =
+      "/* url(../img/old.svg) @import 'x.css'; */ a { b: url(data:image/svg+xml,x) url('https://e.example/x.png') url(#f) }";
+    expect(stylesheet(css)).toBe(css);
+  });
+
+  it.each([
+    [
+      'a url() that names no file of the theme',
+      "a { b: url('../img/missing.svg') }",
+      'missing.svg',
+    ],
+    ['a root-relative url()', "a { b: url('/auth/x.svg') }", '/auth/x.svg'],
+    ['@import', "@IMPORT 'b.css';", '@import'],
+    ['a bare string of image-set()', 'a { b: image-set("../img/m.svg" 1x) }', 'outside url()'],
+  ])('refuses %s rather than ship a 404', (_, css, message) => {
+    expect(() => stylesheet(css)).toThrow(message);
+  });
+
+  it('refuses a hand-written stylesheet that starts with @charset, which the header would break', () => {
+    expect(() => withSourceHeader('login/resources/css/x.css', '@charset "UTF-8";\na {}')).toThrow(
+      '@charset',
+    );
+  });
+
+  it('marks each hashed copy of a hand-written file as a copy of its source', () => {
+    for (const path of HAND_WRITTEN_RESOURCES) {
+      const [, content] = [...files].find(([name]) =>
+        name.startsWith(path.replace(/\.[a-z]+$/, '.')),
+      ) ?? [, ''];
+      expect(String(content).split('\n')[0], path).toContain(
+        `Copied from docker/keycloak/theme-sources/trybun/${path}`,
+      );
+    }
+  });
+
+  it('leaves an earlier hashed file stale, so the generator removes it', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'keycloak-theme-'));
+    mkdirSync(join(dir, 'login/resources/css'), { recursive: true });
+    writeFileSync(join(dir, 'login/resources/css/trybun.0000000000.css'), '');
+    expect(findStaleFiles(files, dir)).toContain('login/resources/css/trybun.0000000000.css');
+  });
+
+  it('reports a missing source and a source it would never copy', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'keycloak-sources-'));
+    for (const path of [HAND_WRITTEN_RESOURCES[0], 'login/resources/js/new.js']) {
+      mkdirSync(join(dir, path, '..'), { recursive: true });
+      writeFileSync(join(dir, path), '');
+    }
+    expect(findSourceProblems(dir)).toEqual({
+      unknown: ['login/resources/js/new.js'],
+      missing: HAND_WRITTEN_RESOURCES.slice(1).sort(),
+    });
+    expect(findSourceProblems(join(dir, 'none')).missing).toEqual(
+      [...HAND_WRITTEN_RESOURCES].sort(),
+    );
+    expect(findSourceProblems()).toEqual({ unknown: [], missing: [] });
+  });
+
+  it('copies the hand-written files from docker/keycloak/theme-sources', () => {
+    expect(HAND_WRITTEN_RESOURCES).toHaveLength(3);
+    for (const path of HAND_WRITTEN_RESOURCES) {
+      expect(sources.readHandWritten(path).length, path).toBeGreaterThan(0);
+    }
   });
 });

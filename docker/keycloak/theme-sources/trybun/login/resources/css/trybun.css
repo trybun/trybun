@@ -1,0 +1,469 @@
+/*
+ * After an edit run `pnpm keycloak-theme`: it copies this file into
+ * docker/keycloak/themes/trybun with its content hash in the name (#690).
+ *
+ * The mapping layer of the Keycloak login theme (change specification
+ * 2026-12-05-keycloak-sign-in-theme.md, point 5): the only file that names PatternFly 5 or
+ * Keycloak variables and classes. Every value comes from the generated `trybun-tokens.css`
+ * (`--trybun-*`); a test fails on a literal colour, length or shadow. On the move to
+ * `keycloak.v3` (PatternFly 6) this file is migrated.
+ */
+
+/* Global variables of PatternFly 5 and of keycloak.v2. */
+:root {
+  --pf-v5-global--FontFamily--text: var(--trybun-font-sans);
+  --pf-v5-global--FontFamily--heading: var(--trybun-font-sans);
+  --pf-v5-global--FontFamily--text--vf: var(--trybun-font-sans);
+  --pf-v5-global--FontFamily--heading--vf: var(--trybun-font-sans);
+
+  --pf-v5-global--primary-color--100: var(--trybun-primary);
+  --pf-v5-global--primary-color--200: var(--trybun-primary-hover);
+  --pf-v5-global--link--Color: var(--trybun-link);
+  --pf-v5-global--link--Color--hover: var(--trybun-primary-hover);
+  --pf-v5-global--Color--100: var(--trybun-foreground);
+  --pf-v5-global--Color--200: var(--trybun-muted-foreground);
+  --pf-v5-global--BorderColor--100: var(--trybun-border);
+  --pf-v5-global--BackgroundColor--100: var(--trybun-card);
+  --pf-v5-global--BorderRadius--sm: var(--trybun-radius-control);
+  /*
+   * Status colours: `--100` colours icons and the accent border of an alert, `--200` its title and
+   * the error text under a field, which the application writes in the `-text` tokens.
+   */
+  --pf-v5-global--success-color--100: var(--trybun-success);
+  --pf-v5-global--success-color--200: var(--trybun-success-text);
+  --pf-v5-global--danger-color--100: var(--trybun-destructive);
+  --pf-v5-global--danger-color--200: var(--trybun-destructive-text);
+  --pf-v5-global--warning-color--100: var(--trybun-warning);
+  --pf-v5-global--warning-color--200: var(--trybun-warning-text);
+  --pf-v5-global--info-color--100: var(--trybun-info);
+  --pf-v5-global--info-color--200: var(--trybun-info-text);
+
+  /*
+   * PatternFly 5 declares the global colours again inside some components (`.pf-v5-c-alert`,
+   * `.pf-v5-c-data-list`, `.pf-v5-c-form-control`…) from these `dark` variables: they take the same
+   * tokens as the global ones above.
+   */
+  --pf-v5-global--Color--dark-100: var(--trybun-foreground);
+  --pf-v5-global--Color--dark-200: var(--trybun-muted-foreground);
+  --pf-v5-global--BorderColor--dark-100: var(--trybun-border);
+  --pf-v5-global--primary-color--dark-100: var(--trybun-primary);
+  --pf-v5-global--link--Color--dark: var(--trybun-link);
+  --pf-v5-global--link--Color--dark--hover: var(--trybun-primary-hover);
+  --pf-v5-global--BackgroundColor--light-100: var(--trybun-card);
+  --pf-v5-global--icon--Color--light--dark: var(--trybun-muted-foreground);
+  --pf-v5-global--icon--Color--dark--dark: var(--trybun-foreground);
+  /* Light text on a fill: the primary button, and the (hidden) realm name of the header. */
+  --pf-v5-global--Color--light-100: var(--trybun-primary-foreground);
+
+  /* Disabled states PatternFly draws in its own greys; buttons are set by their kind below. */
+  --pf-v5-global--disabled-color--100: var(--trybun-muted-foreground);
+  --pf-v5-global--disabled-color--200: var(--trybun-muted);
+  --pf-v5-global--disabled-color--300: var(--trybun-muted);
+
+  /* The outlined mark: an SVG shown as an image gets no web fonts (docs/brand/README.md). */
+  --keycloak-logo-url: url('../img/trybun-logo.svg');
+  --keycloak-bg-logo-url: none;
+  --keycloak-card-top-color: var(--trybun-primary);
+}
+
+/* The page: the text colour of the product (PatternFly leaves it to the browser's black). */
+.login-pf,
+.login-pf body {
+  color: var(--trybun-foreground);
+}
+
+.login-pf body {
+  background: var(--trybun-sunken);
+}
+
+/* The background of an inline alert: the subtle fill of its status, as in the application. */
+.pf-v5-c-alert {
+  --pf-v5-c-alert--m-inline--m-success--BackgroundColor: var(--trybun-success-subtle);
+  --pf-v5-c-alert--m-inline--m-danger--BackgroundColor: var(--trybun-destructive-subtle);
+  --pf-v5-c-alert--m-inline--m-warning--BackgroundColor: var(--trybun-warning-subtle);
+  --pf-v5-c-alert--m-inline--m-info--BackgroundColor: var(--trybun-info-subtle);
+}
+
+/*
+ * The tooltip of "Restart sign-in" (keycloak.v2 `styles.css`, black and translucent): the colours,
+ * the radius and the opacity of the tooltip of the application.
+ */
+.kc-login-tooltip .kc-tooltip-text {
+  background-color: var(--trybun-foreground);
+  color: var(--trybun-background);
+  border-radius: var(--trybun-radius-control);
+  box-shadow: none;
+}
+
+.kc-login-tooltip:hover .kc-tooltip-text {
+  opacity: 1;
+}
+
+.kc-login-tooltip .kc-tooltip-text::after {
+  border-color: transparent var(--trybun-foreground) transparent transparent;
+}
+
+/*
+ * The mark replaces the realm's display name, which stays in the page for assistive technology.
+ * Half the width of the card keeps it above the brand's minimum of 80 px on every screen.
+ */
+#kc-header-wrapper {
+  font-size: 0;
+}
+
+#kc-header-wrapper::before {
+  content: '';
+  display: block;
+  inline-size: 50%;
+  aspect-ratio: 420 / 100;
+  margin-inline: auto;
+  background: var(--keycloak-logo-url) no-repeat center / contain;
+}
+
+/*
+ * The card: rounded and raised only where it does not fill the width of the screen, from
+ * PatternFly's `sm` breakpoint (`--pf-v5-global--breakpoint--sm`, 576px) on. Below it the card
+ * fills the screen without PatternFly's shadow.
+ */
+.pf-v5-c-login__main {
+  box-shadow: none;
+}
+
+@media (min-width: 576px) {
+  .pf-v5-c-login__main {
+    border-radius: var(--trybun-radius-dialog);
+    box-shadow: var(--trybun-shadow-raised);
+  }
+
+  .pf-v5-c-login__main-header {
+    border-start-start-radius: var(--trybun-radius-dialog);
+    border-start-end-radius: var(--trybun-radius-dialog);
+  }
+}
+
+/*
+ * Targets (§13.4, Rule 9): every control is at least 44 px on phones and tablets
+ * (`--trybun-target-min`) and the control height of the application on a large screen with a
+ * fine pointer, where `--trybun-target-min` is 0.
+ */
+:root {
+  --theme-control-block-size: max(var(--trybun-control-height), var(--trybun-target-min));
+}
+
+/*
+ * Form fields and the language selector: PatternFly draws their boundary and its underline with
+ * pseudo-elements; the theme draws one border in the colour of the fields of the product
+ * (`--input`, 3:1), and the danger colour on an invalid field.
+ */
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  border: none;
+}
+
+/*
+ * The box of a field: its border and radius are on this wrapper, while the field inside has square
+ * corners and may paint a background of its own – a `<select>`, or the autofill colour of a browser
+ * on an `<input>` –, which would cover the rounded corners. The wrapper clips them; its focus ring
+ * is its own box shadow or outline, which the clipping leaves alone.
+ */
+.pf-v5-c-form-control {
+  border: var(--trybun-border-width) solid var(--trybun-input);
+  border-radius: var(--trybun-radius-control);
+  background-color: var(--trybun-card);
+  color: var(--trybun-foreground);
+  overflow: clip;
+}
+
+.pf-v5-c-form-control:hover {
+  border-color: var(--trybun-input-hover);
+}
+
+.pf-v5-c-form-control > :is(input, select, textarea) {
+  min-block-size: var(--theme-control-block-size);
+  color: var(--trybun-foreground);
+  outline: none;
+}
+
+.pf-v5-c-form-control:has(> [aria-invalid='true']) {
+  border-color: var(--trybun-destructive);
+}
+
+/*
+ * The read-only username of the one-time code page reads as text, as PatternFly's
+ * `pf-m-readonly.pf-m-plain` and Carbon's read-only state: no box, the full text colour. A grey
+ * fill would mean "disabled" in the design system.
+ */
+.pf-v5-c-form-control.pf-m-readonly {
+  --pf-v5-c-form-control--inset--base: 0;
+  border: none;
+  background-color: transparent;
+}
+
+.pf-v5-c-form-control.pf-m-readonly > input {
+  cursor: default;
+}
+
+/* A disabled field as `Input` of the application. */
+.pf-v5-c-form-control.pf-m-disabled {
+  background-color: var(--trybun-muted);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Buttons, including the password toggle and the buttons of the identity providers. */
+.pf-v5-c-button {
+  min-block-size: var(--theme-control-block-size);
+  border-radius: var(--trybun-radius-control);
+}
+
+/*
+ * A disabled button as `Button` of the application: the colours of its kind at half opacity.
+ * Keycloak disables the submit button while the form is sent (`onsubmit` of `login.ftl` and
+ * `login-otp.ftl`), so every sign-in shows this state.
+ */
+.pf-v5-c-button:is(:disabled, .pf-m-disabled, .pf-m-aria-disabled) {
+  opacity: 0.5;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--disabled--BackgroundColor: var(--trybun-primary);
+  --pf-v5-c-button--disabled--Color: var(--trybun-primary-foreground);
+}
+
+.pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary) {
+  --pf-v5-c-button--disabled--BackgroundColor: transparent;
+  --pf-v5-c-button--disabled--Color: var(--trybun-foreground);
+}
+
+.pf-v5-c-button.pf-m-control {
+  --pf-v5-c-button--m-control--disabled--BackgroundColor: var(--trybun-card);
+  --pf-v5-c-button--disabled--Color: var(--trybun-foreground);
+}
+
+.pf-v5-c-button.pf-m-link {
+  --pf-v5-c-button--m-link--disabled--Color: var(--trybun-link);
+}
+
+.pf-v5-c-button.pf-m-plain {
+  --pf-v5-c-button--m-plain--disabled--Color: var(--trybun-foreground);
+}
+
+.pf-v5-c-button.pf-m-control {
+  border: var(--trybun-border-width) solid var(--trybun-input);
+  color: var(--trybun-foreground);
+}
+
+/*
+ * Outlined buttons ("Back to sign in", the buttons of the identity providers) as `Button` of the
+ * application with `variant="outline"`.
+ */
+.pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary) {
+  border: var(--trybun-border-width) solid var(--trybun-border);
+  background-color: transparent;
+  color: var(--trybun-foreground);
+}
+
+.pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary):hover {
+  background-color: var(--trybun-accent);
+  color: var(--trybun-foreground);
+}
+
+.pf-v5-c-button:is(.pf-m-control, .pf-m-secondary, .pf-m-tertiary)::after {
+  border: none;
+}
+
+/*
+ * The part of a joined group that has the focus is drawn above its neighbour, so its ring shows on
+ * the joined edge too (as Bootstrap's input group does).
+ */
+.pf-v5-c-input-group__item:has(:focus-visible) {
+  position: relative;
+  z-index: 1;
+}
+
+/* The password field and its toggle form one control. */
+.pf-v5-c-input-group__item:not(:last-child) > .pf-v5-c-form-control {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.pf-v5-c-input-group__item:not(:has(> .pf-m-readonly))
+  + .pf-v5-c-input-group__item
+  > .pf-v5-c-button {
+  border-inline-start: none;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+/* Checkboxes with their labels ("Remember me", "Sign out from other devices"). */
+.pf-v5-c-check {
+  align-items: center;
+  min-block-size: var(--trybun-hit-area);
+}
+
+.pf-v5-c-check__input,
+.pf-v5-c-check__label {
+  align-self: center;
+}
+
+/*
+ * The checkbox of the application (`Checkbox` of packages/ui), drawn on the real input, as Primer
+ * does: `accent-color` can set neither its border nor its size, nor the colour of the check in
+ * Safari. The check is the application's icon (lucide `check`, ISC) as a mask, filled with the
+ * text colour of the primary fill.
+ */
+.pf-v5-c-check__input {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  inline-size: var(--trybun-choice-size);
+  block-size: var(--trybun-choice-size);
+  margin: 0;
+  border: var(--trybun-border-width) solid var(--trybun-input);
+  border-radius: var(--trybun-radius-inner);
+  background-color: transparent;
+  transform: none;
+}
+
+.pf-v5-c-check__input::before {
+  content: '';
+  inline-size: calc(var(--trybun-choice-size) * 0.875);
+  block-size: calc(var(--trybun-choice-size) * 0.875);
+  background-color: var(--trybun-primary-foreground);
+  mask: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 6 9 17l-5-5%22/%3E%3C/svg%3E')
+    center / contain no-repeat;
+  visibility: hidden;
+}
+
+.pf-v5-c-check__input:checked {
+  border-color: var(--trybun-primary);
+  background-color: var(--trybun-primary);
+}
+
+.pf-v5-c-check__input:checked::before {
+  visibility: visible;
+}
+
+.pf-v5-c-check__input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/*
+ * Links outside running text ("Forgot password?", "Unable to scan?", the links of info pages),
+ * as tall as a control.
+ * A link in a sentence (a paragraph) keeps the line height (WCAG 2.5.8, inline exception).
+ */
+.pf-v5-c-login__main a:not(.pf-v5-c-button, p a) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--theme-control-block-size);
+}
+
+/*
+ * Focus (§13.4), shown after a key and not after a click (`:focus-visible`):
+ * - a bordered control: the border in the ring colour plus a 1 px ring;
+ * - a borderless element: a 2 px ring;
+ * - a filled button: a 2 px ring after a 2 px gap in the background colour;
+ * - an invalid field: the same, in the danger colour.
+ */
+.pf-v5-c-form-control:has(> :focus-visible),
+.pf-v5-c-button:is(.pf-m-control, .pf-m-secondary, .pf-m-tertiary):focus-visible {
+  border-color: var(--trybun-ring);
+  box-shadow: 0 0 0 var(--trybun-focus-ring-bordered-width) var(--trybun-ring);
+  outline: none;
+}
+
+.pf-v5-c-form-control:has(> [aria-invalid='true']:focus-visible) {
+  border-color: var(--trybun-destructive);
+  box-shadow: 0 0 0 var(--trybun-focus-ring-bordered-width) var(--trybun-destructive);
+}
+
+/* A borderless element: the 2 px ring right around it, as `TextLink` of the application. */
+.pf-v5-c-login a:not(.pf-v5-c-button):focus-visible,
+.pf-v5-c-button.pf-m-link:focus-visible,
+.pf-v5-c-button.pf-m-plain:focus-visible {
+  outline: var(--trybun-focus-ring-width) solid var(--trybun-ring);
+  outline-offset: 0;
+  border-radius: var(--trybun-radius-inner);
+}
+
+/* A checkbox as in the application: the border in the ring colour and a 2 px ring after a gap. */
+.pf-v5-c-check__input:focus-visible {
+  border-color: var(--trybun-ring);
+  outline: var(--trybun-focus-ring-width) solid var(--trybun-ring);
+  outline-offset: var(--trybun-focus-ring-offset);
+}
+
+/*
+ * The read-only username has no box: the ring of a borderless element, but after the gap of the
+ * focus ring, as the field has no padding and a ring right around would touch its letters.
+ */
+.pf-v5-c-form-control.pf-m-readonly:has(> :focus-visible) {
+  box-shadow: none;
+  outline: var(--trybun-focus-ring-width) solid var(--trybun-ring);
+  outline-offset: var(--trybun-focus-ring-offset);
+  border-radius: var(--trybun-radius-inner);
+}
+
+.pf-v5-c-button.pf-m-primary:focus-visible {
+  outline: var(--trybun-focus-ring-width) solid var(--trybun-ring);
+  outline-offset: var(--trybun-focus-ring-offset);
+}
+
+/*
+ * Forced colours (Windows contrast themes) remove shadows: a 2 px outline in the colour of the
+ * system for the selection, only on the focused element (§13.4).
+ */
+@media (forced-colors: active) {
+  :focus-visible,
+  .pf-v5-c-button:is(.pf-m-control, .pf-m-secondary, .pf-m-tertiary):focus-visible {
+    outline: var(--trybun-focus-ring-width) solid Highlight;
+    outline-offset: var(--trybun-focus-ring-offset);
+  }
+
+  /*
+   * The controls whose focus rule above outweighs `:focus-visible` keep their width and offset and
+   * take the colour of the system, as `globals.css` of the application does.
+   */
+  .pf-v5-c-login a:not(.pf-v5-c-button):focus-visible,
+  .pf-v5-c-button:is(.pf-m-primary, .pf-m-link, .pf-m-plain):focus-visible,
+  .pf-v5-c-check__input:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .pf-v5-c-form-control:has(> :focus-visible),
+  .pf-v5-c-form-control.pf-m-readonly:has(> :focus-visible) {
+    outline: var(--trybun-focus-ring-width) solid Highlight;
+  }
+
+  .pf-v5-c-form-control > :focus-visible {
+    outline: none;
+  }
+
+  /*
+   * The drawn checkbox in system colours: forced colours replace its fill, so the check takes the
+   * text colour of a selection on the selection colour.
+   */
+  .pf-v5-c-check__input {
+    border-color: CanvasText;
+  }
+
+  .pf-v5-c-check__input:checked {
+    border-color: Highlight;
+    background-color: Highlight;
+  }
+
+  .pf-v5-c-check__input::before {
+    background-color: HighlightText;
+  }
+
+  .pf-v5-c-check__input:disabled {
+    border-color: GrayText;
+  }
+
+  .pf-v5-c-check__input:checked:disabled {
+    border-color: GrayText;
+    background-color: GrayText;
+  }
+}

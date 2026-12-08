@@ -352,7 +352,7 @@ describe('buildDeploymentPackage', () => {
   });
 
   it.each([
-    ['docker/keycloak/themes/trybun/login/resources/css/trybun.css', 'keycloak'],
+    ['docker/keycloak/themes/trybun/login/messages/messages_en.properties', 'keycloak'],
     ['docker/caddy/Caddyfile', 'caddy'],
   ])(
     'makes an update that changes only %s recreate only %s (#690, §15.7)',

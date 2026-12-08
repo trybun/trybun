@@ -106,6 +106,7 @@ Run from the repository root; local environment: [§15.12](docs/spec/15-deployme
 | `pnpm lint:spec` | Specification consistency: `§N.M` references (links: lychee in CI) |
 | `pnpm format` | Format all files with Prettier |
 | `pnpm typecheck` | TypeScript strict type check |
-| `pnpm build` | Build all applications, generate the Keycloak theme (sign-in pages and e-mails) from the message catalogues, the design tokens and the brand assets and check that Zod stays out of the first load of the application shell |
+| `pnpm build` | Build all applications, generate the Keycloak theme (sign-in pages and e-mails) from the message catalogues, the design tokens, the brand assets and the hand-written stylesheet and scripts of `docker/keycloak/theme-sources/` and check that Zod stays out of the first load of the application shell |
+| `pnpm keycloak-theme` | Only generate the Keycloak theme, e.g. after an edit in `docker/keycloak/theme-sources/`; its files are named by their content hash (#690) |
 | `pnpm db:migrate` | Apply database migrations |
 | `pnpm db:seed` | Load the deterministic demo dataset |
