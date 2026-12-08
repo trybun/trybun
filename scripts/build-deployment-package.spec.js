@@ -52,8 +52,9 @@ const COMPOSE = `services:
 
 /**
  * The timeout of a test that runs `docker compose config` (`composeModel`): it starts a process,
- * whose first, cold start took 5.9 s in CI with coverage, over Vitest's default of 5 s. Above the
- * limit of one call, so a hung call fails with its own message rather than the test's.
+ * whose first, cold start took 5.9 s in CI with coverage, over Vitest's default of 5 s. It is the
+ * limit of the whole test, 10 s above that of one call, so a call that hangs within the first
+ * 10 s of the test fails with its own message (naming the call) rather than the test's.
  */
 const DOCKER_TIMEOUT = COMMAND_TIMEOUT + 10_000;
 
