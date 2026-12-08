@@ -2,7 +2,6 @@
 // Trybun from the published images, without the source code.
 // Usage: node scripts/build-deployment-package.js <version> <output directory>
 // Writes `trybun-<version>.tar.gz` with the folder `trybun-<version>/`.
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
@@ -18,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseVersion } from './release.js';
+import { runCommand } from './run-command.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -89,10 +89,10 @@ export function dockerEnv() {
  * profile resolved; variables and paths left as written), so the package follows Compose's own
  * reading of `compose.yaml` and needs no YAML package (the release job installs none).
  * @param {string} compose content of a Compose file
- * @returns {{ services: Record<string, any>, configs?: object, secrets?: object }}
+ * @returns {Promise<{ services: Record<string, any>, configs?: object, secrets?: object }>}
  */
-export function composeModel(compose) {
-  const json = execFileSync(
+export async function composeModel(compose) {
+  const json = await runCommand(
     'docker',
     [
       'compose',
@@ -107,13 +107,7 @@ export function composeModel(compose) {
       '--format',
       'json',
     ],
-    {
-      input: compose,
-      cwd: tmpdir(),
-      env: dockerEnv(),
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    },
+    { input: compose, cwd: tmpdir(), env: dockerEnv() },
   );
   return JSON.parse(json);
 }
@@ -219,9 +213,10 @@ export function filesHash(folder, paths) {
  * of its configuration.
  * @param {string} compose
  * @param {Map<string, string>} hashes by service
+ * @returns {Promise<string>}
  */
-export function withMountsLabels(compose, hashes) {
-  const { services } = composeModel(compose);
+export async function withMountsLabels(compose, hashes) {
+  const { services } = await composeModel(compose);
   for (const service of hashes.keys()) {
     if (!(service in services)) {
       throw new Error(`compose.yaml has no service ${service}`);
@@ -245,7 +240,7 @@ export function withMountsLabels(compose, hashes) {
   }
   const labelled = lines.join('\n');
   // A layout the lines above do not expect must fail here, not leave a service unlabelled.
-  for (const [service, definition] of Object.entries(composeModel(labelled).services)) {
+  for (const [service, definition] of Object.entries((await composeModel(labelled)).services)) {
     const label = definition.labels?.[MOUNTS_LABEL];
     if (label !== hashes.get(service)) {
       throw new Error(`${service}: ${MOUNTS_LABEL} is ${label}, not ${hashes.get(service)}`);
@@ -259,9 +254,9 @@ export function withMountsLabels(compose, hashes) {
  * @param {string} version
  * @param {string} output
  * @param {string} [root] the repository
- * @returns {string} path of the archive
+ * @returns {Promise<string>} path of the archive
  */
-export function buildDeploymentPackage(version, output, root = ROOT) {
+export async function buildDeploymentPackage(version, output, root = ROOT) {
   if (!parseVersion(version) || version.startsWith('v')) {
     throw new Error(`Not a version: ${version}`);
   }
@@ -270,7 +265,7 @@ export function buildDeploymentPackage(version, output, root = ROOT) {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
   const compose = readFileSync(join(root, 'compose.yaml'), 'utf8');
-  const model = composeModel(compose);
+  const model = await composeModel(compose);
   const mounts = serviceBindMounts(model);
   const files = [...FILES, ...bindMounts(model).map((path) => ({ from: path, to: path }))];
   for (const { from, to, isOptional } of files) {
@@ -285,10 +280,10 @@ export function buildDeploymentPackage(version, output, root = ROOT) {
   );
   writeFileSync(
     join(folder, 'compose.yaml'),
-    withMountsLabels(packageCompose(compose, version), hashes),
+    await withMountsLabels(packageCompose(compose, version), hashes),
   );
   const archive = join(output, `${name}.tar.gz`);
-  execFileSync('tar', ['-czf', archive, '-C', output, name]);
+  await runCommand('tar', ['-czf', archive, '-C', output, name]);
   return archive;
 }
 
@@ -298,5 +293,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.stderr.write('Usage: node scripts/build-deployment-package.js <version> <output>\n');
     process.exit(2);
   }
-  process.stdout.write(`${buildDeploymentPackage(version, resolve(output))}\n`);
+  process.stdout.write(`${await buildDeploymentPackage(version, resolve(output))}\n`);
 }
