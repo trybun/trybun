@@ -8,6 +8,7 @@ import {
 } from '@playwright/test';
 import type { Messages } from '@trybun/i18n/catalogues';
 import { seriousViolations } from './accessibility.js';
+import { bounded } from './bounded.js';
 import { forcesColours } from './forced-colours.js';
 import { createEndUser } from './end-user-account.js';
 import { ALL_LOCALES, messagesOf } from './locales.js';
@@ -212,6 +213,7 @@ const test = base.extend<{
         storageState: { cookies: [], origins: [] },
       });
       contexts.push(context);
+      await context.addInitScript(recordFocus);
       const page = await context.newPage();
       const locale = options.locale ?? 'pl-PL';
       await reachablePage.open(new KeycloakPage(page), {
@@ -282,8 +284,102 @@ async function focusableControls(page: Page): Promise<Locator[]> {
 async function focusFromKeyboard(page: Page, control: Locator): Promise<void> {
   await page.keyboard.press('Shift');
   await control.focus();
-  await expect(control).toBeFocused();
-  expect(await control.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+  try {
+    await expect(control).toBeFocused();
+    expect(await control.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+  } catch (error) {
+    // #713: on tablet in CI the focus is sometimes not there, and nothing else records where it went.
+    const diagnostics = await focusDiagnostics(page, control);
+    await test.info().attach('focus diagnostics (#713)', {
+      body: diagnostics,
+      contentType: 'application/json',
+    });
+    if (error instanceof Error) error.message += `\n\nFocus diagnostics (#713): ${diagnostics}`;
+    throw error;
+  }
+}
+
+/**
+ * Init script of every Keycloak page (#713): records with their time the loading, every focus
+ * change, the window's focus and blur, `pagehide` and the visibility, and gives the page one way to
+ * name an element (`tag#id`). `focusDiagnostics` reads both. It runs in the page, so it uses nothing
+ * from outside its body.
+ */
+function recordFocus(): void {
+  const describe = (node: EventTarget | null): string =>
+    node instanceof Element
+      ? `${node.tagName.toLowerCase()}${node.id === '' ? '' : `#${node.id}`}`
+      : node === window
+        ? 'window'
+        : node === document
+          ? 'document'
+          : (node?.constructor.name ?? 'null');
+  const log: string[] = [];
+  const add = (event: Event) =>
+    log.push(`${Math.round(performance.now())} ${event.type} ${describe(event.target)}`);
+  for (const type of ['DOMContentLoaded', 'focusin', 'focusout', 'visibilitychange']) {
+    document.addEventListener(type, add, true);
+  }
+  for (const type of ['load', 'focus', 'blur', 'pagehide']) window.addEventListener(type, add);
+  Object.assign(window, { trybunFocusLog: log, trybunDescribe: describe });
+}
+
+/**
+ * What the page says about its focus, as JSON (#713), in two readings bounded each on its own, so
+ * a hung page does not turn the failure into a timeout and a failed watch keeps the snapshot:
+ * - `page`, read at once: the active element, the window's focus, the visibility, how the document
+ *   was loaded (a `reload` shows here) and the log of `recordFocus`. `activeElement` and `log` are
+ *   `null` when the init script did not run in this document.
+ * - `recovered`, watched for 2 s more: after how many ms the control is focused and
+ *   `:focus-visible` again (a transient state), or `null` if it is not (a lost focus).
+ * A reading that failed or took too long is `{ unreadable: <why> }`.
+ */
+async function focusDiagnostics(page: Page, control: Locator): Promise<string> {
+  const snapshot = await bounded(
+    page.evaluate(() => {
+      const named = window as {
+        trybunFocusLog?: string[];
+        trybunDescribe?: (node: Element | null) => string;
+      };
+      return {
+        now: Math.round(performance.now()),
+        timeOrigin: performance.timeOrigin,
+        navigation:
+          (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)
+            ?.type ?? null,
+        url: location.href,
+        activeElement: named.trybunDescribe?.(document.activeElement) ?? null,
+        hasFocus: document.hasFocus(),
+        visibilityState: document.visibilityState,
+        log: named.trybunFocusLog ?? null,
+      };
+    }),
+    1000,
+  );
+  // Sampled every 100 ms for 2 s, after up to 1 s to reach the control: the first time the control
+  // is focused and focus-visible again.
+  const recovered = await bounded(
+    control.evaluate(
+      (element) =>
+        new Promise<number | null>((resolve) => {
+          const start = performance.now();
+          const sample = () => {
+            if (document.activeElement === element && element.matches(':focus-visible')) {
+              resolve(Math.round(performance.now() - start));
+            } else if (performance.now() - start > 2000) {
+              resolve(null);
+            } else {
+              setTimeout(sample, 100);
+            }
+          };
+          sample();
+        }),
+      undefined,
+      { timeout: 1000 },
+    ),
+    3500,
+  );
+  return JSON.stringify({ page: snapshot, recovered });
 }
 
 /**
