@@ -42,8 +42,9 @@ allow-dependencies-licenses:
   - pkg:npm/lightningcss-win32-x64-msvc
   # LGPL-3.0-or-later for dynamically loaded optional binaries: libvips of sharp (image processing of
   # the server's attachments and of Next.js). sharp's own binary loads libvips-cpp.so of the platform
-  # package as a shared library (#706). The wasm32 and win32 packages bundle libvips; pnpm installs
-  # only the packages of the build platform, so no image of Trybun contains them.
+  # package as a shared library (#706). The wasm32 and win32 packages bundle libvips and never reach
+  # an image of Trybun (Linux): pnpm skips the win32 ones by their `os`, and sharp-wasm32 is wanted
+  # only by the freebsd and webcontainers packages, which their `os` and `cpu` skip.
   - pkg:npm/%40img/sharp-libvips-darwin-arm64
   - pkg:npm/%40img/sharp-libvips-darwin-x64
   - pkg:npm/%40img/sharp-libvips-linux-arm
