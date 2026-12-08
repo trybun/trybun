@@ -212,6 +212,7 @@ const test = base.extend<{
         storageState: { cookies: [], origins: [] },
       });
       contexts.push(context);
+      await context.addInitScript(recordFocus);
       const page = await context.newPage();
       const locale = options.locale ?? 'pl-PL';
       await reachablePage.open(new KeycloakPage(page), {
@@ -280,18 +281,14 @@ async function focusableControls(page: Page): Promise<Locator[]> {
  * (Selectors 4, §9.4), which both engines show as `:focus-visible`.
  */
 async function focusFromKeyboard(page: Page, control: Locator): Promise<void> {
-  await recordFocus(page);
   await page.keyboard.press('Shift');
   await control.focus();
   try {
     await expect(control).toBeFocused();
-    // Polled: a transient state is told apart from a focus that is gone.
-    await expect
-      .poll(() => control.evaluate((element) => element.matches(':focus-visible')))
-      .toBe(true);
+    expect(await control.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
   } catch (error) {
     // #713: on tablet in CI the focus is sometimes not there, and nothing else records where it went.
-    const diagnostics = await focusDiagnostics(page);
+    const diagnostics = await focusDiagnostics(page, control);
     await test.info().attach('focus diagnostics (#713)', {
       body: diagnostics,
       contentType: 'application/json',
@@ -302,48 +299,81 @@ async function focusFromKeyboard(page: Page, control: Locator): Promise<void> {
 }
 
 /**
- * Records in the page every focus change, the window's focus and blur and the visibility, with
- * their time, until the page is replaced (#713): once per page, so the log is one timeline of all
- * its controls. `focusDiagnostics` reads it.
+ * Init script of every Keycloak page (#713): records with their time the loading, every focus
+ * change, the window's focus and blur, `pagehide` and the visibility, and gives the page one way to
+ * name an element (`tag#id`). `focusDiagnostics` reads both. It runs in the page, so it uses nothing
+ * from outside its body.
  */
-async function recordFocus(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    if ('trybunFocusLog' in window) return;
-    const target = (node: EventTarget | null) =>
-      node instanceof Element
-        ? `${node.tagName.toLowerCase()}${node.id === '' ? '' : `#${node.id}`}`
-        : node === window
-          ? 'window'
-          : node === document
-            ? 'document'
-            : (node?.constructor.name ?? 'null');
-    const log: string[] = [];
-    const add = (event: Event) =>
-      log.push(`${Math.round(performance.now())} ${event.type} ${target(event.target)}`);
-    for (const type of ['focusin', 'focusout']) document.addEventListener(type, add, true);
-    for (const type of ['focus', 'blur', 'pagehide']) window.addEventListener(type, add);
-    document.addEventListener('visibilitychange', add);
-    Object.assign(window, { trybunFocusLog: log });
-  });
+function recordFocus(): void {
+  const describe = (node: EventTarget | null): string =>
+    node instanceof Element
+      ? `${node.tagName.toLowerCase()}${node.id === '' ? '' : `#${node.id}`}`
+      : node === window
+        ? 'window'
+        : node === document
+          ? 'document'
+          : (node?.constructor.name ?? 'null');
+  const log: string[] = [];
+  const add = (event: Event) =>
+    log.push(`${Math.round(performance.now())} ${event.type} ${describe(event.target)}`);
+  for (const type of ['DOMContentLoaded', 'focusin', 'focusout', 'visibilitychange']) {
+    document.addEventListener(type, add, true);
+  }
+  for (const type of ['load', 'focus', 'blur', 'pagehide']) window.addEventListener(type, add);
+  Object.assign(window, { trybunFocusLog: log, trybunDescribe: describe });
 }
 
-/** What the page says about its focus, as JSON; no log means the page was replaced (#713). */
-async function focusDiagnostics(page: Page): Promise<string> {
-  try {
-    return JSON.stringify(
-      await page.evaluate(() => ({
+/**
+ * What the page says about its focus, as JSON (#713): the active element, the window's focus, the
+ * visibility, how the document was loaded (a `reload` shows here) and the log of `recordFocus`; and
+ * whether, watched for 2 s more, the control gets back its focus and `:focus-visible` (a transient
+ * state) or not (a lost focus). Bounded, so a hung page does not turn the failure into a timeout.
+ */
+async function focusDiagnostics(page: Page, control: Locator): Promise<string> {
+  const read = async () => ({
+    page: await page.evaluate(() => {
+      const named = window as {
+        trybunFocusLog?: string[];
+        trybunDescribe?: (node: Element | null) => string;
+      };
+      return {
         now: Math.round(performance.now()),
+        timeOrigin: performance.timeOrigin,
+        navigation:
+          (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)
+            ?.type ?? null,
         url: location.href,
-        activeElement:
-          document.activeElement === null
-            ? null
-            : `${document.activeElement.tagName.toLowerCase()}${document.activeElement.id === '' ? '' : `#${document.activeElement.id}`}`,
+        activeElement: named.trybunDescribe?.(document.activeElement) ?? null,
         hasFocus: document.hasFocus(),
         visibilityState: document.visibilityState,
-        log:
-          (window as { trybunFocusLog?: string[] }).trybunFocusLog ?? 'none: the page was replaced',
-      })),
-    );
+        log: named.trybunFocusLog ?? null,
+      };
+    }),
+    // Sampled every 100 ms for 2 s: the first time the control is focused and focus-visible again.
+    recovered: await control.evaluate(
+      (element) =>
+        new Promise<number | null>((resolve) => {
+          const start = performance.now();
+          const sample = () => {
+            if (document.activeElement === element && element.matches(':focus-visible')) {
+              resolve(Math.round(performance.now() - start));
+            } else if (performance.now() - start > 2000) {
+              resolve(null);
+            } else {
+              setTimeout(sample, 100);
+            }
+          };
+          sample();
+        }),
+      undefined,
+      { timeout: 1000 },
+    ),
+  });
+  const timeout = new Promise<{ unreadable: string }>((resolve) =>
+    setTimeout(() => resolve({ unreadable: 'no answer within 4 s' }), 4000),
+  );
+  try {
+    return JSON.stringify(await Promise.race([read(), timeout]));
   } catch (error) {
     return JSON.stringify({ unreadable: String(error) });
   }
