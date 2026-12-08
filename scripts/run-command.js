@@ -34,8 +34,9 @@ function killRunning() {
 /**
  * The script itself is stopped: a call runs in its own process group, which the terminal's Ctrl+C
  * does not reach, so its group is killed first. Then the signal is raised again, so the script
- * ends as it would have without this handler – unless the script listens to that signal itself:
- * then its own listener has run for this signal and decides.
+ * ends as it would have without this handler – unless the script listens to that signal itself
+ * (also with `once`, or through a library): this handler runs before every other listener, so it
+ * sees them all, and they decide.
  */
 function onSignal(signal) {
   killRunning();
@@ -49,7 +50,7 @@ function watch() {
   isWatching = true;
   process.on('exit', killRunning);
   for (const signal of SIGNALS) {
-    process.on(signal, onSignal);
+    process.prependListener(signal, onSignal);
   }
 }
 
@@ -111,7 +112,12 @@ export function runCommand(file, args, { input, cwd, env, timeout = COMMAND_TIME
       const errors = errorOutput();
       return errors === '' ? message : `${message}:\n${errors}`;
     };
-    /** Ends the call once: its timers stop and its group is no longer the script's to kill. */
+    /**
+     * Ends the call once: its timers stop and its group is no longer the script's to kill. After
+     * the delay for the pipes, the child's 'close' may still come; without this guard it would
+     * untrack its PID again – by then perhaps the PID of a new call. No test can make the system
+     * reuse a PID that soon, so none covers it.
+     */
     const settle = (end) => {
       if (isSettled) {
         return;
@@ -146,6 +152,8 @@ export function runCommand(file, args, { input, cwd, env, timeout = COMMAND_TIME
             for (const stream of [child.stdin, child.stdout, child.stderr]) {
               stream?.destroy();
             }
+            // A leader stuck in the kernel never exits; the script must not wait for it either. No
+            // test can put a process into that state, so none covers this line.
             child.unref();
             settle(() => reject(timedOut()));
           }, PIPES_DELAY),

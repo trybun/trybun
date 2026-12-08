@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { dockerEnv } from './build-deployment-package.js';
 import { runCommand } from './run-command.js';
 
@@ -50,6 +50,19 @@ function isAlive(pid) {
 
 const pidIn = (file) => Number(readFileSync(file, 'utf8'));
 const expectGone = (pid) => vi.waitFor(() => expect(isAlive(pid)).toBe(false), { timeout: 2000 });
+const hasPid = (file) => existsSync(file) && /^\d+$/.test(readFileSync(file, 'utf8'));
+
+/** Ends, after the test, a process the test started outside the reach of `runCommand`. */
+const killAfterTest = (pids) =>
+  onTestFinished(() => {
+    if (hasPid(pids)) {
+      try {
+        process.kill(pidIn(pids), 'SIGKILL');
+      } catch {
+        // Gone already.
+      }
+    }
+  });
 const waitForPid = (file) =>
   vi.waitFor(() => expect(existsSync(file) && readFileSync(file, 'utf8')).toMatch(/^\d+$/), {
     timeout: 5000,
@@ -77,7 +90,7 @@ function script(body) {
   const module = pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), 'run-command.js'));
   writeFileSync(
     file,
-    `import { existsSync, writeFileSync } from 'node:fs';
+    `import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { runCommand as run } from ${JSON.stringify(module.href)};
 ${body}`,
   );
@@ -161,17 +174,26 @@ describe('runCommand (#717)', () => {
 
   it('ends a call whose pipes a process outside its group keeps, 1 s after the limit', async () => {
     const pids = newFile('pid');
+    killAfterTest(pids);
     const began = Date.now();
-    try {
-      await expect(
-        runCommand(NODE, ['-e', leavesGrandchild({ isDetached: true }), pids], { timeout: 500 }),
-      ).rejects.toThrow('did not finish within 0.5 s');
-      expect(Date.now() - began).toBeLessThan(3500);
-    } finally {
-      // Out of the group's reach by design: the test ends the process it started.
-      await waitForPid(pids);
-      process.kill(pidIn(pids), 'SIGKILL');
-    }
+
+    await expect(
+      runCommand(NODE, ['-e', leavesGrandchild({ isDetached: true }), pids], { timeout: 500 }),
+    ).rejects.toThrow('did not finish within 0.5 s');
+    expect(Date.now() - began).toBeLessThan(3500);
+  });
+
+  it('lets a script end after such a call, with nothing of the call keeping it alive', async () => {
+    const pids = newFile('pid');
+    killAfterTest(pids);
+    const { ended } = start(
+      script(`await run(process.execPath, ['-e', ${JSON.stringify(leavesGrandchild({ isDetached: true }))}, ${JSON.stringify(pids)}], {
+  timeout: 500,
+}).catch(() => {});
+process.exitCode = 3;`),
+    );
+
+    await expect(ended).resolves.toEqual({ code: 3, signal: null });
   });
 
   it('leaves no handler of the signals or of the exit behind', async () => {
@@ -198,13 +220,15 @@ describe('runCommand (#717)', () => {
     },
   );
 
-  it('leaves the end to a listener of the script, and watches the calls after the signal', async () => {
-    const pids = newFile('pid');
-    const report = newFile('report');
-    const { parent, ended } = start(
-      script(`let heard = 0;
+  it.each(['on', 'once'])(
+    'leaves the end to a listener of the script (process.%s), and watches the calls after the signal',
+    async (method) => {
+      const pids = newFile('pid');
+      const report = newFile('report');
+      const { parent, ended } = start(
+        script(`let heard = 0;
 let watching;
-process.on('SIGTERM', () => {
+process.${method}('SIGTERM', () => {
   heard += 1;
   // After every listener of this signal, before the stopped call has ended: a new call is watched.
   queueMicrotask(() => {
@@ -217,22 +241,23 @@ process.on('SIGTERM', () => {
   }, 300);
 });
 ${callThatHangs(pids)}`),
-    );
-    await waitForPid(pids);
+      );
+      await waitForPid(pids);
 
-    parent.kill('SIGTERM');
+      parent.kill('SIGTERM');
 
-    await expect(ended).resolves.toEqual({ code: 0, signal: null });
-    expect(JSON.parse(readFileSync(report, 'utf8'))).toEqual({ heard: 1, watching: 1 });
-    await expectGone(pidIn(pids));
-  });
+      await expect(ended).resolves.toEqual({ code: 0, signal: null });
+      expect(JSON.parse(readFileSync(report, 'utf8'))).toEqual({ heard: 1, watching: 1 });
+      await expectGone(pidIn(pids));
+    },
+  );
 
   it('stops the running call when the script exits', async () => {
     const pids = newFile('pid');
     const { ended } = start(
       script(`${callThatHangs(pids)}
 setInterval(() => {
-  if (existsSync(${JSON.stringify(pids)})) {
+  if (existsSync(${JSON.stringify(pids)}) && /^\\d+$/.test(readFileSync(${JSON.stringify(pids)}, 'utf8'))) {
     process.exit(7);
   }
 }, 50);`),
