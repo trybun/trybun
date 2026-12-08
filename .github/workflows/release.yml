@@ -262,10 +262,8 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.tag }}
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+      # The script reads compose.yaml with the `yaml` package (#690).
+      - uses: ./.github/actions/setup
       - env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: node scripts/build-deployment-package.js "$VERSION" out
