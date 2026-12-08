@@ -1,4 +1,7 @@
 /*
+ * After an edit run `pnpm keycloak-theme`: it copies this file into
+ * docker/keycloak/themes/trybun with its content hash in the name (#690).
+ *
  * The mapping layer of the Keycloak login theme (change specification
  * 2026-12-05-keycloak-sign-in-theme.md, point 5): the only file that names PatternFly 5 or
  * Keycloak variables and classes. Every value comes from the generated `trybun-tokens.css`

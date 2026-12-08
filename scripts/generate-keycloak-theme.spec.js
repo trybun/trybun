@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CONTENT_HASH_PATTERN,
   findStaleFiles,
+  findSourceProblems,
   findUnknownFiles,
   fingerprint,
   HAND_WRITTEN_FILES,
@@ -822,22 +823,66 @@ describe('fingerprint', () => {
     ]);
   });
 
-  it('refuses a url() that names no file of the theme, and @import', () => {
-    const with_ = (css) =>
-      new Map([
-        ['login/theme.properties', 'styles=css/a.css\n'],
-        ['login/resources/css/a.css', css],
-      ]);
-    expect(() => fingerprint(with_("a { background: url('../img/missing.svg') }"))).toThrow(
+  /** `fingerprint` of one stylesheet `css/a.css` beside a mark `img/m.svg` and `img/it's.svg`. */
+  const stylesheet = (css) =>
+    String(
+      [
+        ...fingerprint(
+          new Map([
+            ['login/theme.properties', 'styles=css/a.css\n'],
+            ['login/resources/css/a.css', css],
+            ['login/resources/img/m.svg', '<svg/>'],
+            ["login/resources/img/it's.svg", '<svg></svg>'],
+            ['login/resources/img/q"x.svg', '<svg> </svg>'],
+          ]),
+        ),
+      ].find(([path]) => path.startsWith('login/resources/css/'))?.[1],
+    );
+  const mark = hashedName('login/resources/img/m.svg', '<svg/>').slice('login/resources/'.length);
+  const quoted = hashedName("login/resources/img/it's.svg", '<svg></svg>').slice(
+    'login/resources/'.length,
+  );
+  const doubleQuoted = hashedName('login/resources/img/q"x.svg', '<svg> </svg>').slice(
+    'login/resources/'.length,
+  );
+
+  it.each([
+    ['unquoted', 'a { b: url(../img/m.svg) }', `a { b: url(../${mark}) }`],
+    ['in capitals', 'a { b: URL( "../img/m.svg" ) }', `a { b: url("../${mark}") }`],
+    ['with the other quote inside', `a { b: url("../img/it's.svg") }`, `url("../${quoted}")`],
+    ['with a double quote inside', `a { b: url('../img/q"x.svg') }`, `url('../${doubleQuoted}')`],
+  ])('rewrites a url() %s', (_, css, expected) => {
+    expect(stylesheet(css)).toContain(expected);
+  });
+
+  it('keeps data, other origins and fragments, and ignores comments', () => {
+    const css =
+      "/* url(../img/old.svg) @import 'x.css'; */ a { b: url(data:image/svg+xml,x) url('https://e.example/x.png') url(#f) }";
+    expect(stylesheet(css)).toBe(css);
+  });
+
+  it.each([
+    [
+      'a url() that names no file of the theme',
+      "a { b: url('../img/missing.svg') }",
       'missing.svg',
-    );
-    expect(() => fingerprint(with_("@import 'b.css';"))).toThrow('@import');
-    const kept = fingerprint(
-      with_("a { background: url(data:image/svg+xml,x) url('https://e.example/x.png') }"),
-    );
-    expect([...kept.values()].join()).toContain(
-      "url(data:image/svg+xml,x) url('https://e.example/x.png')",
-    );
+    ],
+    ['a root-relative url()', "a { b: url('/auth/x.svg') }", '/auth/x.svg'],
+    ['@import', "@IMPORT 'b.css';", '@import'],
+    ['a bare string of image-set()', 'a { b: image-set("../img/m.svg" 1x) }', 'outside url()'],
+  ])('refuses %s rather than ship a 404', (_, css, message) => {
+    expect(() => stylesheet(css)).toThrow(message);
+  });
+
+  it('marks each hashed copy of a hand-written file as a copy of its source', () => {
+    for (const path of HAND_WRITTEN_RESOURCES) {
+      const [, content] = [...files].find(([name]) =>
+        name.startsWith(path.replace(/\.[a-z]+$/, '.')),
+      ) ?? [, ''];
+      expect(String(content).split('\n')[0], path).toContain(
+        `Copied from docker/keycloak/theme-sources/trybun/${path}`,
+      );
+    }
   });
 
   it('leaves an earlier hashed file stale, so the generator removes it', () => {
@@ -845,6 +890,22 @@ describe('fingerprint', () => {
     mkdirSync(join(dir, 'login/resources/css'), { recursive: true });
     writeFileSync(join(dir, 'login/resources/css/trybun.0000000000.css'), '');
     expect(findStaleFiles(files, dir)).toContain('login/resources/css/trybun.0000000000.css');
+  });
+
+  it('reports a missing source and a source it would never copy', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'keycloak-sources-'));
+    for (const path of [HAND_WRITTEN_RESOURCES[0], 'login/resources/js/new.js']) {
+      mkdirSync(join(dir, path, '..'), { recursive: true });
+      writeFileSync(join(dir, path), '');
+    }
+    expect(findSourceProblems(dir)).toEqual({
+      unknown: ['login/resources/js/new.js'],
+      missing: HAND_WRITTEN_RESOURCES.slice(1).sort(),
+    });
+    expect(findSourceProblems(join(dir, 'none')).missing).toEqual(
+      [...HAND_WRITTEN_RESOURCES].sort(),
+    );
+    expect(findSourceProblems()).toEqual({ unknown: [], missing: [] });
   });
 
   it('copies the hand-written files from docker/keycloak/theme-sources', () => {

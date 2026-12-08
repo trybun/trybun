@@ -1,3 +1,5 @@
+// After an edit run `pnpm keycloak-theme`: it copies this file into
+// docker/keycloak/themes/trybun with its content hash in the name (#690).
 // The title of every sign-in page in the format of the application, `{heading} – Trybun` (WCAG
 // 2.4.2, §13.4; change specification 2026-12-05-keycloak-sign-in-theme.md, point 7): keycloak.v2
 // gives every page the same title (keycloak/keycloak#52422). The patterns of the languages come

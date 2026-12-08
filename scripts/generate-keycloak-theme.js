@@ -30,6 +30,7 @@ import {
   isTimeElement,
   parse,
 } from '@formatjs/icu-messageformat-parser';
+import postcss from 'postcss';
 import { FONT_FILES, readFontFaces, readTokens, renderTokens } from './keycloak-theme-tokens.js';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -43,15 +44,19 @@ export const HAND_WRITTEN_RESOURCES = [
   'login/resources/js/trybun-accessibility.js',
   'login/resources/js/trybun-title.js',
 ];
-/** Resources of the login theme whose file names carry their content hash (#690). */
-const FINGERPRINTED = /^login\/resources\/(?:css|js|fonts|img)\/[^/]+\.(?:css|js|woff2|svg|ico)$/;
+/** Folders and extensions of the login theme's resources that carry their content hash (#690). */
+const FINGERPRINTED_DIRS = ['css', 'js', 'fonts', 'img'];
+const FINGERPRINTED_EXTENSIONS = ['css', 'js', 'woff2', 'svg', 'ico'];
+const FINGERPRINTED = new RegExp(
+  `^login/resources/(?:${FINGERPRINTED_DIRS.join('|')})/[^/]+\\.(?:${FINGERPRINTED_EXTENSIONS.join('|')})$`,
+);
 /** Hex digits of the content hash in a file name (Propshaft takes 8, Django 12). */
 const HASH_LENGTH = 10;
 /**
  * `contentHashPattern` of the login theme: the paths below `resources/` whose names carry a content
  * hash, which Keycloak then serves without redirecting an older resource version (#690).
  */
-export const CONTENT_HASH_PATTERN = String.raw`(css|js|fonts|img)/[^/]+\.[0-9a-f]{${HASH_LENGTH}}\.(css|js|woff2|svg|ico)`;
+export const CONTENT_HASH_PATTERN = `(${FINGERPRINTED_DIRS.join('|')})/[^/]+\\.[0-9a-f]{${HASH_LENGTH}}\\.(${FINGERPRINTED_EXTENSIONS.join('|')})`;
 const GLOBALS_CSS = join(ROOT, 'packages/ui/src/styles/globals.css');
 const FONTSOURCE_DIR = dirname(
   createRequire(import.meta.url).resolve('@fontsource-variable/manrope/package.json'),
@@ -393,7 +398,7 @@ export function renderResources(
     ['login/resources/fonts/LICENSE', readFont('LICENSE')],
     ['login/resources/img/trybun-logo.svg', mark],
     ['login/resources/img/favicon.ico', readBrand('favicon.ico')],
-    ...HAND_WRITTEN_RESOURCES.map((path) => [path, readHandWritten(path)]),
+    ...HAND_WRITTEN_RESOURCES.map((path) => [path, withSourceHeader(path, readHandWritten(path))]),
     ...(email
       ? [
           ['email/resources/img/trybun-logo-light.png', readBrand('trybun-logo-light-email.png')],
@@ -407,6 +412,17 @@ export function renderResources(
         ]
       : []),
   ]);
+}
+
+/**
+ * A hand-written resource with a first line that names its source, so nobody edits the hashed copy,
+ * which the next run of the generator would overwrite.
+ * @param {string} path
+ * @param {string} content
+ */
+export function withSourceHeader(path, content) {
+  const text = `Copied from docker/keycloak/theme-sources/trybun/${path} by scripts/generate-keycloak-theme.js. Do not edit: edit the source and run \`pnpm keycloak-theme\`.`;
+  return `${path.endsWith('.css') ? `/* ${text} */` : `// ${text}`}\n${content}`;
 }
 
 /** The fonts of the e-mails: system fonts, as web fonts reach few e-mail clients (#685). */
@@ -526,16 +542,53 @@ export function hashedName(path, content) {
   return path.replace(/(\.[^./]+)$/, `.${hash}$1`);
 }
 
-/** `url(…)` of a stylesheet, quoted or not. */
-const CSS_URL = /url\(\s*(['"]?)([^'")]*)\1\s*\)/g;
+/** `url(…)` in a declaration, in any case, quoted with either quote or not quoted. */
+const CSS_URL = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")\s]*))\s*\)/gi;
+/** URLs a stylesheet keeps as they are: data, another origin (`https:`, `//`) and fragments. */
+const KEPT_URL = /^(?:data:|[a-z][a-z0-9+.-]*:|\/\/|#)/i;
+
+/**
+ * The stylesheet with each `url()` of its declarations naming the hashed file. Comments do not
+ * count. A reference the rewrite cannot follow fails rather than ship a 404: `@import`, a `url()`
+ * that names no font or image of the theme (a root-relative `/…` too: Keycloak serves the theme
+ * under a versioned path), and any other mention of a plain name of a hashed file, such as a bare
+ * string of `image-set()`.
+ * @param {string} path
+ * @param {string} css
+ * @param {Map<string, string>} names hashed path by plain path
+ */
+function rewriteStylesheet(path, css, names) {
+  const dir = posix.dirname(path);
+  const root = postcss.parse(css, { from: path });
+  root.walkAtRules(/^import$/i, () => {
+    throw new Error(`${path}: @import is not fingerprinted; list the stylesheet in styles=`);
+  });
+  const plainNames = [...names.keys()].map((plain) => posix.basename(plain));
+  root.walkDecls((decl) => {
+    decl.value = decl.value.replaceAll(CSS_URL, (call, double, single, bare) => {
+      const url = double ?? single ?? bare;
+      if (KEPT_URL.test(url)) return call;
+      const hashed = names.get(posix.normalize(posix.join(dir, url)));
+      if (hashed === undefined) {
+        throw new Error(`${path}: url(${url}) names no font or image of the theme`);
+      }
+      const quote = double === undefined ? (single === undefined ? '' : "'") : '"';
+      return `url(${quote}${posix.relative(dir, hashed)}${quote})`;
+    });
+    const plain = plainNames.find((name) => decl.value.includes(name));
+    if (plain !== undefined) {
+      throw new Error(`${path}: ${decl.prop} names ${plain} outside url(); refer to it by url()`);
+    }
+  });
+  return root.toString();
+}
 
 /**
  * The files with the stylesheets, scripts, fonts and images of the login theme renamed to carry
  * their content hash (#690), and `login/theme.properties` naming the new names. As in Django's
  * ManifestStaticFilesStorage, webpack's realContentHash and Vite, a stylesheet's references are
  * rewritten before it is hashed, so a changed font or image renames the stylesheet that uses it
- * too. Stylesheets refer only to fonts and images; `@import` is refused rather than left stale.
- * A `url()` that names no file of the theme fails; `data:` and absolute URLs stay.
+ * too. Stylesheets refer only to fonts and images (`rewriteStylesheet`).
  * @param {Map<string, string | Buffer>} files
  * @returns {Map<string, string | Buffer>}
  */
@@ -551,18 +604,7 @@ export function fingerprint(files) {
   for (const path of order) {
     let content = files.get(path);
     if (path.endsWith('.css')) {
-      if (/@import\b/.test(content)) {
-        throw new Error(`${path}: @import is not fingerprinted; list the stylesheet in styles=`);
-      }
-      const dir = posix.dirname(path);
-      content = content.replaceAll(CSS_URL, (call, quote, url) => {
-        if (/^(?:data:|[a-z]+:|\/\/|#)/i.test(url)) return call;
-        const hashed = names.get(posix.normalize(posix.join(dir, url)));
-        if (hashed === undefined) {
-          throw new Error(`${path}: url(${url}) names no font or image of the theme`);
-        }
-        return `url(${quote}${posix.relative(dir, hashed)}${quote})`;
-      });
+      content = rewriteStylesheet(path, content, names);
     }
     const hashed = hashedName(path, content);
     names.set(path, hashed);
@@ -687,7 +729,54 @@ export function findUnknownFiles(files, themeDir) {
   };
 }
 
+/**
+ * The files of `docker/keycloak/theme-sources/trybun/` that are not in `HAND_WRITTEN_RESOURCES`
+ * (and git does not ignore), which the generator would never copy, and the listed ones that are
+ * missing.
+ * @param {string} [sourcesDir]
+ * @returns {{ unknown: string[], missing: string[] }}
+ */
+export function findSourceProblems(sourcesDir = SOURCES_DIR) {
+  let present = [];
+  try {
+    present = readdirSync(sourcesDir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) =>
+        relative(sourcesDir, join(entry.parentPath, entry.name)).split(sep).join('/'),
+      );
+  } catch {
+    // No folder: every source is missing.
+  }
+  const candidates = present.filter((path) => !HAND_WRITTEN_RESOURCES.includes(path));
+  const ignored = ignoredByGit(candidates, sourcesDir);
+  return {
+    unknown: candidates.filter((path) => !ignored.has(path)).sort(),
+    missing: HAND_WRITTEN_RESOURCES.filter((path) => !present.includes(path)).sort(),
+  };
+}
+
 function main() {
+  const sources = findSourceProblems();
+  const sourceList = (paths) => paths.map((path) => `  ${relative(ROOT, join(SOURCES_DIR, path))}`);
+  const sourceProblems = [
+    ...(sources.unknown.length > 0
+      ? [
+          'docker/keycloak/theme-sources/trybun has files the generator does not copy; delete them or',
+          'add them to HAND_WRITTEN_RESOURCES of scripts/generate-keycloak-theme.js:',
+          ...sourceList(sources.unknown),
+        ]
+      : []),
+    ...(sources.missing.length > 0
+      ? [
+          'Hand-written resources of the Keycloak theme are missing; restore them:',
+          ...sourceList(sources.missing),
+        ]
+      : []),
+  ];
+  if (sourceProblems.length > 0) {
+    process.stderr.write([...sourceProblems, ''].join('\n'));
+    process.exit(1);
+  }
   const files = renderAllFiles(readCatalogues(), readResourceSources());
   const { unknown, missing } = findUnknownFiles(files, THEME_DIR);
   const list = (paths) => paths.map((path) => `  ${relative(ROOT, join(THEME_DIR, path))}`);
@@ -712,7 +801,13 @@ function main() {
     if (stale.length > 0) {
       const paths = stale.map((path) => `  ${relative(ROOT, join(THEME_DIR, path))}`);
       process.stderr.write(
-        ['The Keycloak theme is out of date; run `pnpm build`:', ...paths, ''].join('\n'),
+        [
+          'The Keycloak theme is out of date; run `pnpm keycloak-theme` (or `pnpm build`). Edit the',
+          'hand-written stylesheet and scripts in docker/keycloak/theme-sources/trybun/, not their',
+          'hashed copies:',
+          ...paths,
+          '',
+        ].join('\n'),
       );
       process.exit(1);
     }
