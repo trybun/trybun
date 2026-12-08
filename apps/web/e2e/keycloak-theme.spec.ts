@@ -8,6 +8,7 @@ import {
 } from '@playwright/test';
 import type { Messages } from '@trybun/i18n/catalogues';
 import { seriousViolations } from './accessibility.js';
+import { bounded } from './bounded.js';
 import { forcesColours } from './forced-colours.js';
 import { createEndUser } from './end-user-account.js';
 import { ALL_LOCALES, messagesOf } from './locales.js';
@@ -324,14 +325,18 @@ function recordFocus(): void {
 }
 
 /**
- * What the page says about its focus, as JSON (#713): the active element, the window's focus, the
- * visibility, how the document was loaded (a `reload` shows here) and the log of `recordFocus`; and
- * whether, watched for 2 s more, the control gets back its focus and `:focus-visible` (a transient
- * state) or not (a lost focus). Bounded, so a hung page does not turn the failure into a timeout.
+ * What the page says about its focus, as JSON (#713), in two readings bounded each on its own, so
+ * a hung page does not turn the failure into a timeout and a failed watch keeps the snapshot:
+ * - `page`, read at once: the active element, the window's focus, the visibility, how the document
+ *   was loaded (a `reload` shows here) and the log of `recordFocus`. `activeElement` and `log` are
+ *   `null` when the init script did not run in this document.
+ * - `recovered`, watched for 2 s more: after how many ms the control is focused and
+ *   `:focus-visible` again (a transient state), or `null` if it is not (a lost focus).
+ * A reading that failed or took too long is `{ unreadable: <why> }`.
  */
 async function focusDiagnostics(page: Page, control: Locator): Promise<string> {
-  const read = async () => ({
-    page: await page.evaluate(() => {
+  const snapshot = await bounded(
+    page.evaluate(() => {
       const named = window as {
         trybunFocusLog?: string[];
         trybunDescribe?: (node: Element | null) => string;
@@ -349,8 +354,12 @@ async function focusDiagnostics(page: Page, control: Locator): Promise<string> {
         log: named.trybunFocusLog ?? null,
       };
     }),
-    // Sampled every 100 ms for 2 s: the first time the control is focused and focus-visible again.
-    recovered: await control.evaluate(
+    1000,
+  );
+  // Sampled every 100 ms for 2 s, after up to 1 s to reach the control: the first time the control
+  // is focused and focus-visible again.
+  const recovered = await bounded(
+    control.evaluate(
       (element) =>
         new Promise<number | null>((resolve) => {
           const start = performance.now();
@@ -368,15 +377,9 @@ async function focusDiagnostics(page: Page, control: Locator): Promise<string> {
       undefined,
       { timeout: 1000 },
     ),
-  });
-  const timeout = new Promise<{ unreadable: string }>((resolve) =>
-    setTimeout(() => resolve({ unreadable: 'no answer within 4 s' }), 4000),
+    3500,
   );
-  try {
-    return JSON.stringify(await Promise.race([read(), timeout]));
-  } catch (error) {
-    return JSON.stringify({ unreadable: String(error) });
-  }
+  return JSON.stringify({ page: snapshot, recovered });
 }
 
 /**
