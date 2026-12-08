@@ -66,7 +66,8 @@ Run from the repository root:
 |---|---|
 | `pnpm install` | Install dependencies from the lockfile and turn on the Git hooks of `.githooks/` |
 | `pnpm dev` | Start the infrastructure in Docker Compose, apply the migrations and the demo dataset, then the web application, the API and the Worker with hot reload (variables from `.env` or the environment) |
-| `pnpm build` | Build all applications, generate the Keycloak theme (sign-in pages and e-mails) from the message catalogues, the design tokens and the brand assets, and check that Zod stays out of the first load of the application shell |
+| `pnpm build` | Build all applications, generate the Keycloak theme (sign-in pages and e-mails) from the message catalogues, the design tokens, the brand assets and the hand-written stylesheet and scripts of `docker/keycloak/theme-sources/`, and check that Zod stays out of the first load of the application shell |
+| `pnpm keycloak-theme` | Only generate the Keycloak theme, e.g. after an edit in `docker/keycloak/theme-sources/`; its files are named by their content hash, so a changed file reaches browsers |
 | `pnpm lint` | Lint all packages, check the formatting, the Keycloak theme against its sources, the help content against the user documentation and the Prisma schema mappings, reject Prisma ORM 8 packages in the lockfile, workflow triggers that expose secrets to forks, and actions or images not pinned to a SHA or digest, and check the shell scripts (`trybun`, the backup service, the restore test, the test environment of the QA skills) with ShellCheck |
 | `pnpm lint:spec` | Check that every `§N.M` reference points to an existing section of the specification |
 | `pnpm format` | Format all files with Prettier |
