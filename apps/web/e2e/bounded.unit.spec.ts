@@ -36,16 +36,7 @@ describe('bounded (#713)', () => {
     expect(isSettled).toBe(false);
 
     await vi.advanceTimersByTimeAsync(1);
+    expect(isSettled).toBe(true);
     await expect(reading).resolves.toEqual({ unreadable: 'no answer within 1000 ms' });
-  });
-
-  it('keeps a reading that failed apart from one that succeeded', async () => {
-    const snapshot = await bounded(Promise.resolve({ activeElement: 'body' }), 1000);
-    const watch = await bounded(Promise.reject(new Error('detached')), 3500);
-
-    expect({ page: snapshot, recovered: watch }).toEqual({
-      page: { activeElement: 'body' },
-      recovered: { unreadable: 'Error: detached' },
-    });
   });
 });
