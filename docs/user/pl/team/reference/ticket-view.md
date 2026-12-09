@@ -53,7 +53,7 @@ Nowy status wybierz w polu **Status**:
 
 - **Odrzucone** wymaga podania powodu. Powód trafia na oś czasu jako Twój komentarz publiczny ([komentarze i notatki wewnętrzne](comments-and-internal-notes.md)).
 - **Duplikat** wymaga podania **Oryginalnego zgłoszenia** z tego samego projektu – wpisz jego identyfikator, na przykład `ERP-7` albo samo `7`, sprawdź jego tytuł i wybierz **Oznacz jako duplikat**.
-- **Zakończone** w projekcie, który prosi zgłaszających o potwierdzenie rozwiązania ([ustawienia projektu](project-settings.md)), przenosi zgłoszenie do statusu **Oczekuje na zgłaszającego** z komunikatem „Poprosiliśmy zgłaszającego o potwierdzenie rozwiązania problemu. Zgłoszenie zamknie się automatycznie po 7 dniach.”
+- **Zakończone** w projekcie, który prosi zgłaszających o potwierdzenie rozwiązania ([ustawienia projektu](project-settings.md)), przenosi zgłoszenie do statusu **Czeka na zgłaszającego** z komunikatem „Poprosiliśmy zgłaszającego o potwierdzenie rozwiązania problemu. Zgłoszenie zamknie się automatycznie po 7 dniach.”
 
 Zmiana między statusami, które nie są zamknięte, oferuje **Cofnij**. Zamknięcie lub ponowne otwarcie zgłoszenia, **Odrzucone**, **Duplikat**, **Zakończone**, które czeka na potwierdzenie, oraz wyjście ze stanu **Oczekuje na potwierdzenie** nie mają opcji **Cofnij**.
 

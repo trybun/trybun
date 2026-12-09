@@ -18,7 +18,7 @@ The set of statuses and their mapping are **global for the whole system**. All p
 | `todo` | To do | Do zrobienia | active |
 | `in_progress` | In progress | W realizacji | active |
 | `in_verification` | In verification | W weryfikacji | active |
-| `waiting_for_requester` | Waiting for requester | Oczekuje na zgłaszającego | paused |
+| `waiting_for_requester` | Waiting for requester | Czeka na zgłaszającego | paused |
 | `done` | Done | Zakończone | terminal |
 | `rejected` | Rejected | Odrzucone | terminal |
 | `duplicate` | Duplicate | Duplikat | terminal |

@@ -323,7 +323,7 @@
       "todo": "Do zrobienia",
       "in_progress": "W realizacji",
       "in_verification": "W weryfikacji",
-      "waiting_for_requester": "Oczekuje na zgłaszającego",
+      "waiting_for_requester": "Czeka na zgłaszającego",
       "done": "Zakończone",
       "rejected": "Odrzucone",
       "duplicate": "Duplikat"
