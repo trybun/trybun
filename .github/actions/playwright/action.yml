@@ -93,7 +93,7 @@ runs:
         fi
         mirrors=/etc/apt/apt-mirrors.txt
         for attempt in 1 2 3; do
-          if sudo env "PATH=$PATH" timeout --kill-after=15s 180s "$BIN" install-deps "${targets[@]}" && installed; then
+          if sudo env "PATH=$PATH" timeout --kill-after=15s "$([ "$attempt" = 1 ] && echo 5s || echo 180s)" "$BIN" install-deps "${targets[@]}" && installed; then
             if [ "$SAVE_CACHE" = 'true' ]; then
               rm -rf "$DEBS" && mkdir -p "$DEBS"
               cp /var/cache/apt/archives/*.deb "$DEBS"/ || exit 1

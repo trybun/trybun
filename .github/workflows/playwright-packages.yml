@@ -8,6 +8,7 @@
 name: Playwright packages
 
 on:
+  pull_request:
   push:
     branches: [main]
   schedule:
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   cache:
     name: Cache (${{ matrix.package }})
-    if: ${{ github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
