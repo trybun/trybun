@@ -1,7 +1,7 @@
 # 0012 – Component tests of the web application in jsdom
 
 - Status: accepted
-- Date: 2026-10-29
+- Date: 2026-10-29; amended 2026-12-09 ([#730](https://github.com/trybun/trybun/issues/730))
 - Deciders: the maintainer (`@dtk7c2`)
 - Specification: [§2.14](../spec/02-agent-rules.md), [§18.7](../spec/18-code-patterns.md)
 - Pull request: [#160](https://github.com/trybun/trybun/pull/160) (S1-03)
@@ -42,3 +42,11 @@ How are the handlers of client components tested?
 - **Vitest browser mode**: a real browser, so layout is testable too, but every web test file would start Chromium, and server-only modules of the same project would need a second Vitest project; slower for the many small component tests.
 - **Only pure functions**: no dependency, but the wiring of handlers to the decisions stays untested, and it did not reach the threshold for S1-03.
 - **Lower the threshold**: no work, but it hides untested code instead of testing it.
+
+## Amendments
+
+Decided by the maintainer on 2026-12-09 in [#730](https://github.com/trybun/trybun/issues/730) (comments 7568147531, 7568179963), after a missing message of #729 was visible only in the E2E server log and the component tests wrote about 46 000 lines to stderr without failing:
+
+1. **Messages that fail the test.** `renderInApp()` and every spec that renders its own provider use `TestIntlProvider` of `apps/web/test/dom/intl.tsx`: the messages of the web application (`getWebMessages`, without the server namespaces), the time zone of the tests and an `onError` that throws, so a missing message, a missing argument or a formatting error fails the test instead of rendering the key. A spec of a page that renders a route's subset keeps it and throws through `throwIntlError`. Component tests do not render with the messages of the route: the import-graph check of [ADR 0010](0010-client-message-namespaces.md) decides the namespaces of every route.
+2. **No unexpected output to the console.** The set-up file `packages/ui/test/setup/fail-on-console.ts`, used by the unit and component tests of `packages/ui` and `apps/web`, fails a test that writes to `console.error` or `console.warn` it did not expect, after the test (`onTestFinished`), and a file whose output comes outside its tests (`afterAll`). A test that expects an error replaces the method with `vi.spyOn(console, 'error')` and asserts the call. Its allowlist holds one reviewed entry, the `<search>` element that jsdom does not know.
+3. **Known gaps**: a throw of `onError` inside an error boundary or an event handler does not fail the test by itself; the console check catches it, as React logs the caught error. jsdom's own "Not implemented: navigation" goes to stderr without the console and is not checked.
