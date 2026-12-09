@@ -46,15 +46,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # Chromium for the story tests of @trybun/ui (Vitest browser mode, §2.14). The step limit
-      # fails the job before its tests when the Ubuntu mirror stalls (#718); it normally takes
-      # under a minute.
+      # Chromium for the story tests of @trybun/ui (Vitest browser mode, §2.14). It normally
+      # takes under a minute. When the Ubuntu mirror stalls (#718), the step limit fails the job
+      # before its tests, which take up to 14 minutes of the job's 20: two apt attempts of 100 s
+      # and three downloads of 20 s fit in it.
       - uses: ./.github/actions/playwright
-        timeout-minutes: 8
+        timeout-minutes: 5
         with:
           package: '@trybun/ui'
           browsers: chromium
           install-args: --only-shell chromium
+          apt-timeout: '100'
+          download-timeout: '20'
       # Unit and integration tests (Testcontainers on the runner's Docker) in one run; the
       # coverage thresholds are checked on the combined result.
       - run: pnpm test:coverage
@@ -103,15 +106,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # Chromium for the phone, desktop and Lighthouse projects, WebKit for the tablet (§2.9). The
-      # step limit fails the job before its tests when the Ubuntu mirror stalls (#718); it normally
-      # takes under two minutes.
+      # Chromium for the phone, desktop and Lighthouse projects, WebKit for the tablet (§2.9). It
+      # normally takes under two minutes. When the Ubuntu mirror stalls (#718), the step limit
+      # fails the job before its tests, which take up to 23 minutes of the job's 30: two apt
+      # attempts of 120 s and three downloads of 30 s fit in it.
       - uses: ./.github/actions/playwright
-        timeout-minutes: 10
+        timeout-minutes: 6
         with:
           package: '@trybun/web'
           browsers: chromium webkit
           install-args: chromium webkit
+          apt-timeout: '120'
+          download-timeout: '30'
       # The local environment (§15.12) with the seeded accounts and the optional services of
       # `.env.example` – SeaweedFS and ClamAV, which the attachments of the portal tests need.
       - name: Start the infrastructure

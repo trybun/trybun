@@ -2,21 +2,23 @@
 # Checks that every .deb file is the one that a signed Ubuntu index names (#718):
 # the signature of each InRelease with the keyring, the SHA256 of each Packages index against the
 # signed part of its InRelease, and the SHA256 of each .deb against the entry of its package,
-# version and architecture in those indexes. An InRelease that the keyring does not verify is
-# skipped, so a .deb that only it names fails the check.
+# version and architecture in those indexes. An InRelease that the keyring does not verify, or
+# whose Codename is not the one given (an index of another release), is skipped, so a .deb that
+# only it names fails the check.
 #
-# Usage: verify-debs.sh <keyring> <lists dir> <.deb>...
+# Usage: verify-debs.sh <keyring> <codename> <lists dir> <.deb>...
 # The lists dir holds apt's list files (`*_InRelease` and `*_Packages`, compressed or not, as in
 # /var/lib/apt/lists). Exits 0 when every .deb is verified, 1 otherwise; the reason is on stderr.
 set -euo pipefail
 
-if [ "$#" -lt 3 ]; then
-  echo "usage: verify-debs.sh <keyring> <lists dir> <.deb>..." >&2
+if [ "$#" -lt 4 ]; then
+  echo "usage: verify-debs.sh <keyring> <codename> <lists dir> <.deb>..." >&2
   exit 2
 fi
 keyring=$1
-lists=$2
-shift 2
+codename=$2
+lists=$3
+shift 3
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -27,7 +29,12 @@ indexes=0
 shopt -s nullglob
 for release in "$lists"/*_InRelease; do
   if ! gpgv --keyring "$keyring" --output "$work/release" "$release" 2> "$work/gpgv"; then
-    echo "skipped, not signed by the keyring: ${release##*/}" >&2
+    echo "skipped, not signed by the keyring: ${release##*/} ($(tail -n 1 "$work/gpgv" | sed 's/^gpgv: //'))" >&2
+    continue
+  fi
+  release_codename="$(awk '$1 == "Codename:" { print $2; exit }' "$work/release")"
+  if [ "$release_codename" != "$codename" ]; then
+    echo "skipped, codename ${release_codename:-none} is not $codename: ${release##*/}" >&2
     continue
   fi
   prefix="${release%_InRelease}"

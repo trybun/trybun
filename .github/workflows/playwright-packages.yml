@@ -4,7 +4,9 @@
 # On pushes to main and daily, so that a new image waits at most a day. Only runs on main save the
 # cache: its entries are the only ones that pull requests can read, and no pull request can write
 # them. A run whose image already has an entry ends after the lookup. **Run workflow** fills the
-# cache at once, e.g. after a new runner image.
+# cache at once, e.g. after a new runner image. An entry is never replaced while its image is in
+# use: if one does not install (the jobs warn "The cached .deb files did not verify or install"),
+# delete it (`gh cache delete <key>`, key in the job log) and run this workflow.
 name: Playwright packages
 
 on:

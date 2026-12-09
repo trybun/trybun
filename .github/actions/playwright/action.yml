@@ -24,8 +24,17 @@ inputs:
   install-args:
     description: >-
       The arguments of `playwright install` that download the browsers, e.g. "--only-shell
-      chromium". Empty with save-cache.
+      chromium". Required unless save-cache is 'true'.
     default: ''
+  apt-timeout:
+    description: >-
+      Seconds of each of the two attempts of the apt install when the cache has no usable files.
+      With the download, they must fit in the step limit, which must leave the job the time of
+      its tests.
+    default: '120'
+  download-timeout:
+    description: Seconds of each of the three attempts to download the browsers.
+    default: '30'
   save-cache:
     description: >-
       When 'true', installs the packages with apt, checks them and saves their .deb files, unless
@@ -71,9 +80,10 @@ runs:
     # `--no-download`, which apt rejects for local files ("Pathname to install is not absolute").
     # dpkg --audit and Playwright's own check (`install-deps --dry-run`, an apt-get simulation
     # that fails when a package is missing) confirm the result. Otherwise Playwright installs the
-    # packages with apt: each attempt is bounded, and a failed one repairs what dpkg left and
-    # moves the first mirror of the runner's list (/etc/apt/apt-mirrors.txt) to the end.
-    # `timeout` runs as root, so that it can stop apt.
+    # packages with apt: each of two attempts is bounded, and a failed one repairs what dpkg left
+    # and moves the mirrors of the lowest priority in the runner's list (/etc/apt/apt-mirrors.txt)
+    # behind the others. `timeout` runs as root, so that it can stop apt. The InRelease files must
+    # be of the runner's release (VERSION_CODENAME), so an index of another release is no proof.
     - name: Install the system packages
       if: inputs.save-cache != 'true' || steps.restore.outputs.cache-hit != 'true'
       shell: bash
@@ -84,16 +94,18 @@ runs:
         HIT: ${{ steps.restore.outputs.cache-hit }}
         KEYRING: /usr/share/keyrings/ubuntu-archive-keyring.gpg
         SAVE_CACHE: ${{ inputs.save-cache }}
+        APT_TIMEOUT: ${{ inputs.apt-timeout }}
       run: |
         set -uo pipefail
         read -ra targets <<< "$BROWSERS"
         verify="$GITHUB_ACTION_PATH/verify-debs.sh"
+        codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
         installed() { [ -z "$(dpkg --audit)" ] && "$BIN" install-deps --dry-run "${targets[@]}"; }
         if [ "$SAVE_CACHE" != 'true' ] && [ "$HIT" = 'true' ]; then
           shopt -s nullglob
           debs=("$DEBS"/*.deb)
           echo "Installing ${#debs[@]} cached .deb files"
-          if bash "$verify" "$KEYRING" "$DEBS/lists" "${debs[@]}" &&
+          if bash "$verify" "$KEYRING" "$codename" "$DEBS/lists" "${debs[@]}" &&
             sudo DEBIAN_FRONTEND=noninteractive apt-get \
               -o Dir::Etc::SourceList=/dev/null -o Dir::Etc::SourceParts=/dev/null \
               install -y --no-install-recommends "${debs[@]}" &&
@@ -101,19 +113,29 @@ runs:
             exit 0
           fi
           echo "::warning title=Playwright packages::The cached .deb files did not verify or install, so apt installs the packages"
+          sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a ||
+            echo "::warning title=Playwright packages::dpkg --configure -a failed; apt repairs it"
         elif [ "$SAVE_CACHE" != 'true' ]; then
           echo "No cached .deb files for the image of the runner, so apt installs the packages"
         fi
         mirrors=/etc/apt/apt-mirrors.txt
-        for attempt in 1 2 3; do
-          if sudo env "PATH=$PATH" timeout --kill-after=15s 180s "$BIN" install-deps "${targets[@]}" && installed; then
+        for attempt in 1 2; do
+          if sudo env "PATH=$PATH" timeout --kill-after=5s "${APT_TIMEOUT}s" "$BIN" install-deps "${targets[@]}" && installed; then
             if [ "$SAVE_CACHE" = 'true' ]; then
               # The .deb files with the names apt gave them (an epoch is %3a: apt reads a ":"
               # in a file name as an architecture) and the lists they are checked against.
+              # An image that lacks nothing leaves no file to cache: that is reported, not saved,
+              # as no runner image has been without Playwright's fonts so far.
+              shopt -s nullglob
+              downloaded=(/var/cache/apt/archives/*.deb)
+              if [ ${#downloaded[@]} -eq 0 ]; then
+                echo "::error title=Playwright packages::apt installed no package, so there is nothing to cache"
+                exit 1
+              fi
               rm -rf "$DEBS" && mkdir -p "$DEBS/lists" &&
-                cp /var/cache/apt/archives/*.deb "$DEBS"/ &&
+                cp "${downloaded[@]}" "$DEBS"/ &&
                 cp /var/lib/apt/lists/*_InRelease /var/lib/apt/lists/*_Packages* "$DEBS/lists"/ &&
-                bash "$verify" "$KEYRING" "$DEBS/lists" "$DEBS"/*.deb ||
+                bash "$verify" "$KEYRING" "$codename" "$DEBS/lists" "$DEBS"/*.deb ||
                 exit 1
               du -sh "$DEBS" "$DEBS/lists"
             fi
@@ -122,10 +144,12 @@ runs:
           echo "::warning title=Playwright packages::Attempt $attempt of the apt install failed"
           sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a ||
             echo "::warning title=Playwright packages::dpkg --configure -a failed; the next attempt repairs it"
-          if [ -f "$mirrors" ] && [ "$(grep -c . "$mirrors")" -gt 1 ]; then
-            { tail -n +2 "$mirrors"; head -n 1 "$mirrors"; } > "$RUNNER_TEMP/apt-mirrors.txt"
-            sudo cp "$RUNNER_TEMP/apt-mirrors.txt" "$mirrors"
-            echo "Mirror order: $(tr '\n' ' ' < "$mirrors")"
+          # apt picks a mirror by its priority, not by its line (apt-transport-mirror(1)): the
+          # mirrors of the lowest priority move behind the others.
+          if [ -f "$mirrors" ]; then
+            awk -f "$GITHUB_ACTION_PATH/demote-mirrors.awk" "$mirrors" > "$RUNNER_TEMP/apt-mirrors.txt" &&
+              sudo cp "$RUNNER_TEMP/apt-mirrors.txt" "$mirrors"
+            echo "Mirrors: $(tr '\n\t' '  ' < "$mirrors")"
           fi
         done
         exit 1
@@ -138,19 +162,24 @@ runs:
         key: ${{ steps.prepare.outputs.key }}
 
     # The browsers come from Playwright's CDN, not from the mirrors; a short retry for a dropped
-    # download.
+    # download. Without arguments `playwright install` would download every browser.
     - name: Download the browsers
       if: inputs.save-cache != 'true'
       shell: bash
       env:
         BIN: ${{ steps.prepare.outputs.bin }}
         INSTALL_ARGS: ${{ inputs.install-args }}
+        DOWNLOAD_TIMEOUT: ${{ inputs.download-timeout }}
       run: |
         set -uo pipefail
         read -ra args <<< "$INSTALL_ARGS"
+        if [ ${#args[@]} -eq 0 ]; then
+          echo "::error title=Playwright browsers::install-args names no browser"
+          exit 1
+        fi
         for attempt in 1 2 3; do
-          timeout --kill-after=15s 300s "$BIN" install "${args[@]}" && exit 0
+          timeout --kill-after=5s "${DOWNLOAD_TIMEOUT}s" "$BIN" install "${args[@]}" && exit 0
           echo "::warning title=Playwright browsers::Attempt $attempt of the download failed"
-          sleep 5
+          sleep 2
         done
         exit 1

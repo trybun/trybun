@@ -21,6 +21,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const SCRIPT = resolve(import.meta.dirname, '../.github/actions/playwright/verify-debs.sh');
 const PREFIX = 'archive.example_ubuntu_dists_noble';
 const PATH_IN_RELEASE = 'main/binary-amd64/Packages';
+const CODENAME = 'noble';
 
 function hasTool(command, args) {
   return spawnSync(command, args, { stdio: 'ignore' }).status === 0;
@@ -63,7 +64,7 @@ function key(name) {
 
 /** A .deb with the given version, named as apt names it (an epoch is %3a). */
 function deb(name, version) {
-  const root = join(dir, `${name}-${version.replace(':', '_')}`);
+  const root = join(dir, `${name}-${version.replaceAll(':', '_')}`);
   mkdirSync(join(root, 'DEBIAN'), { recursive: true });
   writeFileSync(
     join(root, 'DEBIAN', 'control'),
@@ -76,7 +77,7 @@ function deb(name, version) {
       '',
     ].join('\n'),
   );
-  const file = join(dir, `${name}_${version.replace(':', '%3a')}_all.deb`);
+  const file = join(dir, `${name}_${version.replaceAll(':', '%3a')}_all.deb`);
   run('dpkg-deb', ['--root-owner-group', '--build', root, file]);
   return file;
 }
@@ -92,15 +93,28 @@ function packagesEntry(file, name, version) {
   ].join('\n');
 }
 
-/** apt's list files of one suite, its InRelease signed with the key. */
-function lists(signer, packages, { releasePackages = packages } = {}) {
-  const target = mkdtempSync(join(dir, 'lists-'));
-  writeFileSync(join(target, `${PREFIX}_main_binary-amd64_Packages.gz`), gzipSync(packages));
+/**
+ * apt's list files of one suite in the directory, its InRelease signed with the key. Like
+ * Ubuntu's, the InRelease also lists other indexes whose paths contain the one of the Packages
+ * index (debian-installer, compressed forms), with other hashes.
+ */
+function suite(
+  target,
+  signer,
+  packages,
+  { name = CODENAME, codename = CODENAME, releasePackages = packages } = {},
+) {
+  const prefix = `archive.example_ubuntu_dists_${name}`;
+  writeFileSync(join(target, `${prefix}_main_binary-amd64_Packages.gz`), gzipSync(packages));
+  const other = sha256(`${releasePackages}other`);
   const release = [
     'Origin: Ubuntu',
-    'Suite: noble',
+    `Suite: ${name}`,
+    `Codename: ${codename}`,
     'SHA256:',
+    ` ${other} 10 main/debian-installer/binary-amd64/Packages`,
     ` ${sha256(releasePackages)} ${Buffer.byteLength(releasePackages)} ${PATH_IN_RELEASE}`,
+    ` ${other} 10 ${PATH_IN_RELEASE}.gz`,
     '',
   ].join('\n');
   writeFileSync(join(target, 'Release'), release);
@@ -111,16 +125,28 @@ function lists(signer, packages, { releasePackages = packages } = {}) {
     signer.uid,
     '--clearsign',
     '--output',
-    join(target, `${PREFIX}_InRelease`),
+    join(target, `${prefix}_InRelease`),
     join(target, 'Release'),
   ]);
   rmSync(join(target, 'Release'));
   return target;
 }
 
-function verify(keyring, listsDir, ...debs) {
-  return spawnSync('bash', [SCRIPT, keyring, listsDir, ...debs], { encoding: 'utf8' });
+/** A directory with the list files of one suite. */
+function lists(signer, packages, options) {
+  return suite(mkdtempSync(join(dir, 'lists-')), signer, packages, options);
 }
+
+function verify(keyring, listsDir, ...debs) {
+  return spawnSync('bash', [SCRIPT, keyring, CODENAME, listsDir, ...debs], { encoding: 'utf8' });
+}
+
+it.runIf(process.env.CI)(
+  'has the tools of the check on CI, so that it is never skipped there',
+  () => {
+    expect(SUPPORTED).toBe(true);
+  },
+);
 
 describe.runIf(SUPPORTED)('verify-debs.sh (#718)', () => {
   let ubuntu;
@@ -233,15 +259,39 @@ describe.runIf(SUPPORTED)('verify-debs.sh (#718)', () => {
     const result = verify(ubuntu.keyring, target, hello);
 
     expect(result.stderr).toBe(
-      `skipped, not signed by the keyring: ${PREFIX}_InRelease\nno signed index in ${target}\n`,
+      `skipped, not signed by the keyring: ${PREFIX}_InRelease (Can't check signature: No public key)\nno signed index in ${target}\n`,
+    );
+    expect(result.status).toBe(1);
+  });
+
+  it('verifies each suite against its own InRelease when one suite name begins another', () => {
+    const target = lists(ubuntu, packagesEntry(hello, 'hello', '1:1.0-1'));
+    suite(target, ubuntu, packagesEntry(world, 'world', '2.0-1'), { name: 'noble-updates' });
+
+    const result = verify(ubuntu.keyring, target, hello, world);
+
+    expect(result.stderr).toBe('');
+    expect(result.stdout).toBe('Verified 2 .deb files against 2 signed indexes\n');
+    expect(result.status).toBe(0);
+  });
+
+  it('skips an InRelease of another release, so its .deb files fail', () => {
+    const target = lists(ubuntu, packages, { name: 'jammy', codename: 'jammy' });
+
+    const result = verify(ubuntu.keyring, target, hello);
+
+    expect(result.stderr).toBe(
+      `skipped, codename jammy is not noble: archive.example_ubuntu_dists_jammy_InRelease\nno signed index in ${target}\n`,
     );
     expect(result.status).toBe(1);
   });
 
   it('names its arguments when they are missing', () => {
-    const result = verify(ubuntu.keyring);
+    const result = spawnSync('bash', [SCRIPT, ubuntu.keyring, CODENAME, dir], { encoding: 'utf8' });
 
-    expect(result.stderr).toBe('usage: verify-debs.sh <keyring> <lists dir> <.deb>...\n');
+    expect(result.stderr).toBe(
+      'usage: verify-debs.sh <keyring> <codename> <lists dir> <.deb>...\n',
+    );
     expect(result.status).toBe(2);
   });
 });
