@@ -5,8 +5,8 @@
 | Status | `draft` |
 | Created | 2026-12-09 |
 | Plan task | – |
-| System specification sections | §2.9, §4.2, §8.1, §8.2, §8.4, §8.6, §13.4, §18.2, §18.5, §18.6; [`docs/brand/README.md`](../../docs/brand/README.md) |
-| Related issues / PRs | #719; research [`research/2026-12-09-design-system-patterns.md`](research/2026-12-09-design-system-patterns.md) and [`research/2026-11-28-design-system-foundations.md`](research/2026-11-28-design-system-foundations.md); foundations [`implemented/2026-11-28-design-system-foundations.md`](implemented/2026-11-28-design-system-foundations.md); #635, #634, #633, #629, #628, #630, #616, #626, #608, #620, #667, #530, #411, #614, #576, #534, #532, #671, #412, #425, #423, #484, #388, #389, #483, #499, #509, #555, #490, #632, #727 |
+| System specification sections | §2.9, §2.14, §4.2, §5.7, §6.2, §7.4, §8.1, §8.2, §8.4, §8.5, §8.6, §13.4, §18.2, §18.5, §18.6; [`docs/brand/README.md`](../../docs/brand/README.md) |
+| Related issues / PRs | #719; research [`research/2026-12-09-design-system-patterns.md`](research/2026-12-09-design-system-patterns.md) and [`research/2026-11-28-design-system-foundations.md`](research/2026-11-28-design-system-foundations.md); foundations [`implemented/2026-11-28-design-system-foundations.md`](implemented/2026-11-28-design-system-foundations.md); #635, #634, #633, #629, #628, #630, #616, #626, #608, #620, #667, #530, #411, #614, #576, #534, #532, #671, #412, #425, #423, #484, #388, #389, #483, #499, #509, #555, #490, #632, #727, #728 |
 
 ## Context
 
@@ -115,7 +115,7 @@ The patterns below follow the maintainer's answers to the open questions and to 
 | `StandalonePage` | `features/app-shell` | 8 standalone `<main>` in 4 shapes; offers **Sign out** below **Try again** on the shell's error page when a session exists (#423) |
 | `FormActions` | `@trybun/ui` | 4 identical footers, 37 `w-full md:w-fit`, `md:mt-6` |
 | `PersonName` | `features/users` | 29 fallbacks in six wordings (question 12, #727) |
-| `UrlStateTabs` | `features/app-shell` | two state-tab files |
+| `UrlStateTabs` | `features/app-shell` | two state-tab files, the router-driven `Tabs` of the ticket views; used by the portal's state filter |
 | `LanguageSelect`, `TimeZonePicker` | `features/users` | two different time-zone controls |
 | `SearchField` | `@trybun/ui` | 4 search fields |
 | `ActionsMenu` | `@trybun/ui` | two row menus with different icons and labels |
@@ -150,7 +150,7 @@ Small pull requests. Each one updates the rows of "Changes to the system specifi
 1. `StatusBadge`, `PriorityBadge`, `UserStateBadge` (status icons, tones) – §4.2, §18.2.
 2. `PersonName`, the account state in person references (#727) – §7.4, §18.2.
 3. `Empty` (also the empty portal root), `InfiniteListState`, `Skeleton` with `loading.tsx` (#412, #620, #608, #626) – §18.2 (`Empty`, `EmptyText`, `Notice`, `InfiniteListState`, `Skeleton`), §18.5, §5.7 (the empty root). `InfiniteListState` composes `LoadingStatus`, `QueryErrorRetry` and `QueryLoadMore`, which keep their rows.
-4. `Button` pending with the shell's announcer, and `QueryLoadMore` (#425); `undoToast` (10 s) – §18.2, §18.5, §8.6 (2.2.1 reasoning).
+4. `Button` pending with the root layout's announcer, and `QueryLoadMore` (#425); `undoToast` (10 s) – §18.2, §18.5, §8.6 (2.2.1 reasoning).
 5. `ConfirmDialog` on `AlertDialog` (#614, #388, #616); `Timestamp` (#616) – §18.2.
 6. `PageContainer`, `StandalonePage` (#423; how the error page learns of a session is decided in this pull request), `FormActions` – §18.2 (also its entry "The width of a page's content"), §18.5 (its "Content width" bullet).
 7. `Breadcrumbs` replacing `BackLink`; navigation label; #633 – §2.9, §18.2, §18.6 ("Where a shared part lives").
@@ -192,6 +192,7 @@ These tasks build their feature on the patterns below; this specification does n
 | #630, #667, #530, #411 | controls and motion | delivered here (step 11) |
 | #628, #671, #499, #532 | story tests and docs | delivered here (step 13) |
 | #534, #509 | board | stay with S1-14 |
+| #728 | peek | its own issue, decided after the list keys (question 5) |
 | #389, #484, #483 | refusals of a confirmation, rate-limit feedback, help reader | outside this specification: own fixes (#389 keeps its open question on `403`; #484 changes §18.5 requirements; #483 is a bug of the help reader) |
 | #555, #490, #632 | – | outside this specification; linked for context |
 
@@ -205,13 +206,13 @@ These tasks build their feature on the patterns below; this specification does n
 | §5.7 | "My tickets" filters by state (All / Open / Awaiting your reply / Closed); the root without an active project is an `Empty` |
 | §6.2 | The editor's link key and the palette's key inside the editor (Ctrl+Alt+K / Cmd+Option+K) |
 | §7.4 | Person references carry the account state; "Deleted user" only for anonymized accounts; the character-key preference of an account |
-| §8.1 | `state` as the only filter end users may send besides `projectId`, with `involvement=mine`; result count with its announcement; list keys; sticky bulk bar; personal saved views in a Views menu or page |
+| §8.1 | `state` as the only filter end users may send besides `projectId`, with or without `involvement=mine`; the predefined views as link tabs; result count with its announcement; list keys; sticky bulk bar; personal saved views in a Views menu or page |
 | §8.2 | The "Move to…" menu as the single-pointer alternative, the announcement, the focus after a move, the column structure and the limit as text; no arrow-key mode |
 | §8.5 | A search button in the header that opens the palette with its key, instead of a search field |
-| §8.4 | The key inside the editor; the `?` sheet; the character-key switch, on by default, stored per account |
+| §8.4 | The key inside the editor; the palette opens from the header's search button, not a search field; the `?` sheet; the character-key switch, on by default, stored per account |
 | §8.6 | Property rows with searchable pickers; the timeline event layout; internal-note tint by token names (`bg-warning-subtle`, `border-warning-border`) instead of `/NN` mixes; the later peek; the 10 s Undo toast and its WCAG 2.2.1 reasoning |
 | §13.4 | The character-key switch (WCAG 2.1.4), the move alternative (2.5.7), reduced motion and the touch-laptop density by name |
-| §18.2 | New rows: `Breadcrumbs`, `UrlStateTabs` (the one pattern for a subset of a list in the URL), `Empty`, `StatusBadge` (the only status rendering), `PriorityBadge`, `UserStateBadge`, `PersonName`, `PageContainer`, `StandalonePage`, `FormActions`, `SearchField`, `ActionsMenu`, `UrlStateTabs`, `LanguageSelect`, `TimeZonePicker`, `InfiniteListState`, `Skeleton`, `undoToast`, `Button` pending; changed rows: `TabNav` (also the ticket views and Active / Archived), "The width of a page's content" (`PageContainer`), `EmptyText` (a small empty section only), `Notice` (no longer the empty portal), `TimelineEvent` (one line), `QueryLoadMore` (spinner on its button), `Timestamp`, `ConfirmDialog`; removed row: `BackLink`, also from the §18.6 list "Where a shared part lives" |
+| §18.2 | New rows: `Breadcrumbs`, `UrlStateTabs` (the one pattern for a subset of a list in the URL: the ticket views, Active / Archived and the portal state), `Empty`, `StatusBadge` (the only status rendering), `PriorityBadge`, `UserStateBadge`, `PersonName`, `PageContainer`, `StandalonePage`, `FormActions`, `SearchField`, `ActionsMenu`, `LanguageSelect`, `TimeZonePicker`, `InfiniteListState`, `Skeleton`, `undoToast`, `Button` pending; changed rows: `TabNav` (also the ticket views and Active / Archived), "The width of a page's content" (`PageContainer`), `EmptyText` (a small empty section only), `Notice` (no longer the empty portal), `TimelineEvent` (one line), `QueryLoadMore` (spinner on its button), `Timestamp`, `ConfirmDialog`; removed row: `BackLink`, also from the §18.6 list "Where a shared part lives" |
 | §18.5 | Route loads with skeletons through `loading.tsx`; inside lists the text status with `aria-busy`; the pending button with the root layout's announcer and the 65 % dimming for every pending button; `QueryLoadMore`'s button with the spinner; the Undo toast of 10 s; the command registry `lib/commands` with the list keys; "Content width" through `PageContainer` |
 | §18.6 | The touch-target rule with the new media query; `Switch` with its state word; the pointer cursor; reduced motion |
 | [`docs/brand/README.md`](../../docs/brand/README.md) | The token table is approved and implemented, not "proposed" |
@@ -316,3 +317,4 @@ Every question has an answer. Each names the options, the recommendation and its
 - 2026-12-09 – Review 1 (PR comment 7553323542): "Proposed change" split into "Delivered here" and "Patterns for later tasks", with an order of pull requests; the system-specification table completed (§2.14, §5.7, §6.2, §7.4, §18.2, §18.5, §18.6); maintainer decisions: the portal filter as an end-user API parameter, `Empty` for lists with `EmptyText` for small sections, the pending button after Primer, the timeline event layout of 2026-11-29, the search button with the palette, #423 here and #484 and #483 as own fixes; #389 moved out with them; breadcrumb trails, focus after a board move, the `new` icon, the 2.2.1 path of each Undo toast, ADRs per changed pattern and checkable acceptance criteria added.
 - 2026-12-09 – Review 2 (PR comment 7553700687): each implementation step updates its own rows of the system specification, and the last one closes #719; the portal filter is the parameter `state` with one value, shown as link tabs (maintainer); the empty portal root is an `Empty` (maintainer); list keys and the switch are team-only, the timeline layout applies to both (maintainer); the §18.2 rows completed; `QueryLoadMore` keeps its status and the other pending buttons use one announcer of the shell; the organization is unarchived from its banner; no trails on the Administration tabs and the portal project home; #423's session check is decided in its pull request.
 - 2026-12-09 – Review 3 (PR comment 7553905474): one pattern for a subset of a list in the URL – link tabs through `UrlStateTabs`, also for the ticket views and Active / Archived (maintainer); the peek gets its own issue #728 (maintainer); Sign out in the account menu keeps the menu open while pending (maintainer); the announcer lives in the root layout with an explicit `aria-live`; the empty portal root keeps its My tickets link (§5.7); step 13 records the patterns for later tasks and §8.5; step 9 creates `lib/commands`; `PageContainer` changes the content-width entries; `InfiniteListState` composes the existing parts.
+- 2026-12-09 – Review 4 (PR comment 7554030913, APPROVE): the §8.1 row says "with or without `involvement=mine`" and names the views as link tabs; §8.4's "search field" is corrected with §8.5; step 4 names the root layout's announcer; `UrlStateTabs` once in the §18.2 row; #728 and the sections §2.14, §5.7, §6.2, §7.4, §8.5 in the header.
