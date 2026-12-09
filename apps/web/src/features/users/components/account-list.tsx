@@ -26,6 +26,7 @@ import {
 } from '@trybun/ui/components/table';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
+import { UserStateBadge } from './user-state-badge.js';
 import { Fragment, useDeferredValue, useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -52,11 +53,7 @@ function AccountBadges({ user }: { user: User }) {
   const t = useTranslations('users.accounts');
   return (
     <span className="flex flex-wrap gap-1">
-      {user.state !== 'active' && (
-        <Badge variant={user.state === 'deactivated' ? 'destructive' : 'secondary'}>
-          {t(`states.${user.state}`)}
-        </Badge>
-      )}
+      {user.state !== 'active' && <UserStateBadge state={user.state} />}
       {user.isAdmin && <Badge variant="outline">{t('administrator')}</Badge>}
     </span>
   );

@@ -7,10 +7,10 @@ import { cn } from '@trybun/ui/lib/utils';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { PriorityBadge } from './priority-badge.js';
+import { StatusBadge } from './status-badge.js';
 import {
   PersonName,
-  PriorityBadge,
-  StatusBadge,
   TicketCheckbox,
   type TicketTable,
   ticketHref,
@@ -67,8 +67,8 @@ export function TicketCardList({
                 </Text>
               </Link>
               <div className="flex flex-wrap items-center gap-2 type-body">
-                <StatusBadge ticket={ticket} />
-                <PriorityBadge ticket={ticket} />
+                <StatusBadge status={ticket.status} />
+                <PriorityBadge priority={ticket.priority} />
                 <span className="truncate">
                   <PersonName person={ticket.assignee} />
                 </span>

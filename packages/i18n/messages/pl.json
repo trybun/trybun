@@ -291,12 +291,6 @@
       "removed": "Usunięto z organizacji: {name}",
       "undo": "Cofnij",
       "joined": "Data dołączenia: {date}",
-      "states": {
-        "invited": "Zaproszony",
-        "active": "Aktywny",
-        "deactivated": "Dezaktywowany",
-        "anonymized": "Zanonimizowany"
-      },
       "moveTitle": "Przenieść {email} do tej organizacji?",
       "moveDescription": "Ta osoba należy już do innej organizacji. Przeniesienie zmienia zgłoszenia, które widzi.",
       "moveConfirm": "Przenieś",

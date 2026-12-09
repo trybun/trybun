@@ -7,7 +7,6 @@ import {
   type Organization,
   type OrganizationMember,
 } from '@trybun/contracts/organizations';
-import { Badge } from '@trybun/ui/components/badge';
 import { Button } from '@trybun/ui/components/button';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
@@ -18,6 +17,7 @@ import { toast } from '@trybun/ui/components/toast';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { UserPlusIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { UserStateBadge } from '../../users/components/user-state-badge.js';
 import { useState, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -189,9 +189,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
             <RowContent>
               <span className="flex min-w-0 items-center gap-2">
                 <RowTitle {...loadMoreItem(member.user.id)}>{nameOf(member)}</RowTitle>
-                {member.user.state !== 'active' && (
-                  <Badge variant="outline">{t(`states.${member.user.state}`)}</Badge>
-                )}
+                {member.user.state !== 'active' && <UserStateBadge state={member.user.state} />}
               </span>
               <RowDescription className="truncate">
                 {member.user.email ?? t('noEmail')}

@@ -28,7 +28,7 @@ import { TicketDescription } from './ticket-description.js';
 import { TicketIdentifierLine } from './ticket-identifier-line.js';
 import { TicketTitle } from './ticket-title.js';
 import { PortalVisibility } from './portal-visibility.js';
-import { PublicStatusBadge } from './public-status-badge.js';
+import { StatusBadge } from './status-badge.js';
 import { ResolutionConfirmationPanel } from './resolution-confirmation-panel.js';
 import { BackLink } from '../../app-shell/components/back-link.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
@@ -90,7 +90,7 @@ export function TicketView({
         <TicketIdentifierLine identifier={data.identifier} projectName={data.project.name} />
         <TicketTitle ticket={data} />
         <div className="flex flex-wrap items-center gap-2">
-          <PublicStatusBadge status={data.publicStatus} />
+          <StatusBadge publicStatus={data.publicStatus} />
           {description !== undefined && <Text render={<span />}>{tDescriptions(description)}</Text>}
         </div>
         {original !== undefined && (

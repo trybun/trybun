@@ -291,12 +291,6 @@
       "removed": "{name} removed from the organization",
       "undo": "Undo",
       "joined": "Joined {date}",
-      "states": {
-        "invited": "Invited",
-        "active": "Active",
-        "deactivated": "Deactivated",
-        "anonymized": "Anonymized"
-      },
       "moveTitle": "Move {email} to this organization?",
       "moveDescription": "This person already belongs to another organization. Moving them changes which tickets they can see.",
       "moveConfirm": "Move",

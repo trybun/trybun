@@ -17,6 +17,15 @@ const badgeVariants = cva(
         success: 'bg-success text-success-foreground [a]:hover:bg-success-hover',
         warning: 'bg-warning text-warning-foreground [a]:hover:bg-warning-hover',
         info: 'bg-info text-info-foreground [a]:hover:bg-info-hover',
+        // The subtle tones of the status quartets (fill, text, decorative border): the text has
+        // 6.7:1 or more on its fill, so an icon in the text colour also passes 3:1. Statuses use
+        // them, so that several badges in a row stay calm (#719).
+        'neutral-subtle': 'border-border bg-secondary text-secondary-foreground',
+        'info-subtle': 'border-info-border bg-info-subtle text-info-text',
+        'warning-subtle': 'border-warning-border bg-warning-subtle text-warning-text',
+        'success-subtle': 'border-success-border bg-success-subtle text-success-text',
+        'destructive-subtle':
+          'border-destructive-border bg-destructive-subtle text-destructive-text',
         outline:
           'border-border text-foreground [a]:hover:bg-accent [a]:hover:text-muted-foreground',
         ghost: 'hover:bg-accent hover:text-muted-foreground',
