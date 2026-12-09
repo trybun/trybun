@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type CommentKind, commentBodySchema, commentKindSchema } from '@trybun/contracts/comments';
 import type { TicketResponse } from '@trybun/contracts/tickets';
-import { Button } from '@trybun/ui/components/button';
+import { Button, buttonVariants } from '@trybun/ui/components/button';
 import {
   Field,
   FieldError,
@@ -73,13 +73,12 @@ export function CommentForm({
     return isTeam || project.data?.state !== 'active' ? null : (
       <div className="flex flex-col gap-2 rounded-container border border-border p-3">
         <Text className="text-muted-foreground">{t('closed')}</Text>
-        <Button
-          render={<Link href={newTicketHref(ticket.projectId)} />}
-          variant="outline"
-          className="w-full md:w-fit"
+        <Link
+          href={newTicketHref(ticket.projectId)}
+          className={cn(buttonVariants({ variant: 'outline' }), 'w-full md:w-fit')}
         >
           {t('createNewTicket')}
-        </Button>
+        </Link>
       </div>
     );
   }
