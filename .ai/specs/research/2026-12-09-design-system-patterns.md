@@ -23,7 +23,7 @@
 | Pattern | Today | Gap |
 |---|---|---|
 | a. App shell | `app-shell.tsx`, `app-header.tsx` with the slots `newTicket`, `search`, `help`, `notifications`; only `newTicket` and `help` are filled (`account-shell.tsx:105-114`). Skip link, `<header>`, labelled `<nav>`, `<main>`. Side navigation on `bg-sidebar` (#585), bottom navigation on phones. Home is an empty heading | no search, notifications, breadcrumbs or favourites; #633 (current page has no mark in forced colours, bottom navigation marks it by colour only); the navigation label "Main navigation" repeats the role |
-| b. View header | predefined views as link tabs from 768 px and a select on phones; Add filter with "is" chips; sort select; filters, view and sort in the URL | no layout switch, Display menu, grouping, result count, operators or personal saved views |
+| b. View header | predefined views as Base UI `Tabs` driven by the router from 768 px (not link tabs, corrected in review 3 of the specification) and a select on phones; Add filter with "is" chips; sort select; filters, view and sort in the URL | no layout switch, Display menu, grouping, result count, operators or personal saved views |
 | c. List | table from 768 px with headers (`ticket-table.tsx`), cards on phones, visible checkboxes, free bulk bar, one accessible "Show more" | no grouping, keyboard row navigation, quick add; #629 (focus ring of the sort button cut off) |
 | d. Board | not built (S1-14) | all |
 | e. Detail | full page; field panel as `Section` + `DescriptionList` (#602) with form-style `FieldPicker` from 768 px and bottom sheets on phones; Undo toasts | no peek; no searchable compact property rows; no single-key shortcuts |
