@@ -2,7 +2,7 @@
 
 |  |  |
 |---|---|
-| Status | `draft` |
+| Status | `approved` |
 | Created | 2026-12-09 |
 | Plan task | – |
 | System specification sections | §2.9, §2.14, §4.2, §5.7, §6.2, §7.4, §8.1, §8.2, §8.4, §8.5, §8.6, §13.4, §18.2, §18.5, §18.6; [`docs/brand/README.md`](../../docs/brand/README.md) |
@@ -318,3 +318,4 @@ Every question has an answer. Each names the options, the recommendation and its
 - 2026-12-09 – Review 2 (PR comment 7553700687): each implementation step updates its own rows of the system specification, and the last one closes #719; the portal filter is the parameter `state` with one value, shown as link tabs (maintainer); the empty portal root is an `Empty` (maintainer); list keys and the switch are team-only, the timeline layout applies to both (maintainer); the §18.2 rows completed; `QueryLoadMore` keeps its status and the other pending buttons use one announcer of the shell; the organization is unarchived from its banner; no trails on the Administration tabs and the portal project home; #423's session check is decided in its pull request.
 - 2026-12-09 – Review 3 (PR comment 7553905474): one pattern for a subset of a list in the URL – link tabs through `UrlStateTabs`, also for the ticket views and Active / Archived (maintainer); the peek gets its own issue #728 (maintainer); Sign out in the account menu keeps the menu open while pending (maintainer); the announcer lives in the root layout with an explicit `aria-live`; the empty portal root keeps its My tickets link (§5.7); step 13 records the patterns for later tasks and §8.5; step 9 creates `lib/commands`; `PageContainer` changes the content-width entries; `InfiniteListState` composes the existing parts.
 - 2026-12-09 – Review 4 (PR comment 7554030913, APPROVE): the §8.1 row says "with or without `involvement=mine`" and names the views as link tabs; §8.4's "search field" is corrected with §8.5; step 4 names the root layout's announcer; `UrlStateTabs` once in the §18.2 row; #728 and the sections §2.14, §5.7, §6.2, §7.4, §8.5 in the header.
+- 2026-12-09 – Approved: the maintainer accepted the specification and asked to merge it once CI is green.
