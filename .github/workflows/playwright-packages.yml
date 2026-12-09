@@ -1,0 +1,48 @@
+# The .deb files of Playwright's system packages for the image of the runner (#718), which the jobs
+# of CI install with `./.github/actions/playwright` without an Ubuntu mirror. A new runner image
+# comes about weekly; until a run here caches its files, the jobs on it use apt, bounded in time.
+# On pushes to main and daily, so that a new image waits at most a day. Only runs on main save the
+# cache: its entries are the only ones that pull requests can read, and no pull request can write
+# them. A run whose image already has an entry ends after the lookup. **Run workflow** fills the
+# cache at once, e.g. after a new runner image.
+name: Playwright packages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cache:
+    name: Cache (${{ matrix.package }})
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      # The same packages and browsers as the jobs of ci.yml that install them.
+      matrix:
+        include:
+          - package: '@trybun/ui'
+            browsers: chromium
+          - package: '@trybun/web'
+            browsers: chromium webkit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/playwright
+        with:
+          package: ${{ matrix.package }}
+          browsers: ${{ matrix.browsers }}
+          save-cache: 'true'

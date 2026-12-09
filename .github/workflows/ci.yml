@@ -46,8 +46,15 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # Chromium for the story tests of @trybun/ui (Vitest browser mode, §2.14).
-      - run: pnpm --filter @trybun/ui exec playwright install --with-deps --only-shell chromium
+      # Chromium for the story tests of @trybun/ui (Vitest browser mode, §2.14). The step limit
+      # fails the job before its tests when the Ubuntu mirror stalls (#718); it normally takes
+      # under a minute.
+      - uses: ./.github/actions/playwright
+        timeout-minutes: 8
+        with:
+          package: '@trybun/ui'
+          browsers: chromium
+          install-args: --only-shell chromium
       # Unit and integration tests (Testcontainers on the runner's Docker) in one run; the
       # coverage thresholds are checked on the combined result.
       - run: pnpm test:coverage
@@ -96,8 +103,15 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # Chromium for the phone, desktop and Lighthouse projects, WebKit for the tablet (§2.9).
-      - run: pnpm --filter @trybun/web exec playwright install --with-deps chromium webkit
+      # Chromium for the phone, desktop and Lighthouse projects, WebKit for the tablet (§2.9). The
+      # step limit fails the job before its tests when the Ubuntu mirror stalls (#718); it normally
+      # takes under two minutes.
+      - uses: ./.github/actions/playwright
+        timeout-minutes: 10
+        with:
+          package: '@trybun/web'
+          browsers: chromium webkit
+          install-args: chromium webkit
       # The local environment (§15.12) with the seeded accounts and the optional services of
       # `.env.example` – SeaweedFS and ClamAV, which the attachments of the portal tests need.
       - name: Start the infrastructure
