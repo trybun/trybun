@@ -142,6 +142,113 @@ describe('analyseClientNamespaces', () => {
     ]);
   });
 
+  it('reads a hook called through the module and reports one that is passed on as a value', () => {
+    const analysis = analyse({
+      ...ROOT_LAYOUT,
+      'src/app/page.tsx': [
+        "import '../features/whole-module.js';",
+        "import '../features/aliased.js';",
+        "import '../features/passed-on.js';",
+        "import '../features/re-exported.js';",
+        "import '../features/everything.js';",
+        "import '../features/typed.js';",
+      ].join('\n'),
+      'src/features/whole-module.tsx':
+        "'use client';\nimport * as intl from 'next-intl';\nintl.useTranslations('whole');",
+      'src/features/aliased.tsx':
+        "'use client';\nimport { useTranslations } from 'next-intl';\nconst useT = useTranslations;",
+      'src/features/passed-on.tsx':
+        "'use client';\nimport { useTranslations } from 'next-intl';\nexport { useTranslations };",
+      'src/features/re-exported.ts': "export { useTranslations } from 'next-intl';",
+      'src/features/everything.ts': "export * from 'next-intl';",
+      // A type of the hook reads nothing.
+      'src/features/typed.tsx': [
+        "'use client';",
+        "import { useTranslations } from 'next-intl';",
+        'type T = ReturnType<typeof useTranslations>;',
+        "useTranslations('typed');",
+      ].join('\n'),
+    });
+
+    expect(namespaces(analysis, 'root')).toEqual(['typed', 'whole']);
+    expect(analysis.problems.sort()).toEqual([
+      'features/aliased.tsx: useTranslations used other than by a call: useTranslations',
+      'features/everything.ts: re-exports useTranslations, which hides its readers',
+      'features/passed-on.tsx: useTranslations used other than by a call: useTranslations',
+      'features/re-exported.ts: re-exports useTranslations, which hides its readers',
+    ]);
+  });
+
+  it('finds the provider a layout renders through a module of its own', () => {
+    const analysis = analyse({
+      ...ROOT_LAYOUT,
+      'src/app/(team)/layout.tsx': "import { Frame } from '../../features/frame.js';",
+      'src/app/(team)/page.tsx': "import '../../features/home.js';",
+      'src/features/frame.tsx': "import { Shell } from './shell.js';",
+      'src/features/shell.tsx': "pickClientMessages(all, 'shell');",
+      'src/features/home.tsx': client('home'),
+    });
+
+    expect(namespaces(analysis, 'shell')).toEqual(['home']);
+    expect(analysis.providers.find(({ route }) => route === 'shell')?.parent).toBe('root');
+    expect(analysis.problems).toEqual([]);
+  });
+
+  it('reports a layout that renders two providers and a provider under two routes', () => {
+    const analysis = analyse({
+      ...ROOT_LAYOUT,
+      'src/app/a/layout.tsx': [
+        "import { Shell } from '../../features/shell.js';",
+        "import { Other } from '../../features/other.js';",
+      ].join('\n'),
+      'src/app/b/layout.tsx': "pickClientMessages(all, 'b');",
+      'src/app/b/inner/layout.tsx': "import { Shell } from '../../../features/shell.js';",
+      'src/features/shell.tsx': "pickClientMessages(all, 'shell');",
+      'src/features/other.tsx': "pickClientMessages(all, 'other');",
+    });
+
+    expect(analysis.problems.sort()).toEqual([
+      'app/a/layout.tsx: renders the providers of other, shell',
+      'features/shell.tsx: rendered under the providers of b, root',
+    ]);
+  });
+
+  it('follows no declaration file and no type-only re-export', () => {
+    const analysis = analyse({
+      ...ROOT_LAYOUT,
+      'src/app/page.tsx': "import '../features/view.js';",
+      'src/features/view.tsx': client(
+        'view',
+        "import '../lib/typed.js';\nexport type { T } from './typed-reader.js';",
+      ),
+      // Types run nowhere: what a declaration file imports is not part of the page.
+      'src/lib/typed.d.ts': "import './declared-reader.js';",
+      'src/lib/declared-reader.tsx': client('declared'),
+      'src/features/typed-reader.tsx': client('typedReader'),
+    });
+
+    expect(namespaces(analysis, 'root')).toEqual(['view']);
+  });
+
+  it('reads a module as a client module when a client module imports it after a server one', () => {
+    // Either order of the imports: a module first reached from the server is reached again from
+    // the client.
+    for (const imports of [
+      "import './view.js';\nimport './shared.js';",
+      "import './shared.js';\nimport './view.js';",
+    ]) {
+      const analysis = analyse({
+        ...ROOT_LAYOUT,
+        'src/app/page.tsx': imports.replaceAll("'./", "'../features/"),
+        'src/features/view.tsx': client('view', "import './shared.js';"),
+        'src/features/shared.tsx':
+          "import { useTranslations } from 'next-intl';\nuseTranslations('shared');",
+      });
+
+      expect(namespaces(analysis, 'root')).toEqual(['shared', 'view']);
+    }
+  });
+
   it('reports a segment without a provider above it', () => {
     const analysis = analyse({ 'src/app/page.tsx': '' });
 

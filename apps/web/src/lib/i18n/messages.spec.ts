@@ -86,20 +86,6 @@ function routesInside(route: string): Set<string> {
 }
 
 describe('CLIENT_NAMESPACES', () => {
-  it('contain the namespaces of their parent layouts', () => {
-    const { root, shell, ...routes } = CLIENT_NAMESPACES;
-    for (const namespaces of [shell, ...Object.values(routes)]) {
-      expect(namespaces).toEqual(expect.arrayContaining([...root]));
-    }
-    expect(routes.administration).toEqual(expect.arrayContaining([...shell]));
-    expect(routes.projects).toEqual(expect.arrayContaining([...shell]));
-    expect(routes.organizations).toEqual(expect.arrayContaining([...routes.administration]));
-    expect(routes.accounts).toEqual(expect.arrayContaining([...routes.administration]));
-    expect(routes.settings).toEqual(expect.arrayContaining([...shell]));
-    expect(routes.portal).toEqual(expect.arrayContaining([...shell]));
-    expect(routes.tickets).toEqual(expect.arrayContaining([...shell]));
-  });
-
   it('are known to the analysis of the import graph', () => {
     expect(ANALYSIS.problems).toEqual([]);
     expect(Object.keys(CLIENT_NAMESPACES).sort()).toEqual(

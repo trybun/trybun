@@ -94,17 +94,35 @@ export function analyseClientNamespaces(options: {
     if (info.route !== null) providerRoute.set(file, info.route);
   }
 
+  /**
+   * The providers a module renders: those it imports, directly or through modules that are no
+   * providers themselves (a provider's own imports render inside it).
+   */
+  function providersBelow(file: string): Set<string> {
+    const found = new Set<string>();
+    const seen = new Set<string>([file]);
+    const stack = [...moduleOf(file).imports];
+    while (stack.length > 0) {
+      const target = stack.pop()!;
+      if (seen.has(target)) continue;
+      seen.add(target);
+      if (providerRoute.has(target)) found.add(target);
+      else stack.push(...moduleOf(target).imports);
+    }
+    return found;
+  }
+
   const app = join(options.sources, 'app');
   /** The route a layout puts its segment under: its own, or that of the provider it renders. */
   function routeOfLayout(layout: string): string | null {
     if (!existsSync(layout)) return null;
     const own = providerRoute.get(layout);
     if (own !== undefined) return own;
-    const rendered = new Set(
-      moduleOf(layout).imports.flatMap((target) => providerRoute.get(target) ?? []),
-    );
+    const rendered = new Set([...providersBelow(layout)].map((file) => providerRoute.get(file)!));
     if (rendered.size > 1) {
-      problems.push(`${display(layout)}: renders the providers of ${[...rendered].join(', ')}`);
+      problems.push(
+        `${display(layout)}: renders the providers of ${[...rendered].sort().join(', ')}`,
+      );
     }
     return [...rendered][0] ?? null;
   }
@@ -143,11 +161,13 @@ export function analyseClientNamespaces(options: {
       ? [routeAbove(dirname(dirname(file)))]
       : files
           .filter((layout) => /[/\\]layout\.tsx?$/.test(layout))
-          .filter((layout) => moduleOf(layout).imports.includes(file))
+          .filter((layout) => !providerRoute.has(layout) && providersBelow(layout).has(file))
           .map((layout) => routeAbove(dirname(dirname(layout))));
     const distinct = [...new Set(parents)];
     if (distinct.length > 1) {
-      problems.push(`${display(file)}: rendered under the providers of ${distinct.join(', ')}`);
+      problems.push(
+        `${display(file)}: rendered under the providers of ${[...distinct].sort().join(', ')}`,
+      );
     }
     return { route, file: display(file), parent: distinct[0] ?? null };
   });
@@ -200,7 +220,16 @@ function parseModule(file: string, name: string): ModuleInfo {
     if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) break;
     if (statement.expression.text === 'use client') info.isClient = true;
   }
+  /** The local names of `useTranslations`, and of the whole module `next-intl`. */
   const hooks = new Set<string>();
+  const modulesOfIntl = new Set<string>();
+  /** A call of the hook: `useTranslations(…)`, an alias of it, or `intl.useTranslations(…)`. */
+  const isHook = (node: ts.Node) =>
+    (ts.isIdentifier(node) && hooks.has(node.text)) ||
+    (ts.isPropertyAccessExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      modulesOfIntl.has(node.expression.text) &&
+      node.name.text === 'useTranslations');
   const visit = (node: ts.Node) => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       const clause = node.importClause;
@@ -211,6 +240,9 @@ function parseModule(file: string, name: string): ModuleInfo {
             hooks.add(element.name.text);
           }
         }
+      }
+      if (node.moduleSpecifier.text === 'next-intl' && named && ts.isNamespaceImport(named)) {
+        modulesOfIntl.add(named.name.text);
       }
       const isTypeOnly =
         clause?.isTypeOnly === true ||
@@ -226,13 +258,34 @@ function parseModule(file: string, name: string): ModuleInfo {
       node.moduleSpecifier !== undefined &&
       ts.isStringLiteral(node.moduleSpecifier)
     ) {
+      // A module that passes the hook on hides its readers: they import it from here.
+      const clause = node.exportClause;
+      if (
+        node.moduleSpecifier.text === 'next-intl' &&
+        (clause === undefined ||
+          !ts.isNamedExports(clause) ||
+          clause.elements.some(
+            (element) => (element.propertyName ?? element.name).text === 'useTranslations',
+          ))
+      ) {
+        info.problems.push(`${name}: re-exports useTranslations, which hides its readers`);
+      }
       info.imports.push(node.moduleSpecifier.text);
+    } else if (
+      isHook(node) &&
+      !(ts.isCallExpression(node.parent) && node.parent.expression === node) &&
+      !ts.isImportSpecifier(node.parent) &&
+      !ts.isTypeQueryNode(node.parent) &&
+      !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)
+    ) {
+      // The hook as a value – an alias, a re-export, an argument – hides the namespaces it reads.
+      info.problems.push(`${name}: useTranslations used other than by a call: ${node.getText()}`);
     } else if (ts.isCallExpression(node)) {
       const [first, second] = node.arguments;
       if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
         if (first !== undefined && ts.isStringLiteralLike(first)) info.imports.push(first.text);
         else info.problems.push(`${name}: an import() of a module that is not a literal string`);
-      } else if (ts.isIdentifier(node.expression) && hooks.has(node.expression.text)) {
+      } else if (isHook(node.expression)) {
         if (first === undefined) {
           info.problems.push(`${name}: useTranslations() without a namespace reads every message`);
         } else if (ts.isStringLiteralLike(first)) {

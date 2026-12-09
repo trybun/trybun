@@ -24,7 +24,8 @@ const SHELL = [...ROOT, 'appShell', 'help', 'languages', 'productTours', ...QUER
  * The namespaces the client components of a route use, by the layout whose
  * `NextIntlClientProvider` passes them to the browser (§18.5). Server Components read every
  * namespace of the request, so only the texts of client components travel in the page. A nested
- * provider replaces the messages of its parent, so every set contains the sets of its parents.
+ * provider replaces the messages of its parent, so every set contains each namespace the client
+ * modules under it read, its parent's included; `messages.spec.ts` checks it on the import graph.
  */
 export const CLIENT_NAMESPACES = {
   /**
