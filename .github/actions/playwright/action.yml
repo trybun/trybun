@@ -67,6 +67,10 @@ runs:
       id: restore
       if: steps.prepare.outputs.key != ''
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # A stalled download of the cache ends after a minute (default 10), so that the apt
+      # attempts still fit in the step limit.
+      env:
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
       with:
         path: ${{ runner.temp }}/playwright-debs
         key: ${{ steps.prepare.outputs.key }}
@@ -118,6 +122,10 @@ runs:
         elif [ "$SAVE_CACHE" != 'true' ]; then
           echo "No cached .deb files for the image of the runner, so apt installs the packages"
         fi
+        # A runner that lacks nothing needs no mirror (`apt-get update` included).
+        if [ "$SAVE_CACHE" != 'true' ] && installed; then
+          exit 0
+        fi
         mirrors=/etc/apt/apt-mirrors.txt
         for attempt in 1 2; do
           if sudo env "PATH=$PATH" timeout --kill-after=5s "${APT_TIMEOUT}s" "$BIN" install-deps "${targets[@]}" && installed; then
@@ -142,6 +150,9 @@ runs:
             exit 0
           fi
           echo "::warning title=Playwright packages::Attempt $attempt of the apt install failed"
+          if [ "$attempt" -eq 2 ]; then
+            break
+          fi
           sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a ||
             echo "::warning title=Playwright packages::dpkg --configure -a failed; the next attempt repairs it"
           # apt picks a mirror by its priority, not by its line (apt-transport-mirror(1)): the
@@ -180,6 +191,8 @@ runs:
         for attempt in 1 2 3; do
           timeout --kill-after=5s "${DOWNLOAD_TIMEOUT}s" "$BIN" install "${args[@]}" && exit 0
           echo "::warning title=Playwright browsers::Attempt $attempt of the download failed"
-          sleep 2
+          if [ "$attempt" -lt 3 ]; then
+            sleep 2
+          fi
         done
         exit 1

@@ -48,8 +48,10 @@ jobs:
       - uses: ./.github/actions/setup
       # Chromium for the story tests of @trybun/ui (Vitest browser mode, §2.14). It normally
       # takes under a minute. When the Ubuntu mirror stalls (#718), the step limit fails the job
-      # before its tests, which take up to 14 minutes of the job's 20: two apt attempts of 100 s
-      # and three downloads of 20 s fit in it.
+      # before its tests, which take up to 14 minutes of the job's 20. On a cache miss, two apt
+      # attempts (2 × 105 s with the kill) and three download attempts (3 × 25 s and 2 × 2 s of
+      # pause) take at most 289 s of its 300; a stalled cache restore (1 min) or a cached set that
+      # does not install can still use it up, and the job then fails before its tests too.
       - uses: ./.github/actions/playwright
         timeout-minutes: 5
         with:
@@ -108,8 +110,10 @@ jobs:
       - uses: ./.github/actions/setup
       # Chromium for the phone, desktop and Lighthouse projects, WebKit for the tablet (§2.9). It
       # normally takes under two minutes. When the Ubuntu mirror stalls (#718), the step limit
-      # fails the job before its tests, which take up to 23 minutes of the job's 30: two apt
-      # attempts of 120 s and three downloads of 30 s fit in it.
+      # fails the job before its tests, which take up to 23 minutes of the job's 30. On a cache
+      # miss, two apt attempts (2 × 125 s with the kill) and three download attempts (3 × 30 s and
+      # 2 × 2 s of pause) take at most 344 s of its 360; a stalled cache restore (1 min) or a cached
+      # set that does not install can still use it up, and the job then fails before its tests too.
       - uses: ./.github/actions/playwright
         timeout-minutes: 6
         with:
@@ -117,7 +121,7 @@ jobs:
           browsers: chromium webkit
           install-args: chromium webkit
           apt-timeout: '120'
-          download-timeout: '30'
+          download-timeout: '25'
       # The local environment (§15.12) with the seeded accounts and the optional services of
       # `.env.example` – SeaweedFS and ClamAV, which the attachments of the portal tests need.
       - name: Start the infrastructure

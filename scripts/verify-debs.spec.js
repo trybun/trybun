@@ -141,12 +141,9 @@ function verify(keyring, listsDir, ...debs) {
   return spawnSync('bash', [SCRIPT, keyring, CODENAME, listsDir, ...debs], { encoding: 'utf8' });
 }
 
-it.runIf(process.env.CI)(
-  'has the tools of the check on CI, so that it is never skipped there',
-  () => {
-    expect(SUPPORTED).toBe(true);
-  },
-);
+it('has the tools of the check wherever CI runs, so that it is never skipped there', () => {
+  expect(SUPPORTED || !process.env.CI).toBe(true);
+});
 
 describe.runIf(SUPPORTED)('verify-debs.sh (#718)', () => {
   let ubuntu;

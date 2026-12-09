@@ -6,6 +6,11 @@
 # whose Codename is not the one given (an index of another release), is skipped, so a .deb that
 # only it names fails the check.
 #
+# What it does not prove: that an index is the newest. An older InRelease of the same release,
+# signed by Ubuntu, still verifies, so whoever can write the cache could install older packages
+# that Ubuntu once published. Only runs on main write the cache that pull requests read (GitHub's
+# cache scopes), which is the accepted bound of that risk.
+#
 # Usage: verify-debs.sh <keyring> <codename> <lists dir> <.deb>...
 # The lists dir holds apt's list files (`*_InRelease` and `*_Packages`, compressed or not, as in
 # /var/lib/apt/lists). Exits 0 when every .deb is verified, 1 otherwise; the reason is on stderr.
