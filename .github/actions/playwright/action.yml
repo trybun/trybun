@@ -1,0 +1,198 @@
+name: Playwright
+description: >-
+  Playwright's system packages from the .deb files that the workflow "Playwright packages" caches
+  on main for the image of the runner, checked against Ubuntu's signed indexes and installed
+  without an Ubuntu mirror; with Playwright's own apt install,
+  bounded in time and moved to the next mirror after each failed attempt, when there are none or
+  they do not install. Then the browsers. Expects `./.github/actions/setup` to have run (#718).
+
+# Why (#718): the Ubuntu mirrors of the runners at times send a few kB/s for many minutes. apt
+# fails over to the next mirror only when a download stops for its whole timeout, never when it
+# only crawls (apt-transport-http(1); actions/runner-images#14823), so `playwright install
+# --with-deps` held jobs until their limit. The packages a runner lacks depend on its image, which
+# changes about weekly, so the key holds the image (ImageOS and ImageVersion, set by GitHub-hosted
+# runners), the version of Playwright and the browsers. The approach follows the
+# install-linux-packages action of microsoft/vscode.
+
+inputs:
+  package:
+    description: The workspace package whose Playwright installs, e.g. @trybun/web.
+    required: true
+  browsers:
+    description: The browsers whose system packages are needed, e.g. "chromium webkit".
+    required: true
+  install-args:
+    description: >-
+      The arguments of `playwright install` that download the browsers, e.g. "--only-shell
+      chromium". Required unless save-cache is 'true'.
+    default: ''
+  apt-timeout:
+    description: >-
+      Seconds of each of the two attempts of the apt install when the cache has no usable files.
+      With the download, they must fit in the step limit, which must leave the job the time of
+      its tests.
+    default: '120'
+  download-timeout:
+    description: Seconds of each of the three attempts to download the browsers.
+    default: '30'
+  save-cache:
+    description: >-
+      When 'true', installs the packages with apt, checks them and saves their .deb files, unless
+      the image already has an entry; downloads no browser. Only for the workflow "Playwright
+      packages" on main, whose caches every pull request can read and none can write.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Prepare the cache key of the system packages
+      id: prepare
+      shell: bash
+      env:
+        PACKAGE: ${{ inputs.package }}
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        set -euo pipefail
+        bin="$(pnpm --filter "$PACKAGE" exec sh -c 'command -v playwright')"
+        echo "bin=$bin" >> "$GITHUB_OUTPUT"
+        if [ -n "${ImageOS:-}" ] && [ -n "${ImageVersion:-}" ]; then
+          version="$("$bin" --version | awk '{ print $2 }')"
+          slug="$(tr -s ' ' '-' <<< "$BROWSERS")"
+          echo "key=playwright-debs-v2-$ImageOS-$ImageVersion-$RUNNER_ARCH-$version-$slug" >> "$GITHUB_OUTPUT"
+        else
+          echo "The runner does not name its image, so apt installs the packages"
+        fi
+
+    - name: Restore the system packages
+      id: restore
+      if: steps.prepare.outputs.key != ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # A stalled download of the cache ends after a minute (default 10), so that the apt
+      # attempts still fit in the step limit.
+      env:
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+      with:
+        path: ${{ runner.temp }}/playwright-debs
+        key: ${{ steps.prepare.outputs.key }}
+        lookup-only: ${{ inputs.save-cache == 'true' }}
+
+    # On a cache hit, verify-debs.sh checks every .deb against the Ubuntu indexes that the
+    # producer cached with them (signature of InRelease, hash of Packages, hash of the .deb), and
+    # apt installs them with no source at all: apt orders the set (Breaks, Pre-Depends, triggers)
+    # as an online install does, cannot reach a mirror, and stops before unpacking when a
+    # dependency is missing. Not `dpkg -i`, which takes the files in argument order, and not
+    # `--no-download`, which apt rejects for local files ("Pathname to install is not absolute").
+    # dpkg --audit and Playwright's own check (`install-deps --dry-run`, an apt-get simulation
+    # that fails when a package is missing) confirm the result. Otherwise Playwright installs the
+    # packages with apt: each of two attempts is bounded, and a failed one repairs what dpkg left
+    # and moves the mirrors of the lowest priority in the runner's list (/etc/apt/apt-mirrors.txt)
+    # behind the others. `timeout` runs as root, so that it can stop apt. The InRelease files must
+    # be of the runner's release (VERSION_CODENAME), so an index of another release is no proof.
+    - name: Install the system packages
+      if: inputs.save-cache != 'true' || steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        BIN: ${{ steps.prepare.outputs.bin }}
+        BROWSERS: ${{ inputs.browsers }}
+        DEBS: ${{ runner.temp }}/playwright-debs
+        HIT: ${{ steps.restore.outputs.cache-hit }}
+        KEYRING: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+        SAVE_CACHE: ${{ inputs.save-cache }}
+        APT_TIMEOUT: ${{ inputs.apt-timeout }}
+      run: |
+        set -uo pipefail
+        read -ra targets <<< "$BROWSERS"
+        verify="$GITHUB_ACTION_PATH/verify-debs.sh"
+        codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+        installed() { [ -z "$(dpkg --audit)" ] && "$BIN" install-deps --dry-run "${targets[@]}"; }
+        if [ "$SAVE_CACHE" != 'true' ] && [ "$HIT" = 'true' ]; then
+          shopt -s nullglob
+          debs=("$DEBS"/*.deb)
+          echo "Installing ${#debs[@]} cached .deb files"
+          if bash "$verify" "$KEYRING" "$codename" "$DEBS/lists" "${debs[@]}" &&
+            sudo DEBIAN_FRONTEND=noninteractive apt-get \
+              -o Dir::Etc::SourceList=/dev/null -o Dir::Etc::SourceParts=/dev/null \
+              install -y --no-install-recommends "${debs[@]}" &&
+            installed; then
+            exit 0
+          fi
+          echo "::warning title=Playwright packages::The cached .deb files did not verify or install, so apt installs the packages"
+          sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a ||
+            echo "::warning title=Playwright packages::dpkg --configure -a failed; apt repairs it"
+        elif [ "$SAVE_CACHE" != 'true' ]; then
+          echo "No cached .deb files for the image of the runner, so apt installs the packages"
+        fi
+        # A runner that lacks nothing needs no mirror (`apt-get update` included).
+        if [ "$SAVE_CACHE" != 'true' ] && installed; then
+          exit 0
+        fi
+        mirrors=/etc/apt/apt-mirrors.txt
+        for attempt in 1 2; do
+          if sudo env "PATH=$PATH" timeout --kill-after=5s "${APT_TIMEOUT}s" "$BIN" install-deps "${targets[@]}" && installed; then
+            if [ "$SAVE_CACHE" = 'true' ]; then
+              # The .deb files with the names apt gave them (an epoch is %3a: apt reads a ":"
+              # in a file name as an architecture) and the lists they are checked against.
+              # An image that lacks nothing leaves no file to cache: that is reported, not saved,
+              # as no runner image has been without Playwright's fonts so far.
+              shopt -s nullglob
+              downloaded=(/var/cache/apt/archives/*.deb)
+              if [ ${#downloaded[@]} -eq 0 ]; then
+                echo "::error title=Playwright packages::apt installed no package, so there is nothing to cache"
+                exit 1
+              fi
+              rm -rf "$DEBS" && mkdir -p "$DEBS/lists" &&
+                cp "${downloaded[@]}" "$DEBS"/ &&
+                cp /var/lib/apt/lists/*_InRelease /var/lib/apt/lists/*_Packages* "$DEBS/lists"/ &&
+                bash "$verify" "$KEYRING" "$codename" "$DEBS/lists" "$DEBS"/*.deb ||
+                exit 1
+              du -sh "$DEBS" "$DEBS/lists"
+            fi
+            exit 0
+          fi
+          echo "::warning title=Playwright packages::Attempt $attempt of the apt install failed"
+          if [ "$attempt" -eq 2 ]; then
+            break
+          fi
+          sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a ||
+            echo "::warning title=Playwright packages::dpkg --configure -a failed; the next attempt repairs it"
+          # apt picks a mirror by its priority, not by its line (apt-transport-mirror(1)): the
+          # mirrors of the lowest priority move behind the others.
+          if [ -f "$mirrors" ]; then
+            awk -f "$GITHUB_ACTION_PATH/demote-mirrors.awk" "$mirrors" > "$RUNNER_TEMP/apt-mirrors.txt" &&
+              sudo cp "$RUNNER_TEMP/apt-mirrors.txt" "$mirrors"
+            echo "Mirrors: $(tr '\n\t' '  ' < "$mirrors")"
+          fi
+        done
+        exit 1
+
+    - name: Save the system packages
+      if: inputs.save-cache == 'true' && steps.prepare.outputs.key != '' && steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/playwright-debs
+        key: ${{ steps.prepare.outputs.key }}
+
+    # The browsers come from Playwright's CDN, not from the mirrors; a short retry for a dropped
+    # download. Without arguments `playwright install` would download every browser.
+    - name: Download the browsers
+      if: inputs.save-cache != 'true'
+      shell: bash
+      env:
+        BIN: ${{ steps.prepare.outputs.bin }}
+        INSTALL_ARGS: ${{ inputs.install-args }}
+        DOWNLOAD_TIMEOUT: ${{ inputs.download-timeout }}
+      run: |
+        set -uo pipefail
+        read -ra args <<< "$INSTALL_ARGS"
+        if [ ${#args[@]} -eq 0 ]; then
+          echo "::error title=Playwright browsers::install-args names no browser"
+          exit 1
+        fi
+        for attempt in 1 2 3; do
+          timeout --kill-after=5s "${DOWNLOAD_TIMEOUT}s" "$BIN" install "${args[@]}" && exit 0
+          echo "::warning title=Playwright browsers::Attempt $attempt of the download failed"
+          if [ "$attempt" -lt 3 ]; then
+            sleep 2
+          fi
+        done
+        exit 1
