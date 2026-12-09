@@ -13,6 +13,7 @@ import { useTranslations } from 'next-intl';
 import { useIsTicketChanging } from '../mutations.js';
 import { AssigneeControl } from './assignee-control.js';
 import { FieldPicker } from './field-picker.js';
+import { PriorityBadge } from './priority-badge.js';
 import { StatusControl } from './status-control.js';
 import { useFieldChange } from './use-field-change.js';
 import { VisibilityControl } from './visibility-control.js';
@@ -108,7 +109,7 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
               }}
             />
           ) : (
-            t(`priorities.${ticket.priority}`)
+            <PriorityBadge priority={ticket.priority} />
           )}
         </DescriptionItem>
         <DescriptionItem term={t('view.fields.project')}>{ticket.project.name}</DescriptionItem>

@@ -100,13 +100,11 @@ function PersonName({ person }: { person: TicketListItem['assignee'] }) {
   return <>{person.displayName ?? t('deletedUser')}</>;
 }
 
-/** The status, the priority and the other fields of a ticket as the list shows them. */
+/** The fields of a ticket the list shows as text (its type); a status and a priority are badges. */
 export function useTicketFieldLabels() {
   const t = useTranslations('tickets');
   return useMemo(
     () => ({
-      status: (ticket: TicketListItem) => t(`statuses.${ticket.status}`),
-      priority: (ticket: TicketListItem) => t(`priorities.${ticket.priority}`),
       type: (ticket: TicketListItem) =>
         ticket.type === null ? t('view.notSet') : t(`types.${ticket.type}`),
     }),

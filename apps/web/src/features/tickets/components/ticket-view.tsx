@@ -141,7 +141,6 @@ function Timeline({
   attachmentMaxSizeMb: number;
 }) {
   const t = useTranslations('portal.ticket');
-  const tStatuses = useTranslations('tickets.publicStatuses');
   const renderEvent = (event: ActivityEventResponse) => {
     // No actor: the system, or a customer the identity rule hides (§5.4, S1-11 Q9).
     const actor =
@@ -166,7 +165,9 @@ function Timeline({
           reading
           detail={actor}
         >
-          {t('statusChanged', { status: tStatuses(publicStatusTo(event)) })}
+          {t.rich('statusChanged', {
+            status: () => <StatusBadge publicStatus={publicStatusTo(event)} />,
+          })}
         </TimelineEvent>
       );
     }

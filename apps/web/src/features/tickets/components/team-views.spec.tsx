@@ -397,12 +397,13 @@ describe('TeamTicketView', () => {
     await activity.findByText('Anna edited the description');
     await user.click(activity.getByRole('button', { name: 'Show more' }));
 
-    await activity.findByText('Jan changed the priority: Normal → High');
     // Each event marks its text for the focus after Show more (§18.5); the opening item, which
     // no page brings, marks nothing.
-    expect(
-      [...document.querySelectorAll('[data-load-more-item]')].map((mark) => mark.textContent),
-    ).toEqual(['Anna edited the description', 'Jan changed the priority: Normal → High']);
+    await waitFor(() => {
+      expect(
+        [...document.querySelectorAll('[data-load-more-item]')].map((mark) => mark.textContent),
+      ).toEqual(['Anna edited the description', 'Jan changed the priority: Normal → High']);
+    });
     expect(
       activity
         .getAllByRole('listitem')
@@ -527,6 +528,13 @@ describe('Hide events', () => {
 });
 
 describe('ActivityEventItem', () => {
+  /** The labels of the badges in the rendered event. */
+  function badgeLabels() {
+    return [...screen.getByRole('listitem').querySelectorAll('[data-slot="badge"]')].map(
+      (badge) => badge.textContent,
+    );
+  }
+
   function renderEvent(value: ActivityEvent, locale: 'en' | 'pl' = 'en') {
     render(
       <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
@@ -681,6 +689,26 @@ describe('ActivityEventItem', () => {
     ],
   ])('shows %s', (_name, overrides, expected) => {
     expect(renderEvent(event(overrides))).toBe(expected);
+  });
+
+  it('shows a status and a priority as their badges (§18.2)', () => {
+    renderEvent(
+      event({ type: 'status_changed', data: { from: 'todo', to: 'in_progress', reopen: false } }),
+    );
+    expect(badgeLabels()).toEqual(['To do', 'In progress']);
+    cleanup();
+
+    renderEvent(event({ type: 'priority_changed', data: { from: 'normal', to: 'critical' } }));
+    expect(badgeLabels()).toEqual(['Normal', 'Critical']);
+    cleanup();
+
+    // A value this version does not know stays its code, as text.
+    expect(
+      renderEvent(
+        event({ type: 'status_changed', data: { from: 'todo', to: 'archived', reopen: false } }),
+      ),
+    ).toBe('Anna changed the status: To do → archived');
+    expect(badgeLabels()).toEqual(['To do']);
   });
 
   it('shows the codes with their labels in the reader’s language', () => {

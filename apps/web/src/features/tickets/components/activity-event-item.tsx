@@ -10,7 +10,10 @@ import {
   ticketWaitingReasonSchema,
 } from '@trybun/contracts/tickets';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { TimelineEvent } from '../../comments/components/timeline-event.js';
+import { PriorityBadge } from './priority-badge.js';
+import { StatusBadge } from './status-badge.js';
 
 /** The name of a person or a file in a snapshot (§4.5); `null` when the person was anonymized. */
 function snapshotNameOf(value: ActivityEventValue | undefined): string | null | undefined {
@@ -34,7 +37,8 @@ function ticketSnapshotOf(value: unknown): string | undefined {
 /**
  * One event of the team's activity timeline (§4.5): its catalogue text with the person – "System"
  * for an automatic change, "Deleted user" for an anonymized actor – the codes with their labels in
- * the reader's language, the references with the snapshot names of the event, and its time.
+ * the reader's language – a status or a priority as its badge (§18.2) – the references with the
+ * snapshot names of the event, and its time.
  */
 export function ActivityEventItem({ event }: { event: ActivityEventResponse }) {
   const text = useEventText(event);
@@ -45,24 +49,25 @@ export function ActivityEventItem({ event }: { event: ActivityEventResponse }) {
   );
 }
 
-function useEventText(event: ActivityEventResponse): string {
+function useEventText(event: ActivityEventResponse): ReactNode {
   const t = useTranslations('tickets');
   const person =
     event.actor === null ? t('timeline.system') : (event.actor.displayName ?? t('deletedUser'));
   // A comment event (S1-12) carries only the comment's ID, never a changed value.
   const data = event.data !== null && 'from' in event.data ? event.data : null;
   const name = (value: ActivityEventValue | undefined) => snapshotNameOf(value) ?? t('deletedUser');
-  const status = (value: unknown) => {
+  // A status or a priority is its badge; a value this version does not know stays its code.
+  const status = (value: unknown) => () => {
     const parsed = ticketStatusSchema.safeParse(value);
-    return parsed.success ? t(`statuses.${parsed.data}`) : String(value);
+    return parsed.success ? <StatusBadge status={parsed.data} /> : String(value);
   };
   const type = (value: unknown) => {
     const parsed = ticketTypeSchema.safeParse(value);
     return parsed.success ? t(`types.${parsed.data}`) : t('view.notSet');
   };
-  const priority = (value: unknown) => {
+  const priority = (value: unknown) => () => {
     const parsed = ticketPrioritySchema.safeParse(value);
-    return parsed.success ? t(`priorities.${parsed.data}`) : String(value);
+    return parsed.success ? <PriorityBadge priority={parsed.data} /> : String(value);
   };
   const visibility = (value: unknown) => {
     const parsed = ticketVisibilitySchema.safeParse(value);
@@ -85,7 +90,7 @@ function useEventText(event: ActivityEventResponse): string {
         to: type(data?.to),
       });
     case 'priority_changed':
-      return t('timeline.events.priorityChanged', {
+      return t.rich('timeline.events.priorityChanged', {
         person,
         from: priority(data?.from),
         to: priority(data?.to),
@@ -146,7 +151,7 @@ function useEventText(event: ActivityEventResponse): string {
    * A status change (S1-06): a duplicate names its original, a reopen says so, a wait names its
    * reason, and a new reason of an unchanged wait is a change of the reason only.
    */
-  function statusText(): string {
+  function statusText(): ReactNode {
     const from = data?.from;
     const to = data?.to;
     const reason = ticketWaitingReasonSchema.safeParse(
@@ -167,11 +172,11 @@ function useEventText(event: ActivityEventResponse): string {
     if (reason.success) {
       const withReason = { ...values, reason: t(`waitingReasons.${reason.data}`) };
       return isReopen
-        ? t('timeline.events.reopenedWaiting', withReason)
-        : t('timeline.events.statusChangedWaiting', withReason);
+        ? t.rich('timeline.events.reopenedWaiting', withReason)
+        : t.rich('timeline.events.statusChangedWaiting', withReason);
     }
     return isReopen
-      ? t('timeline.events.reopened', values)
-      : t('timeline.events.statusChanged', values);
+      ? t.rich('timeline.events.reopened', values)
+      : t.rich('timeline.events.statusChanged', values);
   }
 }

@@ -437,7 +437,15 @@ describe('TicketView', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Wrong VAT rate' })).toBeDefined();
     expect(screen.getByText('We are testing the solution')).toBeDefined();
     expect(screen.getByText('Celina Customer created the ticket')).toBeDefined();
-    expect(await screen.findByText('Status changed to In progress')).toBeDefined();
+    // The status of the event is its badge (§18.2).
+    const change = await waitFor(() => {
+      const found = [...document.querySelectorAll('[data-load-more-item]')].find(
+        (mark) => mark.textContent === 'Status changed to In progress',
+      );
+      expect(found).toBeDefined();
+      return found;
+    });
+    expect(change?.querySelector('[data-slot="badge"]')?.textContent).toBe('In progress');
     expect(screen.getByText(/Dorota Developer/)).toBeDefined();
     expect(screen.queryByRole('heading', { name: 'Is your problem solved?' })).toBeNull();
   });

@@ -1,7 +1,6 @@
 'use client';
 
 import type { TicketPriority } from '@trybun/contracts/tickets';
-import { Badge } from '@trybun/ui/components/badge';
 import {
   type LucideIcon,
   SignalHighIcon,
@@ -10,6 +9,7 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { IconBadge } from '../../app-shell/components/icon-badge.js';
 
 /**
  * The priorities (§3.2): the signal bars rise with the priority, and `critical` alone takes the
@@ -28,11 +28,10 @@ export const PRIORITY_LOOKS: Record<
 /** The one rendering of a ticket's priority (Rule 2): its label, an icon and a tone. */
 export function PriorityBadge({ priority }: { priority: TicketPriority }) {
   const t = useTranslations('tickets.priorities');
-  const { tone, icon: Icon } = PRIORITY_LOOKS[priority];
+  const { tone, icon } = PRIORITY_LOOKS[priority];
   return (
-    <Badge variant={tone} className="h-auto whitespace-normal">
-      <Icon aria-hidden data-icon="inline-start" />
+    <IconBadge tone={tone} icon={icon}>
       {t(priority)}
-    </Badge>
+    </IconBadge>
   );
 }

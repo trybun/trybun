@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import {
+  publicStatusOf,
   ticketPrioritySchema,
   ticketPublicStatusSchema,
   ticketStatusSchema,
@@ -11,7 +12,7 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UserStateBadge, USER_STATE_LOOKS } from '../../users/components/user-state-badge.js';
 import { PRIORITY_LOOKS, PriorityBadge } from './priority-badge.js';
-import { INTERNAL_STATUS_LOOKS, PUBLIC_STATUS_LOOKS, StatusBadge } from './status-badge.js';
+import { PUBLIC_STATUS_LOOKS, StatusBadge } from './status-badge.js';
 
 afterEach(cleanup);
 
@@ -44,14 +45,15 @@ function badge(label: string) {
 
 describe('StatusBadge (#719)', () => {
   it.each(ticketStatusSchema.options)(
-    'shows the internal status %s with its label, a hidden icon and its tone',
+    'shows the internal status %s with its label, a hidden icon and the tone of its public status',
     (status) => {
       renderIn('en', <StatusBadge status={status} />);
       const { element, icon } = badge(CATALOGUES.en.tickets.statuses[status]);
 
       expect(icon).not.toBeNull();
       expect(icon?.getAttribute('aria-hidden')).toBe('true');
-      for (const name of TONE_CLASSES[INTERNAL_STATUS_LOOKS[status].tone]) {
+      // The tone of its public status (§4.2), so the team and the portal show one tone.
+      for (const name of TONE_CLASSES[PUBLIC_STATUS_LOOKS[publicStatusOf(status)].tone]) {
         expect(element.classList).toContain(name);
       }
     },
@@ -67,31 +69,9 @@ describe('StatusBadge (#719)', () => {
     expect(new Set(drawings).size).toBe(ticketStatusSchema.options.length);
   });
 
-  it('gives an internal status the tone of its public status (§4.2)', () => {
-    // §4.2: new and triage → received; todo, in_progress, in_verification → in_progress;
-    // waiting_for_requester → awaiting_reply; done → resolved; rejected, duplicate → closed.
-    const publicOf = {
-      new: 'received',
-      triage: 'received',
-      todo: 'in_progress',
-      in_progress: 'in_progress',
-      in_verification: 'in_progress',
-      waiting_for_requester: 'awaiting_reply',
-      done: 'resolved',
-      rejected: 'closed',
-      duplicate: 'closed',
-    } as const;
-
-    for (const status of ticketStatusSchema.options) {
-      expect(INTERNAL_STATUS_LOOKS[status].tone).toBe(PUBLIC_STATUS_LOOKS[publicOf[status]].tone);
-    }
-  });
-
   it('keeps the danger tone free among statuses', () => {
-    const tones = [
-      ...Object.values(INTERNAL_STATUS_LOOKS),
-      ...Object.values(PUBLIC_STATUS_LOOKS),
-    ].map(({ tone }) => tone);
+    // The internal statuses take the tones of the public ones.
+    const tones = Object.values(PUBLIC_STATUS_LOOKS).map(({ tone }) => tone);
 
     expect(tones).not.toContain('destructive-subtle');
   });

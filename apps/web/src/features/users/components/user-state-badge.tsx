@@ -1,9 +1,9 @@
 'use client';
 
 import type { UserState } from '@trybun/contracts/users';
-import { Badge } from '@trybun/ui/components/badge';
 import { BanIcon, type LucideIcon, MailIcon, UserXIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { IconBadge } from '../../app-shell/components/icon-badge.js';
 
 /**
  * The states of an account that a list marks (§7.4); an active account needs no badge. Each has
@@ -22,11 +22,10 @@ export const USER_STATE_LOOKS: Record<
 /** The one rendering of an account's state in the lists of accounts and members (Rule 2). */
 export function UserStateBadge({ state }: { state: Exclude<UserState, 'active'> }) {
   const t = useTranslations('userStates');
-  const { tone, icon: Icon } = USER_STATE_LOOKS[state];
+  const { tone, icon } = USER_STATE_LOOKS[state];
   return (
-    <Badge variant={tone}>
-      <Icon aria-hidden data-icon="inline-start" />
+    <IconBadge tone={tone} icon={icon}>
       {t(state)}
-    </Badge>
+    </IconBadge>
   );
 }

@@ -1,7 +1,10 @@
 'use client';
 
-import type { TicketPublicStatus, TicketStatus } from '@trybun/contracts/tickets';
-import { Badge } from '@trybun/ui/components/badge';
+import {
+  publicStatusOf,
+  type TicketPublicStatus,
+  type TicketStatus,
+} from '@trybun/contracts/tickets';
 import {
   CircleCheckIcon,
   CircleDashedIcon,
@@ -16,40 +19,45 @@ import {
   MessageCircleWarningIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { IconBadge, type IconBadgeTone } from '../../app-shell/components/icon-badge.js';
 import { CircleHalfIcon, CircleThreeQuartersIcon } from './status-icons.js';
 
 /** The tone of a status: one of the subtle status quartets of the design system (#719). */
-type StatusTone = 'neutral-subtle' | 'info-subtle' | 'warning-subtle' | 'success-subtle';
-
-interface StatusLook {
-  tone: StatusTone;
-  icon: LucideIcon;
-}
+type StatusTone = Extract<
+  IconBadgeTone,
+  'neutral-subtle' | 'info-subtle' | 'warning-subtle' | 'success-subtle'
+>;
 
 /**
- * The internal statuses (§4.1). Each takes the tone of its public status (§4.2), so a ticket has
- * the same tone in the team application and the portal; its own icon tells it apart in
- * greyscale (§13.4). The danger tone stays free among statuses, for SLA breaches and errors.
+ * The public statuses (§4.2) and their looks. The danger tone stays free among statuses, for SLA
+ * breaches and errors.
  */
-export const INTERNAL_STATUS_LOOKS: Record<TicketStatus, StatusLook> = {
-  new: { tone: 'neutral-subtle', icon: CircleDashedIcon },
-  triage: { tone: 'neutral-subtle', icon: CircleDotDashedIcon },
-  todo: { tone: 'info-subtle', icon: CircleIcon },
-  in_progress: { tone: 'info-subtle', icon: CircleHalfIcon },
-  in_verification: { tone: 'info-subtle', icon: CircleThreeQuartersIcon },
-  waiting_for_requester: { tone: 'warning-subtle', icon: CirclePauseIcon },
-  done: { tone: 'success-subtle', icon: CircleCheckIcon },
-  rejected: { tone: 'neutral-subtle', icon: CircleSlashIcon },
-  duplicate: { tone: 'neutral-subtle', icon: CopyIcon },
-};
-
-/** The public statuses (§4.2), with the icons they had in the portal before #719. */
-export const PUBLIC_STATUS_LOOKS: Record<TicketPublicStatus, StatusLook> = {
+export const PUBLIC_STATUS_LOOKS: Record<
+  TicketPublicStatus,
+  { tone: StatusTone; icon: LucideIcon }
+> = {
   received: { tone: 'neutral-subtle', icon: InboxIcon },
   awaiting_reply: { tone: 'warning-subtle', icon: MessageCircleWarningIcon },
   in_progress: { tone: 'info-subtle', icon: CircleDotIcon },
   resolved: { tone: 'success-subtle', icon: CircleCheckIcon },
   closed: { tone: 'neutral-subtle', icon: CircleSlashIcon },
+};
+
+/**
+ * The icons of the internal statuses (§4.1), told apart in greyscale (§13.4). An internal status
+ * takes the tone of its public status (`publicStatusOf`, §4.2), so a ticket has the same tone in
+ * the team application and the portal.
+ */
+export const INTERNAL_STATUS_ICONS: Record<TicketStatus, LucideIcon> = {
+  new: CircleDashedIcon,
+  triage: CircleDotDashedIcon,
+  todo: CircleIcon,
+  in_progress: CircleHalfIcon,
+  in_verification: CircleThreeQuartersIcon,
+  waiting_for_requester: CirclePauseIcon,
+  done: CircleCheckIcon,
+  rejected: CircleSlashIcon,
+  duplicate: CopyIcon,
 };
 
 type StatusBadgeProps = { status: TicketStatus } | { publicStatus: TicketPublicStatus };
@@ -61,16 +69,20 @@ type StatusBadgeProps = { status: TicketStatus } | { publicStatus: TicketPublicS
  */
 export function StatusBadge(props: StatusBadgeProps) {
   const t = useTranslations('tickets');
-  const { tone, icon: Icon } =
-    'status' in props
-      ? INTERNAL_STATUS_LOOKS[props.status]
-      : PUBLIC_STATUS_LOOKS[props.publicStatus];
-  const label =
-    'status' in props ? t(`statuses.${props.status}`) : t(`publicStatuses.${props.publicStatus}`);
+  if ('status' in props) {
+    return (
+      <IconBadge
+        tone={PUBLIC_STATUS_LOOKS[publicStatusOf(props.status)].tone}
+        icon={INTERNAL_STATUS_ICONS[props.status]}
+      >
+        {t(`statuses.${props.status}`)}
+      </IconBadge>
+    );
+  }
+  const { tone, icon } = PUBLIC_STATUS_LOOKS[props.publicStatus];
   return (
-    <Badge variant={tone} className="h-auto whitespace-normal">
-      <Icon aria-hidden data-icon="inline-start" />
-      {label}
-    </Badge>
+    <IconBadge tone={tone} icon={icon}>
+      {t(`publicStatuses.${props.publicStatus}`)}
+    </IconBadge>
   );
 }
