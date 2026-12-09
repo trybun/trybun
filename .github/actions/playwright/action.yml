@@ -106,7 +106,7 @@ runs:
         fi
         mirrors=/etc/apt/apt-mirrors.txt
         for attempt in 1 2 3; do
-          if sudo env "PATH=$PATH" timeout --kill-after=15s "$([ "$attempt" = 1 ] && echo 5s || echo 180s)" "$BIN" install-deps "${targets[@]}" && installed; then
+          if sudo env "PATH=$PATH" timeout --kill-after=15s 180s "$BIN" install-deps "${targets[@]}" && installed; then
             if [ "$SAVE_CACHE" = 'true' ]; then
               # The .deb files with the names apt gave them (an epoch is %3a: apt reads a ":"
               # in a file name as an architecture) and the lists they are checked against.
