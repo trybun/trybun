@@ -3,7 +3,7 @@ import type { Locale } from '@trybun/i18n/catalogues';
 import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import type { ComponentProps, ComponentType } from 'react';
+import type { ComponentType } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   type ClientMessagesRoute,
@@ -15,7 +15,9 @@ import HelpError from './help/error.js';
 import PortalError from './(portal)/error.js';
 import TeamError from './(team)/error.js';
 
-vi.mock('next/image', () => ({ default: (props: ComponentProps<'img'>) => <img {...props} /> }));
+vi.mock('next/image', async () => ({
+  default: (await import('../../test/dom/next-image.js')).NextImage,
+}));
 
 type ErrorPage = ComponentType<{ error: unknown; retry: () => void }>;
 

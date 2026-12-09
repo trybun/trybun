@@ -2,7 +2,7 @@
 import { CATALOGUES, type Locale } from '@trybun/i18n/catalogues';
 import { screen } from '@testing-library/react';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
-import type { ComponentProps, ComponentType } from 'react';
+import type { ComponentType } from 'react';
 import { prerender } from 'react-dom/static';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getWebMessages, pickClientMessages } from '../lib/i18n/messages.js';
@@ -13,7 +13,9 @@ vi.mock('next-intl/server', () => ({
   getTranslations: (namespace: 'notFoundPage' | 'app') =>
     Promise.resolve(createTranslator({ locale, messages: CATALOGUES[locale], namespace })),
 }));
-vi.mock('next/image', () => ({ default: (props: ComponentProps<'img'>) => <img {...props} /> }));
+vi.mock('next/image', async () => ({
+  default: (await import('../../test/dom/next-image.js')).NextImage,
+}));
 
 const { default: RootNotFound, generateMetadata: rootMetadata } = await import('./not-found.js');
 const { default: TeamNotFound, generateMetadata: teamMetadata } =
