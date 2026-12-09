@@ -19,7 +19,7 @@ import {
   MessageCircleWarningIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { IconBadge, type IconBadgeTone } from '../../app-shell/components/icon-badge.js';
+import { IconBadge, type IconBadgeTone } from '@trybun/ui/components/icon-badge';
 import { CircleHalfIcon, CircleThreeQuartersIcon } from './status-icons.js';
 
 /** The tone of a status: one of the subtle status quartets of the design system (#719). */

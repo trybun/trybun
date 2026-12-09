@@ -1,13 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import {
-  BanIcon,
-  CircleCheckIcon,
-  CircleDashedIcon,
-  CirclePauseIcon,
-  CircleIcon,
-  ClockIcon,
-  TriangleAlertIcon,
-} from 'lucide-react';
+import { CircleCheckIcon, ClockIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { expect } from 'storybook/test';
 import { IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
@@ -71,34 +63,10 @@ const withIcons = (args: Args) => (
   </div>
 );
 
-// The subtle tones with an icon, as the states of tickets and accounts show them (#719).
-const SUBTLE_WITH_ICONS = [
-  { variant: 'neutral-subtle', icon: CircleDashedIcon, label: 'New' },
-  { variant: 'info-subtle', icon: CircleIcon, label: 'To do' },
-  { variant: 'warning-subtle', icon: CirclePauseIcon, label: 'Waiting for requester' },
-  { variant: 'success-subtle', icon: CircleCheckIcon, label: 'Done' },
-  { variant: 'destructive-subtle', icon: BanIcon, label: 'Deactivated' },
-] as const;
-
-const subtleWithIcons = (args: Args) => (
-  <div className="flex flex-wrap gap-2">
-    {SUBTLE_WITH_ICONS.map(({ variant, icon, label }) => {
-      const Icon = icon;
-      return (
-        <Badge {...args} key={variant} variant={variant}>
-          <Icon data-icon="inline-start" aria-hidden="true" />
-          {label}
-        </Badge>
-      );
-    })}
-  </div>
-);
-
 const overview = (args: Args) => (
   <div className="flex flex-col gap-4">
     {variants(args)}
     {withIcons(args)}
-    {subtleWithIcons(args)}
   </div>
 );
 
@@ -107,8 +75,6 @@ export const Default: Story = {};
 export const Variants: Story = { render: variants };
 
 export const WithIcon: Story = { render: withIcons };
-
-export const SubtleWithIcon: Story = { render: subtleWithIcons };
 
 // A badge that is a link shows the focus as every element with a ring: the ring alone, without
 // the outline of the browser beside it. Forced colours remove the ring and show the outline,

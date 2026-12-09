@@ -9,7 +9,7 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { IconBadge } from '../../app-shell/components/icon-badge.js';
+import { IconBadge } from '@trybun/ui/components/icon-badge';
 
 /**
  * The priorities (§3.2): the signal bars rise with the priority, and `critical` alone takes the

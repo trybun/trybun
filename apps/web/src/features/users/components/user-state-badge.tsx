@@ -3,7 +3,7 @@
 import type { UserState } from '@trybun/contracts/users';
 import { BanIcon, type LucideIcon, MailIcon, UserXIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { IconBadge } from '../../app-shell/components/icon-badge.js';
+import { IconBadge } from '@trybun/ui/components/icon-badge';
 
 /**
  * The states of an account that a list marks (§7.4); an active account needs no badge. Each has
