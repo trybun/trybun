@@ -6,7 +6,6 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   appendFileSync,
-  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -175,9 +174,9 @@ describe.runIf(SUPPORTED)('verify-debs.sh (#718)', () => {
   });
 
   it('rejects a file that is no .deb', () => {
+    // Not an ar archive at all: how dpkg-deb reads a damaged archive differs between its versions.
     const broken = join(mkdtempSync(join(dir, 'broken-')), 'hello_1%3a1.0-1_all.deb');
-    copyFileSync(hello, broken);
-    appendFileSync(broken, '\0');
+    writeFileSync(broken, 'not a package\n');
 
     const result = verify(ubuntu.keyring, lists(ubuntu, packages), broken, world);
 
