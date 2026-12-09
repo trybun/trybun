@@ -151,7 +151,7 @@ describe('UserStateBadge (#719)', () => {
     'shows the state %s with its label, a hidden icon and its tone',
     (state) => {
       renderIn('en', <UserStateBadge state={state} />);
-      const { element, icon } = badge(CATALOGUES.en.users.accounts.states[state]);
+      const { element, icon } = badge(CATALOGUES.en.userStates[state]);
 
       expect(icon?.getAttribute('aria-hidden')).toBe('true');
       for (const name of TONE_CLASSES[USER_STATE_LOOKS[state].tone]) {

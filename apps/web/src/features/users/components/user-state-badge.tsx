@@ -21,7 +21,7 @@ export const USER_STATE_LOOKS: Record<
 
 /** The one rendering of an account's state in the lists of accounts and members (Rule 2). */
 export function UserStateBadge({ state }: { state: Exclude<UserState, 'active'> }) {
-  const t = useTranslations('users.accounts.states');
+  const t = useTranslations('userStates');
   const { tone, icon: Icon } = USER_STATE_LOOKS[state];
   return (
     <Badge variant={tone}>

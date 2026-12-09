@@ -87,7 +87,7 @@ describe('AccountList', () => {
     expect(html).toContain('anna@example.com');
     expect(html).toContain('ewa@customer.example.com');
     expect(html).toContain(CATALOGUES.en.users.accounts.administrator);
-    expect(html).toContain(CATALOGUES.en.users.accounts.states.deactivated);
+    expect(html).toContain(CATALOGUES.en.userStates.deactivated);
     expect(html).toContain(CATALOGUES.en.users.accounts.kinds.end_user);
     expect(html).toContain('aria-label="Actions for Anna Nowak"');
   });

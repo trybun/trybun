@@ -1,9 +1,9 @@
-import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { PSEUDO_LOCALE } from '@trybun/i18n/pseudo';
 import { pseudoLocalize } from '@trybun/i18n/pseudo/messages';
 import { describe, expect, it } from 'vitest';
+import { analyseClientNamespaces } from '../../../test/i18n/client-namespaces.js';
 import {
   CLIENT_NAMESPACES,
   type ClientMessagesRoute,
@@ -56,47 +56,33 @@ describe('pickClientMessages', () => {
   });
 });
 
-const SOURCES = join(import.meta.dirname, '../..');
-const UI_COMPONENTS = join(SOURCES, '../../../packages/ui/src/components');
+const WEB = join(import.meta.dirname, '../../..');
 
-/** The routes whose layouts render the components of a feature (`features/<feature>`). */
-const ROUTES_OF_FEATURE: Record<string, ClientMessagesRoute[]> = {
-  administration: ['administration'],
-  attachments: ['portal', 'tickets'],
-  comments: ['portal', 'tickets'],
-  'app-shell': ['shell'],
-  help: ['shell'],
-  invitations: ['accounts', 'invitations', 'projects'],
-  organizations: ['organizations'],
-  portal: ['portal'],
-  'product-tours': ['shell'],
-  projects: ['projects'],
-  sessions: ['signIn'],
-  setup: ['setup'],
-  tickets: ['portal', 'tickets'],
-  users: ['accounts', 'settings'],
-};
+/** The namespaces each route reads, along the real import graph (ADR 0010, #729). */
+const ANALYSIS = analyseClientNamespaces({
+  sources: join(WEB, 'src'),
+  tsconfig: join(WEB, 'tsconfig.json'),
+  root: join(WEB, '../..'),
+});
 
-/** The source files of a folder, without tests and stories. */
-function sourcesOf(folder: string): string[] {
-  return readdirSync(folder, { recursive: true, encoding: 'utf8' })
-    .filter((file) => /\.tsx?$/.test(file) && !/\.(spec|stories)\.tsx?$/.test(file))
-    .map((file) => join(folder, file));
-}
-
-/** The namespaces the hooks of `next-intl` read in the files, as client components can. */
-function namespacesOf(files: string[]): Set<string> {
-  const namespaces = new Set<string>();
-  for (const file of files) {
-    const source = readFileSync(file, 'utf8');
-    for (const [, namespace] of source.matchAll(/useTranslations\(\s*'([A-Za-z]+)/g)) {
-      namespaces.add(namespace!);
-    }
-    if (source.includes('useErrorMessage()')) {
-      namespaces.add('errors');
+/** The routes inside a route: those whose provider is under it, directly or not. */
+function routesInside(route: string): Set<string> {
+  const inside = new Set<string>();
+  for (let hasGrown = true; hasGrown;) {
+    hasGrown = false;
+    for (const provider of ANALYSIS.providers) {
+      const parent = provider.parent;
+      if (
+        parent !== null &&
+        (parent === route || inside.has(parent)) &&
+        !inside.has(provider.route)
+      ) {
+        inside.add(provider.route);
+        hasGrown = true;
+      }
     }
   }
-  return namespaces;
+  return inside;
 }
 
 describe('CLIENT_NAMESPACES', () => {
@@ -114,30 +100,44 @@ describe('CLIENT_NAMESPACES', () => {
     expect(routes.tickets).toEqual(expect.arrayContaining([...shell]));
   });
 
-  it('provide the text of Try again wherever the error of a query is shown', () => {
-    // `QueryErrorRetry` shows `QueryErrorAlert` (`rateLimited`) with its button (`queryError`).
-    for (const [route, namespaces] of Object.entries(CLIENT_NAMESPACES)) {
-      const provided: readonly string[] = namespaces;
-      expect(provided.includes('queryError'), route).toBe(provided.includes('rateLimited'));
-    }
-  });
-
-  it('provide the namespaces of the components of @trybun/ui on every route', () => {
-    expect([...CLIENT_NAMESPACES.root]).toEqual(
-      expect.arrayContaining([...namespacesOf(sourcesOf(UI_COMPONENTS))]),
+  it('are known to the analysis of the import graph', () => {
+    expect(ANALYSIS.problems).toEqual([]);
+    expect(Object.keys(CLIENT_NAMESPACES).sort()).toEqual(
+      [...new Set(ANALYSIS.providers.map((provider) => provider.route))].sort(),
     );
   });
 
-  it.each(readdirSync(join(SOURCES, 'features')))(
-    'provide the namespaces the feature %s uses on its routes',
-    (feature) => {
-      const routes = ROUTES_OF_FEATURE[feature];
+  // A component of one feature that another renders is checked on the route that renders it: the
+  // chain of imports names where it comes from (#729).
+  it.each([...ANALYSIS.uses.keys()])('provide every namespace the route %s reads', (route) => {
+    const provided: readonly string[] = CLIENT_NAMESPACES[route as ClientMessagesRoute];
+    const missing = ANALYSIS.uses
+      .get(route)!
+      .filter(({ namespace }) => !provided.includes(namespace))
+      .map(({ namespace, chain }) => `${namespace}: ${chain.join(' -> ')}`);
 
-      expect(routes, `add the routes of the feature ${feature}`).toBeDefined();
-      const used = namespacesOf(sourcesOf(join(SOURCES, 'features', feature)));
-      for (const route of routes!) {
-        expect([...CLIENT_NAMESPACES[route]]).toEqual(expect.arrayContaining([...used]));
-      }
+    expect(missing).toEqual([]);
+  });
+
+  // A route passes its parent's namespaces on to the routes inside it; a namespace of its own is
+  // needed by it or by one of them.
+  it.each(Object.keys(CLIENT_NAMESPACES))(
+    'provide no namespace the route %s never reads',
+    (route) => {
+      const readers = [route, ...routesInside(route)];
+      const read = new Set(
+        readers.flatMap((reader) => (ANALYSIS.uses.get(reader) ?? []).map((use) => use.namespace)),
+      );
+      const inherited = new Set(
+        ANALYSIS.providers
+          .filter((provider) => provider.route === route && provider.parent !== null)
+          .flatMap((provider) => [...CLIENT_NAMESPACES[provider.parent as ClientMessagesRoute]]),
+      );
+      const unused = CLIENT_NAMESPACES[route as ClientMessagesRoute].filter(
+        (namespace) => !read.has(namespace) && !inherited.has(namespace),
+      );
+
+      expect(unused).toEqual([]);
     },
   );
 });

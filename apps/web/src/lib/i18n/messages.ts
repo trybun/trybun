@@ -19,7 +19,6 @@ const ROOT = ['app', 'errorPage', 'ui'] as const satisfies (keyof WebMessages)[]
 /** `QueryErrorAlert` and `QueryErrorRetry`: wherever a client query may fail. */
 const QUERY_ERROR = ['queryError', 'rateLimited'] as const satisfies (keyof WebMessages)[];
 const SHELL = [...ROOT, 'appShell', 'help', 'languages', 'productTours', ...QUERY_ERROR] as const;
-const PORTAL = [...SHELL, 'attachments', 'comments', 'errors', 'portal', 'tickets'] as const;
 
 /**
  * The namespaces the client components of a route use, by the layout whose
@@ -37,14 +36,15 @@ export const CLIENT_NAMESPACES = {
   /** `app/sign-in/layout.tsx` */
   signIn: [...ROOT, 'signIn'],
   /**
-   * `app/setup/layout.tsx`, with the error of a failed query (`QueryErrorAlert`, `QueryErrorRetry`).
+   * `app/setup/layout.tsx`, with the error of a failed query (`QueryErrorAlert`, `rateLimited`);
+   * no view of the wizard offers Try again (`QueryErrorRetry`).
    */
-  setup: [...ROOT, 'errors', 'languages', ...QUERY_ERROR, 'setup'],
+  setup: [...ROOT, 'errors', 'languages', 'rateLimited', 'setup'],
   /**
    * `app/invitations/layout.tsx`, with the error of a failed query (`QueryErrorAlert`,
-   * `QueryErrorRetry`).
+   * `rateLimited`); the page of an invitation offers no Try again (`QueryErrorRetry`).
    */
-  invitations: [...ROOT, 'errors', 'invitations', ...QUERY_ERROR],
+  invitations: [...ROOT, 'errors', 'invitations', 'rateLimited'],
   /**
    * `AccountShell` of `app/(team)/layout.tsx`, `app/(portal)/layout.tsx` and `app/help/layout.tsx`:
    * the application shell, its menus, the product tours and the error of a failed query
@@ -52,20 +52,20 @@ export const CLIENT_NAMESPACES = {
    */
   shell: SHELL,
   /** `app/(portal)/portal/layout.tsx`: the portal views and their toasts. */
-  portal: PORTAL,
+  portal: [...SHELL, 'attachments', 'comments', 'errors', 'portal', 'tickets'],
   /** `app/(team)/admin/layout.tsx` */
   administration: [...SHELL, 'administration'],
   /** `app/(team)/admin/accounts/layout.tsx` */
-  accounts: [...SHELL, 'administration', 'errors', 'invitations', 'users'],
+  accounts: [...SHELL, 'administration', 'errors', 'invitations', 'users', 'userStates'],
   /** `app/(team)/admin/organizations/layout.tsx` */
-  organizations: [...SHELL, 'administration', 'errors', 'organizations'],
+  organizations: [...SHELL, 'administration', 'errors', 'organizations', 'userStates'],
   /** `app/(team)/projects/layout.tsx` */
   projects: [...SHELL, 'errors', 'invitations', 'projects'],
   /**
-   * `app/(team)/tickets/layout.tsx`: the team ticket views and their toasts. The portal's texts
-   * come along, because the ticket feature holds the portal views too.
+   * `app/(team)/tickets/layout.tsx`: the team ticket views and their toasts. The portal views of
+   * the ticket feature render only under `portal`, so its texts stay there.
    */
-  tickets: [...PORTAL],
+  tickets: [...SHELL, 'attachments', 'comments', 'errors', 'tickets'],
   /** `app/(team)/settings/layout.tsx` and `app/(portal)/portal/settings/layout.tsx` */
   settings: [...SHELL, 'errors', 'users'],
 } as const satisfies Record<string, readonly (keyof WebMessages)[]>;

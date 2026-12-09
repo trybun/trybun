@@ -777,12 +777,6 @@
         "team": "Zespół",
         "end_user": "Użytkownik"
       },
-      "states": {
-        "invited": "Zaproszony",
-        "active": "Aktywny",
-        "deactivated": "Dezaktywowany",
-        "anonymized": "Zanonimizowany"
-      },
       "name": "Imię i nazwisko",
       "email": "Adres e-mail",
       "administrator": "Administrator",
@@ -823,6 +817,12 @@
       "saving": "Zapisywanie…",
       "saved": "Ustawienia zapisane."
     }
+  },
+  "userStates": {
+    "invited": "Zaproszony",
+    "active": "Aktywny",
+    "deactivated": "Dezaktywowany",
+    "anonymized": "Zanonimizowany"
   },
   "invitations": {
     "link": {

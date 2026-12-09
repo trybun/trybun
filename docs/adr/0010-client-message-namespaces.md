@@ -1,7 +1,7 @@
 # 0010 – Texts in the browser by route
 
 - Status: accepted
-- Date: 2026-10-27
+- Date: 2026-10-27, amended by the maintainer on 2026-12-09 with #729 (see "Amendments")
 - Deciders: the maintainer (`@dtk7c2`)
 - Specification: [§2.9](../spec/02-agent-rules.md), [§13.1](../spec/13-non-functional.md), [§18.5](../spec/18-code-patterns.md)
 - Issue: [#139](https://github.com/trybun/trybun/issues/139)
@@ -39,3 +39,12 @@ Which texts does a page pass to its client components?
 
 - **Messages per client component**: the smallest payload, but every component gets a second way to read texts and loses typed `useTranslations` keys – two patterns for one problem.
 - **Keep the whole catalogue**: no work, but every feature adds to every page and the budget of [§2.9](../spec/02-agent-rules.md) is missed more often.
+
+## Amendments
+
+Decided by the maintainer on 2026-12-09 in [#729](https://github.com/trybun/trybun/pull/729) (comments 7556624419, 7557916651), after `UserStateBadge` of the `users` feature, rendered by the members of an organization, showed its key on the `organizations` route and only the E2E server log revealed it:
+
+1. **The check follows the import graph.** `messages.spec.ts` no longer maps a feature's folder to its routes. `apps/web/test/i18n/client-namespaces.ts` follows the imports (TypeScript compiler API: static imports, re-exports and `import()`, not type-only imports) from every module that calls `pickClientMessages(…, '<route>')` – a layout or a component a layout renders, as `AccountShell` – and from the segment files under it; a module is a client module when it starts with `'use client'` or a client module imports it, and only those count. The check fails when a route does not provide a namespace one of its client modules reads, naming the chain of imports; when a namespace of a route's own (not its parent's) is read neither under it nor under a route inside it; and on what it cannot decide: a namespace or an `import()` that is not a literal string, `useTranslations()` without a namespace, a segment without a provider above it. This replaces both "Bad" consequences above: a component used outside its feature is detected, and only client modules count.
+2. **No route keeps a namespace it does not read.** The rule "every route with `QueryErrorAlert` also provides `queryError`" goes, as the check now knows which route renders `QueryErrorRetry`: `setup` and `invitations` provide `rateLimited` only, and `tickets` no longer provides `portal` (the portal views render only under `portal`).
+3. **A label shared across features has a namespace of its own**, provided by every route that renders it, like `queryError` and `rateLimited`: `userStates` for the state of an account (`UserStateBadge`, the state filter of the accounts).
+4. Runtime checks of missing messages (component tests with a route's messages, E2E on browser console errors) come in addition, not instead: [#730](https://github.com/trybun/trybun/issues/730).
