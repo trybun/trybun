@@ -51,13 +51,13 @@ The patterns below follow the maintainer's answers to the open questions and to 
   | `/tickets/[identifier]`, `/tickets/new` | Tickets › the ticket's identifier and title / New ticket |
   | `/projects/[projectId]` | Projects › the project |
   | `/projects/[projectId]/settings` | Projects › the project › Settings |
-  | `/admin/accounts`, `/admin/organizations`, `/admin/about` | Administration › the page |
-  | `/admin/organizations/[organizationId]` | Administration › Organizations › the organization |
+  | `/admin/organizations/[organizationId]` | Organizations › the organization |
   | `/help/[...slug]` | Help › the topic |
-  | `/portal/projects/[projectId]` | Home › the project |
-  | `/portal/projects/[projectId]/tickets/new` | Home › the project › New ticket |
-  | `/portal/tickets/[identifier]` | My tickets › the ticket's identifier |
-  | `/portal/tickets/[identifier]/resolution-confirmation` | My tickets › the ticket's identifier › Confirm resolution |
+  | `/portal/projects/[projectId]/tickets/new` | the project › New ticket |
+  | `/portal/tickets/[identifier]` | My tickets › the ticket's identifier and title |
+  | `/portal/tickets/[identifier]/resolution-confirmation` | My tickets › the ticket's identifier and title › Confirm resolution |
+
+  The tab pages of Administration (`/admin`, `/admin/accounts`, `/admin/organizations`, `/admin/about`) are one flat level under `TabNav` and get no trail; on an organization's page "Organizations" links to its tab. The portal's project home gets no trail: `/portal` redirects to it when the person has one active project (§5.7), so a "Home" crumb would lead back to the same page.
 
 - **Phones:** the bottom bar stays (visible navigation, NN/g); at most five items.
 - **Landmarks:** the skip link and landmarks stay; the navigation label drops the role word ("Main" / „Główna").
@@ -102,8 +102,8 @@ The patterns below follow the maintainer's answers to the open questions and to 
 - **`Empty`** (status and a way on) for an **empty list or view**, with three variants: first use (the create action only when permitted), no results from filters or search ("Clear filters", never "Create"), error (the existing `QueryErrorAlert`). It replaces the whole list including its headers. **`EmptyText`** stays only for a small empty section inside a page (for example "No attachments"); **`Notice`** stays for messages that are not about emptiness. The three are different problems, each with one pattern in §18.2. Closes #412.
 - **`InfiniteListState`:** the first-page loading, error with retry and "Show more" of a paged list in one part. Closes #620; covers #608 (feedback while retrying) and #626 (the alert of another list at the focus move).
 - **Loading** (question 10): nothing under about 1 s. Route loads show skeletons of the page's content through `loading.tsx` with `Skeleton` of `@trybun/ui`; inside lists the text status with `aria-busy` on the region stays.
-- **Pending button** (review 1, Primer's pattern): `Button` gets a `pending` state – the label stays, a spinner takes the icon's place, the button is `aria-disabled` and keeps focus, and a message ("Signing out…", "Loading more tickets…") is placed in a polite live region that exists from page load. `QueryLoadMore` uses it instead of its own "Loading…" label. It replaces the 15 hand-written label ternaries. Covers #425.
-- **Undo toasts** (question 11): one `undoToast` helper with a 10 s timeout, pausing on hover, focus and window blur (Base UI). Each consumer has another way to the same result, which is the exemption of WCAG 2.2.1: a ticket field – choosing the previous value; archiving a project or an organization – **Unarchive** in its danger zone; removing a member – adding them again. A member whose e-mail address is unknown gets no Undo today (`organization-members.tsx`), and keeps none. No success toast where the change is visible in place.
+- **Pending button** (review 1, Primer's pattern): `Button` gets a `pending` state – the label stays, a spinner takes the icon's place, the button is `aria-disabled`, keeps focus and keeps today's 65 % dimming of a pending action (§18.5), and a message ("Signing out…") is placed in one polite announcer of `features/app-shell`, rendered by the shell from page load. `QueryLoadMore` keeps its own polite status of §18.5 (checked with a screen reader in #607: "Loading…" during the read, then the count, "all shown" or the offline text) as its only live region; only its button changes, from the "Loading…" label to "Show more" with the spinner. It replaces the 15 hand-written label ternaries. Covers #425, whose expected result (the label becomes "Signing out…") this pattern replaces.
+- **Undo toasts** (question 11): one `undoToast` helper with a 10 s timeout, pausing on hover, focus and window blur (Base UI). Each consumer has another way to the same result, which is the exemption of WCAG 2.2.1: a ticket field – choosing the previous value; archiving a project – **Unarchive** in the project's danger zone; archiving an organization – **Unarchive** on the archived organization's banner; removing a member – adding them again. A member whose e-mail address is unknown gets no Undo today (`organization-members.tsx`), and keeps none. No success toast where the change is visible in place.
 - **`Timestamp`** (#616): the exact time also on focus and touch, not only in `title`; relative times update.
 - **`ConfirmDialog`** (question 13) on Base UI `AlertDialog`: initial focus on Cancel, a short plain description, no closing by an outside press, and no closing while the action is pending (#616). When the element that opened it is gone (an invitation removed from the list), focus goes to the list's heading (#388, APG).
 
@@ -134,30 +134,32 @@ The patterns below follow the maintainer's answers to the open questions and to 
 
 #### Portal
 
-- "My tickets" gets a status filter (question 14): Open / Closed (`resolved` and `closed` are closed), plus "Awaiting your reply". It is a new parameter of `GET /api/v1/tickets` that end users may send (`publicStatus=open|closed|awaiting_reply`), filtered on the server so that cursor paging stays correct; the other filters stay team-only (§8.1).
-- The portal uses the same `StatusBadge`, `Empty` and filter chips as the team, at its reading density.
+- "My tickets" gets a state filter (question 14 and review 2, maintainer): the parameter `state` of `GET /api/v1/tickets` takes one value – `open` (every public status but `resolved` and `closed`), `awaiting_reply` (the public status `awaiting_reply`) or `closed` (`resolved` and `closed`); without it every ticket is listed. End users may send it together with `involvement=mine` and `projectId`; it is filtered on the server, so cursor paging stays correct, and the order of "My tickets" stays (awaiting a reply first, §5.7). Team accounts keep the status filter of §8.1 and get `422 field.unrecognized` for `state`. The name `state` avoids the public status `closed`, which means only `rejected` and `duplicate` (§4.2).
+- The portal shows it as link tabs (`TabNav`) "All / Open / Awaiting your reply / Closed", kept in the URL (`?state=`).
+- The portal uses the same `StatusBadge` and `Empty` as the team, at its reading density. Its root without an active project (§5.7) is an `Empty` without an action, not a `Notice` (review 2, maintainer).
+- List keys and the character-key switch are for the team only; the timeline event layout applies to both, in the portal at its reading size (review 2, maintainer).
 
 #### Character-key preference
 
-- The switch of question 8 is a typed, non-null column of `users` (on by default), read and changed through `GET/PATCH /users/me` (§18.2). This specification adds the preference and the switch in account settings; the list keys use it. The `?` sheet comes with the palette (S2-05).
+- The switch of question 8 is a typed, non-null column of `users` (on by default), read and changed through `GET/PATCH /users/me` (§18.2). This specification adds the preference and the switch in the team's account settings (`/settings`); the list keys use it. The `?` sheet comes with the palette (S2-05).
 
 #### Order of the implementation pull requests
 
-Small pull requests, each with its ADR where it changes a catalogue pattern:
+Small pull requests. Each one updates the rows of "Changes to the system specification" that it makes true (Rule 8) and, where it changes a catalogue pattern, the catalogue, the reference implementation, the affected skills and its ADR approved by the maintainer (Rule 12). Each refers to #719 with `Refs`; the last one sets this specification to `implemented`, moves it to `implemented/` and carries `Closes #719` (`.ai/specs/README.md`).
 
-1. `StatusBadge`, `PriorityBadge`, `UserStateBadge` (status icons, tones).
-2. `PersonName`, the account state in person references (#727).
-3. `Empty`, `InfiniteListState`, `Skeleton` with `loading.tsx` (#412, #620, #608, #626).
-4. `Button` pending and `QueryLoadMore` (#425); `undoToast` (10 s).
-5. `ConfirmDialog` on `AlertDialog` (#614, #388, #616); `Timestamp` (#616).
-6. `PageContainer`, `StandalonePage` (#423), `FormActions`.
-7. `Breadcrumbs` replacing `BackLink`; navigation label; #633.
-8. Tabs (#635, #634); `UrlStateTabs`; `SearchField`; `ActionsMenu`; `LanguageSelect`, `TimeZonePicker`.
-9. List: result count, sticky bulk bar, list keys with the character-key preference; #629, #576.
-10. Detail view: property rows with searchable pickers; timeline event layout.
-11. `Switch` state word (#630), density (#667), reduced motion (#530), pointer cursor (#411).
-12. Portal status filter (API and UI).
-13. Story tests and docs: #628, #671, #499, #532; the system specification text of the table below.
+1. `StatusBadge`, `PriorityBadge`, `UserStateBadge` (status icons, tones) – §4.2, §18.2.
+2. `PersonName`, the account state in person references (#727) – §7.4, §18.2.
+3. `Empty` (also the empty portal root), `InfiniteListState`, `Skeleton` with `loading.tsx` (#412, #620, #608, #626) – §18.2 (`Empty`, `EmptyText`, `Notice`, `InfiniteListState`, `Skeleton`), §18.5.
+4. `Button` pending with the shell's announcer, and `QueryLoadMore` (#425); `undoToast` (10 s) – §18.2, §18.5, §8.6 (2.2.1 reasoning).
+5. `ConfirmDialog` on `AlertDialog` (#614, #388, #616); `Timestamp` (#616) – §18.2.
+6. `PageContainer`, `StandalonePage` (#423; how the error page learns of a session is decided in this pull request), `FormActions` – §18.2.
+7. `Breadcrumbs` replacing `BackLink`; navigation label; #633 – §2.9, §18.2, §18.6 ("Where a shared part lives").
+8. Tabs (#635, #634); `UrlStateTabs`; `SearchField`; `ActionsMenu`; `LanguageSelect`, `TimeZonePicker` – §18.2.
+9. List: result count, chips' accessible names, sticky bulk bar, list keys with the character-key preference; #629, #576 – §8.1, §8.4, §7.4 (preference), §13.4, §2.9 (table scroll).
+10. Detail view: property rows with searchable pickers; timeline event layout (team and portal) – §8.6, §18.2 (`TimelineEvent`).
+11. `Switch` state word (#630), density (#667), reduced motion (#530), pointer cursor (#411) – §13.4, §18.6.
+12. Portal state filter, API and UI – §5.7, §8.1.
+13. What belongs to no step: the remaining stale places of the research note, §2.14 (#671), §6.2 (the palette key inside the editor, with the §8.4 pattern), `docs/brand/README.md`; story tests and docs #628, #499, #532. This pull request marks the specification `implemented` and closes #719.
 
 ### Patterns for later tasks
 
@@ -200,16 +202,16 @@ These tasks build their feature on the patterns below; this specification does n
 | §2.9 | The pattern table: tables do not scroll sideways from the tablet width on (as §8.1 and §18.2); the board row names the "Move to…" menu and the column picker; breadcrumbs on deep pages |
 | §2.14 | Names the touch and fractional-pixel-ratio story runs (#671) |
 | §4.2 | The tone and icon of each internal and public status |
-| §5.7 | "My tickets" filters by Open / Closed and "Awaiting your reply" |
+| §5.7 | "My tickets" filters by state (All / Open / Awaiting your reply / Closed); the root without an active project is an `Empty` |
 | §6.2 | The editor's link key and the palette's key inside the editor (Ctrl+Alt+K / Cmd+Option+K) |
 | §7.4 | Person references carry the account state; "Deleted user" only for anonymized accounts; the character-key preference of an account |
-| §8.1 | The end-user parameter `publicStatus` as the one filter end users may send; result count with its announcement; list keys; sticky bulk bar; personal saved views in a Views menu or page |
+| §8.1 | `state` as the only filter end users may send besides `projectId`, with `involvement=mine`; result count with its announcement; list keys; sticky bulk bar; personal saved views in a Views menu or page |
 | §8.2 | The "Move to…" menu as the single-pointer alternative, the announcement, the focus after a move, the column structure and the limit as text; no arrow-key mode |
 | §8.4 | The key inside the editor; the `?` sheet; the character-key switch, on by default, stored per account |
 | §8.6 | Property rows with searchable pickers; the timeline event layout; internal-note tint by token names (`bg-warning-subtle`, `border-warning-border`) instead of `/NN` mixes; the later peek; the 10 s Undo toast and its WCAG 2.2.1 reasoning |
 | §13.4 | The character-key switch (WCAG 2.1.4), the move alternative (2.5.7), reduced motion and the touch-laptop density by name |
-| §18.2 | New rows: `Breadcrumbs` (replaces `BackLink`), `Empty` against `EmptyText` and `Notice`, `StatusBadge` as the only status rendering, `PersonName`, `PageContainer`, `StandalonePage`, `FormActions`, `SearchField`, `ActionsMenu`, `UrlStateTabs`, `InfiniteListState`; changed rows: `Timestamp`, `ConfirmDialog` |
-| §18.5 | Route loads with skeletons through `loading.tsx`; inside lists the text status with `aria-busy`; the pending button; the Undo toast of 10 s |
+| §18.2 | New rows: `Breadcrumbs`, `Empty`, `StatusBadge` (the only status rendering), `PriorityBadge`, `UserStateBadge`, `PersonName`, `PageContainer`, `StandalonePage`, `FormActions`, `SearchField`, `ActionsMenu`, `UrlStateTabs`, `LanguageSelect`, `TimeZonePicker`, `InfiniteListState`, `Skeleton`, `undoToast`, `Button` pending; changed rows: `EmptyText` (a small empty section only), `Notice` (no longer the empty portal), `TimelineEvent` (one line), `QueryLoadMore` (spinner on its button), `Timestamp`, `ConfirmDialog`; removed row: `BackLink`, also from the §18.6 list "Where a shared part lives" |
+| §18.5 | Route loads with skeletons through `loading.tsx`; inside lists the text status with `aria-busy`; the pending button and the shell's announcer; `QueryLoadMore`'s button with the spinner; the Undo toast of 10 s |
 | §18.6 | The touch-target rule with the new media query; `Switch` with its state word; the pointer cursor; reduced motion |
 | [`docs/brand/README.md`](../../docs/brand/README.md) | The token table is approved and implemented, not "proposed" |
 
@@ -297,7 +299,7 @@ Every question has an answer. Each names the options, the recommendation and its
 - [ ] Every part of "Delivered here" is implemented as the answers decide, and every copy it covers uses it; checked in each pull request by a search for the old pattern (for example no `BackLink`, no `PublicStatusBadge`, no `displayName ??` fallback outside `PersonName`).
 - [ ] Every status renders through `StatusBadge` in the team and the portal; a story test asserts a label, an icon and a tone per status, and that no two internal statuses share an icon.
 - [ ] The list keys act only while focus is inside the list and stop when the character-key preference is off (component test); letters match by `event.key`, tested with Polish key values.
-- [ ] The portal status filter is filtered on the server (`publicStatus`), with integration tests for each value and paging.
+- [ ] The portal state filter is filtered on the server (`state`), with integration tests for each value, with `involvement=mine` and `projectId`, for paging and for the `422` of a team account.
 - [ ] Every catalogue pattern changed here has an ADR approved by the maintainer (Rule 12).
 - [ ] Every linked issue is closed or decided in this specification.
 - [ ] The changes to the system specification are made, including the six stale places of the research note.
@@ -311,3 +313,4 @@ Every question has an answer. Each names the options, the recommendation and its
 - 2026-12-09 – Questions 12, 13 and 15–18 researched (research note section 3.11): 12 now has three cases, 15 now recommends the state text; #727 linked.
 - 2026-12-09 – The maintainer answered all 18 questions on the recommendations; "Proposed change" follows the answers.
 - 2026-12-09 – Review 1 (PR comment 7553323542): "Proposed change" split into "Delivered here" and "Patterns for later tasks", with an order of pull requests; the system-specification table completed (§2.14, §5.7, §6.2, §7.4, §18.2, §18.5, §18.6); maintainer decisions: the portal filter as an end-user API parameter, `Empty` for lists with `EmptyText` for small sections, the pending button after Primer, the timeline event layout of 2026-11-29, the search button with the palette, #423 here and #484 and #483 as own fixes; #389 moved out with them; breadcrumb trails, focus after a board move, the `new` icon, the 2.2.1 path of each Undo toast, ADRs per changed pattern and checkable acceptance criteria added.
+- 2026-12-09 – Review 2 (PR comment 7553700687): each implementation step updates its own rows of the system specification, and the last one closes #719; the portal filter is the parameter `state` with one value, shown as link tabs (maintainer); the empty portal root is an `Empty` (maintainer); list keys and the switch are team-only, the timeline layout applies to both (maintainer); the §18.2 rows completed; `QueryLoadMore` keeps its status and the other pending buttons use one announcer of the shell; the organization is unarchived from its banner; no trails on the Administration tabs and the portal project home; #423's session check is decided in its pull request.
