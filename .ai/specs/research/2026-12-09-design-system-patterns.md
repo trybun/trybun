@@ -1,7 +1,7 @@
 # Design-system layout and UX patterns – practice update and inventory
 
 - **Date:** 2026-12-09
-- **Kind:** dated update of [`2026-11-28-design-system-foundations.md`](2026-11-28-design-system-foundations.md) (its section 14 asks for an update, not a new survey): code inventory of Trybun at `affef34d`, and practice for the patterns of its section 10 and the questions 10, 11, 12, 16 and 18 of its section 12, which the foundations specification left open. Desk research by three AI agents in parallel (inventory; shell, view header, list, board, palette and keys; detail view, statuses, feedback, toasts and portal), with the key facts re-checked at their source by a fourth.
+- **Kind:** dated update of [`2026-11-28-design-system-foundations.md`](2026-11-28-design-system-foundations.md) (its section 14 asks for an update, not a new survey): code inventory of Trybun at `affef34d`, and practice for the patterns of its section 10 and the questions 10, 11, 12, 16 and 18 of its section 12, which the foundations specification left open. Desk research by three AI agents in parallel (inventory; shell, view header, list, board, palette and keys; detail view, statuses, feedback, toasts and portal), with the key facts re-checked at their source by a fourth, and the specification's questions 12, 13 and 15–18 by a fifth (section 3.11; Atlassian packages read with `npm pack`, never installed).
 - **Method:** primary sources (WCAG 2.2 Understanding documents, WAI-ARIA APG, MDN), design-system documentation (GOV.UK, Primer, Atlassian, Carbon), product documentation, changelogs and issue trackers (GitHub, Jira, Linear, Plane, Zendesk, JSM), practitioner write-ups searched for criticism on purpose (Roselli, O'Hara, Vágó, Higley), NN/g and Baymard. Plane's code read through `gh api` on branch `preview`; Base UI 1.9.0 read in `node_modules`.
 - **Reliability:** **(u)** marks what was seen only in a search summary or a community post. No assistive-technology or browser test was run; those are listed as gaps.
 - **Purpose:** input for the change specification [`2026-12-09-design-system-patterns.md`](../2026-12-09-design-system-patterns.md) (#719). This note is not a requirement.
@@ -131,6 +131,18 @@
 
 - **JSM Requests:** Open/Closed filter (by resolution, with known mismatches), created by me or as participant, search. **Zendesk:** filter by several statuses. Deflection while creating is standard (JSM, Zendesk, Freshdesk, Zammad).
 
+### 3.11 Questions 12, 13 and 15–18 of the specification
+
+Researched after the draft by a fifth agent, because the draft's recommendations were own reasoning.
+
+- **Person names (12):** one fixed tombstone for an erased account is universal: GitHub "ghost", GitLab "Ghost User", Jira Cloud "Former user" (JRACLOUD-72687: not always applied), Zendesk "Permanently Deleted User"; Slack shows "@deactivateduser" only after the profile is deleted. An account without a name shows an identifier: Zendesk derives a name from the e-mail address, JSM shows the e-mail of a portal-only customer (JSDCLOUD-10815). GOV.UK has no guidance. Trybun shows "Deleted user" whenever `displayName` is null (`ticket-field-panel.tsx:116`, `ticket-list-columns.tsx:99`, `activity-timeline.tsx`, `assignee-control.tsx`), although null names exist for accounts that are not anonymized (#727).
+- **Confirmation dialog (13):** APG alert dialog names "action confirmation prompts"; the APG modal dialog note advises focus on the least destructive action for steps that are not easily reversible. Base UI 1.9.0 `AlertDialog` (source) sets `role="alertdialog"`, modal, no dismissal by an outside press, Escape closes, `aria-describedby` from `Description`, initial focus on the first tabbable element. Primer `ConfirmationDialog`: `alertdialog`, focus on Cancel for danger. Carbon: `role="dialog"`, Cancel focused. NN/g (2018): no default "Yes". Criticism: uneven announcement of descriptions (WebKit 262895, Firefox 2017159; JAWS reads twice per a Pega note); no source says `alertdialog` harms users.
+- **Switch state text (15):** the APG switch example displays "a text equivalent of the state (on or off) … adjacent to the graphical state indicator", `aria-hidden`; Microsoft (updated 2026-09): "use the default On and Off labels when you can"; Primer ToggleSwitch has a status label; Carbon requires state text on default toggles; Apple offers system On/Off labels. NN/g (2018) warns that a single word can be taken for a label. shadcn, Base UI, Radix and Material Web show none by default. GOV.UK has no switch; a 2021 proposal (alphagov/govuk-design-system#5843) reports users with low digital confidence understood toggles.
+- **Density on touch laptops (16):** Media Queries 4: `pointer` is the primary device as the browser decides, `any-pointer` the union. Firefox on Windows reports `coarse` on many touch laptops (bugs 1747942, 1949734), Chrome `fine`; Mozilla's developer calls `any-pointer` "more practical"; web.dev "Accessible tap targets" uses `any-pointer: coarse`. iPad with a trackpad does not match `pointer: fine` (WebKit 209292). WCAG 2.5.8 needs 24 px, which compact sizes meet; 44 px is Trybun's own rule. No design system found switches density by pointer automatically.
+- **Reduced motion (17):** WCAG 2.3.3 (AAA) Understanding: motion animation does not include changes of colour or opacity. Apple HIG: replace x-, y- and z-axis transitions with fades; MDN's example swaps scaling for a dissolve; WebKit (Craig, 2017): "Don't Reduce Too Much". Atlassian and Primer turn all motion off. web.dev warns that a blanket `animation: none` breaks code waiting for `animationend`. `tw-animate-css` 1.4.0 and Base UI 1.9 have no reduced-motion rule.
+- **Pointer cursor (18):** CSS UI 4: `pointer` indicates a link. Tailwind 4 sets `cursor: default` on buttons and documents the rule to restore `pointer` (from tailwindcss#8961); shadcn makes it opt-in (`init --pointer`, 2026-04). Primer React, GOV.UK Frontend and Atlassian's `Pressable` ship `cursor: pointer` (checked in their source or packages). Adam Silver (2016) argues for the arrow; Hidde de Vries (2016): consistency within one site matters most.
+- **Gaps:** no device test on a touch laptop or an iPad with a trackpad; no screen-reader test of the alert dialog or the hidden state word; the peer-reviewed Al-Jasim and Murano (2023) study on switches could not be opened.
+
 ## 4. Disagreements
 
 - Peek by default (Plane, Jira) against full page with an optional peek (Linear, GitHub); Jira's own users push back.
@@ -139,6 +151,10 @@
 - Toasts with actions: acceptable with pause and an alternative path (Base UI, WCAG 2.2.1 exemption, Vágó) against no toasts (Primer, GOV.UK, Roselli).
 - Character keys on by default (GitHub, Jira) against off by default (Gmail).
 - Number of status colours: Carbon's five or six against up to seven for IT domains (uxdesign.cc, u).
+- Confirmation dialog role: `alertdialog` (APG, Primer, React Aria) against `dialog` (Carbon).
+- Switch state text: one state word (APG example, Windows, Primer) against both words (NN/g) against none (shadcn, Base UI defaults).
+- Reduced motion: fades stay (Apple, MDN, WCAG definition) against all motion off (Atlassian, Primer).
+- Density media feature: `pointer` (Media Queries 4 example) against `any-pointer` (web.dev, Mozilla).
 
 ## 5. Gaps
 

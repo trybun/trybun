@@ -6,7 +6,7 @@
 | Created | 2026-12-09 |
 | Plan task | – |
 | System specification sections | §2.9, §4.2, §8.1, §8.2, §8.4, §8.6, §13.4, §18.2, §18.5, §18.6; [`docs/brand/README.md`](../../docs/brand/README.md) |
-| Related issues / PRs | #719; research [`research/2026-12-09-design-system-patterns.md`](research/2026-12-09-design-system-patterns.md) and [`research/2026-11-28-design-system-foundations.md`](research/2026-11-28-design-system-foundations.md); foundations [`implemented/2026-11-28-design-system-foundations.md`](implemented/2026-11-28-design-system-foundations.md); #635, #634, #633, #629, #628, #630, #616, #626, #608, #620, #667, #530, #411, #614, #576, #534, #532, #671, #412, #425, #423, #484, #388, #389, #483, #499, #509, #555, #490, #632 |
+| Related issues / PRs | #719; research [`research/2026-12-09-design-system-patterns.md`](research/2026-12-09-design-system-patterns.md) and [`research/2026-11-28-design-system-foundations.md`](research/2026-11-28-design-system-foundations.md); foundations [`implemented/2026-11-28-design-system-foundations.md`](implemented/2026-11-28-design-system-foundations.md); #635, #634, #633, #629, #628, #630, #616, #626, #608, #620, #667, #530, #411, #614, #576, #534, #532, #671, #412, #425, #423, #484, #388, #389, #483, #499, #509, #555, #490, #632, #727 |
 
 ## Context
 
@@ -98,7 +98,7 @@ The patterns below follow the recommendations of the open questions; the maintai
 |---|---|---|
 | `PageContainer` (widths: form, reading, list) and `StandalonePage` | `@trybun/ui`; `StandalonePage` in `features/app-shell` | hand-written page widths, 8 standalone `<main>` (#423) |
 | `FormActions` | `@trybun/ui` | 4 identical footers, 37 `w-full md:w-fit`, `md:mt-6` |
-| `PersonName` and one wording per case | `features/users` | 30 fallbacks in six wordings (question 12) |
+| `PersonName` and the wording of question 12 | `features/users` | 30 fallbacks in six wordings; #727 |
 | `UrlStateTabs` | `features/app-shell` | two state-tab files |
 | `LanguageSelect`, `TimeZonePicker` | `features/users` | two different time-zone controls |
 | `SearchField` | `@trybun/ui` | 4 search fields |
@@ -138,7 +138,8 @@ The patterns below follow the recommendations of the open questions; the maintai
 | #532 | `SDLC.md` | implemented here (only its `SDLC.md` part remains) |
 | #534 | agent test on the board | stays with S1-14 |
 | #509 | Lighthouse budget of the board | stays with S1-14 |
-| #388, #389 | `ConfirmDialog` focus and closing | implemented here with the confirmation part |
+| #388, #389 | `ConfirmDialog` focus and closing | implemented here with question 13 |
+| #727 | person names | implemented here with question 12 |
 | #484, #483 | rate-limit feedback | implemented here with `Notice` and `StatusText` |
 | #499 | review checklist | implemented here (`CODE_REVIEW.md` checks loading, error and refused states) |
 | #555, #490, #632 | – | outside this specification; linked for context |
@@ -162,7 +163,7 @@ New glossary terms: none.
 
 ## Open questions
 
-Implementation must not start until every question has an answer. Each names the options, the recommendation and its reason; the research note holds the sources. Questions 12, 13 and 15–18 are not researched yet: their recommendations are own reasoning until the research note gets a section on them.
+Implementation must not start until every question has an answer. Each names the options, the recommendation and its reason; the research note holds the sources.
 
 1. **Header contents.**
    - **Options:** (a) search button, New ticket, notifications, help, user menu in the top bar (GitHub, Jira, Plane); (b) everything in the sidebar, no top bar (Linear).
@@ -209,34 +210,33 @@ Implementation must not start until every question has an answer. Each names the
     - **Recommendation: (a)**, and no success toast where the change is visible in place (Primer). Base UI's own Undo example uses 10 s; the alternative path is the exemption the 2.2.1 Understanding document names.
     - **Answer:** pending.
 12. **Person-name wording.**
-    - **Options:** (a) two wordings: "Deleted user" for an erased account, "No name yet" for an account without a name; (b) one wording for every case.
-    - **Recommendation (own reasoning; research pending): (a).** The two cases mean different things to the reader; six wordings today drift without reason.
+    - **Options:** (a) two wordings: "Deleted user" for an erased account, "No name yet" for an account without a name; (b) one wording for every case; (c) three cases: an erased (anonymized) account shows the one tombstone "Deleted user" (§13.2, glossary); an account without a name shows an identifier the viewer may see (e-mail address or GitHub login), and "No name yet" only where no identifier may be shown; no person at all shows "System" (`timeline.system`). "Unknown" stays only for a filter value whose lookup has not loaded, which is a data state, not a person.
+    - **Recommendation: (c).** Every compared product uses one fixed tombstone for erased accounts (GitHub "ghost", GitLab "Ghost User", Jira "Former user", Zendesk "Permanently Deleted User") and an identifier, not a placeholder, for an account without a name (Zendesk, JSM). (a) shows a placeholder where they show an identifier; (b) would call a living person deleted. The API exposes the account state, so that the UI never infers erasure from a missing name (#727).
     - **Answer:** pending.
 13. **Confirmation dialog role (#614).**
-    - **Options:** (a) `ConfirmDialog` becomes Base UI `AlertDialog` (`role="alertdialog"`) for destructive confirmations; (b) it stays a `Dialog`.
-    - **Recommendation (own reasoning; research pending): (a).** APG reserves `alertdialog` for interrupting messages that need a response, which a destructive confirmation is.
+    - **Options:** (a) `ConfirmDialog` on Base UI `AlertDialog` (`role="alertdialog"`, no dismissal by an outside press), with initial focus set explicitly on Cancel and a short plain description; (b) it stays a `Dialog`.
+    - **Recommendation: (a).** APG names "action confirmation prompts" as alert dialogs and advises focus on the least destructive action; Primer's `ConfirmationDialog` and React Aria do the same, and Carbon also focuses Cancel (with `role="dialog"`). A plain `Dialog` closes on an outside press, which no source wants for an irreversible step. Focus on Cancel today comes only from the DOM order. Screen-reader support of `alertdialog` descriptions is uneven (WebKit 262895, Firefox 2017159), so the description stays short and the role is checked with NVDA and VoiceOver.
     - **Answer:** pending.
 14. **Portal status filter.**
     - **Options:** (a) Open / Closed (`resolved` and `closed` are closed), plus "Awaiting your reply" (JSM); (b) the five public statuses as a multi-select (Zendesk).
     - **Recommendation: (a).** It is simpler for requesters, and Trybun's terminal set is explicit, which avoids JSM's known mismatch.
     - **Answer:** pending.
 15. **`Switch` state text (#630).**
-    - **Options:** (a) no On/Off text, the label states the setting (APG switch); (b) On/Off text next to the switch.
-    - **Recommendation (own reasoning; research pending): (a).** The APG switch pattern names the setting in the label and lets `aria-checked` carry the state; a visible text duplicates it.
+    - **Options:** (a) no state text, the unchanged label and `aria-checked` carry the state; (b) a translated "On" / "Off" word for the current state beside the control, `aria-hidden="true"`, the label unchanged.
+    - **Recommendation: (b).** The APG switch example itself shows the state as text beside the control, hidden from assistive technology; Windows ("use the default On and Off labels when you can"), Primer's ToggleSwitch, Carbon's Toggle and Apple's On/Off labels agree that a visible state helps people with low vision or cognitive disabilities. NN/g warns that one word can be read as a label, which a word placed after the control and a stable label reduce. shadcn and Base UI show none, which is a default, not a recommendation.
     - **Answer:** pending.
 16. **Compact density on touch laptops (#667).**
-    - **Options:** (a) keep `(pointer: fine)` – the primary pointer decides; (b) `(any-pointer: coarse)` turns compact off when any touch screen is present.
-    - **Recommendation (own reasoning; research pending): (b).** On a touch laptop the finger is a real input; 44 px targets there follow §2.9's intent.
+    - **Options:** (a) keep `(pointer: fine)`; (b) `(pointer: fine) and (not (any-pointer: coarse))`: compact only when no touch screen is present.
+    - **Recommendation: (b).** Browsers disagree on the primary pointer of a touch laptop (Firefox often reports `coarse`, Chrome `fine`), so (a) differs per browser on one device; web.dev and Mozilla's developer advise `any-pointer` for target sizes. A finger on a touch laptop then gets 44 px, the intent of §2.9. The cost: a touch laptop used with a mouse loses the compact density; a user density setting stays out of scope until a user asks (foundations non-goal).
     - **Answer:** pending.
 17. **Reduced motion (#530).**
-    - **Options:** (a) a targeted rule: zoom and slide stop, fades stay, under `prefers-reduced-motion: reduce`; (b) a blanket reset of all animation.
-    - **Recommendation (own reasoning; research pending): (a).** WCAG 2.3.3 targets motion; fades keep orientation without movement.
+    - **Options:** (a) a targeted rule under `prefers-reduced-motion: reduce`: zoom, slide and the switch-thumb movement stop, fades stay; (b) a blanket reset of every animation and transition; (c) every motion off and instant (Atlassian, Primer).
+    - **Recommendation: (a).** WCAG 2.3.3 excludes opacity from motion animation; Apple's HIG replaces movement with fades under Reduce Motion, and MDN's example does the same; the WebKit team warns "Don't Reduce Too Much". (b) also breaks code that waits for `animationend` (web.dev); (c) is credible and stricter, but removes the fades that keep orientation.
     - **Answer:** pending.
 18. **Pointer cursor (#411).**
-    - **Options:** (a) `cursor-pointer` on every enabled button-like control (Tailwind 3 behaviour, most web apps); (b) the default cursor on buttons (Tailwind 4 default, native platform convention).
-    - **Recommendation (own reasoning; research pending): (a).** Users of web apps expect it, and Tailwind 4's upgrade guide gives the rule to keep it.
+    - **Options:** (a) `cursor: pointer` on every enabled button-like control (the rule of Tailwind 4's upgrade guide); (b) the default arrow on buttons, and then also on links, for consistency (CSS UI 4, Apple HIG, Adam Silver).
+    - **Recommendation: (a).** The web design systems in use ship it: Primer, GOV.UK Frontend and Atlassian's `Pressable` set `cursor: pointer`. Today's mix (hand on links, arrow on buttons) is the worst case for both camps (Hidde de Vries); (b) would have to override the browser default of links. The extension to ARIA roles (tab, menu item, option, switch) is checked per component in the story tests.
     - **Answer:** pending.
-
 ## Acceptance criteria
 
 - [ ] Every pattern and shared part of "Proposed change" is implemented as the answers decide, and every copy it covers uses it.
@@ -250,3 +250,4 @@ Implementation must not start until every question has an answer. Each names the
 ## Changelog
 
 - 2026-12-09 – Created as a draft with 18 open questions (#719).
+- 2026-12-09 – Questions 12, 13 and 15–18 researched (research note section 3.11): 12 now has three cases, 15 now recommends the state text; #727 linked.
