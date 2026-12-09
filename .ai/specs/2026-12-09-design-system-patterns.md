@@ -1,6 +1,6 @@
 # Design-system layout and UX patterns in the Plane direction
 
-| | |
+|  |  |
 |---|---|
 | Status | `draft` |
 | Created | 2026-12-09 |
@@ -15,7 +15,7 @@ The foundations specification (#581, implemented 2026-12-07) gave Trybun the tok
 The research update [`research/2026-12-09-design-system-patterns.md`](research/2026-12-09-design-system-patterns.md) takes stock of Trybun at `affef34d` and reviews practice for each pattern. In short:
 
 - **The structure is unchanged since the foundations.** The header's `search` and `notifications` slots are empty, the team sees all nine ticket statuses as one grey badge without an icon while the portal shows colour and icon, and empty lists give no way on (#412).
-- **Twelve shared parts are still missing.** Their duplication remains: page widths written by hand in five sizes, eight standalone `<main>` shapes, 37 `w-full md:w-fit`, 30 person-name fallbacks in six wordings, five hand-written Undo toasts, two row-action menus.
+- **Twelve shared parts are still missing.** Their duplication remains: page widths written by hand in five sizes, eight standalone `<main>` shapes, 37 `w-full md:w-fit`, 29 person-name fallbacks in six wordings, five hand-written Undo toasts, two row-action menus.
 - **Board, palette and shortcuts are not built** (S1-14, S2-05). The system specification already fixes much of them (§8.2, §8.4, §2.9); what it lacks is the keyboard and pointer alternative to dragging, the character-key switch WCAG 2.1.4 requires, and the visual pattern.
 - **Six places of the system specification are stale or conflict** (research section 2).
 
@@ -29,143 +29,188 @@ The research update [`research/2026-12-09-design-system-patterns.md`](research/2
 
 ## Non-goals
 
-- **Building the board (S1-14), the command palette (S2-05), notifications (§6.6) and portal search (S2-03).** Those features have their own plan tasks and specifications. This specification fixes the patterns they must follow (questions 6, 7 and 8), so that they do not decide them again.
+- **Building the board (S1-14), the command palette with its `?` sheet and header search button (S2-05), notifications (§6.6), portal search (S2-03) and the peek.** Those features have their own plan tasks and specifications. This specification fixes the patterns they must follow ("Patterns for later tasks"), so that they do not decide them again.
 - **Showing the dark theme in the application.** It keeps its own specification (foundations non-goal).
 - **A user density setting and high-contrast themes** (foundations non-goal).
-- **Personal saved views.** §8.1 specifies them; their placement is question 3, their building stays with the plan.
+- **Personal saved views, the Display menu and grouping.** §8.1 specifies saved views; their placement is question 3, their building stays with the plan.
+- **#389, #484 and #483.** They are fixes of refusal and rate-limit handling, not design-system patterns; each stays its own issue.
 
 ## Proposed change
 
-The patterns below follow the maintainer's answers to the open questions.
+The patterns below follow the maintainer's answers to the open questions and to the decisions of review 1 (PR comment of 2026-12-09). The section has two parts: what this specification **delivers**, and the **patterns that later tasks follow** when they build their feature (S1-14 board, S2-05 palette, §6.6 notifications, personal saved views). Every catalogue pattern that changes gets an ADR, approved by the maintainer, in the pull request that changes it (Rule 12, §2.12).
 
-### App shell
+### Delivered here
 
-- **Header:** Trybun mark, a search button that opens the palette and shows its key (`Ctrl K` / `⌘K`), New ticket, notifications (when §6.6 is built), help and the user menu. The search button and notifications fill the existing slots.
-- **Side navigation:** the main destinations first. Favourites come with personal saved views, their consumer (question 2).
-- **Breadcrumbs:** only on pages two or more levels deep (project › ticket, settings › section), in a `nav` labelled "Breadcrumb" before `<main>`; on phones only the link to the parent (question 2).
+#### App shell
+
+- **Side navigation:** the main destinations first; favourites come later with personal saved views (question 2).
+- **Breadcrumbs** (question 2) on the pages two or more levels deep, in a `nav` labelled "Breadcrumb" before `<main>`; the current page is the last item, not a link, with `aria-current="page"`. On phones only the link to the parent shows, which is how `BackLink` looks today: `Breadcrumbs` replaces `BackLink` (one pattern, Rule 12). The trails:
+
+  | Route | Trail |
+  |---|---|
+  | `/tickets/[identifier]`, `/tickets/new` | Tickets › the ticket's identifier and title / New ticket |
+  | `/projects/[projectId]` | Projects › the project |
+  | `/projects/[projectId]/settings` | Projects › the project › Settings |
+  | `/admin/accounts`, `/admin/organizations`, `/admin/about` | Administration › the page |
+  | `/admin/organizations/[organizationId]` | Administration › Organizations › the organization |
+  | `/help/[...slug]` | Help › the topic |
+  | `/portal/projects/[projectId]` | Home › the project |
+  | `/portal/projects/[projectId]/tickets/new` | Home › the project › New ticket |
+  | `/portal/tickets/[identifier]` | My tickets › the ticket's identifier |
+  | `/portal/tickets/[identifier]/resolution-confirmation` | My tickets › the ticket's identifier › Confirm resolution |
+
 - **Phones:** the bottom bar stays (visible navigation, NN/g); at most five items.
 - **Landmarks:** the skip link and landmarks stay; the navigation label drops the role word ("Main" / „Główna").
-- **#633:** the current page gets a mark that is not colour alone (an indicator bar or weight) in both navigations, also in forced colours.
+- **#633:** the current page gets a mark that is not colour alone (an indicator bar and weight) in both navigations, also in forced colours.
 
-### View header
+#### View header and list
 
-- Predefined views stay link tabs (`TabNav`, `aria-current`).
-- Applied filters stay chips, each removable, plus "Clear filters"; a filter chip's accessible name includes field and values.
-- The result count is shown next to the view title and announced politely after a change (WCAG 4.1.3).
-- A Display menu (group by, order, properties) and a List/Board switch come with their consumers: grouping and the board (S1-14).
-- Personal saved views (§8.1) live in a "Views" menu or page, with starring into the side navigation; the predefined views stay tabs (question 3).
-- Operators other than "is" come when a user needs them.
-
-### List
-
+- Predefined views stay link tabs (`TabNav`, `aria-current`). #635: a disabled tab is dimmed and takes no hover (Base UI's `data-disabled`); #634: `Tabs` and `TabNav` draw the selected line with one width.
+- Applied filters stay chips, each removable, plus "Clear filters"; a chip's accessible name includes field and values.
+- The result count shows next to the view title and is announced politely after a change (WCAG 4.1.3).
 - The table with headers stays from 768 px, cards on phones (question 4). No `role="grid"`; no inline editing in cells.
 - Checkboxes stay visible; the bulk bar becomes sticky with "n selected" and "Clear selection".
-- List keys (question 4): J/K move between row title links, X toggles the row checkbox, Enter opens – active only while focus is inside the list, so they meet WCAG 2.1.4 by scope, and they obey the shortcut switch (question 8).
-- #629: the focus ring of `TableSortButton` is not clipped.
-- #576: a test keeps `bg-selected` on the selected card.
+- **List keys** (question 4): J/K move between the rows' title links, X toggles the row's checkbox, Enter opens – active only while focus is inside the list, so they meet WCAG 2.1.4 by scope, and they obey the character-key switch (question 8). J/K do not wrap at the ends of the list (APG).
+- #629: the focus ring of `TableSortButton` is not clipped. #576: a test keeps `bg-selected` on the selected card.
 
-### Board (pattern for S1-14)
-
-- Each card has one title link and a separate "…" menu button; the menu's "Move to…" lists the permitted statuses (§8.2: `rejected` and `duplicate` open their reason or link dialog). This is the single-pointer alternative WCAG 2.5.7 asks for.
-- After a move: a polite announcement ("ERP-12 moved to In progress") and focus back on the card's menu button in its new column.
-- Each column is a section with a heading that holds the name, the count and the soft limit as text ("5 / 4 – over the limit"), with an icon; never colour alone.
-- Phones: one column with a visible column picker; swipe only as an extra.
-- No arrow-key move mode and no collapsible columns (question 6).
-
-### Detail view
+#### Detail view
 
 - The full page stays the canonical view (§8.6).
-- Property rows: a label and a value; the value is a button opening a searchable picker; its accessible name holds field and value ("Status: In progress"). This replaces the form-style `FieldPicker` from 768 px; bottom sheets stay on phones.
-- A peek from the list comes only with keyboard row navigation of the list: on desktop (≥ 1280 px, fine pointer), as a non-modal labelled dialog with its own URL (Next.js intercepting route), focus on its title, Escape back to the row, and the same field panel as the page (question 5).
+- **Property rows:** a label and a value; the value is a button that opens a searchable picker; its accessible name holds field and value ("Status: In progress"). This replaces the form-style `FieldPicker` from 768 px; bottom sheets stay on phones.
+- **Timeline event** (decided by the maintainer on 2026-11-29 and confirmed in review 1): one line of an event icon, the actor in strong text, the change in muted text and the relative time, wrapping on phones – as in GitHub and Plane.
 
-### Status badge
+#### Status badge
 
-- One `StatusBadge` for the team and the portal with two data maps (internal and public), each status with a text label, an icon and a tone of the foundations' status quartets (question 9): neutral for `new`, `triage`, `rejected`, `duplicate` and `received`, `closed`; info for `todo`, `in_progress`, `in_verification` and `in_progress`; warning for `waiting_for_requester` and `awaiting_reply`; success for `done` and `resolved`. Each internal status has its own icon, told apart in greyscale; the progress circles are own icons on Lucide's grid. Danger stays free for SLA breaches and errors. It uses the subtle fill with the text token, so the icon needs no separate contrast check.
+- One `StatusBadge` for the team and the portal with two data maps (internal and public). Each status has a text label, an icon and a tone of the foundations' status quartets (question 9):
+
+  | Tone | Internal statuses | Public statuses |
+  |---|---|---|
+  | neutral | `new`, `triage`, `rejected`, `duplicate` | `received`, `closed` |
+  | info | `todo`, `in_progress`, `in_verification` | the public `in_progress` |
+  | warning | `waiting_for_requester` | `awaiting_reply` |
+  | success | `done` | `resolved` |
+
+  Icons, told apart in greyscale: `new` a dashed circle, `triage` a dotted circle, `todo` an empty circle, `in_progress` a half-filled circle, `in_verification` a three-quarter circle, `waiting_for_requester` a pause in a circle, `done` a check in a filled circle, `rejected` a slashed circle, `duplicate` two overlapping squares. The public statuses keep the icons of today's `PublicStatusBadge`. The progress circles are own icons on Lucide's 24-unit grid and stroke. The danger tone stays free among statuses (for SLA breaches and errors).
+
+- The badge uses the subtle fill with the text token (6.7:1 or more), so its icon passes 3:1 with it.
 - It replaces the grey team badge (`ticket-list-columns.tsx`), the status text of the timeline, and `PublicStatusBadge`.
-- A `PriorityBadge` follows the same pattern: label and icon, `critical` in the danger tone (question 9).
-- A `UserStateBadge` gives the user states one rendering in both account lists.
+- `PriorityBadge`: label and icon; `critical` in the danger tone.
+- `UserStateBadge`: one rendering of the user states in both account lists.
 
-### Feedback
+#### Feedback
 
-- **`Empty`** with three variants: first use (the create action only when permitted), no results from filters or search ("Clear filters", never "Create"), error (the existing `QueryErrorAlert`). It replaces the whole list including its headers. Closes #412.
+- **`Empty`** (status and a way on) for an **empty list or view**, with three variants: first use (the create action only when permitted), no results from filters or search ("Clear filters", never "Create"), error (the existing `QueryErrorAlert`). It replaces the whole list including its headers. **`EmptyText`** stays only for a small empty section inside a page (for example "No attachments"); **`Notice`** stays for messages that are not about emptiness. The three are different problems, each with one pattern in §18.2. Closes #412.
 - **`InfiniteListState`:** the first-page loading, error with retry and "Show more" of a paged list in one part. Closes #620; covers #608 (feedback while retrying) and #626 (the alert of another list at the focus move).
-- **Loading:** nothing under about 1 s. Route loads show skeletons of the page's content through `loading.tsx` (§18.5); inside lists the text status with `aria-busy` on the region stays (question 10).
-- **Undo toasts:** one `undoToast` helper with a 10 s timeout, pausing on hover, focus and window blur (Base UI); §8.6 records the WCAG 2.2.1 reasoning (the same change can be undone by choosing the previous value); no success toast where the change is visible in place (question 11).
-- **Button pending state:** `Button` gets a `pending` state (label kept, spinner, `aria-disabled`), replacing the 15 hand-written ternaries. Covers #425.
+- **Loading** (question 10): nothing under about 1 s. Route loads show skeletons of the page's content through `loading.tsx` with `Skeleton` of `@trybun/ui`; inside lists the text status with `aria-busy` on the region stays.
+- **Pending button** (review 1, Primer's pattern): `Button` gets a `pending` state – the label stays, a spinner takes the icon's place, the button is `aria-disabled` and keeps focus, and a message ("Signing out…", "Loading more tickets…") is placed in a polite live region that exists from page load. `QueryLoadMore` uses it instead of its own "Loading…" label. It replaces the 15 hand-written label ternaries. Covers #425.
+- **Undo toasts** (question 11): one `undoToast` helper with a 10 s timeout, pausing on hover, focus and window blur (Base UI). Each consumer has another way to the same result, which is the exemption of WCAG 2.2.1: a ticket field – choosing the previous value; archiving a project or an organization – **Unarchive** in its danger zone; removing a member – adding them again. A member whose e-mail address is unknown gets no Undo today (`organization-members.tsx`), and keeps none. No success toast where the change is visible in place.
+- **`Timestamp`** (#616): the exact time also on focus and touch, not only in `title`; relative times update.
+- **`ConfirmDialog`** (question 13) on Base UI `AlertDialog`: initial focus on Cancel, a short plain description, no closing by an outside press, and no closing while the action is pending (#616). When the element that opened it is gone (an invitation removed from the list), focus goes to the list's heading (#388, APG).
 
-### Shared parts
+#### Shared parts
 
 | Part | Package | Replaces |
 |---|---|---|
-| `PageContainer` (widths: form, reading, list) and `StandalonePage` | `@trybun/ui`; `StandalonePage` in `features/app-shell` | hand-written page widths, 8 standalone `<main>` (#423) |
+| `PageContainer` (widths: form, reading, list) | `@trybun/ui` | hand-written page widths |
+| `StandalonePage` | `features/app-shell` | 8 standalone `<main>` in 4 shapes; offers **Sign out** below **Try again** on the shell's error page when a session exists (#423) |
 | `FormActions` | `@trybun/ui` | 4 identical footers, 37 `w-full md:w-fit`, `md:mt-6` |
-| `PersonName` and the wording of question 12 | `features/users` | 30 fallbacks in six wordings; #727 |
+| `PersonName` | `features/users` | 29 fallbacks in six wordings (question 12, #727) |
 | `UrlStateTabs` | `features/app-shell` | two state-tab files |
 | `LanguageSelect`, `TimeZonePicker` | `features/users` | two different time-zone controls |
 | `SearchField` | `@trybun/ui` | 4 search fields |
 | `ActionsMenu` | `@trybun/ui` | two row menus with different icons and labels |
-| `StatusBadge`, `PriorityBadge`, `UserStateBadge` | `features/tickets`, `features/users` | above |
-| `Empty`, `InfiniteListState`, `undoToast`, `Button` pending | `@trybun/ui`; `InfiniteListState` in `features/app-shell` | above |
+| `Breadcrumbs` | `@trybun/ui` | `BackLink` |
+| `StatusBadge`, `PriorityBadge` / `UserStateBadge` | `features/tickets` / `features/users` | above |
+| `Empty`, `Skeleton`, `undoToast`, `Button` pending | `@trybun/ui` | above |
+| `InfiniteListState` | `features/app-shell` | above |
 
-`ConfirmDialog` is built on Base UI `AlertDialog`, with initial focus on Cancel and a short description (question 13). `Skeleton` joins `@trybun/ui` for question 10.
+#### Controls and motion
 
-### Controls and motion
+- **Person names** (question 12): an anonymized account shows "Deleted user"; an account without a name shows an identifier the viewer may see (e-mail address or GitHub login), and "No name yet" only where none may be shown; no person shows "System". "Unknown" stays only for a filter value whose lookup has not loaded. Person references in the API carry the account state, so the UI never infers erasure from a missing name (#727).
+- **`Switch`** (question 15): a translated "On" / "Off" word for the current state after the control, `aria-hidden`, the label unchanged (#630).
+- **Compact density** (question 16): `(width >= 80rem) and (pointer: fine) and (not (any-pointer: coarse))` instead of `(width >= 80rem) and (pointer: fine)` (#667).
+- **Reduced motion** (question 17): under `prefers-reduced-motion: reduce`, zoom, slide and the switch-thumb movement stop; fades stay (#530).
+- **Pointer cursor** (question 18): `cursor: pointer` on every enabled button-like control (#411).
 
-- **Person names (question 12):** an anonymized account shows "Deleted user"; an account without a name shows an identifier the viewer may see (e-mail address or GitHub login), and "No name yet" only where none may be shown; no person shows "System". The API exposes the account state (#727).
-- **`Switch` (question 15):** a translated "On" / "Off" word for the current state after the control, `aria-hidden`, the label unchanged (#630).
-- **Compact density (question 16):** `(pointer: fine) and (not (any-pointer: coarse))` (#667).
-- **Reduced motion (question 17):** under `prefers-reduced-motion: reduce`, zoom, slide and the switch-thumb movement stop; fades stay (#530).
-- **Pointer cursor (question 18):** `cursor: pointer` on every enabled button-like control (#411).
+#### Portal
 
-### Palette and shortcuts (pattern for S2-05)
-
-- The palette is a dialog with a combobox (APG): focus stays in the input, `aria-activedescendant` marks the option, results grouped with labels, text-editing keys untouched. Opened by Ctrl/Cmd+K and the header button; inside the GFM editor, where Ctrl+K inserts a link (§8.4), by Ctrl+Alt+K / Cmd+Option+K, as on GitHub.
-- A `?` sheet lists every shortcut; `aria-keyshortcuts` and `<kbd>` hints on actions.
-- Character-key shortcuts (single keys, `?`, sequences such as G then T) can be turned off (question 8). Browser keys (Ctrl+F, Ctrl+L …) are never taken over. Letters match by `event.key` and are tested with the Polish layout.
-
-### Portal
-
-- "My tickets" gets a status filter: Open / Closed (`resolved` and `closed` are closed), plus "Awaiting your reply" (question 14).
+- "My tickets" gets a status filter (question 14): Open / Closed (`resolved` and `closed` are closed), plus "Awaiting your reply". It is a new parameter of `GET /api/v1/tickets` that end users may send (`publicStatus=open|closed|awaiting_reply`), filtered on the server so that cursor paging stays correct; the other filters stay team-only (§8.1).
 - The portal uses the same `StatusBadge`, `Empty` and filter chips as the team, at its reading density.
+
+#### Character-key preference
+
+- The switch of question 8 is a typed, non-null column of `users` (on by default), read and changed through `GET/PATCH /users/me` (§18.2). This specification adds the preference and the switch in account settings; the list keys use it. The `?` sheet comes with the palette (S2-05).
+
+#### Order of the implementation pull requests
+
+Small pull requests, each with its ADR where it changes a catalogue pattern:
+
+1. `StatusBadge`, `PriorityBadge`, `UserStateBadge` (status icons, tones).
+2. `PersonName`, the account state in person references (#727).
+3. `Empty`, `InfiniteListState`, `Skeleton` with `loading.tsx` (#412, #620, #608, #626).
+4. `Button` pending and `QueryLoadMore` (#425); `undoToast` (10 s).
+5. `ConfirmDialog` on `AlertDialog` (#614, #388, #616); `Timestamp` (#616).
+6. `PageContainer`, `StandalonePage` (#423), `FormActions`.
+7. `Breadcrumbs` replacing `BackLink`; navigation label; #633.
+8. Tabs (#635, #634); `UrlStateTabs`; `SearchField`; `ActionsMenu`; `LanguageSelect`, `TimeZonePicker`.
+9. List: result count, sticky bulk bar, list keys with the character-key preference; #629, #576.
+10. Detail view: property rows with searchable pickers; timeline event layout.
+11. `Switch` state word (#630), density (#667), reduced motion (#530), pointer cursor (#411).
+12. Portal status filter (API and UI).
+13. Story tests and docs: #628, #671, #499, #532; the system specification text of the table below.
+
+### Patterns for later tasks
+
+These tasks build their feature on the patterns below; this specification does not build them.
+
+- **Header (S2-05, §6.6):** Trybun mark, a search button that opens the palette and shows its key (`Ctrl K` / `⌘K`), New ticket, notifications, help and the user menu (question 1). The search button comes with the palette, not before it; notifications with §6.6.
+- **View header (S1-14, personal views):** a Display menu (group by, order, properties) and a List/Board switch come with grouping and the board; personal saved views live in a "Views" menu or page with starring into the side navigation (question 3); operators other than "is" when a user needs them.
+- **Board (S1-14):**
+  - Each card has one title link and a separate "…" menu button; the menu's "Move to…" lists the permitted statuses (§8.2: `rejected` and `duplicate` open their reason or link dialog). This is the single-pointer alternative WCAG 2.5.7 asks for. No arrow-key move mode and no collapsible columns (question 6).
+  - After a move a polite announcement ("ERP-12 moved to In progress"). Focus goes to the card's menu button in its new column; when the card leaves the board (`rejected`, `duplicate`, or a `done` that waits for the requester's confirmation in another column), to the next card of its old column, else to that column's heading.
+  - Each column is a section with a heading that holds the name, the count and the soft limit as text ("5 / 4 – over the limit"), with an icon; never colour alone.
+  - Phones: one column with a visible column picker; swipe only as an extra.
+- **Peek (with list keyboard navigation):** desktop only, under the media rule of compact density; a non-modal labelled dialog with its own URL (Next.js intercepting route); focus on its title; Escape back to the row; the same field panel as the page (question 5).
+- **Palette and shortcuts (S2-05):** a dialog with a combobox (APG): focus stays in the input, `aria-activedescendant` marks the option, results grouped with labels, text-editing keys untouched. Opened by Ctrl/Cmd+K and the header button; inside the GFM editor, where Ctrl+K inserts a link, by Ctrl+Alt+K / Cmd+Option+K, as on GitHub (question 7). A `?` sheet lists every shortcut and holds the character-key switch; `aria-keyshortcuts` and `<kbd>` hints on actions. Character keys (single keys, `?`, sequences such as G then T) obey the switch (question 8); browser keys (Ctrl+F, Ctrl+L …) are never taken over; letters match by `event.key` and are tested with the Polish layout.
 
 ### Linked issues
 
 | Issue | Where | Disposition |
 |---|---|---|
-| #633 | app shell | implemented here |
-| #635, #634 | tabs | implemented here (disabled tab via `data-disabled`; one selected-line width) |
-| #629, #576 | list | implemented here |
-| #412, #620, #608, #626 | feedback | implemented here |
-| #616 | `Timestamp`, `ConfirmDialog` | implemented here: the exact time on focus and touch, not only `title`; relative time updates; a pending confirmation cannot be closed |
-| #425, #423 | Button pending, `StandalonePage` | implemented here |
-| #614 | shared parts | implemented here, with question 13 |
-| #630 | `Switch` | implemented here (question 15) |
-| #667 | density | implemented here (question 16) |
-| #530 | motion | implemented here (question 17) |
-| #411 | `cursor-pointer` | implemented here (question 18) |
-| #628, #671 | story tests and their docs | implemented here (forced-colours check of scrolling boxes; §2.14 names the touch and pixel-ratio runs) |
-| #532 | `SDLC.md` | implemented here (only its `SDLC.md` part remains) |
-| #534 | agent test on the board | stays with S1-14 |
-| #509 | Lighthouse budget of the board | stays with S1-14 |
-| #388, #389 | `ConfirmDialog` focus and closing | implemented here with question 13 |
-| #727 | person names | implemented here with question 12 |
-| #484, #483 | rate-limit feedback | implemented here with `Notice` and `StatusText` |
-| #499 | review checklist | implemented here (`CODE_REVIEW.md` checks loading, error and refused states) |
+| #633 | app shell | delivered here (step 7) |
+| #635, #634 | tabs | delivered here (step 8) |
+| #629, #576 | list | delivered here (step 9) |
+| #412, #620, #608, #626 | feedback | delivered here (step 3) |
+| #616 | `Timestamp`, `ConfirmDialog` | delivered here (step 5) |
+| #425 | `Button` pending | delivered here (step 4) |
+| #423 | `StandalonePage` | delivered here (step 6) |
+| #614 | shared parts | delivered here (steps 5, 8) |
+| #388 | `ConfirmDialog` focus | delivered here (step 5) |
+| #727 | person names | delivered here (step 2) |
+| #630, #667, #530, #411 | controls and motion | delivered here (step 11) |
+| #628, #671, #499, #532 | story tests and docs | delivered here (step 13) |
+| #534, #509 | board | stay with S1-14 |
+| #389, #484, #483 | refusals of a confirmation, rate-limit feedback, help reader | outside this specification: own fixes (#389 keeps its open question on `403`; #484 changes §18.5 requirements; #483 is a bug of the help reader) |
 | #555, #490, #632 | – | outside this specification; linked for context |
 
 ## Changes to the system specification
 
 | Section | Change |
 |---|---|
-| §2.9 | The pattern table: tables do not scroll sideways from the tablet width on (as §8.1 and §18.2); the board row names the "Move to…" menu and the column picker; the header search opens the palette on every width |
+| §2.9 | The pattern table: tables do not scroll sideways from the tablet width on (as §8.1 and §18.2); the board row names the "Move to…" menu and the column picker; breadcrumbs on deep pages |
+| §2.14 | Names the touch and fractional-pixel-ratio story runs (#671) |
 | §4.2 | The tone and icon of each internal and public status |
-| §8.1 | Result count with its announcement; list keys; sticky bulk bar; personal saved views in a Views menu or page |
-| §8.2 | The "Move to…" menu as the single-pointer alternative, the announcement, the column structure and the limit as text; no arrow-key mode |
-| §8.4 | Ctrl+Alt+K / Cmd+Option+K inside the editor; the `?` sheet; the character-key switch, on by default, stored per account |
-| §8.6 | Property rows with searchable pickers; internal-note tint by token names (`bg-warning-subtle`, `border-warning-border`) instead of `/NN` mixes; the later peek; the 10 s Undo toast and its WCAG 2.2.1 reasoning |
+| §5.7 | "My tickets" filters by Open / Closed and "Awaiting your reply" |
+| §6.2 | The editor's link key and the palette's key inside the editor (Ctrl+Alt+K / Cmd+Option+K) |
+| §7.4 | Person references carry the account state; "Deleted user" only for anonymized accounts; the character-key preference of an account |
+| §8.1 | The end-user parameter `publicStatus` as the one filter end users may send; result count with its announcement; list keys; sticky bulk bar; personal saved views in a Views menu or page |
+| §8.2 | The "Move to…" menu as the single-pointer alternative, the announcement, the focus after a move, the column structure and the limit as text; no arrow-key mode |
+| §8.4 | The key inside the editor; the `?` sheet; the character-key switch, on by default, stored per account |
+| §8.6 | Property rows with searchable pickers; the timeline event layout; internal-note tint by token names (`bg-warning-subtle`, `border-warning-border`) instead of `/NN` mixes; the later peek; the 10 s Undo toast and its WCAG 2.2.1 reasoning |
 | §13.4 | The character-key switch (WCAG 2.1.4), the move alternative (2.5.7), reduced motion and the touch-laptop density by name |
-| §18.2, §18.6 | The new shared parts in the pattern table; `StatusBadge` as the only status rendering |
-| §18.5 | Route loads with skeletons through `loading.tsx`; inside lists the text status with `aria-busy` |
+| §18.2 | New rows: `Breadcrumbs` (replaces `BackLink`), `Empty` against `EmptyText` and `Notice`, `StatusBadge` as the only status rendering, `PersonName`, `PageContainer`, `StandalonePage`, `FormActions`, `SearchField`, `ActionsMenu`, `UrlStateTabs`, `InfiniteListState`; changed rows: `Timestamp`, `ConfirmDialog` |
+| §18.5 | Route loads with skeletons through `loading.tsx`; inside lists the text status with `aria-busy`; the pending button; the Undo toast of 10 s |
+| §18.6 | The touch-target rule with the new media query; `Switch` with its state word; the pointer cursor; reduced motion |
 | [`docs/brand/README.md`](../../docs/brand/README.md) | The token table is approved and implemented, not "proposed" |
 
 New glossary terms: none.
@@ -176,7 +221,7 @@ Every question has an answer. Each names the options, the recommendation and its
 
 1. **Header contents.**
    - **Options:** (a) search button, New ticket, notifications, help, user menu in the top bar (GitHub, Jira, Plane); (b) everything in the sidebar, no top bar (Linear).
-   - **Recommendation: (a).** It is the convention of the category, and §8.5 and §2.9 already put search in the header.
+   - **Recommendation: (a).** It is the convention of the category, and §8.5 and §2.9 already put search in the header. The search button comes with the palette (S2-05), which it opens (review 1, maintainer).
    - **Answer:** (a) (maintainer, 2026-12-09, on the recommendation).
 2. **Breadcrumbs and favourites.**
    - **Options:** (a) breadcrumbs only on pages two or more levels deep (project › ticket, settings › section), before `<main>`, the parent link only on phones; favourites when personal views exist; (b) breadcrumbs everywhere; (c) none.
@@ -207,8 +252,8 @@ Every question has an answer. Each names the options, the recommendation and its
    - **Recommendation: (a).** The switch meets WCAG 2.1.4; off by default hides the accelerator that §2.2 and §8.3 ask for.
    - **Answer:** (a) (maintainer, 2026-12-09, on the recommendation).
 9. **Status tones and icons (research question 16).**
-   - **Options:** (a) the tone of an internal status is the tone of its public status – neutral: `new`, `triage` / `received`; info: `todo`, `in_progress`, `in_verification` / `in_progress`; warning: `waiting_for_requester` / `awaiting_reply`; success: `done` / `resolved`; neutral: `rejected`, `duplicate` / `closed` – with an icon per internal status that tells them apart in greyscale (progress circles for the active ones, a pause for waiting, a check for done, a slashed circle for rejected, a copy for duplicate); (b) Jira-like kinds with `todo` neutral; (c) a colour per status (Plane).
-   - **Recommendation: (a).** A ticket has the same tone in the team app and the portal; four tones fit the approved quartets and Carbon's limit of five or six; danger stays free for SLA breaches and errors. Lucide has no progress circles, so they are drawn as own icons on Lucide's grid. Priority: label and icon, `critical` in the danger tone.
+   - **Options:** (a) the tone of an internal status is the tone of its public status – neutral: `new`, `triage` / `received`; info: `todo`, `in_progress`, `in_verification` / `in_progress`; warning: `waiting_for_requester` / `awaiting_reply`; success: `done` / `resolved`; neutral: `rejected`, `duplicate` / `closed` – with an icon per internal status that tells them apart in greyscale (a dashed circle for new, a dotted circle for triage, progress circles for the active ones, a pause for waiting, a check for done, a slashed circle for rejected, two overlapping squares for duplicate); (b) Jira-like kinds with `todo` neutral; (c) a colour per status (Plane).
+   - **Recommendation: (a).** A ticket has the same tone in the team app and the portal; four tones fit the approved quartets and Carbon's limit of five or six; the danger tone stays free among statuses, for SLA breaches and errors. Lucide has no progress circles, so they are drawn as own icons on Lucide's grid. Priority: label and icon, `critical` in the danger tone.
    - **Answer:** (a) (maintainer, 2026-12-09, on the recommendation).
 10. **Loading states.**
     - **Options:** (a) the text status with `aria-busy` (what is built), and §18.5 changed to say so; (b) skeletons through `loading.tsx` for route loads, text inside lists.
@@ -235,7 +280,7 @@ Every question has an answer. Each names the options, the recommendation and its
     - **Recommendation: (b).** The APG switch example itself shows the state as text beside the control, hidden from assistive technology; Windows ("use the default On and Off labels when you can"), Primer's ToggleSwitch, Carbon's Toggle and Apple's On/Off labels agree that a visible state helps people with low vision or cognitive disabilities. NN/g warns that one word can be read as a label, which a word placed after the control and a stable label reduce. shadcn and Base UI show none, which is a default, not a recommendation.
     - **Answer:** (b) (maintainer, 2026-12-09, on the recommendation).
 16. **Compact density on touch laptops (#667).**
-    - **Options:** (a) keep `(pointer: fine)`; (b) `(pointer: fine) and (not (any-pointer: coarse))`: compact only when no touch screen is present.
+    - **Options:** (a) keep `(width >= 80rem) and (pointer: fine)`; (b) `(width >= 80rem) and (pointer: fine) and (not (any-pointer: coarse))`: compact only when no touch screen is present.
     - **Recommendation: (b).** Browsers disagree on the primary pointer of a touch laptop (Firefox often reports `coarse`, Chrome `fine`), so (a) differs per browser on one device; web.dev and Mozilla's developer advise `any-pointer` for target sizes. A finger on a touch laptop then gets 44 px, the intent of §2.9. The cost: a touch laptop used with a mouse loses the compact density; a user density setting stays out of scope until a user asks (foundations non-goal).
     - **Answer:** (b) (maintainer, 2026-12-09, on the recommendation).
 17. **Reduced motion (#530).**
@@ -246,12 +291,16 @@ Every question has an answer. Each names the options, the recommendation and its
     - **Options:** (a) `cursor: pointer` on every enabled button-like control (the rule of Tailwind 4's upgrade guide); (b) the default arrow on buttons, and then also on links, for consistency (CSS UI 4, Apple HIG, Adam Silver).
     - **Recommendation: (a).** The web design systems in use ship it: Primer, GOV.UK Frontend and Atlassian's `Pressable` set `cursor: pointer`. Today's mix (hand on links, arrow on buttons) is the worst case for both camps (Hidde de Vries); (b) would have to override the browser default of links. The extension to ARIA roles (tab, menu item, option, switch) is checked per component in the story tests.
     - **Answer:** (a) (maintainer, 2026-12-09, on the recommendation).
+
 ## Acceptance criteria
 
-- [ ] Every pattern and shared part of "Proposed change" is implemented as the answers decide, and every copy it covers uses it.
-- [ ] The team and the portal show statuses only through `StatusBadge`; every status has a label, an icon and a tone, and is told apart in greyscale.
+- [ ] Every part of "Delivered here" is implemented as the answers decide, and every copy it covers uses it; checked in each pull request by a search for the old pattern (for example no `BackLink`, no `PublicStatusBadge`, no `displayName ??` fallback outside `PersonName`).
+- [ ] Every status renders through `StatusBadge` in the team and the portal; a story test asserts a label, an icon and a tone per status, and that no two internal statuses share an icon.
+- [ ] The list keys act only while focus is inside the list and stop when the character-key preference is off (component test); letters match by `event.key`, tested with Polish key values.
+- [ ] The portal status filter is filtered on the server (`publicStatus`), with integration tests for each value and paging.
+- [ ] Every catalogue pattern changed here has an ADR approved by the maintainer (Rule 12).
 - [ ] Every linked issue is closed or decided in this specification.
-- [ ] The changes to the system specification are made; the six stale places are corrected.
+- [ ] The changes to the system specification are made, including the six stale places of the research note.
 - [ ] Story tests cover the new parts in light, dark and forced colours, with axe.
 - [ ] Works on phone, tablet and desktop (Rule 9).
 - [ ] User documentation and product tour updated where relevant (Rules 3, 4).
@@ -261,3 +310,4 @@ Every question has an answer. Each names the options, the recommendation and its
 - 2026-12-09 – Created as a draft with 18 open questions (#719).
 - 2026-12-09 – Questions 12, 13 and 15–18 researched (research note section 3.11): 12 now has three cases, 15 now recommends the state text; #727 linked.
 - 2026-12-09 – The maintainer answered all 18 questions on the recommendations; "Proposed change" follows the answers.
+- 2026-12-09 – Review 1 (PR comment 7553323542): "Proposed change" split into "Delivered here" and "Patterns for later tasks", with an order of pull requests; the system-specification table completed (§2.14, §5.7, §6.2, §7.4, §18.2, §18.5, §18.6); maintainer decisions: the portal filter as an end-user API parameter, `Empty` for lists with `EmptyText` for small sections, the pending button after Primer, the timeline event layout of 2026-11-29, the search button with the palette, #423 here and #484 and #483 as own fixes; #389 moved out with them; breadcrumb trails, focus after a board move, the `new` icon, the 2.2.1 path of each Undo toast, ADRs per changed pattern and checkable acceptance criteria added.

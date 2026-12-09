@@ -36,11 +36,11 @@
 
 | Candidate | Remaining duplication at `affef34d` |
 |---|---|
-| `PageContainer` / `StandalonePage` | page widths hand-written (`max-w-3xl` ×10, `max-w-lg` ×5, `max-w-prose` ×5, `max-w-xl` ×2, `max-w-md` ×1); 8 standalone `<main>` in 4 shapes |
+| `PageContainer` / `StandalonePage` | page widths hand-written (`max-w-3xl` ×11, `max-w-lg` ×5, `max-w-prose` ×5, `max-w-xl` ×2, `max-w-md` ×1); 8 standalone `<main>` in 4 shapes |
 | `FormActions` | 37 `w-full md:w-fit`; 4 identical footers `flex flex-col-reverse gap-3 md:flex-row md:justify-end`; `md:mt-6` ×3 |
 | `InfiniteListState` | each of 15 paged lists wires loading, error and "Show more" itself; 4 show nothing on their first page (#620) |
 | Status, priority and user-state badges | team status: one grey `secondary` badge for all 9 statuses, no icon (`ticket-list-columns.tsx:131`); portal: `PublicStatusBadge` with solid fill and icon; user state `destructive`/`secondary` in one list, `outline` in another |
-| `PersonName` | 30 `displayName ??` fallbacks in six wordings ("Deleted user", "Unknown person", "Former user", "No name", "No name yet", "Unknown") |
+| `PersonName` | 29 `displayName ??` fallbacks in six wordings ("Deleted user", "Unknown person", "Former user", "No name", "No name yet", "Unknown") |
 | `UrlStateTabs` | two state-tab files 24 diff lines apart |
 | `LanguageSelect`, `TimeZonePicker` | time zone a `Select` in setup and a `Combobox` in account settings |
 | `SearchField` | 4 search fields of the same shape, no icon |
