@@ -321,10 +321,8 @@ describe('QueryLoadMore', () => {
       expect(button.getAttribute('aria-disabled')).toBe('true');
       expect(status()).toBe('');
 
-      await act(async () => {
-        answerAgain(FIRST_PAGE);
-        await Promise.resolve();
-      });
+      // The read ends by itself: the next wait sees every update it brings (#730).
+      answerAgain(FIRST_PAGE);
 
       await waitFor(() => expect(status()).toBe('Nothing new was loaded. Try again.'));
       expect(button.getAttribute('aria-disabled')).toBe('false');
@@ -369,10 +367,8 @@ describe('QueryLoadMore', () => {
         act(() => void client.invalidateQueries({ queryKey: ['numbers'] }));
         await waitFor(() => expect(button.textContent).toBe('Show more'));
         expect(status()).toBe('');
-        await act(async () => {
-          answerAgain({ items: [...again.items], next: again.next });
-          await Promise.resolve();
-        });
+        // The read ends by itself: the next wait sees every update it brings (#730).
+        answerAgain({ items: [...again.items], next: again.next });
 
         await waitFor(() => expect(status()).toBe(expected));
         expect(screen.queryByRole('alert')).toBeNull();
