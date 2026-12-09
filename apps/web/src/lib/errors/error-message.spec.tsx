@@ -1,12 +1,11 @@
 import { CATALOGUES, LOCALES } from '@trybun/i18n/catalogues';
 import { errorCodeSchema } from '@trybun/contracts/errors';
 import { fieldErrorCodeSchema } from '@trybun/contracts/problem-details';
-import { NextIntlClientProvider } from 'next-intl';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { getWebMessages } from '../i18n/messages.js';
 import { ApiError } from './api-error.js';
 import { type FieldMessages, useErrorMessage } from './error-message.js';
+import { TestIntlProvider } from '../../../test/dom/intl.js';
 
 function ErrorMessage({ error, fieldMessages }: { error: unknown; fieldMessages?: FieldMessages }) {
   const errorMessage = useErrorMessage();
@@ -20,16 +19,9 @@ function messageOf(
   fieldMessages?: FieldMessages,
 ): string {
   const html = renderToStaticMarkup(
-    <NextIntlClientProvider
-      locale={locale}
-      messages={getWebMessages(locale)}
-      timeZone="UTC"
-      onError={(intlError) => {
-        throw intlError;
-      }}
-    >
+    <TestIntlProvider locale={locale}>
       <ErrorMessage error={error} fieldMessages={fieldMessages} />
-    </NextIntlClientProvider>,
+    </TestIntlProvider>,
   );
   return html.replace(/^<p role="alert">|<\/p>$/g, '');
 }

@@ -1,8 +1,9 @@
 import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { createFormatter, createTranslator, NextIntlClientProvider } from 'next-intl';
+import { createFormatter, createTranslator } from 'next-intl';
 import type { ComponentProps, ReactElement } from 'react';
 import { prerender } from 'react-dom/static';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 vi.mock('server-only', () => ({}));
 const requireSession = vi.fn();
@@ -39,14 +40,9 @@ async function render(element: ReactElement): Promise<string> {
   // The components that read their texts with the hooks of `next-intl` (`RateLimitedMessage`) read
   // the configuration of the request on the server; here a provider gives it.
   const { prelude } = await prerender(
-    <NextIntlClientProvider
-      locale={locale}
-      messages={CATALOGUES[locale]}
-      timeZone="UTC"
-      now={new Date('2026-11-18T12:00:00.000Z')}
-    >
+    <TestIntlProvider locale={locale} now={new Date('2026-11-18T12:00:00.000Z')}>
       {element}
-    </NextIntlClientProvider>,
+    </TestIntlProvider>,
   );
   return new Response(prelude).text();
 }

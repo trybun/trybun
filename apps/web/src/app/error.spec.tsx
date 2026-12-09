@@ -14,6 +14,7 @@ import RootError from './error.js';
 import HelpError from './help/error.js';
 import PortalError from './(portal)/error.js';
 import TeamError from './(team)/error.js';
+import { throwIntlError } from '../../test/dom/intl.js';
 
 vi.mock('next/image', async () => ({
   default: (await import('../../test/dom/next-image.js')).NextImage,
@@ -36,6 +37,7 @@ function renderErrorPage(
       locale={locale}
       messages={pickClientMessages(getWebMessages(locale), provider)}
       timeZone="UTC"
+      onError={throwIntlError}
     >
       <Page error={new Error('digest only')} retry={retry} />
     </NextIntlClientProvider>,

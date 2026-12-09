@@ -3,10 +3,11 @@ import type { Invitation } from '@trybun/contracts/invitations';
 import { MAX_PAGE_LIMIT } from '@trybun/contracts/pagination';
 import type { User } from '@trybun/contracts/users';
 import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { createFormatter, createTranslator, NextIntlClientProvider } from 'next-intl';
+import { createFormatter, createTranslator } from 'next-intl';
 import type { ReactElement } from 'react';
 import { prerender } from 'react-dom/static';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TestIntlProvider } from '../../../../../test/dom/intl.js';
 
 vi.mock('server-only', () => ({}));
 const requireSession = vi.fn();
@@ -93,9 +94,9 @@ function respond(path: string, userActions: string[]) {
  */
 async function render(element: ReactElement): Promise<string> {
   const { prelude } = await prerender(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+    <TestIntlProvider locale="en">
       <QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>
-    </NextIntlClientProvider>,
+    </TestIntlProvider>,
   );
   return new Response(prelude).text();
 }

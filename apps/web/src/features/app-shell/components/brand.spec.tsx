@@ -1,7 +1,6 @@
-import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { NextIntlClientProvider } from 'next-intl';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 // Outside Next.js: no image optimization, only the source of the image.
 vi.mock('next/image', async () => ({
@@ -12,9 +11,9 @@ const { Brand } = await import('./brand.js');
 
 function render(wordmarkClassName?: string) {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+    <TestIntlProvider locale="en">
       <Brand wordmarkClassName={wordmarkClassName} />
-    </NextIntlClientProvider>,
+    </TestIntlProvider>,
   );
 }
 

@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { CurrentUser, User } from '@trybun/contracts/users';
 import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 vi.mock('next/navigation.js', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -28,9 +28,9 @@ function render(
   const queryClient = new QueryClient();
   seed(queryClient);
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
+    <TestIntlProvider locale={locale}>
       <QueryClientProvider client={queryClient}>{element}</QueryClientProvider>
-    </NextIntlClientProvider>,
+    </TestIntlProvider>,
   );
 }
 

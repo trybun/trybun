@@ -5,10 +5,10 @@ import { userEvent } from '@testing-library/user-event';
 import type { ProjectAction } from '@trybun/contracts/projects';
 import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
-import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -165,7 +165,7 @@ describe('TeamTicketForm', () => {
     const editor = await description();
 
     rerender(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+      <TestIntlProvider locale="en">
         <QueryClientProvider client={client}>
           <TeamTicketForm
             projects={[ERP]}
@@ -173,7 +173,7 @@ describe('TeamTicketForm', () => {
             attachmentMaxSizeMb={25}
           />
         </QueryClientProvider>
-      </NextIntlClientProvider>,
+      </TestIntlProvider>,
     );
     await events.click(screen.getByRole('radio', { name: 'Bug' }));
 

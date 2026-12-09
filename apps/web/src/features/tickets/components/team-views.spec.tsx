@@ -4,13 +4,12 @@ import { userEvent } from '@testing-library/user-event';
 import type { ActivityEvent } from '@trybun/contracts/activity-events';
 import type { Ticket } from '@trybun/contracts/tickets';
 import type { CurrentUser } from '@trybun/contracts/users';
-import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
-import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -537,11 +536,11 @@ describe('ActivityEventItem', () => {
 
   function renderEvent(value: ActivityEvent, locale: 'en' | 'pl' = 'en') {
     render(
-      <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
+      <TestIntlProvider locale={locale}>
         <ol>
           <ActivityEventItem event={value} />
         </ol>
-      </NextIntlClientProvider>,
+      </TestIntlProvider>,
     );
     return screen.getByRole('listitem').firstElementChild?.textContent;
   }

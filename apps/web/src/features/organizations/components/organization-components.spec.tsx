@@ -5,8 +5,6 @@ import type {
   OrganizationMemberPage,
 } from '@trybun/contracts/organizations';
 import type { Project } from '@trybun/contracts/projects';
-import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps, ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -18,6 +16,7 @@ import {
   seedFailedLaterPage,
 } from '../../../../test/query-state.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 vi.mock('next/link', () => ({ default: (props: ComponentProps<'a'>) => <a {...props} /> }));
 vi.mock('next/navigation.js', () => ({
@@ -148,9 +147,9 @@ function render(element: ReactElement, seed: (client: QueryClient) => void = () 
   const queryClient = new QueryClient();
   seed(queryClient);
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+    <TestIntlProvider locale="en">
       <QueryClientProvider client={queryClient}>{element}</QueryClientProvider>
-    </NextIntlClientProvider>,
+    </TestIntlProvider>,
   );
 }
 

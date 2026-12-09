@@ -1,9 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { prerender } from 'react-dom/static';
 import { describe, expect, it, vi } from 'vitest';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 vi.mock('../../../lib/i18n/change-language.js', () => ({ changeLanguage: vi.fn() }));
 vi.mock('next/navigation.js', () => ({ usePathname: () => '/' }));
@@ -28,7 +27,7 @@ async function renderShell(locale: 'en' | 'pl' = 'en', isDesktopNavigationCollap
     allowedActions: [],
   });
   const { prelude } = await prerender(
-    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
+    <TestIntlProvider locale={locale}>
       <QueryClientProvider client={queryClient}>
         <AppShell
           navigation={{ shell: 'team', allowedActions: [] }}
@@ -39,7 +38,7 @@ async function renderShell(locale: 'en' | 'pl' = 'en', isDesktopNavigationCollap
           <h1>Page</h1>
         </AppShell>
       </QueryClientProvider>
-    </NextIntlClientProvider>,
+    </TestIntlProvider>,
   );
   return new Response(prelude).text();
 }

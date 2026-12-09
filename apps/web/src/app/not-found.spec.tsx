@@ -6,6 +6,7 @@ import type { ComponentType } from 'react';
 import { prerender } from 'react-dom/static';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getWebMessages, pickClientMessages } from '../lib/i18n/messages.js';
+import { throwIntlError } from '../../test/dom/intl.js';
 
 let locale: Locale = 'en';
 vi.mock('server-only', () => ({}));
@@ -37,6 +38,7 @@ async function renderNotFoundPage(page: ComponentType) {
       locale={locale}
       messages={pickClientMessages(getWebMessages(locale), 'root')}
       timeZone="UTC"
+      onError={throwIntlError}
     >
       <Page />
     </NextIntlClientProvider>,
