@@ -1,7 +1,8 @@
 name: Playwright
 description: >-
   Playwright's system packages from the .deb files that the workflow "Playwright packages" caches
-  on main for the image of the runner, without an Ubuntu mirror; with Playwright's own apt install,
+  on main for the image of the runner, checked against Ubuntu's signed indexes and installed
+  without an Ubuntu mirror; with Playwright's own apt install,
   bounded in time and moved to the next mirror after each failed attempt, when there are none or
   they do not install. Then the browsers. Expects `./.github/actions/setup` to have run (#718).
 
@@ -48,7 +49,7 @@ runs:
         if [ -n "${ImageOS:-}" ] && [ -n "${ImageVersion:-}" ]; then
           version="$("$bin" --version | awk '{ print $2 }')"
           slug="$(tr -s ' ' '-' <<< "$BROWSERS")"
-          echo "key=playwright-debs-v1-$ImageOS-$ImageVersion-$RUNNER_ARCH-$version-$slug" >> "$GITHUB_OUTPUT"
+          echo "key=playwright-debs-v2-$ImageOS-$ImageVersion-$RUNNER_ARCH-$version-$slug" >> "$GITHUB_OUTPUT"
         else
           echo "The runner does not name its image, so apt installs the packages"
         fi
@@ -62,11 +63,17 @@ runs:
         key: ${{ steps.prepare.outputs.key }}
         lookup-only: ${{ inputs.save-cache == 'true' }}
 
-    # On a cache hit, dpkg installs the .deb files without a mirror; dpkg --audit and Playwright's
-    # own check (`install-deps --dry-run`, an apt-get simulation that fails when a package is
-    # missing) confirm the result. Otherwise Playwright installs them with apt: each attempt is
-    # bounded, and a failed one repairs what dpkg left and moves the first mirror of the runner's
-    # list (/etc/apt/apt-mirrors.txt) to the end. `timeout` runs as root, so that it can stop apt.
+    # On a cache hit, verify-debs.sh checks every .deb against the Ubuntu indexes that the
+    # producer cached with them (signature of InRelease, hash of Packages, hash of the .deb), and
+    # apt installs them with no source at all: apt orders the set (Breaks, Pre-Depends, triggers)
+    # as an online install does, cannot reach a mirror, and stops before unpacking when a
+    # dependency is missing. Not `dpkg -i`, which takes the files in argument order, and not
+    # `--no-download`, which apt rejects for local files ("Pathname to install is not absolute").
+    # dpkg --audit and Playwright's own check (`install-deps --dry-run`, an apt-get simulation
+    # that fails when a package is missing) confirm the result. Otherwise Playwright installs the
+    # packages with apt: each attempt is bounded, and a failed one repairs what dpkg left and
+    # moves the first mirror of the runner's list (/etc/apt/apt-mirrors.txt) to the end.
+    # `timeout` runs as root, so that it can stop apt.
     - name: Install the system packages
       if: inputs.save-cache != 'true' || steps.restore.outputs.cache-hit != 'true'
       shell: bash
@@ -75,19 +82,25 @@ runs:
         BROWSERS: ${{ inputs.browsers }}
         DEBS: ${{ runner.temp }}/playwright-debs
         HIT: ${{ steps.restore.outputs.cache-hit }}
+        KEYRING: /usr/share/keyrings/ubuntu-archive-keyring.gpg
         SAVE_CACHE: ${{ inputs.save-cache }}
       run: |
         set -uo pipefail
         read -ra targets <<< "$BROWSERS"
+        verify="$GITHUB_ACTION_PATH/verify-debs.sh"
         installed() { [ -z "$(dpkg --audit)" ] && "$BIN" install-deps --dry-run "${targets[@]}"; }
         if [ "$SAVE_CACHE" != 'true' ] && [ "$HIT" = 'true' ]; then
           shopt -s nullglob
           debs=("$DEBS"/*.deb)
           echo "Installing ${#debs[@]} cached .deb files"
-          if sudo DEBIAN_FRONTEND=noninteractive dpkg -i "${debs[@]}" && installed; then
+          if bash "$verify" "$KEYRING" "$DEBS/lists" "${debs[@]}" &&
+            sudo DEBIAN_FRONTEND=noninteractive apt-get \
+              -o Dir::Etc::SourceList=/dev/null -o Dir::Etc::SourceParts=/dev/null \
+              install -y --no-install-recommends "${debs[@]}" &&
+            installed; then
             exit 0
           fi
-          echo "::warning title=Playwright packages::The cached .deb files did not install, so apt installs the packages"
+          echo "::warning title=Playwright packages::The cached .deb files did not verify or install, so apt installs the packages"
         elif [ "$SAVE_CACHE" != 'true' ]; then
           echo "No cached .deb files for the image of the runner, so apt installs the packages"
         fi
@@ -95,14 +108,20 @@ runs:
         for attempt in 1 2 3; do
           if sudo env "PATH=$PATH" timeout --kill-after=15s "$([ "$attempt" = 1 ] && echo 5s || echo 180s)" "$BIN" install-deps "${targets[@]}" && installed; then
             if [ "$SAVE_CACHE" = 'true' ]; then
-              rm -rf "$DEBS" && mkdir -p "$DEBS"
-              cp /var/cache/apt/archives/*.deb "$DEBS"/ || exit 1
-              ls -la "$DEBS"
+              # The .deb files with the names apt gave them (an epoch is %3a: apt reads a ":"
+              # in a file name as an architecture) and the lists they are checked against.
+              rm -rf "$DEBS" && mkdir -p "$DEBS/lists" &&
+                cp /var/cache/apt/archives/*.deb "$DEBS"/ &&
+                cp /var/lib/apt/lists/*_InRelease /var/lib/apt/lists/*_Packages* "$DEBS/lists"/ &&
+                bash "$verify" "$KEYRING" "$DEBS/lists" "$DEBS"/*.deb ||
+                exit 1
+              du -sh "$DEBS" "$DEBS/lists"
             fi
             exit 0
           fi
           echo "::warning title=Playwright packages::Attempt $attempt of the apt install failed"
-          sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a
+          sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a ||
+            echo "::warning title=Playwright packages::dpkg --configure -a failed; the next attempt repairs it"
           if [ -f "$mirrors" ] && [ "$(grep -c . "$mirrors")" -gt 1 ]; then
             { tail -n +2 "$mirrors"; head -n 1 "$mirrors"; } > "$RUNNER_TEMP/apt-mirrors.txt"
             sudo cp "$RUNNER_TEMP/apt-mirrors.txt" "$mirrors"
