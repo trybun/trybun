@@ -291,12 +291,6 @@
       "removed": "Usunięto z organizacji: {name}",
       "undo": "Cofnij",
       "joined": "Data dołączenia: {date}",
-      "states": {
-        "invited": "Zaproszony",
-        "active": "Aktywny",
-        "deactivated": "Dezaktywowany",
-        "anonymized": "Zanonimizowany"
-      },
       "moveTitle": "Przenieść {email} do tej organizacji?",
       "moveDescription": "Ta osoba należy już do innej organizacji. Przeniesienie zmienia zgłoszenia, które widzi.",
       "moveConfirm": "Przenieś",
@@ -329,7 +323,7 @@
       "todo": "Do zrobienia",
       "in_progress": "W realizacji",
       "in_verification": "W weryfikacji",
-      "waiting_for_requester": "Oczekuje na zgłaszającego",
+      "waiting_for_requester": "Czeka na zgłaszającego",
       "done": "Zakończone",
       "rejected": "Odrzucone",
       "duplicate": "Duplikat"
@@ -499,14 +493,14 @@
         "titleChanged": "{person} – zmiana tytułu: „{from}” → „{to}”",
         "descriptionEdited": "{person} – edycja opisu",
         "typeChanged": "{person} – zmiana typu: {from} → {to}",
-        "priorityChanged": "{person} – zmiana priorytetu: {from} → {to}",
+        "priorityChanged": "{person} – zmiana priorytetu: <from></from> → <to></to>",
         "assigneeSet": "{person} – przypisanie osoby: {assignee}",
         "assigneeRemoved": "{person} – usunięcie przypisania: {assignee}",
         "assigneeChanged": "{person} – zmiana osoby przypisanej: {from} → {to}",
-        "statusChanged": "{person} – zmiana statusu: {from} → {to}",
-        "statusChangedWaiting": "{person} – zmiana statusu: {from} → {to} ({reason})",
-        "reopened": "{person} – ponowne otwarcie zgłoszenia: {from} → {to}",
-        "reopenedWaiting": "{person} – ponowne otwarcie zgłoszenia: {from} → {to} ({reason})",
+        "statusChanged": "{person} – zmiana statusu: <from></from> → <to></to>",
+        "statusChangedWaiting": "{person} – zmiana statusu: <from></from> → <to></to> ({reason})",
+        "reopened": "{person} – ponowne otwarcie zgłoszenia: <from></from> → <to></to>",
+        "reopenedWaiting": "{person} – ponowne otwarcie zgłoszenia: <from></from> → <to></to> ({reason})",
         "waitingReasonChanged": "{person} – zmiana powodu oczekiwania: {reason}",
         "markedDuplicate": "{person} – oznaczenie jako duplikat zgłoszenia {original}",
         "duplicateOriginalChanged": "{person} – zmiana zgłoszenia oryginalnego: {from} → {to}",
@@ -783,12 +777,6 @@
         "team": "Zespół",
         "end_user": "Użytkownik"
       },
-      "states": {
-        "invited": "Zaproszony",
-        "active": "Aktywny",
-        "deactivated": "Dezaktywowany",
-        "anonymized": "Zanonimizowany"
-      },
       "name": "Imię i nazwisko",
       "email": "Adres e-mail",
       "administrator": "Administrator",
@@ -829,6 +817,12 @@
       "saving": "Zapisywanie…",
       "saved": "Ustawienia zapisane."
     }
+  },
+  "userStates": {
+    "invited": "Zaproszony",
+    "active": "Aktywny",
+    "deactivated": "Dezaktywowany",
+    "anonymized": "Zanonimizowany"
   },
   "invitations": {
     "link": {
@@ -1038,7 +1032,7 @@
       "noDescription": "Brak opisu.",
       "history": "Historia",
       "created": "{person} – utworzenie zgłoszenia",
-      "statusChanged": "Status zmieniony na {status}",
+      "statusChanged": "Status zmieniony na <status></status>",
       "attachmentAdded": "{person} dodał(a) plik {file}",
       "attachmentDeleted": "{person} usunął(-ęła) plik {file}",
       "system": "System",

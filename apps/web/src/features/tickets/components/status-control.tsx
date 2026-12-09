@@ -16,6 +16,7 @@ import type { PickerGroup } from './field-sheet.js';
 import { FieldPicker } from './field-picker.js';
 import { LazyDuplicateDialog } from './lazy-duplicate-dialog.js';
 import { LazyRejectDialog } from './lazy-reject-dialog.js';
+import { StatusBadge } from './status-badge.js';
 
 /** The internal statuses by kind (§4.1), in the order of the main flow. */
 export const STATUS_KINDS = [
@@ -76,7 +77,7 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
   if (!ticket.allowedActions.includes('change_status')) {
     return (
       <>
-        {t(`statuses.${ticket.status}`)}
+        <StatusBadge status={ticket.status} />
         {waitingReason}
       </>
     );

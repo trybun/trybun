@@ -28,7 +28,7 @@ import { TicketDescription } from './ticket-description.js';
 import { TicketIdentifierLine } from './ticket-identifier-line.js';
 import { TicketTitle } from './ticket-title.js';
 import { PortalVisibility } from './portal-visibility.js';
-import { PublicStatusBadge } from './public-status-badge.js';
+import { StatusBadge } from './status-badge.js';
 import { ResolutionConfirmationPanel } from './resolution-confirmation-panel.js';
 import { BackLink } from '../../app-shell/components/back-link.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
@@ -90,7 +90,7 @@ export function TicketView({
         <TicketIdentifierLine identifier={data.identifier} projectName={data.project.name} />
         <TicketTitle ticket={data} />
         <div className="flex flex-wrap items-center gap-2">
-          <PublicStatusBadge status={data.publicStatus} />
+          <StatusBadge publicStatus={data.publicStatus} />
           {description !== undefined && <Text render={<span />}>{tDescriptions(description)}</Text>}
         </div>
         {original !== undefined && (
@@ -141,7 +141,6 @@ function Timeline({
   attachmentMaxSizeMb: number;
 }) {
   const t = useTranslations('portal.ticket');
-  const tStatuses = useTranslations('tickets.publicStatuses');
   const renderEvent = (event: ActivityEventResponse) => {
     // No actor: the system, or a customer the identity rule hides (§5.4, S1-11 Q9).
     const actor =
@@ -166,7 +165,9 @@ function Timeline({
           reading
           detail={actor}
         >
-          {t('statusChanged', { status: tStatuses(publicStatusTo(event)) })}
+          {t.rich('statusChanged', {
+            status: () => <StatusBadge publicStatus={publicStatusTo(event)} />,
+          })}
         </TimelineEvent>
       );
     }

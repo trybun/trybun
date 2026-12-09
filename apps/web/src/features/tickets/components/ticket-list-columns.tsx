@@ -8,7 +8,6 @@ import {
   type RowSelectionState,
 } from '@tanstack/react-table';
 import type { TicketListItem, TicketListSort } from '@trybun/contracts/tickets';
-import { Badge } from '@trybun/ui/components/badge';
 import { Checkbox } from '@trybun/ui/components/checkbox';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { TableCellLabel } from '@trybun/ui/components/table';
@@ -20,6 +19,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { MAX_BULK_CHANGE_TICKETS } from '../ticket-list.js';
+import { PriorityBadge } from './priority-badge.js';
+import { StatusBadge } from './status-badge.js';
 
 /** The features of the list's table (§18.5): the selection of the bulk actions. */
 export const TICKET_TABLE_FEATURES = tableFeatures({ rowSelectionFeature });
@@ -99,13 +100,11 @@ function PersonName({ person }: { person: TicketListItem['assignee'] }) {
   return <>{person.displayName ?? t('deletedUser')}</>;
 }
 
-/** The status, the priority and the other fields of a ticket as the list shows them. */
+/** The fields of a ticket the list shows as text (its type); a status and a priority are badges. */
 export function useTicketFieldLabels() {
   const t = useTranslations('tickets');
   return useMemo(
     () => ({
-      status: (ticket: TicketListItem) => t(`statuses.${ticket.status}`),
-      priority: (ticket: TicketListItem) => t(`priorities.${ticket.priority}`),
       type: (ticket: TicketListItem) =>
         ticket.type === null ? t('view.notSet') : t(`types.${ticket.type}`),
     }),
@@ -117,28 +116,7 @@ function UpdatedTime({ ticket }: { ticket: TicketListItem }) {
   return <Timestamp value={ticket.updatedAt} relative className="text-muted-foreground" />;
 }
 
-function PriorityBadge({ ticket }: { ticket: TicketListItem }) {
-  const labels = useTicketFieldLabels();
-  return (
-    <Badge
-      variant={ticket.priority === 'critical' ? 'destructive' : 'outline'}
-      className="h-auto whitespace-normal"
-    >
-      {labels.priority(ticket)}
-    </Badge>
-  );
-}
-
-function StatusBadge({ ticket }: { ticket: TicketListItem }) {
-  const labels = useTicketFieldLabels();
-  return (
-    <Badge variant="secondary" className="h-auto whitespace-normal">
-      {labels.status(ticket)}
-    </Badge>
-  );
-}
-
-export { PersonName, PriorityBadge, StatusBadge, UpdatedTime };
+export { PersonName, UpdatedTime };
 
 /**
  * The columns of the table (§8.1, S1-13): the selection, identifier, title, status, priority,
@@ -190,7 +168,7 @@ export function useTicketColumns(organizationsExist: boolean) {
           header: () => t('columns.status'),
           cell: ({ row }) => (
             <TableCellLabel>
-              <StatusBadge ticket={row.original} />
+              <StatusBadge status={row.original.status} />
             </TableCellLabel>
           ),
         }),
@@ -199,7 +177,7 @@ export function useTicketColumns(organizationsExist: boolean) {
           header: () => t('columns.priority'),
           cell: ({ row }) => (
             <TableCellLabel>
-              <PriorityBadge ticket={row.original} />
+              <PriorityBadge priority={row.original.priority} />
             </TableCellLabel>
           ),
         }),

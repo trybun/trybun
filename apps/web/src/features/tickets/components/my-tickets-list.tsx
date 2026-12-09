@@ -16,7 +16,7 @@ import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js
 import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { portalTicketHref } from '../../portal/hrefs.js';
 import { myTicketsQueryOptions } from '../queries.js';
-import { PublicStatusBadge } from './public-status-badge.js';
+import { StatusBadge } from './status-badge.js';
 import {
   ListRow,
   RowContent,
@@ -147,7 +147,7 @@ function TicketGroup({
                 <Identifier className="type-body text-muted-foreground">
                   {ticket.identifier}
                 </Identifier>
-                <PublicStatusBadge status={ticket.publicStatus} />
+                <StatusBadge publicStatus={ticket.publicStatus} />
               </span>
               <RowTitle wrap>{ticket.title}</RowTitle>
               <RowDescription>

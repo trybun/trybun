@@ -26,6 +26,7 @@ import {
 } from '@trybun/ui/components/table';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
+import { UserStateBadge } from './user-state-badge.js';
 import { Fragment, useDeferredValue, useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -52,11 +53,7 @@ function AccountBadges({ user }: { user: User }) {
   const t = useTranslations('users.accounts');
   return (
     <span className="flex flex-wrap gap-1">
-      {user.state !== 'active' && (
-        <Badge variant={user.state === 'deactivated' ? 'destructive' : 'secondary'}>
-          {t(`states.${user.state}`)}
-        </Badge>
-      )}
+      {user.state !== 'active' && <UserStateBadge state={user.state} />}
       {user.isAdmin && <Badge variant="outline">{t('administrator')}</Badge>}
     </span>
   );
@@ -71,6 +68,7 @@ function AccountBadges({ user }: { user: User }) {
  */
 export function AccountList({ kind, state }: AccountsSearchParams) {
   const t = useTranslations('users.accounts');
+  const tState = useTranslations('userStates');
   const list = useRef<HTMLDivElement>(null);
   const errorMessage = useErrorMessage();
   const router = useRouter();
@@ -131,7 +129,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
             <SelectTrigger className="w-full">
               <SelectValue>
                 {(value: string) =>
-                  value === ALL ? t('allStates') : t(`states.${userStateSchema.parse(value)}`)
+                  value === ALL ? t('allStates') : tState(userStateSchema.parse(value))
                 }
               </SelectValue>
             </SelectTrigger>
@@ -139,7 +137,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
               <SelectItem value={ALL}>{t('allStates')}</SelectItem>
               {userStateSchema.options.map((value) => (
                 <SelectItem key={value} value={value}>
-                  {t(`states.${value}`)}
+                  {tState(value)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -218,7 +216,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
                       <TableCell>{t(`kinds.${user.kind}`)}</TableCell>
                       <TableCell className="whitespace-normal">
                         <span className="flex flex-wrap items-center gap-1">
-                          {user.state === 'active' && t('states.active')}
+                          {user.state === 'active' && tState('active')}
                           <AccountBadges user={user} />
                         </span>
                       </TableCell>

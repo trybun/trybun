@@ -238,18 +238,24 @@ describe('StatusControl', () => {
     );
   });
 
-  it('shows the status as text with its waiting reason without change_status', async () => {
+  it('shows the status and the priority as their badges without the right to change them', async () => {
+    // §18.2: a status is never plain text, also where it cannot be changed (an archived project).
     answer(
       ticketResponse({
         status: 'waiting_for_requester',
         waitingReason: 'information',
+        priority: 'critical',
         allowedActions: ['read'],
       }),
     );
     renderView();
 
     const details = await screen.findByRole('region', { name: 'Details' });
-    expect(within(details).getByText('Waiting for requester')).toBeDefined();
+    const badgeOf = (label: string) =>
+      within(details).getByText(label).closest('[data-slot="badge"]');
+    expect(badgeOf('Waiting for requester')).not.toBeNull();
+    expect(badgeOf('Critical')).not.toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Priority' })).toBeNull();
     expect(within(details).getByText('Waiting for information')).toBeDefined();
     expect(screen.queryByRole('combobox', { name: 'Status' })).toBeNull();
   });

@@ -18,7 +18,7 @@ The set of statuses and their mapping are **global for the whole system**. All p
 | `todo` | To do | Do zrobienia | active |
 | `in_progress` | In progress | W realizacji | active |
 | `in_verification` | In verification | W weryfikacji | active |
-| `waiting_for_requester` | Waiting for requester | Oczekuje na zgłaszającego | paused |
+| `waiting_for_requester` | Waiting for requester | Czeka na zgłaszającego | paused |
 | `done` | Done | Zakończone | terminal |
 | `rejected` | Rejected | Odrzucone | terminal |
 | `duplicate` | Duplicate | Duplikat | terminal |
@@ -57,6 +57,15 @@ Every internal status maps to exactly one public status. As a result:
 | `done` | `resolved` | Your ticket has been resolved | Zgłoszenie zostało rozwiązane |
 | `rejected` | `closed` | Ticket closed (with the reason) | Zgłoszenie zamknięte (z podaniem powodu) |
 | `duplicate` | `closed` | Ticket merged with another one (with a link) | Zgłoszenie połączone z innym (z odnośnikiem) |
+
+Both kinds of status are shown by one status badge (Rule 2, [§13.4](13-non-functional.md)): a label, an icon and a tone. An internal status takes the tone of its public status, so a ticket has the same tone in the team application and the portal; its icon tells it apart from the others in greyscale. The danger tone is never a status's; it marks SLA breaches and errors.
+
+| Tone | Internal statuses (icon) | Public statuses (icon) |
+|---|---|---|
+| neutral | `new` (dashed circle), `triage` (dashed circle with a dot), `rejected` (slashed circle), `duplicate` (two overlapping squares) | `received` (inbox), `closed` (slashed circle) |
+| info | `todo` (empty circle), `in_progress` (half-filled circle), `in_verification` (three-quarter circle) | `in_progress` (circle with a dot) |
+| warning | `waiting_for_requester` (pause in a circle) | `awaiting_reply` (speech bubble with a warning) |
+| success | `done` (check in a circle) | `resolved` (check in a circle) |
 
 The description shown to the user is a code of the API response (`publicStatusDescription` of the end-user ticket response: `received`, `analyzing`, `information_needed`, `confirmation_needed`, `scheduled`, `working`, `testing`, `resolved`, `rejected`, `merged`, one per row), so the internal status never reaches end users. Status changes reach end users with public statuses only.
 

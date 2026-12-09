@@ -15,6 +15,11 @@ const VARIANTS = [
   'success',
   'warning',
   'info',
+  'neutral-subtle',
+  'info-subtle',
+  'warning-subtle',
+  'success-subtle',
+  'destructive-subtle',
   'link',
 ] as const;
 

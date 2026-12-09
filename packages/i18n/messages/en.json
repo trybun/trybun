@@ -291,12 +291,6 @@
       "removed": "{name} removed from the organization",
       "undo": "Undo",
       "joined": "Joined {date}",
-      "states": {
-        "invited": "Invited",
-        "active": "Active",
-        "deactivated": "Deactivated",
-        "anonymized": "Anonymized"
-      },
       "moveTitle": "Move {email} to this organization?",
       "moveDescription": "This person already belongs to another organization. Moving them changes which tickets they can see.",
       "moveConfirm": "Move",
@@ -499,14 +493,14 @@
         "titleChanged": "{person} changed the title: “{from}” → “{to}”",
         "descriptionEdited": "{person} edited the description",
         "typeChanged": "{person} changed the type: {from} → {to}",
-        "priorityChanged": "{person} changed the priority: {from} → {to}",
+        "priorityChanged": "{person} changed the priority: <from></from> → <to></to>",
         "assigneeSet": "{person} assigned {assignee}",
         "assigneeRemoved": "{person} removed the assignee {assignee}",
         "assigneeChanged": "{person} changed the assignee: {from} → {to}",
-        "statusChanged": "{person} changed the status: {from} → {to}",
-        "statusChangedWaiting": "{person} changed the status: {from} → {to} ({reason})",
-        "reopened": "{person} reopened the ticket: {from} → {to}",
-        "reopenedWaiting": "{person} reopened the ticket: {from} → {to} ({reason})",
+        "statusChanged": "{person} changed the status: <from></from> → <to></to>",
+        "statusChangedWaiting": "{person} changed the status: <from></from> → <to></to> ({reason})",
+        "reopened": "{person} reopened the ticket: <from></from> → <to></to>",
+        "reopenedWaiting": "{person} reopened the ticket: <from></from> → <to></to> ({reason})",
         "waitingReasonChanged": "{person} changed the waiting reason: {reason}",
         "markedDuplicate": "{person} marked this as a duplicate of {original}",
         "duplicateOriginalChanged": "{person} changed the original: {from} → {to}",
@@ -783,12 +777,6 @@
         "team": "Team",
         "end_user": "End user"
       },
-      "states": {
-        "invited": "Invited",
-        "active": "Active",
-        "deactivated": "Deactivated",
-        "anonymized": "Anonymized"
-      },
       "name": "Name",
       "email": "E-mail address",
       "administrator": "Administrator",
@@ -829,6 +817,12 @@
       "saving": "Saving…",
       "saved": "Settings saved."
     }
+  },
+  "userStates": {
+    "invited": "Invited",
+    "active": "Active",
+    "deactivated": "Deactivated",
+    "anonymized": "Anonymized"
   },
   "invitations": {
     "link": {
@@ -1038,7 +1032,7 @@
       "noDescription": "No description.",
       "history": "History",
       "created": "{person} created the ticket",
-      "statusChanged": "Status changed to {status}",
+      "statusChanged": "Status changed to <status></status>",
       "attachmentAdded": "{person} added the file {file}",
       "attachmentDeleted": "{person} deleted the file {file}",
       "system": "System",
