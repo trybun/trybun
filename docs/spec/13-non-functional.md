@@ -14,7 +14,7 @@
 
 ## 13.2 Personal data protection (GDPR)
 
-- **Right to erasure** is implemented as **anonymization** of the account: name and e-mail are removed and the author is shown as "Deleted user" (PL: „Użytkownik usunięty”). Ticket and comment content remains, but the team can redact it if it contains personal data ([§6.1](06-comments-notifications.md)). This reconciles the right to erasure with the immutable history ([§4.5](04-ticket-lifecycle.md)).
+- **Right to erasure** is implemented as **anonymization** of the account: name and e-mail are removed and the author is shown as "Deleted user" (PL: „Usunięty użytkownik”). Ticket and comment content remains, but the team can redact it if it contains personal data ([§6.1](06-comments-notifications.md)). This reconciles the right to erasure with the immutable history ([§4.5](04-ticket-lifecycle.md)).
 - **Data processors**: the list of external services processing data (e.g. GitHub, e-mail provider, hosting, webhook receivers) is maintained in the system documentation. Rules for transferring data to GitHub: [§11.6](11-github-integration.md).
 - Personal data never goes into technical logs, except the pseudonymous identifiers allowed in [§13.5](#135-security).
 

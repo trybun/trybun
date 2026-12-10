@@ -59,7 +59,7 @@ A change between statuses that are not closed offers **Undo**. Closing or reopen
 
 ## Activity
 
-**Activity** lists everything that happened to the ticket, oldest first: who opened it, and every change of its title, description, type, priority, assignee, status, visibility and files, with the old and the new value. Changes made automatically show **System** instead of a person; a person whose account was deleted shows as **Deleted user**. **Show more** at the end loads the later entries.
+**Activity** lists everything that happened to the ticket, oldest first: who opened it, and every change of its title, description, type, priority, assignee, status, visibility and files, with the old and the new value. Changes made automatically show **System** instead of a person; a person whose account was deleted shows as **Deleted user**, and a person who has no name yet shows their GitHub login or **No name yet**. **Show more** at the end loads the later entries.
 
 Comments and internal notes appear between these entries, and the form to write one is at the end: see [Comments and internal notes](comments-and-internal-notes.md).
 

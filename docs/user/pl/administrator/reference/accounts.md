@@ -10,7 +10,7 @@ views: ['/admin/accounts']
 
 | Kolumna | Znaczenie |
 |---|---|
-| **Imię i nazwisko** | Nazwa wyświetlana; **Jeszcze bez nazwy**, dopóki osoba nie przyjmie zaproszenia |
+| **Imię i nazwisko** | Nazwa wyświetlana; **Jeszcze bez nazwy**, dopóki osoba nie przyjmie zaproszenia; **Usunięty użytkownik** dla konta zanonimizowanego |
 | **Adres e-mail** | Adres, którego używa konto; nie zmienia się przez logowanie przez GitHub, Microsoft lub Google |
 | **Rodzaj** | **Zespół** – loguje się przez GitHub i jednorazowym kodem; **Użytkownik** – loguje się hasłem, przez Microsoft lub Google |
 | **Stan** | Zobacz niżej; **Administrator** oznacza Administratorów |
