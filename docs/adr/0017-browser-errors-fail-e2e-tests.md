@@ -33,10 +33,11 @@ Option 1, and an `onError` that throws behind a switch:
 - **A test declares the errors it provokes** with `expectBrowserErrors(failedResponse(404, '/no-such-page'))`: a message pattern and the path of the resource or the page. A declared error that does not come fails the test too, so a declaration never outlives its cause.
 - **The shared allowlist** holds only errors that come and go with the timing of the run, each with its reason and an issue: one entry, WebKit's report of the fetches a navigation of the test cancels ([#734](https://github.com/trybun/trybun/issues/734)), for the application's own origin only.
 - **Every spec imports `test` from `./test.js`**; the lint block `trybun/next-e2e-test` reports an import of `test` from `@playwright/test` anywhere else in `e2e/`.
+- **The rules of the check** (the allowlist, the paths of declared errors) live in `e2e/browser-errors.ts`, without Playwright's runtime, and `browser-errors.unit.spec.ts` tests them; a declared error that did not come fails only a test whose body has passed.
 - **`e2e/browser-errors.spec.ts`** proves with `test.fail()` that a console error, an uncaught exception, an error of a context the test opened and an undelivered declared error each fail a test, and that a delivered declared error passes.
 - **The server:** `apps/web/src/lib/i18n/request.ts` gives next-intl an `onError` that throws when `TRYBUN_STRICT_MESSAGES=true` (Playwright's `next start`, the test environment; loopback addresses only) and under `next dev`. An installation keeps next-intl's default. A message error in a client component reaches the browser console and fails the test through the fixture.
 
-The collecting run before this decision found, besides the declared errors, a product bug (the CSP blocked Base UI's style element, which had no nonce: the root layout now passes it through `CSPProvider`), a loop of the table's `ResizeObserver`, and a test that changed the server's HTML before the hydration; all three were fixed.
+The collecting run before this decision found, besides the declared errors, a product bug (the CSP blocked Base UI's style element, which had no nonce: the root layout now passes it through the `CSPProvider` of `@trybun/ui`, which keeps the nonce of the document when a refresh renders the layout with a new one), a loop of the table's `ResizeObserver`, and a test that changed the server's HTML before the hydration; all three were fixed.
 
 ### Consequences
 
