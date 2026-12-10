@@ -1,12 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Invitation } from '@trybun/contracts/invitations';
 import type { User } from '@trybun/contracts/users';
-import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { Dialog } from '@trybun/ui/components/dialog';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
 import { prerender } from 'react-dom/static';
 import { describe, expect, it } from 'vitest';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 const { AccountInvitations } = await import('./account-invitations.js');
 const { InviteDialog } = await import('./invite-dialog.js');
@@ -26,9 +25,9 @@ async function render(
   const queryClient = new QueryClient();
   seed(queryClient);
   const { prelude } = await prerender(
-    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
+    <TestIntlProvider locale={locale}>
       <QueryClientProvider client={queryClient}>{element}</QueryClientProvider>
-    </NextIntlClientProvider>,
+    </TestIntlProvider>,
   );
   return new Response(prelude).text();
 }

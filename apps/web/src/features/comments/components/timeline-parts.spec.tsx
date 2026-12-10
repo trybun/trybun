@@ -1,17 +1,12 @@
-import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { EditedMark } from './edited-mark.js';
 import { TimelineEvent } from './timeline-event.js';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 function withIntl(node: ReactNode) {
-  return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
-      {node}
-    </NextIntlClientProvider>,
-  );
+  return renderToStaticMarkup(<TestIntlProvider locale="en">{node}</TestIntlProvider>);
 }
 
 describe('EditedMark', () => {

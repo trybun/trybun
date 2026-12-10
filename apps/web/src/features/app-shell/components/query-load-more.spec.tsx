@@ -11,9 +11,8 @@ import {
   QueryClientProvider,
   useInfiniteQuery,
 } from '@tanstack/react-query';
-import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { NextIntlClientProvider } from 'next-intl';
 import { ApiError } from '../../../lib/errors/api-error.js';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 vi.mock('next/navigation.js', () => ({
   usePathname: () => '/tickets',
@@ -149,9 +148,9 @@ describe('QueryLoadMore', () => {
       (document.activeElement as HTMLElement).blur();
       const withProviders = (element: ReactElement) =>
         rerender(
-          <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+          <TestIntlProvider locale="en">
             <QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>
-          </NextIntlClientProvider>,
+          </TestIntlProvider>,
         );
       withProviders(<QueryLoadMore {...place} itemCount={2} isFetching isFetchingNextPage />);
       expect(status()).toBe('Loading…');
@@ -195,11 +194,11 @@ describe('QueryLoadMore', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
 
     rerender(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+      <TestIntlProvider locale="en">
         <QueryClientProvider client={new QueryClient()}>
           <QueryLoadMore {...place} isPaused />
         </QueryClientProvider>
-      </NextIntlClientProvider>,
+      </TestIntlProvider>,
     );
 
     await screen.findByRole('button', { name: 'Loading…' });
@@ -322,10 +321,8 @@ describe('QueryLoadMore', () => {
       expect(button.getAttribute('aria-disabled')).toBe('true');
       expect(status()).toBe('');
 
-      await act(async () => {
-        answerAgain(FIRST_PAGE);
-        await Promise.resolve();
-      });
+      // The read ends by itself: the next wait sees every update it brings (#730).
+      answerAgain(FIRST_PAGE);
 
       await waitFor(() => expect(status()).toBe('Nothing new was loaded. Try again.'));
       expect(button.getAttribute('aria-disabled')).toBe('false');
@@ -370,10 +367,8 @@ describe('QueryLoadMore', () => {
         act(() => void client.invalidateQueries({ queryKey: ['numbers'] }));
         await waitFor(() => expect(button.textContent).toBe('Show more'));
         expect(status()).toBe('');
-        await act(async () => {
-          answerAgain({ items: [...again.items], next: again.next });
-          await Promise.resolve();
-        });
+        // The read ends by itself: the next wait sees every update it brings (#730).
+        answerAgain({ items: [...again.items], next: again.next });
 
         await waitFor(() => expect(status()).toBe(expected));
         expect(screen.queryByRole('alert')).toBeNull();

@@ -13,6 +13,7 @@ import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 const signInToContinue = vi.hoisted(() => vi.fn());
 const signOutInPlace = vi.hoisted(() => vi.fn());
+const pageNavigation = vi.hoisted(() => ({ assign: vi.fn(), replace: vi.fn(), reload: vi.fn() }));
 
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
   get browserApiClient() {
@@ -21,6 +22,7 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
 }));
 vi.mock('../acceptance-sign-in.js', () => ({ signInToContinue }));
 vi.mock('../../sessions/keycloak-sign-in.js', () => ({ signOutInPlace }));
+vi.mock('../../../lib/browser/page-navigation.js', () => ({ pageNavigation }));
 vi.mock('next/navigation.js', () => ({
   usePathname: () => '/invitations',
   useSearchParams: () => new URLSearchParams(),
@@ -60,6 +62,9 @@ beforeEach(() => {
   fake.reset();
   signInToContinue.mockReset();
   signOutInPlace.mockReset().mockResolvedValue(undefined);
+  for (const navigate of Object.values(pageNavigation)) {
+    navigate.mockReset();
+  }
   window.sessionStorage.clear();
   toasts = vi.spyOn(toast, 'add');
 });
@@ -888,7 +893,8 @@ describe('ContinueAcceptance', () => {
     renderInApp(<ContinueAcceptance pending={pending} language="en" />);
 
     expect(screen.getByRole('status').textContent).toBe('Accepting the invitation…');
-    await waitFor(() => expect(readPendingAcceptance(window.sessionStorage)).toBeUndefined());
+    await waitFor(() => expect(pageNavigation.assign).toHaveBeenCalledWith('/'));
+    expect(readPendingAcceptance(window.sessionStorage)).toBeUndefined();
     expect(fake.callsTo('POST /api/v1/invitations/acceptance')[0]!.init).toMatchObject({
       body: { method: 'identity_provider', token: 't', language: 'en' },
     });
@@ -906,6 +912,9 @@ describe('ContinueAcceptance', () => {
         provider: 'github',
       }),
     );
+    // The reloaded page verifies the second factor of the new session.
+    await waitFor(() => expect(pageNavigation.reload).toHaveBeenCalledOnce());
+    expect(pageNavigation.assign).not.toHaveBeenCalled();
   });
 
   it('signs in again when the session lacks the second factor', async () => {
@@ -951,7 +960,11 @@ describe('ContinueAcceptance', () => {
 
     await events.click(await screen.findByRole('button', { name: 'Sign out' }));
 
-    await waitFor(() => expect(signOutInPlace).toHaveBeenCalled());
+    // The link opens again, in place of the page that failed.
+    await waitFor(() =>
+      expect(pageNavigation.replace).toHaveBeenCalledWith('/invitations#token=t'),
+    );
+    expect(signOutInPlace).toHaveBeenCalledOnce();
   });
 
   it('offers to try again after any other failure', async () => {
@@ -960,7 +973,10 @@ describe('ContinueAcceptance', () => {
       <ContinueAcceptance pending={{ step: 'accept', token: 't', signIns: 0 }} language="en" />,
     );
 
-    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
+    const events = userEvent.setup();
+    await events.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(pageNavigation.replace).toHaveBeenCalledWith('/invitations#token=t');
   });
 
   it('says when to try again a refused check of the session, without signing in (#433)', async () => {
@@ -995,7 +1011,8 @@ describe('ContinueAcceptance', () => {
       writePendingAcceptance(window.sessionStorage, verify(0));
       renderInApp(<ContinueAcceptance pending={verify(0)} language="en" />);
 
-      await waitFor(() => expect(readPendingAcceptance(window.sessionStorage)).toBeUndefined());
+      await waitFor(() => expect(pageNavigation.assign).toHaveBeenCalledWith('/projects'));
+      expect(readPendingAcceptance(window.sessionStorage)).toBeUndefined();
     });
 
     it('signs in for the second factor while the sign-ins last', async () => {

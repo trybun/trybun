@@ -1,8 +1,7 @@
-import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { TestIntlProvider } from '../../../test/dom/intl.js';
 
 vi.mock('server-only', () => ({}));
 const requireSession = vi.fn();
@@ -20,9 +19,7 @@ const { default: HelpPage } = await import('./page.js');
 
 async function renderPage(locale: 'en' | 'pl') {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
-      {await HelpPage()}
-    </NextIntlClientProvider>,
+    <TestIntlProvider locale={locale}>{await HelpPage()}</TestIntlProvider>,
   );
 }
 

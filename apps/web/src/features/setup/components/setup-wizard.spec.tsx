@@ -1,9 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps, ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 vi.mock('next/link', () => ({ default: (props: ComponentProps<'a'>) => <a {...props} /> }));
 
@@ -13,9 +12,9 @@ const { SetupMessage } = await import('./setup-message.js');
 
 function render(element: ReactElement, locale: 'en' | 'pl' = 'en'): string {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
+    <TestIntlProvider locale={locale}>
       <QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>
-    </NextIntlClientProvider>,
+    </TestIntlProvider>,
   );
 }
 

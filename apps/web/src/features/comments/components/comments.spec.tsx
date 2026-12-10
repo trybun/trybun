@@ -8,6 +8,7 @@ import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { ticketResponse } from '../../../../test/factories/ticket.factory.js';
+import { newTicketHref } from '../../portal/hrefs.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -173,7 +174,10 @@ describe('the comment field', () => {
     renderTimeline({ ...ticketResponse({ allowedActions: ['read'] }) }, false);
 
     expect(await screen.findByText('This ticket is closed for comments.')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Create a new ticket' })).toBeDefined();
+    // A plain link styled as a button: Base UI's Button is never rendered as a link.
+    const link = screen.getByRole('link', { name: 'Create a new ticket' });
+    expect(link.getAttribute('href')).toBe(newTicketHref(ticketResponse().projectId));
+    expect(link.getAttribute('type')).toBeNull();
   });
 });
 

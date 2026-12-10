@@ -1,10 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { CATALOGUES, type Locale } from '@trybun/i18n/catalogues';
+import type { Locale } from '@trybun/i18n/catalogues';
 import { render } from '@testing-library/react';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ReactElement } from 'react';
+import { TestIntlProvider } from './intl.js';
 
-/** Renders `element` in the DOM with the providers of the application: messages and queries. */
+/**
+ * Renders `element` in the DOM with the providers of the application: messages (`TestIntlProvider`,
+ * which fails the test on an error of next-intl) and queries.
+ */
 export function renderInApp(
   element: ReactElement,
   {
@@ -15,9 +18,9 @@ export function renderInApp(
   return {
     client,
     ...render(
-      <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
+      <TestIntlProvider locale={locale}>
         <QueryClientProvider client={client}>{element}</QueryClientProvider>
-      </NextIntlClientProvider>,
+      </TestIntlProvider>,
     ),
   };
 }

@@ -86,7 +86,14 @@ function storyTests(theme: 'light' | 'dark', run?: keyof typeof RUNS): ViteUserC
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: 'ui', include: ['src/**/*.spec.{ts,tsx}'] } },
+      {
+        test: {
+          name: 'ui',
+          include: ['src/**/*.spec.{ts,tsx}', 'test/**/*.spec.ts'],
+          // Fails a test on output to the console it did not expect (#730); `apps/web` uses it too.
+          setupFiles: ['test/setup/fail-on-console.ts'],
+        },
+      },
       storyTests('light'),
       storyTests('dark'),
       storyTests('light', 'forcedColours'),

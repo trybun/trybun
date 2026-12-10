@@ -3,7 +3,7 @@ import type { Locale } from '@trybun/i18n/catalogues';
 import { cleanup, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import type { ComponentProps, ComponentType } from 'react';
+import type { ComponentType } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   type ClientMessagesRoute,
@@ -14,8 +14,11 @@ import RootError from './error.js';
 import HelpError from './help/error.js';
 import PortalError from './(portal)/error.js';
 import TeamError from './(team)/error.js';
+import { throwIntlError } from '../../test/dom/intl.js';
 
-vi.mock('next/image', () => ({ default: (props: ComponentProps<'img'>) => <img {...props} /> }));
+vi.mock('next/image', async () => ({
+  default: (await import('../../test/dom/next-image.js')).NextImage,
+}));
 
 type ErrorPage = ComponentType<{ error: unknown; retry: () => void }>;
 
@@ -34,6 +37,7 @@ function renderErrorPage(
       locale={locale}
       messages={pickClientMessages(getWebMessages(locale), provider)}
       timeZone="UTC"
+      onError={throwIntlError}
     >
       <Page error={new Error('digest only')} retry={retry} />
     </NextIntlClientProvider>,

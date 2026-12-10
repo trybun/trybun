@@ -7,12 +7,12 @@ import {
   ticketStatusSchema,
 } from '@trybun/contracts/tickets';
 import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UserStateBadge, USER_STATE_LOOKS } from '../../users/components/user-state-badge.js';
 import { PRIORITY_LOOKS, PriorityBadge } from './priority-badge.js';
 import { PUBLIC_STATUS_LOOKS, StatusBadge } from './status-badge.js';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 afterEach(cleanup);
 
@@ -26,11 +26,7 @@ const TONE_CLASSES = {
 } as const;
 
 function renderIn(locale: 'en' | 'pl', element: ReactElement) {
-  return render(
-    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
-      {element}
-    </NextIntlClientProvider>,
-  );
+  return render(<TestIntlProvider locale={locale}>{element}</TestIntlProvider>);
 }
 
 /** The badge with its label: the element, its icon's drawing and its classes. */

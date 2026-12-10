@@ -1,8 +1,7 @@
-import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { NextIntlClientProvider } from 'next-intl';
 import { prerender } from 'react-dom/static';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../lib/errors/api-error.js';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 let locale: 'en' | 'pl' = 'en';
 const NOW = new Date('2026-11-18T12:00:00.000Z');
@@ -19,12 +18,12 @@ async function html(retryAfterSeconds?: number, headingLevel?: 1 | 2): Promise<s
   // `RateLimitedMessage` reads its texts with the hooks of `next-intl`, which on the server read
   // the configuration of the request; here a provider gives them.
   const { prelude } = await prerender(
-    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC" now={NOW}>
+    <TestIntlProvider locale={locale} now={NOW}>
       {await RateLimitedNotice({
         error,
         ...(headingLevel === undefined ? {} : { headingLevel }),
       })}
-    </NextIntlClientProvider>,
+    </TestIntlProvider>,
   );
   return new Response(prelude).text();
 }

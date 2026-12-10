@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { cleanup, render, waitFor } from '@testing-library/react';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { notFoundResult } from '../../../../test/factories/not-found.factory.js';
 import { BROWSER_QUERY_CLIENT_CONFIG } from '../../../lib/query-client/query-client-config.js';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 vi.mock('client-only', () => ({}));
 vi.mock('next/link', () => ({ default: (props: ComponentProps<'a'>) => <a {...props} /> }));
@@ -33,11 +32,11 @@ describe('OrganizationDetail of an organization that is gone', () => {
     const client = new QueryClient(BROWSER_QUERY_CLIENT_CONFIG);
 
     const { container } = render(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+      <TestIntlProvider locale="en">
         <QueryClientProvider client={client}>
           <OrganizationDetail organizationId="0199a3f0-0000-7000-8000-000000000020" />
         </QueryClientProvider>
-      </NextIntlClientProvider>,
+      </TestIntlProvider>,
     );
 
     await waitFor(() => {

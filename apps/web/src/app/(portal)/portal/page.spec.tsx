@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps, ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 vi.mock('server-only', () => ({}));
 vi.mock('../../../lib/auth/session.js', () => ({ requireSession: vi.fn() }));
@@ -54,9 +54,9 @@ const { default: PortalRootPage } = await import('./page.js');
 
 function render(element: ReactElement) {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+    <TestIntlProvider locale="en">
       <QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>
-    </NextIntlClientProvider>,
+    </TestIntlProvider>,
   );
 }
 

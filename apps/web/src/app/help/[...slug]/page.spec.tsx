@@ -1,8 +1,9 @@
 import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { createTranslator, NextIntlClientProvider } from 'next-intl';
+import { createTranslator } from 'next-intl';
 import type { ComponentProps, ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 vi.mock('server-only', () => ({}));
 const requireSession = vi.fn();
@@ -28,11 +29,7 @@ const { default: HelpTopicPage, generateMetadata } = await import('./page.js');
 const { getHelpPage } = await import('../../../features/help/help-content.js');
 
 function render(element: ReactElement, locale: 'en' | 'pl') {
-  return renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
-      {element}
-    </NextIntlClientProvider>,
-  );
+  return renderToStaticMarkup(<TestIntlProvider locale={locale}>{element}</TestIntlProvider>);
 }
 
 const params = (...slug: string[]) => ({ params: Promise.resolve({ slug }) });

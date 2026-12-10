@@ -143,9 +143,8 @@ describe('ProjectOrganizations', () => {
 
     // A change elsewhere makes the active organizations stale; their read cancels the page, and fails.
     isFailing = true;
-    await act(() =>
-      client.invalidateQueries({ queryKey: ['organizations', 'list', 'active', PROJECT_ID] }),
-    );
+    // The cancelled read ends after the refetch: the waits below see its updates (#730).
+    void client.invalidateQueries({ queryKey: ['organizations', 'list', 'active', PROJECT_ID] });
 
     await screen.findByRole('alert');
     await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
@@ -230,10 +229,8 @@ describe('ProjectOrganizations', () => {
     await screen.findByRole('button', { name: 'Loading…' });
     expect(screen.queryByRole('alert')).toBeNull();
 
-    await act(async () => {
-      answerRetry({ status: 500, error: {} });
-      await Promise.resolve();
-    });
+    // The read ends by itself: the next wait sees every update it brings (#730).
+    answerRetry({ status: 500, error: {} });
     expect(await screen.findByRole('alert')).not.toBe(first);
   });
 
@@ -280,10 +277,8 @@ describe('ProjectOrganizations', () => {
     await userEvent.click(button);
     await screen.findByRole('button', { name: 'Loading…' });
     expect(screen.queryByRole('alert')).toBeNull();
-    await act(async () => {
-      answerRetry({ status: 500, error: {} });
-      await Promise.resolve();
-    });
+    // The read ends by itself: the next wait sees every update it brings (#730).
+    answerRetry({ status: 500, error: {} });
     expect(await screen.findByRole('alert')).not.toBe(ofPage);
   });
 

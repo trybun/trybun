@@ -6,6 +6,9 @@ export default defineConfig({
     // The unit tests of the E2E helpers (`*.unit.spec.ts`), which Playwright ignores.
     include: ['src/**/*.spec.{ts,tsx}', 'scripts/**/*.spec.ts', 'e2e/**/*.unit.spec.ts'],
     exclude: ['**/*.integration.spec.{ts,tsx}'],
-    setupFiles: ['test/setup/query-notifications.ts'],
+    setupFiles: [
+      'test/setup/query-notifications.ts',
+      '../../packages/ui/test/setup/fail-on-console.ts',
+    ],
   },
 });
