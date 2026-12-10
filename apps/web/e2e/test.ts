@@ -1,72 +1,13 @@
 import { type Browser, type BrowserContext, test as base } from '@playwright/test';
+import {
+  type BrowserError,
+  type BrowserName,
+  type ExpectedBrowserError,
+  failuresOf,
+} from './browser-errors.js';
 
 export { expect } from '@playwright/test';
-
-/** An error a page wrote to the console or threw, with the address it came from. */
-export interface BrowserError {
-  kind: 'console' | 'pageerror';
-  text: string;
-  /** The address of the script or the resource the console message names, if any. */
-  source: string;
-  /** The address of the page. */
-  page: string;
-}
-
-/**
- * An error a test provokes on purpose, declared in the test: its message and the path of the
- * resource (or, without one, the page) it comes from – a path, or a pattern of paths.
- */
-export interface ExpectedBrowserError {
-  message: RegExp;
-  path: string | RegExp;
-}
-
-/** The response with `status` the browser reports for the resource at `path`, e.g. a 404 page. */
-export function failedResponse(status: number, path: string | RegExp): ExpectedBrowserError {
-  return {
-    message: new RegExp(
-      `^Failed to load resource: the server responded with a status of ${status} `,
-    ),
-    path,
-  };
-}
-
-/**
- * The errors no test can declare, each with its reason and its issue; a new entry is reviewed like
- * code. Only an error that comes and goes with the timing of the run belongs here: one a test
- * provokes is declared in that test.
- */
-const ALLOWED: readonly {
-  /** The browser the entry is for. */
-  browser: 'chromium' | 'webkit' | 'firefox';
-  /** The message, given the origin of the application. */
-  message: (origin: URL) => RegExp;
-  reason: string;
-  issue: number;
-}[] = [
-  {
-    browser: 'webkit',
-    // Playwright splits WebKit's message at its first colon, so the address reads `http: //…`.
-    message: (origin) =>
-      new RegExp(
-        `^Fetch API cannot load ${origin.protocol}\\s*/+${escape(origin.host)}/\\S* due to access control checks\\.$`,
-      ),
-    reason:
-      'WebKit rejects the fetches of the application that a navigation of the test cancels (Next.js prefetches, reads), and the page reports them',
-    issue: 734,
-  },
-];
-
-function escape(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** Whether the path of `address` is `path` or matches it. */
-function isAt(address: string, path: string | RegExp): boolean {
-  if (address === '') return false;
-  const { pathname } = new URL(address);
-  return typeof path === 'string' ? pathname === path : path.test(pathname);
-}
+export { failedResponse } from './browser-errors.js';
 
 /**
  * The test of every E2E spec (#730): it fails a test on an error a browser reports – a console
@@ -97,20 +38,13 @@ export const test = base.extend<{
           contentType: 'application/json',
         });
       }
-      const origin = new URL(testInfo.project.use.baseURL ?? 'http://localhost:3000');
-      const browserName = browser.browserType().name();
-      const matches = (error: BrowserError, declared: ExpectedBrowserError) =>
-        declared.message.test(error.text) && isAt(error.source || error.page, declared.path);
-      const unexpected = errors.list.filter(
-        (error) =>
-          !expected.some((declared) => matches(error, declared)) &&
-          !ALLOWED.some(
-            (entry) => entry.browser === browserName && entry.message(origin).test(error.text),
-          ),
-      );
-      const undelivered = expected.filter(
-        (declared) => !errors.list.some((error) => matches(error, declared)),
-      );
+      const { unexpected, undelivered } = failuresOf(errors.list, expected, {
+        browser: browser.browserType().name() as BrowserName,
+        origin: new URL(testInfo.project.use.baseURL ?? 'http://localhost:3000'),
+        // The status of the test body so far: `passed` also for a `test.fail()` whose body ran
+        // through, which the check is still to fail.
+        hasPassed: testInfo.status === 'passed',
+      });
       if (unexpected.length > 0 || undelivered.length > 0) {
         throw new Error(
           [
