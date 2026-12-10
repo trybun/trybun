@@ -47,10 +47,10 @@
 #              anything starts or stops), recorded as app.rateLimitPerUser (additive) and in the notes
 #              and the boot log; a running environment of this checkout with another limit, or none
 #              recorded, is restarted instead of reused
-set -eu
-
 #   2026-12-10 TRYBUN_STRICT_MESSAGES=true (#730): an error of next-intl in the rendering of the web
 #              application throws, as playwright.config.ts sets it for the E2E tests
+set -eu
+
 # --- project-specific facts (discovered from README.md, compose*.yaml, ci.yml, playwright.config.ts)
 # Its own Compose project: `trybun` (compose.yaml) is shared by an installation and `pnpm dev`, so
 # the test environment never reuses or stops their containers or volumes. Keep test-env-down.sh in

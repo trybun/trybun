@@ -14,7 +14,6 @@ function isSet(value: string | undefined): boolean {
   return value !== undefined && value.trim() !== '';
 }
 
-/** Server-side environment of the web application (§15.3); `NEXT_PUBLIC_*` is never used. */
 /**
  * Whether NEXTAUTH_URL is a loopback address, where the E2E and QA environments run. An invalid
  * NEXTAUTH_URL is reported by its own field; `URL.canParse` keeps this check from throwing past the
@@ -24,6 +23,7 @@ function isLoopback(nextAuthUrl: string): boolean {
   return URL.canParse(nextAuthUrl) && LOOPBACK_HOSTS.has(new URL(nextAuthUrl).hostname);
 }
 
+/** Server-side environment of the web application (§15.3); `NEXT_PUBLIC_*` is never used. */
 const envSchema = z
   .object({
     TRYBUN_DOMAIN: z.hostname(),
