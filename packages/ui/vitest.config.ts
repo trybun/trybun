@@ -1,10 +1,8 @@
 import { join } from 'node:path';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
-import { playwright } from '@vitest/browser-playwright';
 import { defineConfig, mergeConfig, type ViteUserConfig } from 'vitest/config';
+import { CONSOLE_CHECK, type ChromiumOptions, inChromium } from './test/in-chromium.js';
 import viteConfig from './vite.config.js';
-
-type ProviderOptions = NonNullable<Parameters<typeof playwright>[0]>;
 
 /** A run of the story tests besides the plain one of each theme. */
 interface Run {
@@ -12,9 +10,9 @@ interface Run {
   /** The stories it takes, by tag. */
   tags: { include?: string[]; exclude?: string[] };
   /** The browser context of Playwright that sets its condition. */
-  contextOptions?: ProviderOptions['contextOptions'];
+  contextOptions?: ChromiumOptions['contextOptions'];
   /** The launch of Chromium that sets its condition, when a browser context cannot. */
-  launchOptions?: ProviderOptions['launchOptions'];
+  launchOptions?: ChromiumOptions['launchOptions'];
 }
 
 const RUNS = {
@@ -64,22 +62,12 @@ function storyTests(theme: 'light' | 'dark', run?: keyof typeof RUNS): ViteUserC
       'import.meta.env.STORYBOOK_FORCED_COLOURS': JSON.stringify(run === 'forcedColours'),
       'import.meta.env.STORYBOOK_TOUCH': JSON.stringify(run === 'touch'),
     },
-    test: {
-      name: special?.name ?? `ui-stories-${theme}`,
-      // After the Node.js projects: starting Chromium next to them starves type-aware lint tests
-      // of CPU on CI runners.
-      sequence: { groupOrder: 1 },
-      browser: {
-        enabled: true,
-        headless: true,
-        provider: playwright(
-          special
-            ? { contextOptions: special.contextOptions, launchOptions: special.launchOptions }
-            : undefined,
-        ),
-        instances: [{ browser: 'chromium' }],
-      },
-    },
+    test: inChromium(
+      special?.name ?? `ui-stories-${theme}`,
+      special
+        ? { contextOptions: special.contextOptions, launchOptions: special.launchOptions }
+        : undefined,
+    ),
   });
 }
 
@@ -90,8 +78,7 @@ export default defineConfig({
         test: {
           name: 'ui',
           include: ['src/**/*.spec.{ts,tsx}', 'test/**/*.spec.ts'],
-          // Fails a test on output to the console it did not expect (#730); `apps/web` uses it too.
-          setupFiles: ['test/setup/fail-on-console.ts'],
+          setupFiles: [CONSOLE_CHECK],
         },
       },
       storyTests('light'),

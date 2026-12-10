@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { createVitest } from 'vitest/node';
+import { inChromium } from '../in-chromium.js';
 
 // The console check of the unit and component tests (#730, the set-up file of this project) on
 // itself: a test that writes to the console unexpectedly must fail – `it.fails` passes only when it
@@ -59,4 +60,43 @@ describe('the console check of the tests', () => {
       await vitest.close();
     }
   });
+
+  it('fails a test in Chromium on its output, as it fails a story test', async () => {
+    // A run of its own in the browser, set up as every project of the story tests (`inChromium`):
+    // the failures must be those of the check, not any error.
+    const vitest = await createVitest('test', {
+      ...inChromium('fail-on-console-in-chromium'),
+      root: join(import.meta.dirname, '../..'),
+      config: false,
+      include: ['test/setup/fixtures/output-in-chromium.ts'],
+      reporters: [],
+      watch: false,
+      cache: false,
+    });
+    try {
+      const { testModules } = await vitest.start();
+
+      const failure = (where: string, ...calls: string[]) => ({
+        state: 'failed',
+        errors: [
+          expect.stringMatching(
+            new RegExp(`^Unexpected output to the console ${where} \\(1\\):\\n  ${calls.join('')}`),
+          ),
+        ],
+      });
+      expect(
+        [...testModules[0]!.children.allTests()].map((test) => ({
+          state: test.result().state,
+          errors: (test.result().errors ?? []).map((error) => error.message),
+        })),
+      ).toEqual([
+        failure('in this test', 'console\\.error: An error the test does not expect'),
+        failure('in this test', 'console\\.warn: A warning the test does not expect'),
+        failure('in this test', 'console\\.error: .*ResizeObserver loop'),
+        { state: 'passed', errors: [] },
+      ]);
+    } finally {
+      await vitest.close();
+    }
+  }, 60_000);
 });

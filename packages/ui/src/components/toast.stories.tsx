@@ -90,6 +90,48 @@ export const Tablet: Story = { args: { open: true }, globals: viewport('tablet')
 
 export const Desktop: Story = { args: { open: true }, globals: viewport('desktop') };
 
+/** A tall toast behind a short one. */
+function TallToastBehindDemo() {
+  const [manager] = useState(createToastManager);
+  useEffect(() => {
+    manager.add({
+      type: 'warning',
+      title: 'SLA at risk',
+      description:
+        'TRY-42 is due in 30 minutes. Its customer is waiting for an answer, two comments are ' +
+        'unread and the assignee is away until tomorrow, so someone else should take it over.',
+      actionProps: { children: 'Assign' },
+      timeout: 0,
+    });
+    manager.add({ type: 'success', title: 'Saved', timeout: 0 });
+  }, [manager]);
+  return <Toaster toastManager={manager} />;
+}
+
+// On phones the stack grows down from the top, over the page, so the content of a taller toast
+// behind the frontmost one reached below the stack: invisible, it took the taps meant for the page
+// there. It is cut at its toast's height (#730), so the points below the stack belong to the page.
+// From the tablet breakpoint up the stack sits at the bottom edge and grows up.
+export const TallToastBehindOnPhone: Story = {
+  render: () => <TallToastBehindDemo />,
+  globals: viewport('phone'),
+  play: async () => {
+    await screen.findByText('Saved');
+    await waitFor(async () => {
+      const toasts = [...document.querySelectorAll('[data-slot="toast"]')];
+      await expect(toasts).toHaveLength(2);
+      const bottom = Math.max(...toasts.map((toast) => toast.getBoundingClientRect().bottom));
+      const { left, width } = toasts[0]!.getBoundingClientRect();
+      const targets = [];
+      for (let below = 4; below <= 120; below += 8) {
+        targets.push(document.elementFromPoint(left + width / 2, bottom + below));
+      }
+      await expect(targets.every((target) => target !== null)).toBe(true);
+      await expect(targets.filter((target) => target?.closest('[data-slot="toast"]'))).toEqual([]);
+    });
+  },
+};
+
 /** A toast added from an open dialog, like "Link copied" of the invitation link (#172). */
 function ToastInDialogDemo() {
   const [manager] = useState(createToastManager);
