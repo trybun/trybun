@@ -1,16 +1,35 @@
 import { withThemeByClassName } from '@storybook/addon-themes';
 import type { Decorator, Preview } from '@storybook/react-vite';
 import { CATALOGUES, LOCALES, type Locale } from '@trybun/i18n/catalogues';
-import { NextIntlClientProvider } from 'next-intl';
+import { type IntlError, NextIntlClientProvider } from 'next-intl';
 import { checkForcedColours } from './forced-colours.js';
 import { VIEWPORTS } from './viewports.js';
 import './preview.css';
 
-/** Texts of the components in the language chosen in the toolbar (§18.6). */
+/**
+ * Fails the story on any error of next-intl – a missing message, a missing argument, a formatting
+ * error – instead of logging it and rendering the key, as the component tests of `apps/web` do
+ * (#730).
+ */
+function throwIntlError(error: IntlError): never {
+  throw error;
+}
+
+/**
+ * Texts of the components in the language chosen in the toolbar (§18.6): only the namespace of
+ * `@trybun/ui`, so a component that reads another one fails its story. The whole catalogue also
+ * held the dotted keys of Keycloak (`keycloak.email`), which next-intl reported as `INVALID_KEY`
+ * on every story.
+ */
 const withMessages: Decorator = (story, { globals }) => {
   const locale = globals.locale as Locale;
   return (
-    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="Europe/Warsaw">
+    <NextIntlClientProvider
+      locale={locale}
+      messages={{ ui: CATALOGUES[locale].ui }}
+      timeZone="Europe/Warsaw"
+      onError={throwIntlError}
+    >
       {story()}
     </NextIntlClientProvider>
   );
