@@ -134,19 +134,6 @@ jobs:
       # the web application (playwright.config.ts).
       - run: pnpm build
       - run: pnpm e2e
-      # TEMPORARY (#730, PR B): the browser errors the collecting fixture recorded; reverted before merge.
-      - name: Print the browser errors (temporary)
-        if: ${{ !cancelled() }}
-        run: |
-          find apps/web/test-results/browser-errors -name '*.json' -exec cat {} + > browser-errors.jsonl || true
-          wc -l browser-errors.jsonl
-          cat browser-errors.jsonl
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
-        with:
-          name: browser-errors
-          path: browser-errors.jsonl
-          retention-days: 7
       # The CPU calibration of the Lighthouse test, in the job log (readable with `gh run view --log`)
       # and the job summary, for every run: the Playwright upgrade pull request compares it with
       # earlier runs (#508, #579). The path is the default `outputDir` of Playwright, where the test

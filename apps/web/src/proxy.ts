@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server.js';
 import { REQUEST_PATH_HEADER } from './lib/auth/callback-path.js';
 import { getEnv } from './lib/env/env.js';
+import { CSP_NONCE_HEADER } from './lib/next/csp-nonce.js';
 
 export interface SecurityHeadersOptions {
   /** The nonce of the request: the only inline and loaded scripts the page may run. */
@@ -64,13 +65,15 @@ export function securityHeaders(options: SecurityHeadersOptions): Record<string,
 /**
  * The security headers and the CSP nonce of the pages (§13.5, §18.5). Next.js reads the nonce from
  * the `Content-Security-Policy` request header and adds it to the scripts it renders, so every page
- * is rendered per request. The path of the page goes to the rendering too, so the sign-in returns
+ * is rendered per request; the root layout reads it from `x-nonce` for the style elements of
+ * Base UI (#730). The path of the page goes to the rendering too, so the sign-in returns
  * to it.
  */
 export function proxy(request: NextRequest): NextResponse {
   const env = getEnv();
+  const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const headers = securityHeaders({
-    nonce: Buffer.from(crypto.randomUUID()).toString('base64'),
+    nonce,
     keycloakOrigin: new URL(env.keycloak.issuer).origin,
     isHttps: env.shouldUseSecureCookies,
     isDevelopment: env.isDevelopment,
@@ -78,6 +81,7 @@ export function proxy(request: NextRequest): NextResponse {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('Content-Security-Policy', headers['Content-Security-Policy'] ?? '');
   requestHeaders.set(REQUEST_PATH_HEADER, request.nextUrl.pathname + request.nextUrl.search);
+  requestHeaders.set(CSP_NONCE_HEADER, nonce);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   for (const [name, value] of Object.entries(headers)) {
     response.headers.set(name, value);
