@@ -125,8 +125,18 @@ describe('mentions', { timeout: 30_000 }, () => {
 
     expect(res.status).toBe(201);
     expect((res.body as CommentResponse).mentions).toEqual([
-      { id: requester.id, displayName: requester.displayName },
-      { id: colleague.id, displayName: colleague.displayName },
+      {
+        id: requester.id,
+        displayName: requester.displayName,
+        isAnonymized: false,
+        githubLogin: null,
+      },
+      {
+        id: colleague.id,
+        displayName: colleague.displayName,
+        isAnonymized: false,
+        githubLogin: null,
+      },
     ]);
     expect(
       await prisma.commentMention.count({ where: { commentId: (res.body as CommentResponse).id } }),
@@ -225,7 +235,13 @@ describe('mentions', { timeout: 30_000 }, () => {
       .body as MentionCandidatePage;
 
     expect(page.items).toEqual([
-      { id: requester.id, displayName: 'Zofia Nowak', userKind: 'end_user' },
+      {
+        id: requester.id,
+        displayName: 'Zofia Nowak',
+        isAnonymized: false,
+        githubLogin: null,
+        userKind: 'end_user',
+      },
     ]);
   });
 
@@ -299,7 +315,7 @@ describe('mentions', { timeout: 30_000 }, () => {
       items: [
         {
           body: 'Ask @{customer}, then @{customer} again',
-          mentions: [{ id: 'customer', displayName: null }],
+          mentions: [{ id: 'customer', displayName: null, isAnonymized: false, githubLogin: null }],
         },
       ],
     });

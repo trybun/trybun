@@ -8,6 +8,7 @@ import type {
   Invitation,
   InvitationPage,
   InvitationTarget,
+  InvitationToAccept,
   ResentInvitation,
 } from '@trybun/contracts/invitations';
 import request from 'supertest';
@@ -964,8 +965,28 @@ describe('invitations', () => {
         kind: 'end_user',
         accountState: 'invited',
         target: invitation.target,
-        invitedBy: { displayName: invitation.invitedBy?.displayName },
+        invitedBy: { displayName: invitation.invitedBy?.displayName, isAnonymized: false },
         expiresAt: invitation.expiresAt,
+      });
+    });
+
+    it('tells that the inviting account is isAnonymized, not that it has no name (#727)', async () => {
+      const project = await createProject(prisma);
+      const { invitation, token } = await issued(
+        newEmail(),
+        projectTarget({ projectId: project.id }, 'end_user'),
+      );
+      await prisma.user.update({
+        where: { id: invitation.invitedBy?.id ?? '' },
+        data: { displayName: null, state: 'anonymized' },
+      });
+
+      const res = await verify(token);
+
+      expect(res.status).toBe(200);
+      expect((res.body as InvitationToAccept).invitedBy).toEqual({
+        displayName: null,
+        isAnonymized: true,
       });
     });
 

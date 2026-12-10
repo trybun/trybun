@@ -219,8 +219,13 @@ describe('reading comments', { timeout: 30_000 }, () => {
 
     expect(asStranger.body).toBe(`Thanks @{customer}, see @{${developer.id}}`);
     expect(asStranger.mentions).toEqual([
-      { id: developer.id, displayName: developer.displayName },
-      { id: 'customer', displayName: null },
+      {
+        id: developer.id,
+        displayName: developer.displayName,
+        isAnonymized: false,
+        githubLogin: null,
+      },
+      { id: 'customer', displayName: null, isAnonymized: false, githubLogin: null },
     ]);
     expect(JSON.stringify(asStranger)).not.toContain(requester.id);
     expect(asRequester.body).toBe(comment.body);

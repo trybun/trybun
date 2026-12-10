@@ -2210,6 +2210,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** @enum {string} */
                             state: "pending" | "accepted" | "revoked" | "expired";
@@ -2306,6 +2308,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** @enum {string} */
                             state: "pending" | "accepted" | "revoked" | "expired";
@@ -2377,6 +2381,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** @enum {string} */
                             state: "pending" | "accepted" | "revoked" | "expired";
@@ -2459,6 +2465,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** @enum {string} */
                             state: "pending" | "accepted" | "revoked" | "expired";
@@ -2550,6 +2558,7 @@ export interface operations {
                         };
                         invitedBy: {
                             displayName: string | null;
+                            isAnonymized: boolean;
                         } | null;
                         /** Format: date-time */
                         expiresAt: string;
@@ -2673,6 +2682,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             };
                             /** @enum {string|null} */
                             type: "bug" | "feature" | "task" | "question" | null;
@@ -2691,6 +2702,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             closedAt: string | null;
@@ -2734,6 +2747,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** @enum {string} */
                             publicStatusDescription: "received" | "analyzing" | "information_needed" | "confirmation_needed" | "scheduled" | "working" | "testing" | "resolved" | "rejected" | "merged";
@@ -2817,6 +2832,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         };
                         /** @enum {string|null} */
                         type: "bug" | "feature" | "task" | "question" | null;
@@ -2835,6 +2852,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** Format: date-time */
                         closedAt: string | null;
@@ -2879,6 +2898,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** @enum {string} */
                         publicStatusDescription: "received" | "analyzing" | "information_needed" | "confirmation_needed" | "scheduled" | "working" | "testing" | "resolved" | "rejected" | "merged";
@@ -2974,6 +2995,8 @@ export interface operations {
                                     /** Format: uuid */
                                     id: string;
                                     displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
                                 };
                                 /** @enum {string|null} */
                                 type: "bug" | "feature" | "task" | "question" | null;
@@ -2992,6 +3015,8 @@ export interface operations {
                                     /** Format: uuid */
                                     id: string;
                                     displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
                                 } | null;
                                 /** Format: date-time */
                                 closedAt: string | null;
@@ -3035,6 +3060,8 @@ export interface operations {
                                     /** Format: uuid */
                                     id: string;
                                     displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
                                 } | null;
                                 /** @enum {string} */
                                 publicStatusDescription: "received" | "analyzing" | "information_needed" | "confirmation_needed" | "scheduled" | "working" | "testing" | "resolved" | "rejected" | "merged";
@@ -3108,6 +3135,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         };
                         /** @enum {string|null} */
                         type: "bug" | "feature" | "task" | "question" | null;
@@ -3126,6 +3155,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** Format: date-time */
                         closedAt: string | null;
@@ -3170,6 +3201,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** @enum {string} */
                         publicStatusDescription: "received" | "analyzing" | "information_needed" | "confirmation_needed" | "scheduled" | "working" | "testing" | "resolved" | "rejected" | "merged";
@@ -3250,6 +3283,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         };
                         /** @enum {string|null} */
                         type: "bug" | "feature" | "task" | "question" | null;
@@ -3268,6 +3303,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** Format: date-time */
                         closedAt: string | null;
@@ -3312,6 +3349,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** @enum {string} */
                         publicStatusDescription: "received" | "analyzing" | "information_needed" | "confirmation_needed" | "scheduled" | "working" | "testing" | "resolved" | "rejected" | "merged";
@@ -3393,6 +3432,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         };
                         /** @enum {string|null} */
                         type: "bug" | "feature" | "task" | "question" | null;
@@ -3411,6 +3452,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** Format: date-time */
                         closedAt: string | null;
@@ -3455,6 +3498,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** @enum {string} */
                         publicStatusDescription: "received" | "analyzing" | "information_needed" | "confirmation_needed" | "scheduled" | "working" | "testing" | "resolved" | "rejected" | "merged";
@@ -3527,6 +3572,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         };
                         /** @enum {string|null} */
                         type: "bug" | "feature" | "task" | "question" | null;
@@ -3545,6 +3592,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** Format: date-time */
                         closedAt: string | null;
@@ -3589,6 +3638,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** @enum {string} */
                         publicStatusDescription: "received" | "analyzing" | "information_needed" | "confirmation_needed" | "scheduled" | "working" | "testing" | "resolved" | "rejected" | "merged";
@@ -3654,6 +3705,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         };
                         /** @enum {string|null} */
                         type: "bug" | "feature" | "task" | "question" | null;
@@ -3672,6 +3725,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** Format: date-time */
                         closedAt: string | null;
@@ -3716,6 +3771,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** @enum {string} */
                         publicStatusDescription: "received" | "analyzing" | "information_needed" | "confirmation_needed" | "scheduled" | "working" | "testing" | "resolved" | "rejected" | "merged";
@@ -3787,6 +3844,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         };
                         /** @enum {string|null} */
                         type: "bug" | "feature" | "task" | "question" | null;
@@ -3805,6 +3864,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** Format: date-time */
                         closedAt: string | null;
@@ -3849,6 +3910,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** @enum {string} */
                         publicStatusDescription: "received" | "analyzing" | "information_needed" | "confirmation_needed" | "scheduled" | "working" | "testing" | "resolved" | "rejected" | "merged";
@@ -3921,6 +3984,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         };
                         /** @enum {string|null} */
                         type: "bug" | "feature" | "task" | "question" | null;
@@ -3939,6 +4004,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** Format: date-time */
                         closedAt: string | null;
@@ -3983,6 +4050,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** @enum {string} */
                         publicStatusDescription: "received" | "analyzing" | "information_needed" | "confirmation_needed" | "scheduled" | "working" | "testing" | "resolved" | "rejected" | "merged";
@@ -4020,11 +4089,15 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             body: string;
                             mentions: {
                                 id: string | "customer";
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             }[];
                             attachments: {
                                 /** Format: uuid */
@@ -4043,6 +4116,8 @@ export interface operations {
                                     /** Format: uuid */
                                     id: string;
                                     displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
                                 } | null;
                                 /** Format: date-time */
                                 createdAt: string;
@@ -4072,11 +4147,15 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             body: string;
                             mentions: {
                                 id: string | "customer";
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             }[];
                             attachments: {
                                 /** Format: uuid */
@@ -4095,6 +4174,8 @@ export interface operations {
                                     /** Format: uuid */
                                     id: string;
                                     displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
                                 } | null;
                                 /** Format: date-time */
                                 createdAt: string;
@@ -4147,11 +4228,15 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         body: string;
                         mentions: {
                             id: string | "customer";
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         }[];
                         attachments: {
                             /** Format: uuid */
@@ -4170,6 +4255,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             createdAt: string;
@@ -4199,11 +4286,15 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         body: string;
                         mentions: {
                             id: string | "customer";
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         }[];
                         attachments: {
                             /** Format: uuid */
@@ -4222,6 +4313,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             createdAt: string;
@@ -4302,6 +4395,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         };
                         /** @enum {string|null} */
                         type: "bug" | "feature" | "task" | "question" | null;
@@ -4320,6 +4415,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** Format: date-time */
                         closedAt: string | null;
@@ -4364,6 +4461,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** @enum {string} */
                         publicStatusDescription: "received" | "analyzing" | "information_needed" | "confirmation_needed" | "scheduled" | "working" | "testing" | "resolved" | "rejected" | "merged";
@@ -4399,11 +4498,15 @@ export interface operations {
                             mentions: {
                                 id: string | "customer";
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             }[];
                             author: {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             writtenAt: string;
@@ -4444,6 +4547,12 @@ export interface operations {
                                     /** Format: uuid */
                                     id: string;
                                     displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
+                                } | {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string | null;
                                 } | {
                                     /** Format: uuid */
                                     id: string;
@@ -4451,6 +4560,12 @@ export interface operations {
                                     projectKey: string;
                                 } | (null);
                                 to: string | {
+                                    /** Format: uuid */
+                                    id: string;
+                                    displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
+                                } | {
                                     /** Format: uuid */
                                     id: string;
                                     displayName: string | null;
@@ -4478,6 +4593,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** @enum {string|null} */
                             automaticSource: "system" | null;
@@ -4515,6 +4632,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** @enum {string|null} */
                             automaticSource: "system" | null;
@@ -4561,6 +4680,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             createdAt: string;
@@ -4610,6 +4731,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             createdAt: string;
@@ -4653,6 +4776,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         /** Format: date-time */
                         createdAt: string;
@@ -4747,6 +4872,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             createdAt: string;
@@ -4798,6 +4925,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             createdAt: string;
@@ -4840,11 +4969,15 @@ export interface operations {
                                     /** Format: uuid */
                                     id: string;
                                     displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
                                 } | null;
                                 body: string;
                                 mentions: {
                                     id: string | "customer";
                                     displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
                                 }[];
                                 attachments: {
                                     /** Format: uuid */
@@ -4863,6 +4996,8 @@ export interface operations {
                                         /** Format: uuid */
                                         id: string;
                                         displayName: string | null;
+                                        isAnonymized: boolean;
+                                        githubLogin: string | null;
                                     } | null;
                                     /** Format: date-time */
                                     createdAt: string;
@@ -4892,11 +5027,15 @@ export interface operations {
                                     /** Format: uuid */
                                     id: string;
                                     displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
                                 } | null;
                                 body: string;
                                 mentions: {
                                     id: string | "customer";
                                     displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
                                 }[];
                                 attachments: {
                                     /** Format: uuid */
@@ -4915,6 +5054,8 @@ export interface operations {
                                         /** Format: uuid */
                                         id: string;
                                         displayName: string | null;
+                                        isAnonymized: boolean;
+                                        githubLogin: string | null;
                                     } | null;
                                     /** Format: date-time */
                                     createdAt: string;
@@ -4940,6 +5081,12 @@ export interface operations {
                                         /** Format: uuid */
                                         id: string;
                                         displayName: string | null;
+                                        isAnonymized: boolean;
+                                        githubLogin: string | null;
+                                    } | {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string | null;
                                     } | {
                                         /** Format: uuid */
                                         id: string;
@@ -4947,6 +5094,12 @@ export interface operations {
                                         projectKey: string;
                                     } | (null);
                                     to: string | {
+                                        /** Format: uuid */
+                                        id: string;
+                                        displayName: string | null;
+                                        isAnonymized: boolean;
+                                        githubLogin: string | null;
+                                    } | {
                                         /** Format: uuid */
                                         id: string;
                                         displayName: string | null;
@@ -4974,6 +5127,8 @@ export interface operations {
                                     /** Format: uuid */
                                     id: string;
                                     displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
                                 } | null;
                                 /** @enum {string|null} */
                                 automaticSource: "system" | null;
@@ -5011,6 +5166,8 @@ export interface operations {
                                     /** Format: uuid */
                                     id: string;
                                     displayName: string | null;
+                                    isAnonymized: boolean;
+                                    githubLogin: string | null;
                                 } | null;
                                 /** @enum {string|null} */
                                 automaticSource: "system" | null;
@@ -5053,6 +5210,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                             /** @enum {string} */
                             userKind: "team" | "end_user";
                         }[];
@@ -5087,11 +5246,15 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         body: string;
                         mentions: {
                             id: string | "customer";
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         }[];
                         attachments: {
                             /** Format: uuid */
@@ -5110,6 +5273,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             createdAt: string;
@@ -5139,11 +5304,15 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         body: string;
                         mentions: {
                             id: string | "customer";
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         }[];
                         attachments: {
                             /** Format: uuid */
@@ -5162,6 +5331,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             createdAt: string;
@@ -5229,11 +5400,15 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         body: string;
                         mentions: {
                             id: string | "customer";
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         }[];
                         attachments: {
                             /** Format: uuid */
@@ -5252,6 +5427,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             createdAt: string;
@@ -5281,11 +5458,15 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         body: string;
                         mentions: {
                             id: string | "customer";
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         }[];
                         attachments: {
                             /** Format: uuid */
@@ -5304,6 +5485,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             createdAt: string;
@@ -5352,11 +5535,15 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         body: string;
                         mentions: {
                             id: string | "customer";
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         }[];
                         attachments: {
                             /** Format: uuid */
@@ -5375,6 +5562,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             createdAt: string;
@@ -5404,11 +5593,15 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         } | null;
                         body: string;
                         mentions: {
                             id: string | "customer";
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         }[];
                         attachments: {
                             /** Format: uuid */
@@ -5427,6 +5620,8 @@ export interface operations {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             createdAt: string;
@@ -5470,11 +5665,15 @@ export interface operations {
                             mentions: {
                                 id: string | "customer";
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             }[];
                             author: {
                                 /** Format: uuid */
                                 id: string;
                                 displayName: string | null;
+                                isAnonymized: boolean;
+                                githubLogin: string | null;
                             } | null;
                             /** Format: date-time */
                             writtenAt: string;

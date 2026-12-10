@@ -3,6 +3,7 @@ import { accessibleBy } from '@casl/prisma/runtime';
 import { Injectable } from '@nestjs/common';
 import type {
   ActivityEventPage,
+  ActivityEventSnapshot,
   ActivityEventTicketSnapshot,
   ListActivityEventsQuery,
 } from '@trybun/contracts/activity-events';
@@ -56,7 +57,10 @@ import { revisionsForReader } from '../comments/comment-responses.js';
 import { CommentsService } from '../comments/comments.service.js';
 import { ContentRevisionsService } from '../content-revisions/content-revisions.service.js';
 import { AuditLogEntriesService } from '../audit-log-entries/audit-log-entries.service.js';
-import type { TrackedTicketFields } from '../activity-events/domain/field-changes.js';
+import {
+  personSnapshotOf,
+  type TrackedTicketFields,
+} from '../activity-events/domain/field-changes.js';
 import { ASSIGNABLE_MEMBER } from '../projects/assignable-members.js';
 import { requesterReplyTarget } from './domain/requester-reply.js';
 import { PROJECT, projectRuleSelect } from '../projects/projects.abilities.js';
@@ -93,7 +97,12 @@ import {
   listRequestedTicketKeys,
   lockTicketsForUpdate,
 } from './tickets.sql.js';
-import { identitySelect, visiblePerson } from '../users/visible-person.js';
+import {
+  identitySelect,
+  PERSON_REFERENCE_SELECT,
+  personReference,
+  visiblePerson,
+} from '../users/visible-person.js';
 import {
   assertNoTeamListParameters,
   ticketListConditions,
@@ -138,7 +147,7 @@ function ticketSelect(principal: UserPrincipal) {
       select: { ...ticketRuleSelect(principal).organization.select, id: true, name: true },
     },
     requester: { select: identitySelect(principal) },
-    assignee: { select: PERSON_SELECT },
+    assignee: { select: PERSON_REFERENCE_SELECT },
     // At most one (§3.5): a partial unique index of the migrations.
     outgoingRelations: {
       where: { kind: 'duplicate_of' },
@@ -172,8 +181,8 @@ function systemTicketSelect() {
 /** The fields of a ticket a status change writes from. */
 type StatusChangeSubject = Pick<
   TicketRow,
-  'id' | 'projectId' | 'status' | 'waitingReason' | 'waitingSince' | 'version' | 'assignee'
->;
+  'id' | 'projectId' | 'status' | 'waitingReason' | 'waitingSince' | 'version'
+> & { assignee: ActivityEventSnapshot | null };
 
 /** How long the timer waits before it checks a ticket of an archived project again (Q19). */
 export const ARCHIVED_PROJECT_RECHECK_MS = 24 * 60 * 60 * 1000;
@@ -243,14 +252,14 @@ function toTicketResponse(
   }
   return {
     ...commonFields,
-    requester: { id: row.requester.id, displayName: row.requester.displayName },
+    requester: personReference(principal, row.requester),
     type: row.type,
     source: row.source,
     priority: row.priority,
     status: row.status,
     organization:
       row.organization === null ? null : { id: row.organization.id, name: row.organization.name },
-    assignee: row.assignee,
+    assignee: row.assignee === null ? null : personReference(principal, row.assignee),
     closedAt: row.closedAt?.toISOString() ?? null,
   } satisfies Ticket;
 }
@@ -273,7 +282,7 @@ function trackedFields(row: TicketRow): TrackedTicketFields {
     description: row.description,
     type: row.type,
     priority: row.priority,
-    assignee: row.assignee,
+    assignee: personSnapshotOf(row.assignee),
   };
 }
 
@@ -1271,13 +1280,13 @@ export class TicketsService {
   private async ineligibleAssignee(
     tx: Transaction,
     ticket: StatusChangeSubject,
-  ): Promise<{ id: string; displayName: string | null } | null> {
+  ): Promise<ActivityEventSnapshot | null> {
     if (ticket.assignee === null) {
       return null;
     }
     return (await this.isEligibleAssignee(tx, ticket.projectId, ticket.assignee.id))
       ? null
-      : ticket.assignee;
+      : personSnapshotOf(ticket.assignee);
   }
 
   /**

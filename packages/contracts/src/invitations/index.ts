@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { oneOrMore, pageQuerySchema, pageSchema } from '../pagination/index.js';
 import { projectMemberRoleSchema } from '../projects/index.js';
-import { emailSchema, languageSchema, passwordSchema, userKindSchema } from '../users/index.js';
+import {
+  emailSchema,
+  languageSchema,
+  passwordSchema,
+  personReferenceSchema,
+  userKindSchema,
+} from '../users/index.js';
 
 /** `invitation.target` (§7.4): what an invitation grants when it is accepted. */
 export const invitationTargetTypeSchema = z.enum(['project', 'organization', 'administrator']);
@@ -78,7 +84,7 @@ export const invitationSchema = z.object({
     displayName: z.string().nullable(),
   }),
   target: invitationTargetDetailSchema,
-  invitedBy: z.object({ id: z.uuid(), displayName: z.string().nullable() }).nullable(),
+  invitedBy: personReferenceSchema.nullable(),
   state: invitationStateSchema,
   expiresAt: z.iso.datetime(),
   createdAt: z.iso.datetime(),
@@ -151,7 +157,7 @@ export const invitationToAcceptSchema = z.object({
   kind: userKindSchema,
   accountState: z.enum(['invited', 'active']),
   target: invitationTargetDetailSchema,
-  invitedBy: z.object({ displayName: z.string().nullable() }).nullable(),
+  invitedBy: personReferenceSchema.pick({ displayName: true, isAnonymized: true }).nullable(),
   expiresAt: z.iso.datetime(),
 });
 export type InvitationToAccept = z.infer<typeof invitationToAcceptSchema>;

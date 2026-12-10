@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { pageQuerySchema, pageSchema } from '../pagination/index.js';
 import { ticketPublicStatusSchema } from '../tickets/index.js';
+import { personReferenceSchema } from '../users/index.js';
 
 /**
  * `activity_event.type` (§4.5): one event per changed field of a ticket, the events of its
@@ -53,6 +54,16 @@ export const activityEventSnapshotSchema = z.object({
 export type ActivityEventSnapshot = z.infer<typeof activityEventSnapshotSchema>;
 
 /**
+ * A person's snapshot as a response gives it (#727): the stored ID and name at the time of the
+ * change, with what the reference of the person says now – whether the account is anonymized and,
+ * for the team, the GitHub login – read when the event is read.
+ */
+export const activityEventPersonSnapshotSchema = activityEventSnapshotSchema.extend(
+  personReferenceSchema.pick({ isAnonymized: true, githubLogin: true }).shape,
+);
+export type ActivityEventPersonSnapshot = z.infer<typeof activityEventPersonSnapshotSchema>;
+
+/**
  * A ticket stored in an event as a snapshot (§4.5), e.g. the original of a duplicate: its ID and
  * its identifier parts at the time of the change.
  */
@@ -65,10 +76,12 @@ export type ActivityEventTicketSnapshot = z.infer<typeof activityEventTicketSnap
 
 /**
  * A value of a change: an enum code (a status is stored as its code, its label comes from the
- * catalogues), a text, a snapshot of a person or a ticket, or none.
+ * catalogues), a text, a snapshot of a person, a file or a ticket, or none.
  */
 export const activityEventValueSchema = z.union([
   z.string(),
+  // Before the stored snapshot, which would match a person's snapshot and drop its state.
+  activityEventPersonSnapshotSchema,
   activityEventSnapshotSchema,
   activityEventTicketSnapshotSchema,
   z.null(),
@@ -114,7 +127,7 @@ export const activityEventSchema = z.object({
   id: z.uuid(),
   type: activityEventTypeSchema,
   data: activityEventDataSchema.nullable(),
-  actor: z.object({ id: z.uuid(), displayName: z.string().nullable() }).nullable(),
+  actor: personReferenceSchema.nullable(),
   automaticSource: activityEventSourceSchema.nullable(),
   createdAt: z.iso.datetime(),
 });
@@ -158,7 +171,7 @@ export const endUserActivityEventSchema = z.object({
   id: z.uuid(),
   type: activityEventTypeSchema,
   data: endUserActivityEventDataSchema.nullable(),
-  actor: z.object({ id: z.uuid(), displayName: z.string().nullable() }).nullable(),
+  actor: personReferenceSchema.nullable(),
   automaticSource: activityEventSourceSchema.nullable(),
   createdAt: z.iso.datetime(),
 });

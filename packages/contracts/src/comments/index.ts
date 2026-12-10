@@ -3,11 +3,8 @@ import { activityEventResponseSchema } from '../activity-events/index.js';
 import { attachmentSchema } from '../attachments/index.js';
 import { purgeRevisionIdsSchema } from '../content-revisions/index.js';
 import { pageQuerySchema, pageSchema } from '../pagination/index.js';
-import {
-  MAX_LINKED_ATTACHMENTS_PER_REQUEST,
-  ticketPersonSchema,
-  ticketVisibilitySchema,
-} from '../tickets/index.js';
+import { MAX_LINKED_ATTACHMENTS_PER_REQUEST, ticketVisibilitySchema } from '../tickets/index.js';
+import { personReferenceSchema } from '../users/index.js';
 
 /**
  * `comment.kind` (§6.1): a `public` comment, which end users in its audience see, or an
@@ -44,12 +41,11 @@ export const MENTION_QUERY_MAX_LENGTH = 100;
 export const HIDDEN_MENTION_ID = 'customer';
 
 /**
- * A mentioned person as the reader may see them (§5.4): their ID and display name, or the entry
- * `{ id: 'customer', displayName: 'Customer' }` for every person hidden from the reader.
+ * A mentioned person as the reader may see them (§5.4): their reference, or one entry with the ID
+ * `customer` and no name for every person hidden from the reader, shown as "Customer".
  */
-export const commentMentionSchema = z.object({
+export const commentMentionSchema = personReferenceSchema.extend({
   id: z.union([z.uuid(), z.literal(HIDDEN_MENTION_ID)]),
-  displayName: z.string().nullable(),
 });
 export type CommentMention = z.infer<typeof commentMentionSchema>;
 
@@ -92,9 +88,7 @@ export const mentionCandidatesSchema = z.strictObject({
 export type MentionCandidatesDto = z.infer<typeof mentionCandidatesSchema>;
 
 /** A person a comment may mention, team members first (§7.3). */
-export const mentionCandidateSchema = z.object({
-  id: z.uuid(),
-  displayName: z.string().nullable(),
+export const mentionCandidateSchema = personReferenceSchema.extend({
   userKind: z.enum(['team', 'end_user']),
 });
 export type MentionCandidate = z.infer<typeof mentionCandidateSchema>;
@@ -107,7 +101,7 @@ const commonCommentFields = {
   id: z.uuid(),
   ticketId: z.uuid(),
   /** The author; `null` when the reader may not see their name (§5.4). */
-  author: ticketPersonSchema.nullable(),
+  author: personReferenceSchema.nullable(),
   body: z.string(),
   mentions: z.array(commentMentionSchema),
   attachments: z.array(attachmentSchema),

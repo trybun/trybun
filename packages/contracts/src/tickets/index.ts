@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { errorCodeSchema } from '../errors/index.js';
 import { oneOrMore, pageQuerySchema, pageSchema } from '../pagination/index.js';
 import { PROJECT_KEY_PATTERN } from '../projects/index.js';
+import { personReferenceSchema } from '../users/index.js';
 
 /** `ticket.type` (§3.2): empty until triage for tickets of end users. */
 export const ticketTypeSchema = z.enum(['bug', 'feature', 'task', 'question']);
@@ -305,13 +306,6 @@ export const ticketProjectReferenceSchema = z.object({
 });
 export type TicketProjectReference = z.infer<typeof ticketProjectReferenceSchema>;
 
-/** A person as a ticket shows them: the display name, never the e-mail address. */
-export const ticketPersonSchema = z.object({
-  id: z.uuid(),
-  displayName: z.string().nullable(),
-});
-export type TicketPerson = z.infer<typeof ticketPersonSchema>;
-
 /** The fields of a ticket every reader sees (§3.2). */
 const commonTicketFields = {
   id: z.uuid(),
@@ -340,13 +334,13 @@ const commonTicketFields = {
 /** A ticket as the team sees it (§3.2). */
 export const ticketSchema = z.object({
   ...commonTicketFields,
-  requester: ticketPersonSchema,
+  requester: personReferenceSchema,
   type: ticketTypeSchema.nullable(),
   source: ticketSourceSchema,
   priority: ticketPrioritySchema,
   status: ticketStatusSchema,
   organization: z.object({ id: z.uuid(), name: z.string() }).nullable(),
-  assignee: ticketPersonSchema.nullable(),
+  assignee: personReferenceSchema.nullable(),
   /** The time of the latest transition into a terminal status (§4.3); none while open. */
   closedAt: z.iso.datetime().nullable(),
 });
@@ -363,7 +357,7 @@ export const endUserTicketSchema = z.object({
    * The requester; `null` when the reader may not see their name – a customer of another
    * organization, shown as "Customer" (§5.4, S1-11 Q9).
    */
-  requester: ticketPersonSchema.nullable(),
+  requester: personReferenceSchema.nullable(),
   publicStatusDescription: publicStatusDescriptionSchema,
 });
 export type EndUserTicket = z.infer<typeof endUserTicketSchema>;

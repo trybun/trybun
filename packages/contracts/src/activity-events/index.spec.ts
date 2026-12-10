@@ -46,6 +46,13 @@ describe('activityEventSchema', () => {
   it.each([
     ['an enum change', { from: 'low', to: 'high' }],
     ['a snapshot of a reference', { from: { id: ID, displayName: 'Ewa' }, to: null }],
+    [
+      "a person's snapshot with their reference's state (#727)",
+      {
+        from: { id: ID, displayName: 'Ewa', isAnonymized: true, githubLogin: null },
+        to: { id: ID, displayName: null, isAnonymized: false, githubLogin: 'ewa' },
+      },
+    ],
     ['no data', null],
     [
       'a status change into a duplicate',
@@ -87,7 +94,7 @@ describe('endUserActivityEventSchema', () => {
       to: 'closed',
       duplicateOf: { id: ID, number: 7, projectKey: 'ERP' },
     },
-    actor: { id: ID, displayName: 'Ewa' },
+    actor: { id: ID, displayName: 'Ewa', isAnonymized: false, githubLogin: null },
     automaticSource: null,
     createdAt: '2026-11-04T10:00:00.000Z',
   };

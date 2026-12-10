@@ -3988,11 +3988,20 @@
                                 "displayName": {
                                   "nullable": true,
                                   "type": "string"
+                                },
+                                "isAnonymized": {
+                                  "type": "boolean"
+                                },
+                                "githubLogin": {
+                                  "nullable": true,
+                                  "type": "string"
                                 }
                               },
                               "required": [
                                 "id",
-                                "displayName"
+                                "displayName",
+                                "isAnonymized",
+                                "githubLogin"
                               ],
                               "additionalProperties": false
                             },
@@ -4269,11 +4278,20 @@
                                 "displayName": {
                                   "nullable": true,
                                   "type": "string"
+                                },
+                                "isAnonymized": {
+                                  "type": "boolean"
+                                },
+                                "githubLogin": {
+                                  "nullable": true,
+                                  "type": "string"
                                 }
                               },
                               "required": [
                                 "id",
-                                "displayName"
+                                "displayName",
+                                "isAnonymized",
+                                "githubLogin"
                               ],
                               "additionalProperties": false
                             },
@@ -4634,11 +4652,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           },
@@ -4892,11 +4919,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -5163,10 +5199,14 @@
                         "displayName": {
                           "nullable": true,
                           "type": "string"
+                        },
+                        "isAnonymized": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
-                        "displayName"
+                        "displayName",
+                        "isAnonymized"
                       ],
                       "additionalProperties": false
                     },
@@ -5883,11 +5923,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -5963,11 +6012,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -6169,11 +6227,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -6483,11 +6550,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -6563,11 +6639,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -6773,11 +6858,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -7152,11 +7246,20 @@
                                           "displayName": {
                                             "nullable": true,
                                             "type": "string"
+                                          },
+                                          "isAnonymized": {
+                                            "type": "boolean"
+                                          },
+                                          "githubLogin": {
+                                            "nullable": true,
+                                            "type": "string"
                                           }
                                         },
                                         "required": [
                                           "id",
-                                          "displayName"
+                                          "displayName",
+                                          "isAnonymized",
+                                          "githubLogin"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -7232,11 +7335,20 @@
                                           "displayName": {
                                             "nullable": true,
                                             "type": "string"
+                                          },
+                                          "isAnonymized": {
+                                            "type": "boolean"
+                                          },
+                                          "githubLogin": {
+                                            "nullable": true,
+                                            "type": "string"
                                           }
                                         },
                                         "required": [
                                           "id",
-                                          "displayName"
+                                          "displayName",
+                                          "isAnonymized",
+                                          "githubLogin"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -7438,11 +7550,20 @@
                                           "displayName": {
                                             "nullable": true,
                                             "type": "string"
+                                          },
+                                          "isAnonymized": {
+                                            "type": "boolean"
+                                          },
+                                          "githubLogin": {
+                                            "nullable": true,
+                                            "type": "string"
                                           }
                                         },
                                         "required": [
                                           "id",
-                                          "displayName"
+                                          "displayName",
+                                          "isAnonymized",
+                                          "githubLogin"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -7818,11 +7939,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -7898,11 +8028,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -8108,11 +8247,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -8401,11 +8549,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -8481,11 +8638,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -8691,11 +8857,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -9010,11 +9185,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -9090,11 +9274,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -9300,11 +9493,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -9569,11 +9771,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -9649,11 +9860,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -9859,11 +10079,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -10104,11 +10333,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -10184,11 +10422,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -10394,11 +10641,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -10660,11 +10916,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -10740,11 +11005,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -10950,11 +11224,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -11218,11 +11501,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -11298,11 +11590,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -11508,11 +11809,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -11651,11 +11961,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -11685,11 +12004,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           }
@@ -11751,11 +12079,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -11898,11 +12235,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -11932,11 +12278,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           }
@@ -11998,11 +12353,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -12164,11 +12528,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -12198,11 +12571,20 @@
                                     "displayName": {
                                       "nullable": true,
                                       "type": "string"
+                                    },
+                                    "isAnonymized": {
+                                      "type": "boolean"
+                                    },
+                                    "githubLogin": {
+                                      "nullable": true,
+                                      "type": "string"
                                     }
                                   },
                                   "required": [
                                     "id",
-                                    "displayName"
+                                    "displayName",
+                                    "isAnonymized",
+                                    "githubLogin"
                                   ],
                                   "additionalProperties": false
                                 }
@@ -12264,11 +12646,20 @@
                                         "displayName": {
                                           "nullable": true,
                                           "type": "string"
+                                        },
+                                        "isAnonymized": {
+                                          "type": "boolean"
+                                        },
+                                        "githubLogin": {
+                                          "nullable": true,
+                                          "type": "string"
                                         }
                                       },
                                       "required": [
                                         "id",
-                                        "displayName"
+                                        "displayName",
+                                        "isAnonymized",
+                                        "githubLogin"
                                       ],
                                       "additionalProperties": false
                                     },
@@ -12411,11 +12802,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -12445,11 +12845,20 @@
                                     "displayName": {
                                       "nullable": true,
                                       "type": "string"
+                                    },
+                                    "isAnonymized": {
+                                      "type": "boolean"
+                                    },
+                                    "githubLogin": {
+                                      "nullable": true,
+                                      "type": "string"
                                     }
                                   },
                                   "required": [
                                     "id",
-                                    "displayName"
+                                    "displayName",
+                                    "isAnonymized",
+                                    "githubLogin"
                                   ],
                                   "additionalProperties": false
                                 }
@@ -12511,11 +12920,20 @@
                                         "displayName": {
                                           "nullable": true,
                                           "type": "string"
+                                        },
+                                        "isAnonymized": {
+                                          "type": "boolean"
+                                        },
+                                        "githubLogin": {
+                                          "nullable": true,
+                                          "type": "string"
                                         }
                                       },
                                       "required": [
                                         "id",
-                                        "displayName"
+                                        "displayName",
+                                        "isAnonymized",
+                                        "githubLogin"
                                       ],
                                       "additionalProperties": false
                                     },
@@ -12835,11 +13253,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -12915,11 +13342,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -13125,11 +13561,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -13263,11 +13708,20 @@
                                 "displayName": {
                                   "nullable": true,
                                   "type": "string"
+                                },
+                                "isAnonymized": {
+                                  "type": "boolean"
+                                },
+                                "githubLogin": {
+                                  "nullable": true,
+                                  "type": "string"
                                 }
                               },
                               "required": [
                                 "id",
-                                "displayName"
+                                "displayName",
+                                "isAnonymized",
+                                "githubLogin"
                               ],
                               "additionalProperties": false
                             }
@@ -13284,11 +13738,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           },
@@ -13431,6 +13894,34 @@
                                               "displayName": {
                                                 "nullable": true,
                                                 "type": "string"
+                                              },
+                                              "isAnonymized": {
+                                                "type": "boolean"
+                                              },
+                                              "githubLogin": {
+                                                "nullable": true,
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "displayName",
+                                              "isAnonymized",
+                                              "githubLogin"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                              },
+                                              "displayName": {
+                                                "nullable": true,
+                                                "type": "string"
                                               }
                                             },
                                             "required": [
@@ -13476,6 +13967,34 @@
                                         "anyOf": [
                                           {
                                             "type": "string"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                              },
+                                              "displayName": {
+                                                "nullable": true,
+                                                "type": "string"
+                                              },
+                                              "isAnonymized": {
+                                                "type": "boolean"
+                                              },
+                                              "githubLogin": {
+                                                "nullable": true,
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "displayName",
+                                              "isAnonymized",
+                                              "githubLogin"
+                                            ],
+                                            "additionalProperties": false
                                           },
                                           {
                                             "type": "object",
@@ -13603,11 +14122,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -13789,11 +14317,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -13936,11 +14473,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           },
@@ -14081,11 +14627,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           },
@@ -14216,11 +14771,20 @@
                         "displayName": {
                           "nullable": true,
                           "type": "string"
+                        },
+                        "isAnonymized": {
+                          "type": "boolean"
+                        },
+                        "githubLogin": {
+                          "nullable": true,
+                          "type": "string"
                         }
                       },
                       "required": [
                         "id",
-                        "displayName"
+                        "displayName",
+                        "isAnonymized",
+                        "githubLogin"
                       ],
                       "additionalProperties": false
                     },
@@ -14432,11 +14996,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           },
@@ -14596,11 +15169,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           },
@@ -14735,11 +15317,20 @@
                                           "displayName": {
                                             "nullable": true,
                                             "type": "string"
+                                          },
+                                          "isAnonymized": {
+                                            "type": "boolean"
+                                          },
+                                          "githubLogin": {
+                                            "nullable": true,
+                                            "type": "string"
                                           }
                                         },
                                         "required": [
                                           "id",
-                                          "displayName"
+                                          "displayName",
+                                          "isAnonymized",
+                                          "githubLogin"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -14769,11 +15360,20 @@
                                             "displayName": {
                                               "nullable": true,
                                               "type": "string"
+                                            },
+                                            "isAnonymized": {
+                                              "type": "boolean"
+                                            },
+                                            "githubLogin": {
+                                              "nullable": true,
+                                              "type": "string"
                                             }
                                           },
                                           "required": [
                                             "id",
-                                            "displayName"
+                                            "displayName",
+                                            "isAnonymized",
+                                            "githubLogin"
                                           ],
                                           "additionalProperties": false
                                         }
@@ -14835,11 +15435,20 @@
                                                 "displayName": {
                                                   "nullable": true,
                                                   "type": "string"
+                                                },
+                                                "isAnonymized": {
+                                                  "type": "boolean"
+                                                },
+                                                "githubLogin": {
+                                                  "nullable": true,
+                                                  "type": "string"
                                                 }
                                               },
                                               "required": [
                                                 "id",
-                                                "displayName"
+                                                "displayName",
+                                                "isAnonymized",
+                                                "githubLogin"
                                               ],
                                               "additionalProperties": false
                                             },
@@ -14982,11 +15591,20 @@
                                           "displayName": {
                                             "nullable": true,
                                             "type": "string"
+                                          },
+                                          "isAnonymized": {
+                                            "type": "boolean"
+                                          },
+                                          "githubLogin": {
+                                            "nullable": true,
+                                            "type": "string"
                                           }
                                         },
                                         "required": [
                                           "id",
-                                          "displayName"
+                                          "displayName",
+                                          "isAnonymized",
+                                          "githubLogin"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -15016,11 +15634,20 @@
                                             "displayName": {
                                               "nullable": true,
                                               "type": "string"
+                                            },
+                                            "isAnonymized": {
+                                              "type": "boolean"
+                                            },
+                                            "githubLogin": {
+                                              "nullable": true,
+                                              "type": "string"
                                             }
                                           },
                                           "required": [
                                             "id",
-                                            "displayName"
+                                            "displayName",
+                                            "isAnonymized",
+                                            "githubLogin"
                                           ],
                                           "additionalProperties": false
                                         }
@@ -15082,11 +15709,20 @@
                                                 "displayName": {
                                                   "nullable": true,
                                                   "type": "string"
+                                                },
+                                                "isAnonymized": {
+                                                  "type": "boolean"
+                                                },
+                                                "githubLogin": {
+                                                  "nullable": true,
+                                                  "type": "string"
                                                 }
                                               },
                                               "required": [
                                                 "id",
-                                                "displayName"
+                                                "displayName",
+                                                "isAnonymized",
+                                                "githubLogin"
                                               ],
                                               "additionalProperties": false
                                             },
@@ -15241,6 +15877,34 @@
                                                       "displayName": {
                                                         "nullable": true,
                                                         "type": "string"
+                                                      },
+                                                      "isAnonymized": {
+                                                        "type": "boolean"
+                                                      },
+                                                      "githubLogin": {
+                                                        "nullable": true,
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "displayName",
+                                                      "isAnonymized",
+                                                      "githubLogin"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "id": {
+                                                        "type": "string",
+                                                        "format": "uuid",
+                                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                      },
+                                                      "displayName": {
+                                                        "nullable": true,
+                                                        "type": "string"
                                                       }
                                                     },
                                                     "required": [
@@ -15286,6 +15950,34 @@
                                                 "anyOf": [
                                                   {
                                                     "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "id": {
+                                                        "type": "string",
+                                                        "format": "uuid",
+                                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                      },
+                                                      "displayName": {
+                                                        "nullable": true,
+                                                        "type": "string"
+                                                      },
+                                                      "isAnonymized": {
+                                                        "type": "boolean"
+                                                      },
+                                                      "githubLogin": {
+                                                        "nullable": true,
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "id",
+                                                      "displayName",
+                                                      "isAnonymized",
+                                                      "githubLogin"
+                                                    ],
+                                                    "additionalProperties": false
                                                   },
                                                   {
                                                     "type": "object",
@@ -15413,11 +16105,20 @@
                                           "displayName": {
                                             "nullable": true,
                                             "type": "string"
+                                          },
+                                          "isAnonymized": {
+                                            "type": "boolean"
+                                          },
+                                          "githubLogin": {
+                                            "nullable": true,
+                                            "type": "string"
                                           }
                                         },
                                         "required": [
                                           "id",
-                                          "displayName"
+                                          "displayName",
+                                          "isAnonymized",
+                                          "githubLogin"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -15599,11 +16300,20 @@
                                           "displayName": {
                                             "nullable": true,
                                             "type": "string"
+                                          },
+                                          "isAnonymized": {
+                                            "type": "boolean"
+                                          },
+                                          "githubLogin": {
+                                            "nullable": true,
+                                            "type": "string"
                                           }
                                         },
                                         "required": [
                                           "id",
-                                          "displayName"
+                                          "displayName",
+                                          "isAnonymized",
+                                          "githubLogin"
                                         ],
                                         "additionalProperties": false
                                       },
@@ -15727,6 +16437,13 @@
                             "nullable": true,
                             "type": "string"
                           },
+                          "isAnonymized": {
+                            "type": "boolean"
+                          },
+                          "githubLogin": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "userKind": {
                             "type": "string",
                             "enum": [
@@ -15738,6 +16455,8 @@
                         "required": [
                           "id",
                           "displayName",
+                          "isAnonymized",
+                          "githubLogin",
                           "userKind"
                         ],
                         "additionalProperties": false
@@ -15810,11 +16529,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -15844,11 +16572,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           }
@@ -15910,11 +16647,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -16057,11 +16803,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -16091,11 +16846,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           }
@@ -16157,11 +16921,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -16327,11 +17100,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -16361,11 +17143,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           }
@@ -16427,11 +17218,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -16574,11 +17374,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -16608,11 +17417,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           }
@@ -16674,11 +17492,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -16870,11 +17697,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -16904,11 +17740,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           }
@@ -16970,11 +17815,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -17117,11 +17971,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         },
@@ -17151,11 +18014,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           }
@@ -17217,11 +18089,20 @@
                                   "displayName": {
                                     "nullable": true,
                                     "type": "string"
+                                  },
+                                  "isAnonymized": {
+                                    "type": "boolean"
+                                  },
+                                  "githubLogin": {
+                                    "nullable": true,
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
                                   "id",
-                                  "displayName"
+                                  "displayName",
+                                  "isAnonymized",
+                                  "githubLogin"
                                 ],
                                 "additionalProperties": false
                               },
@@ -17392,11 +18273,20 @@
                                 "displayName": {
                                   "nullable": true,
                                   "type": "string"
+                                },
+                                "isAnonymized": {
+                                  "type": "boolean"
+                                },
+                                "githubLogin": {
+                                  "nullable": true,
+                                  "type": "string"
                                 }
                               },
                               "required": [
                                 "id",
-                                "displayName"
+                                "displayName",
+                                "isAnonymized",
+                                "githubLogin"
                               ],
                               "additionalProperties": false
                             }
@@ -17413,11 +18303,20 @@
                               "displayName": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "isAnonymized": {
+                                "type": "boolean"
+                              },
+                              "githubLogin": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
                               "id",
-                              "displayName"
+                              "displayName",
+                              "isAnonymized",
+                              "githubLogin"
                             ],
                             "additionalProperties": false
                           },

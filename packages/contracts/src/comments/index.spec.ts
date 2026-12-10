@@ -14,13 +14,14 @@ import {
 } from './index.js';
 
 const ID = '0190f2f4-7c1e-7000-8000-000000000001';
+const PERSON = { id: ID, displayName: 'Ewa', isAnonymized: false, githubLogin: null };
 
 const common = {
   id: ID,
   ticketId: ID,
-  author: { id: ID, displayName: 'Ewa' },
+  author: PERSON,
   body: 'Thanks @{0190f2f4-7c1e-7000-8000-000000000001}',
-  mentions: [{ id: ID, displayName: 'Ewa' }],
+  mentions: [PERSON],
   attachments: [],
   editedAt: null,
   version: 1,
@@ -86,11 +87,16 @@ describe('mentionCandidatesSchema', () => {
 
 describe('commentMentionSchema', () => {
   it('accepts a user ID or the hidden person (§5.4)', () => {
-    expect(commentMentionSchema.safeParse({ id: ID, displayName: 'Ewa' }).success).toBe(true);
+    expect(commentMentionSchema.safeParse(PERSON).success).toBe(true);
     expect(
-      commentMentionSchema.safeParse({ id: 'customer', displayName: 'Customer' }).success,
+      commentMentionSchema.safeParse({
+        id: 'customer',
+        displayName: null,
+        isAnonymized: false,
+        githubLogin: null,
+      }).success,
     ).toBe(true);
-    expect(commentMentionSchema.safeParse({ id: 'someone', displayName: 'X' }).success).toBe(false);
+    expect(commentMentionSchema.safeParse({ ...PERSON, id: 'someone' }).success).toBe(false);
   });
 });
 
@@ -120,7 +126,7 @@ describe('timelineItemSchema', () => {
           id: ID,
           type: 'comment_deleted',
           data: { commentId: ID, kind: 'public' },
-          actor: { id: ID, displayName: 'Ewa' },
+          actor: PERSON,
           automaticSource: null,
           createdAt: '2026-11-09T10:00:00.000Z',
         },

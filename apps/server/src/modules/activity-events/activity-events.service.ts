@@ -6,6 +6,7 @@ import type {
   ActivityEventResponse,
   ActivityEventSource,
   ActivityEventType,
+  ActivityEventValue,
   ListActivityEventsQuery,
 } from '@trybun/contracts/activity-events';
 import {
@@ -17,7 +18,13 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import type { UserPrincipal } from '../../platform/authentication/principal.js';
 import { decodeCursor, encodeCursor } from '../../platform/database/cursor.js';
 import { PrismaService, type Transaction } from '../../platform/database/prisma.service.js';
-import { identitySelect, visiblePerson } from '../users/visible-person.js';
+import {
+  identitySelect,
+  PERSON_REFERENCE_SELECT,
+  type PersonReferenceRow,
+  personReference,
+  visiblePerson,
+} from '../users/visible-person.js';
 import { originalIdsOf, toEndUserEvent } from './domain/end-user-events.js';
 import { fieldChanges, type TrackedTicketFields } from './domain/field-changes.js';
 
@@ -30,23 +37,62 @@ const EVENT_SELECT = {
   data: true,
   automaticSource: true,
   createdAt: true,
-  actor: { select: { id: true, displayName: true } },
+  actor: { select: PERSON_REFERENCE_SELECT },
 } satisfies Prisma.ActivityEventSelect;
 
 type EventRow = Prisma.ActivityEventGetPayload<{ select: typeof EVENT_SELECT }>;
 
 /**
- * The response shape of an event (§18.3): the actor's name as it is now, the snapshots of `data`
- * as they were at the time of the change.
+ * The response shape of an event (§18.3): the actor's reference as it is now, the snapshots of
+ * `data` as they were at the time of the change.
  */
-function toEventResponse(row: EventRow): ActivityEvent {
+function toEventResponse(principal: UserPrincipal, row: EventRow): ActivityEvent {
   return {
     id: row.id,
     type: activityEventTypeSchema.parse(row.type),
     data: row.data === null ? null : activityEventDataSchema.parse(row.data),
-    actor: row.actor,
+    actor: row.actor === null ? null : personReference(principal, row.actor),
     automaticSource: row.automaticSource,
     createdAt: row.createdAt.toISOString(),
+  };
+}
+
+/** The IDs of the people whose snapshots an event's data holds: the assignees of a change (§4.5). */
+function personSnapshotIdsOf(event: ActivityEvent): string[] {
+  if (event.type !== 'assignee_changed' || event.data === null || !('from' in event.data)) {
+    return [];
+  }
+  return [event.data.from, event.data.to].flatMap((value) =>
+    typeof value === 'object' && value !== null && 'displayName' in value ? [value.id] : [],
+  );
+}
+
+/**
+ * An event with the people of its snapshots as their references say now (#727): the stored name
+ * stays, whether the account is anonymized and the GitHub login are added.
+ */
+function withPersonSnapshots(
+  principal: UserPrincipal,
+  event: ActivityEvent,
+  people: ReadonlyMap<string, PersonReferenceRow>,
+): ActivityEvent {
+  if (personSnapshotIdsOf(event).length === 0 || event.data === null || !('from' in event.data)) {
+    return event;
+  }
+  const withReference = (value: ActivityEventValue): ActivityEventValue => {
+    if (typeof value !== 'object' || value === null || !('displayName' in value)) {
+      return value;
+    }
+    const person = people.get(value.id);
+    if (person === undefined) {
+      return value;
+    }
+    const { isAnonymized, githubLogin } = personReference(principal, person);
+    return { id: value.id, displayName: value.displayName, isAnonymized, githubLogin };
+  };
+  return {
+    ...event,
+    data: { ...event.data, from: withReference(event.data.from), to: withReference(event.data.to) },
   };
 }
 
@@ -167,9 +213,19 @@ export class ActivityEventsService {
       orderBy: { id: 'asc' },
       take,
     });
-    const events = rows.map(toEventResponse);
+    const events = rows.map((row) => toEventResponse(principal, row));
     if (!isEndUser) {
-      return events;
+      // Only the team reads the events that hold people: end users get no assignee changes (Q11).
+      const personIds = [...new Set(events.flatMap(personSnapshotIdsOf))];
+      const people =
+        personIds.length === 0
+          ? []
+          : await this.prisma.user.findMany({
+              where: { id: { in: personIds } },
+              select: PERSON_REFERENCE_SELECT,
+            });
+      const byId = new Map(people.map((person) => [person.id, person]));
+      return events.map((event) => withPersonSnapshots(principal, event, byId));
     }
     const originalIds = originalIdsOf(events);
     const readableOriginals =

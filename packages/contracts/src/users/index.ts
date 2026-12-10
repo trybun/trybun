@@ -10,6 +10,21 @@ export const userStateSchema = z.enum(['invited', 'active', 'deactivated', 'anon
 export type UserState = z.infer<typeof userStateSchema>;
 
 /**
+ * A person as a response names them (§5.4, §7.4): their display name; whether the account is
+ * anonymized, which the web application shows as "Deleted user" and never infers from a missing
+ * name (#727); and the GitHub login of a team account when the reader is a team member, the
+ * identifier shown while the person has no name. Never the e-mail address, and never the other
+ * states of the account (#727 decisions).
+ */
+export const personReferenceSchema = z.object({
+  id: z.uuid(),
+  displayName: z.string().nullable(),
+  isAnonymized: z.boolean(),
+  githubLogin: z.string().nullable(),
+});
+export type PersonReference = z.infer<typeof personReferenceSchema>;
+
+/**
  * An e-mail address of an account (§7.4), normalized: trimmed and lower-cased, so addresses that
  * differ only in letter case are one account. `users.email` keeps only this form (a check
  * constraint of the migrations).

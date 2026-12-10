@@ -155,7 +155,12 @@ describe('POST /api/v1/attachments', () => {
         status: 'quarantine',
         ticketId: null,
         commentId: null,
-        uploadedBy: { id: user.id, displayName: user.displayName },
+        uploadedBy: {
+          id: user.id,
+          displayName: user.displayName,
+          isAnonymized: false,
+          githubLogin: null,
+        },
         createdAt: expect.any(String) as string,
         allowedActions: ['read', 'delete'],
       },

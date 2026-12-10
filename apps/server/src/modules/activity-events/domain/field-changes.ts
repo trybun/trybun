@@ -17,6 +17,16 @@ export interface TrackedTicketFields {
   assignee: ActivityEventSnapshot | null;
 }
 
+/**
+ * A person as an event stores them (§4.5): their ID and their name at the time of the change, never
+ * the other fields of their reference, which a response reads when the event is read (#727).
+ */
+export function personSnapshotOf(
+  person: { id: string; displayName: string | null } | null,
+): ActivityEventSnapshot | null {
+  return person === null ? null : { id: person.id, displayName: person.displayName };
+}
+
 /** One event to write: its type and the previous and new value, none for a description edit. */
 export interface FieldChange {
   type: ActivityEventType;

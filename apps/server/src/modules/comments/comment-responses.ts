@@ -69,7 +69,12 @@ export function mentionsForReader(
     }
   }
   if (hasHiddenPerson) {
-    mentions.push({ id: HIDDEN_MENTION_ID, displayName: null });
+    mentions.push({
+      id: HIDDEN_MENTION_ID,
+      displayName: null,
+      isAnonymized: false,
+      githubLogin: null,
+    });
   }
   return { body: text, mentions };
 }

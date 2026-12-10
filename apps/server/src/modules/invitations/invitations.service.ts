@@ -20,6 +20,7 @@ import type { UserKind } from '@trybun/contracts/users';
 import { z } from 'zod';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { UserPrincipal } from '../../platform/authentication/principal.js';
+import { PERSON_REFERENCE_SELECT, personReference } from '../users/visible-person.js';
 import {
   AbilityFactory,
   type AppAbility,
@@ -68,7 +69,7 @@ function invitationSelect(principal: UserPrincipal) {
       },
     },
     organization: { select: { id: true, name: true, state: true } },
-    invitedBy: { select: { id: true, displayName: true } },
+    invitedBy: { select: PERSON_REFERENCE_SELECT },
   } satisfies Prisma.InvitationSelect;
 }
 
@@ -141,14 +142,19 @@ const STATES_OF_ACTIONS: Record<InvitationAction, readonly InvitationState[]> = 
 };
 
 /** The response shape of an invitation (§18.3), never with the token or its hash. */
-function toInvitationResponse(row: InvitationRow, ability: AppAbility, now: Date): Invitation {
+function toInvitationResponse(
+  principal: UserPrincipal,
+  row: InvitationRow,
+  ability: AppAbility,
+  now: Date,
+): Invitation {
   const state = invitationState(row, now);
   const record = ruleRecord(row);
   return {
     id: row.id,
     user: { id: row.user.id, email: row.user.email, displayName: row.user.displayName },
     target: toTargetDetail(row),
-    invitedBy: row.invitedBy,
+    invitedBy: row.invitedBy === null ? null : personReference(principal, row.invitedBy),
     state,
     expiresAt: row.expiresAt.toISOString(),
     createdAt: row.createdAt.toISOString(),
@@ -300,7 +306,7 @@ export class InvitationsService {
     return toPage(
       rows,
       query.limit,
-      (row) => toInvitationResponse(row, ability, now),
+      (row) => toInvitationResponse(principal, row, ability, now),
       (row) => [row.createdAt.toISOString(), row.id],
     );
   }
@@ -333,6 +339,7 @@ export class InvitationsService {
       });
       return {
         invitation: toInvitationResponse(
+          principal,
           await this.findVisible(tx, ability, principal, invitationId),
           ability,
           now,
@@ -507,6 +514,7 @@ export class InvitationsService {
         created: {
           outcome: 'invited',
           invitation: toInvitationResponse(
+            principal,
             await this.findVisible(tx, ability, principal, id),
             ability,
             now,

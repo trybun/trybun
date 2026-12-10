@@ -432,7 +432,7 @@ describe('ticketResponseSchema', () => {
     identifier: 'ERP-1',
     title: 'Login fails',
     description: '',
-    requester: { id: PROJECT_ID, displayName: 'Ewa' },
+    requester: { id: PROJECT_ID, displayName: 'Ewa', isAnonymized: false, githubLogin: null },
     version: 1,
     createdAt: '2026-11-04T10:00:00.000Z',
     updatedAt: '2026-11-04T10:00:00.000Z',
