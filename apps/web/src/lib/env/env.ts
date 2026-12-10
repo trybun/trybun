@@ -15,6 +15,15 @@ function isSet(value: string | undefined): boolean {
 }
 
 /** Server-side environment of the web application (§15.3); `NEXT_PUBLIC_*` is never used. */
+/**
+ * Whether NEXTAUTH_URL is a loopback address, where the E2E and QA environments run. An invalid
+ * NEXTAUTH_URL is reported by its own field; `URL.canParse` keeps this check from throwing past the
+ * list of every invalid variable.
+ */
+function isLoopback(nextAuthUrl: string): boolean {
+  return URL.canParse(nextAuthUrl) && LOOPBACK_HOSTS.has(new URL(nextAuthUrl).hostname);
+}
+
 const envSchema = z
   .object({
     TRYBUN_DOMAIN: z.hostname(),
@@ -46,20 +55,21 @@ const envSchema = z
     // The pseudo-locale of the tests (§2.9, §13.1): set by the E2E tests for `next start`, never by
     // `compose.yaml`. Accepted only on a loopback address, where the E2E and QA environments run.
     TRYBUN_PSEUDO_LOCALE: z.enum(['true', 'false']).default('false'),
+    // The strict messages of the tests (#730): an error of next-intl in the rendering – a missing
+    // message or argument, an invalid format – throws instead of being logged. Set by the E2E
+    // tests for `next start`, never by `compose.yaml`; accepted only on a loopback address.
+    TRYBUN_STRICT_MESSAGES: z.enum(['true', 'false']).default('false'),
     // Set by Next.js: `development` for `next dev`.
     NODE_ENV: z.string().optional(),
   })
-  .refine(
-    (env) =>
-      env.TRYBUN_PSEUDO_LOCALE === 'false' ||
-      // An invalid NEXTAUTH_URL is reported by its own field; `URL.canParse` keeps this check from
-      // throwing past the list of every invalid variable.
-      (URL.canParse(env.NEXTAUTH_URL) && LOOPBACK_HOSTS.has(new URL(env.NEXTAUTH_URL).hostname)),
-    {
-      path: ['TRYBUN_PSEUDO_LOCALE'],
-      message: 'The pseudo-locale is for tests only: NEXTAUTH_URL must be a loopback address',
-    },
-  )
+  .refine((env) => env.TRYBUN_PSEUDO_LOCALE === 'false' || isLoopback(env.NEXTAUTH_URL), {
+    path: ['TRYBUN_PSEUDO_LOCALE'],
+    message: 'The pseudo-locale is for tests only: NEXTAUTH_URL must be a loopback address',
+  })
+  .refine((env) => env.TRYBUN_STRICT_MESSAGES === 'false' || isLoopback(env.NEXTAUTH_URL), {
+    path: ['TRYBUN_STRICT_MESSAGES'],
+    message: 'The strict messages are for tests only: NEXTAUTH_URL must be a loopback address',
+  })
   .transform((env) => ({
     domain: env.TRYBUN_DOMAIN,
     apiUrl: env.TRYBUN_API_URL,
@@ -76,6 +86,9 @@ const envSchema = z
     isDevelopment: env.NODE_ENV === 'development',
     // `next dev` offers it too, so a local `pnpm e2e` that reuses `pnpm dev` runs the same checks.
     isPseudoLocaleEnabled: env.TRYBUN_PSEUDO_LOCALE === 'true' || env.NODE_ENV === 'development',
+    // `next dev` too: a missing message fails the page while it is being written.
+    shouldThrowOnMessageErrors:
+      env.TRYBUN_STRICT_MESSAGES === 'true' || env.NODE_ENV === 'development',
     endUserIdentityProviders: [
       ...(isSet(env.TRYBUN_MICROSOFT_CLIENT_ID) ? (['microsoft'] as const) : []),
       ...(isSet(env.TRYBUN_GOOGLE_CLIENT_ID) ? (['google'] as const) : []),

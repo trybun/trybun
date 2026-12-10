@@ -22,6 +22,7 @@ describe('parseEnv', () => {
       attachmentMaxSizeMb: 25,
       isDevelopment: false,
       isPseudoLocaleEnabled: false,
+      shouldThrowOnMessageErrors: false,
       endUserIdentityProviders: [],
       keycloak: {
         issuer: 'https://trybun.example.com/auth/realms/trybun',
@@ -89,6 +90,36 @@ describe('parseEnv', () => {
     it.each(['compose.yaml', 'docker/web/Dockerfile'])('is never set by %s', (file) => {
       const content = readFileSync(join(import.meta.dirname, '../../../../..', file), 'utf8');
       expect(content).not.toContain('TRYBUN_PSEUDO_LOCALE');
+    });
+  });
+
+  describe('the strict messages of the tests (#730)', () => {
+    const LOCAL = { ...TEST_ENV, NEXTAUTH_URL: 'http://localhost:3000' };
+
+    it('are off by default, also on a loopback address', () => {
+      expect(parseEnv(LOCAL).shouldThrowOnMessageErrors).toBe(false);
+    });
+
+    it('are switched on by TRYBUN_STRICT_MESSAGES on a loopback address and under `next dev`', () => {
+      expect(
+        parseEnv({ ...LOCAL, TRYBUN_STRICT_MESSAGES: 'true' }).shouldThrowOnMessageErrors,
+      ).toBe(true);
+      expect(parseEnv({ ...LOCAL, NODE_ENV: 'development' }).shouldThrowOnMessageErrors).toBe(true);
+    });
+
+    it('stop the start-up when switched on outside a loopback address', () => {
+      expect(() => parseEnv({ ...TEST_ENV, TRYBUN_STRICT_MESSAGES: 'true' })).toThrow(
+        /TRYBUN_STRICT_MESSAGES: The strict messages are for tests only/,
+      );
+    });
+
+    it('accept only true or false', () => {
+      expect(() => parseEnv({ ...LOCAL, TRYBUN_STRICT_MESSAGES: 'yes' })).toThrow(InvalidEnvError);
+    });
+
+    it.each(['compose.yaml', 'docker/web/Dockerfile'])('are never set by %s', (file) => {
+      const content = readFileSync(join(import.meta.dirname, '../../../../..', file), 'utf8');
+      expect(content).not.toContain('TRYBUN_STRICT_MESSAGES');
     });
   });
 
