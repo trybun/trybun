@@ -2,7 +2,7 @@
 import nextPlugin from '@next/eslint-plugin-next';
 import { defineConfig } from 'eslint/config';
 import { base, packageBoundaries, restrictedImports } from './base.js';
-import { react } from './react.js';
+import { JSX_TEXT_LITERALS, NO_AS_CHILD, react } from './react.js';
 
 /**
  * The link parts of `@trybun/ui` take the link of a router through `render` (§18.6). The
@@ -13,6 +13,19 @@ const LINK_PARTS = ['text-link', 'back-link', 'list-row'];
 export const LINK_PART_WRAPPERS = LINK_PARTS.map(
   (part) => `src/features/app-shell/components/${part}.tsx`,
 );
+
+/** The one module that loads a new document, which component tests replace (#730). */
+const PAGE_NAVIGATION_MODULE = 'src/lib/browser/page-navigation.ts';
+const LEAVE_THROUGH_MODULE = `Load a new document through pageNavigation of ${PAGE_NAVIGATION_MODULE}, which tests replace; jsdom implements no navigation (#730).`;
+
+/** A navigation to another document outside `pageNavigation`: a call, or an assigned address. */
+const PAGE_NAVIGATIONS = [
+  "MemberExpression[object.name='location'][property.name=/^(assign|replace|reload)$/]",
+  "MemberExpression[object.property.name='location'][property.name=/^(assign|replace|reload)$/]",
+  "AssignmentExpression > MemberExpression.left[object.name='location'][property.name='href']",
+  "AssignmentExpression > MemberExpression.left[object.property.name='location'][property.name='href']",
+  "AssignmentExpression > MemberExpression.left[property.name='location']",
+].map((selector) => ({ selector, message: LEAVE_THROUGH_MODULE }));
 
 /**
  * @param {{ allowedPackages: string[], root: string }} options `root` is the application folder
@@ -99,6 +112,15 @@ export function nextjs({ allowedPackages, root }) {
         'playwright.config.ts',
       ],
       rules: { 'no-restricted-properties': 'off' },
+    },
+    {
+      name: 'trybun/next-page-navigation',
+      // The rule replaces the one of `trybun/react`, so it keeps its selectors.
+      files: ['src/**/*.{ts,tsx}'],
+      ignores: [PAGE_NAVIGATION_MODULE, '**/*.spec.{ts,tsx}', '**/*.stories.tsx'],
+      rules: {
+        'no-restricted-syntax': ['error', ...JSX_TEXT_LITERALS, NO_AS_CHILD, ...PAGE_NAVIGATIONS],
+      },
     },
     {
       name: 'trybun/next-image-mock',

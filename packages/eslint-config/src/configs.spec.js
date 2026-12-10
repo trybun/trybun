@@ -824,6 +824,54 @@ describe('lint rules', () => {
       'export function Avatar({ src }: { src: string }) {\n  return <img src={src} alt={src} />;\n}\n',
       '@next/next/no-img-element',
     ],
+    [
+      'window.location.assign outside pageNavigation (#730)',
+      web,
+      'web',
+      'src/features/invitations/land.ts',
+      'export const land = (path: string) => window.location.assign(path);\n',
+      'no-restricted-syntax',
+    ],
+    [
+      'location.replace outside pageNavigation (#730)',
+      web,
+      'web',
+      'src/features/invitations/land.ts',
+      'export const reopen = (path: string) => location.replace(path);\n',
+      'no-restricted-syntax',
+    ],
+    [
+      'window.location.reload outside pageNavigation (#730)',
+      web,
+      'web',
+      'src/features/app-shell/reload.tsx',
+      'export function Reload() {\n  return <button type="button" onClick={() => window.location.reload()} />;\n}\n',
+      'no-restricted-syntax',
+    ],
+    [
+      'an address assigned to window.location.href (#730)',
+      web,
+      'web',
+      'src/features/invitations/land.ts',
+      'export const land = (path: string) => {\n  window.location.href = path;\n};\n',
+      'no-restricted-syntax',
+    ],
+    [
+      'an address assigned to window.location (#730)',
+      web,
+      'web',
+      'src/features/invitations/land.ts',
+      'export const land = (path: string) => {\n  window.location = path as unknown as Location;\n};\n',
+      'no-restricted-syntax',
+    ],
+    [
+      'a string literal in JSX next to the navigation rule of the web app (#730)',
+      web,
+      'web',
+      'src/features/app-shell/reload.tsx',
+      'export function Reload() {\n  return <p>Reload</p>;\n}\n',
+      'no-restricted-syntax',
+    ],
   ])('reports %s', async (_case, config, fixture, filePath, code, ruleId) => {
     expect(await ruleIds(config, fixture, filePath, code)).toContain(ruleId);
   });
@@ -968,6 +1016,20 @@ describe('lint rules', () => {
       'web',
       'test/dom/next-image.tsx',
       'export function NextImage({ src }: { src: string }) {\n  return <img src={src} alt={src} />;\n}\n',
+    ],
+    [
+      'the navigations of pageNavigation, and reading the address (#730)',
+      web,
+      'web',
+      'src/lib/browser/page-navigation.ts',
+      'export const pageNavigation = {\n  assign(url: string) {\n    window.location.assign(url);\n  },\n};\nexport const page = new URL(window.location.href);\n',
+    ],
+    [
+      'reading the address of the page outside pageNavigation (#730)',
+      web,
+      'web',
+      'src/lib/forms/page.ts',
+      'export const page = () => new URL(window.location.href);\n',
     ],
   ])('accepts %s', async (_case, config, fixture, filePath, code) => {
     expect(await ruleIds(config, fixture, filePath, code)).toEqual([]);
