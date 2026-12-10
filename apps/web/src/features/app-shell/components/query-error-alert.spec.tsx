@@ -5,10 +5,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 
+const pageNavigation = vi.hoisted(() => ({ assign: vi.fn(), replace: vi.fn(), reload: vi.fn() }));
+
 vi.mock('next/navigation.js', () => ({
   usePathname: () => '/projects',
   useSearchParams: () => new URLSearchParams('state=archived'),
 }));
+vi.mock('../../../lib/browser/page-navigation.js', () => ({ pageNavigation }));
 
 const { QueryErrorAlert } = await import('./query-error-alert.js');
 const { RateLimitedMessage } = await import('./rate-limited-message.js');
@@ -17,6 +20,7 @@ const REFUSAL = new ApiError(429, 'request.rate_limited', [], 45);
 
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
   window.history.replaceState(null, '', '/');
 });
 
@@ -57,13 +61,16 @@ describe('QueryErrorAlert', () => {
     expect(within(alert).queryByRole('button')).toBeNull();
   });
 
-  it('reloads an address with a fragment with a button, as a link would only scroll (#433)', () => {
+  it('reloads an address with a fragment with a button, as a link would only scroll (#433)', async () => {
     window.history.replaceState(null, '', '/invitations#token=abc');
+    const events = userEvent.setup();
     renderInApp(<QueryErrorAlert error={REFUSAL} message="" headingLevel={2} />);
 
     const alert = screen.getByRole('alert');
-    expect(within(alert).getByRole('button', { name: 'Reload page' })).toBeTruthy();
     expect(within(alert).queryByRole('link')).toBeNull();
+    await events.click(within(alert).getByRole('button', { name: 'Reload page' }));
+
+    expect(pageNavigation.reload).toHaveBeenCalledOnce();
   });
 });
 

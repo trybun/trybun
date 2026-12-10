@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation.js';
+import { pageNavigation } from '../../../lib/browser/page-navigation.js';
 import { useLocationHash } from '../../../lib/browser/use-location-hash.js';
 import type { ApiError } from '../../../lib/errors/api-error.js';
 import { type RateLimitedHeadingLevel, RateLimitedMessage } from './rate-limited-message.js';
@@ -37,7 +38,7 @@ export function RateLimitedAlert({
         {...(!offersReload
           ? {}
           : hash !== ''
-            ? { onReload: () => window.location.reload() }
+            ? { onReload: () => pageNavigation.reload() }
             : { reloadHref: search === '' ? pathname : `${pathname}?${search}` })}
       />
     </div>

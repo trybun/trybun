@@ -7,6 +7,7 @@ import { StatusText } from '@trybun/ui/components/status-text';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
+import { pageNavigation } from '../../../lib/browser/page-navigation.js';
 import { ApiError, isRateLimited } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { RateLimitedAlert } from '../../app-shell/components/rate-limited-alert.js';
@@ -29,7 +30,7 @@ import { InvitationMessage } from './invitation-message.js';
 /** Leaves the page for the landing path once the acceptance has ended. */
 function land(landingPath: string) {
   clearPendingAcceptance(window.sessionStorage);
-  window.location.assign(landingPath);
+  pageNavigation.assign(landingPath);
 }
 
 /**
@@ -94,7 +95,7 @@ function AcceptWithSession({
             return;
           }
           writePendingAcceptance(window.sessionStorage, verify);
-          window.location.reload();
+          pageNavigation.reload();
         },
         onError: (error) => {
           const code = error instanceof ApiError ? error.code : undefined;
@@ -110,7 +111,7 @@ function AcceptWithSession({
 
   const reopen = () => {
     clearPendingAcceptance(window.sessionStorage);
-    window.location.replace(acceptancePathOf(pending.token));
+    pageNavigation.replace(acceptancePathOf(pending.token));
   };
 
   if (accept.error instanceof ApiError) {
