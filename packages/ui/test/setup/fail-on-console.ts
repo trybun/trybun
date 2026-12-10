@@ -1,13 +1,18 @@
-// Set-up file of the unit and component tests of `packages/ui` and `apps/web` (#730): a test fails
-// on output to `console.error` or `console.warn` it did not expect, as in React, MUI, GitLab and
-// Mattermost. Such output is a bug the test shows: a missing message, a prop React does not know, an
-// update outside `act()`, a component used against its contract.
+// Set-up file of the unit and component tests of `packages/ui` and `apps/web` and of the story
+// tests of `packages/ui` (#730): a test fails on output to `console.error` or `console.warn` it did
+// not expect, as in React, MUI, GitLab and Mattermost. Such output is a bug the test shows: a missing
+// message, a prop React does not know, an update outside `act()`, a component used against its
+// contract. It runs in Node.js, under jsdom and in Chromium (Vitest's browser mode), so it imports
+// nothing only Node.js has.
 //
 // The check runs after the test (`onTestFinished`), not inside `console.error`: an error thrown
 // there could be caught by the code under test. Output outside a test – in a `describe` body, a
 // hook of the file or after a test has ended – fails the file in `afterAll`. The output is still
 // printed, so the failure shows where it comes from. Under jsdom, the errors jsdom reports itself
-// count too ("Not implemented: navigation…"): they go to its virtual console, not to `console`.
+// count too ("Not implemented: navigation…"): they go to its virtual console, not to `console`. In
+// Chromium, Vitest reports an error event of the page that carries no error – a `ResizeObserver`
+// loop – through `console.error`, so it counts too; an uncaught error fails the run, blamed on the
+// file rather than the story.
 //
 // A test that expects an error replaces the method itself, asserts the call, which also fails when
 // the error does not come, and restores the method; a test that leaves it replaced fails, as the
@@ -17,7 +22,7 @@
 //   …
 //   expect(error).toHaveBeenCalledWith(expect.stringContaining('…'));
 //   error.mockRestore();
-import { format } from 'node:util';
+import { format } from '@vitest/utils/display';
 import { afterAll, beforeEach, onTestFinished } from 'vitest';
 
 const METHODS = ['error', 'warn'] as const;
@@ -52,7 +57,7 @@ const watching = new Map<(typeof METHODS)[number], (...args: unknown[]) => void>
 for (const method of METHODS) {
   const original = console[method].bind(console);
   const watch = (...args: unknown[]) => {
-    record(`console.${method}`, format(...args));
+    record(`console.${method}`, format(args));
     original(...args);
   };
   watching.set(method, watch);

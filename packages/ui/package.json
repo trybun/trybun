@@ -50,6 +50,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/browser": "^5.1.1",
     "@vitest/browser-playwright": "^5.1.1",
+    "@vitest/utils": "^5.1.1",
     "eslint": "^10.15.0",
     "jsdom": "^31.0.1",
     "next-intl": "^4.15.3",
