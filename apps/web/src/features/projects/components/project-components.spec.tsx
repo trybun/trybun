@@ -15,6 +15,7 @@ import {
 } from '../../../../test/query-state.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
+import { personReference } from '../../../../test/factories/person.factory.js';
 
 vi.mock('next/link', () => ({ default: (props: ComponentProps<'a'>) => <a {...props} /> }));
 vi.mock('next/navigation.js', () => ({
@@ -440,7 +441,10 @@ describe('ProjectInvitations', () => {
         role: 'end_user',
         organization: null,
       },
-      invitedBy: { id: '0199a3f0-0000-7000-8000-000000000011', displayName: 'Anna Nowak' },
+      invitedBy: personReference({
+        id: '0199a3f0-0000-7000-8000-000000000011',
+        displayName: 'Anna Nowak',
+      }),
       state: 'pending',
       expiresAt: '2026-11-05T09:00:00.000Z',
       createdAt: '2026-10-29T09:00:00.000Z',

@@ -10,6 +10,7 @@ import { createFakeApiClient, laterPagesFail } from '../../../../test/dom/fake-a
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
+import { personReference } from '../../../../test/factories/person.factory.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -85,7 +86,10 @@ function ticket(overrides: Partial<EndUserTicket> = {}): EndUserTicket {
     identifier: 'CP-7',
     title: 'Wrong VAT rate',
     description: 'The invoice shows **23%**.',
-    requester: { id: '0199a3f0-0000-7000-8000-000000000030', displayName: 'Celina Customer' },
+    requester: personReference({
+      id: '0199a3f0-0000-7000-8000-000000000030',
+      displayName: 'Celina Customer',
+    }),
     version: 3,
     createdAt: '2026-11-02T09:00:00.000Z',
     updatedAt: '2026-11-03T09:00:00.000Z',

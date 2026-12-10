@@ -8,6 +8,8 @@ import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { problem, ticketResponse } from '../../../../test/factories/ticket.factory.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
+import type { PersonReference } from '@trybun/contracts/users';
+import { personReference } from '../../../../test/factories/person.factory.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -372,15 +374,15 @@ describe('read-only fields', () => {
 });
 
 describe('assignee', () => {
-  const ANNA = { id: '0199a3f0-0000-7000-8000-000000000031', displayName: 'Anna' };
-  const JAN = { id: '0199a3f0-0000-7000-8000-000000000032', displayName: 'Jan' };
+  const ANNA = personReference();
+  const JAN = personReference({ id: '0199a3f0-0000-7000-8000-000000000032', displayName: 'Jan' });
 
   /** The assignable members of the project: the API decides who they are (Q9). */
-  function members(...people: { id: string; displayName: string }[]) {
+  function members(...people: PersonReference[]) {
     fake.on('GET /api/v1/projects/{projectId}/members', {
       data: {
-        items: people.map((user) => ({
-          user: { ...user, githubLogin: null },
+        items: people.map(({ id, displayName, githubLogin }) => ({
+          user: { id, displayName, githubLogin },
           role: 'developer',
           createdAt: '2026-11-01T09:00:00.000Z',
         })),

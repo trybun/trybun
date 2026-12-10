@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
+import { personReference } from '../../../../test/factories/person.factory.js';
 
 const PROJECT_ID = '0199a3f0-0000-7000-8000-000000000010';
 /** The generic message of `request.rate_limited`, never shown alone for a refused read (#433). */
@@ -48,7 +49,10 @@ const invitation: Invitation = {
     role: 'end_user',
     organization: null,
   },
-  invitedBy: { id: '0199a3f0-0000-7000-8000-000000000011', displayName: 'Anna Nowak' },
+  invitedBy: personReference({
+    id: '0199a3f0-0000-7000-8000-000000000011',
+    displayName: 'Anna Nowak',
+  }),
   state: 'pending',
   expiresAt: '2026-11-05T09:00:00.000Z',
   createdAt: '2026-10-29T09:00:00.000Z',

@@ -9,6 +9,7 @@ import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { ticketResponse } from '../../../../test/factories/ticket.factory.js';
 import { newTicketHref } from '../../portal/hrefs.js';
+import { personReference } from '../../../../test/factories/person.factory.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -79,7 +80,7 @@ function expectRateLimitedAlert(alert: HTMLElement, level: number) {
 }
 
 const COMMENT_ID = '0199a3f0-0000-7000-8000-000000000051';
-const AUTHOR = { id: '0199a3f0-0000-7000-8000-000000000031', displayName: 'Anna' };
+const AUTHOR = personReference();
 
 function teamComment(overrides: Partial<Comment> = {}): Comment {
   return {
@@ -302,7 +303,7 @@ describe('a comment', () => {
           kind: 'public',
           audience: 'all_customers',
           body: 'Thanks @{customer}',
-          mentions: [{ id: 'customer', displayName: null }],
+          mentions: [personReference({ id: 'customer', displayName: null })],
         }),
       },
     ]);
