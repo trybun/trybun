@@ -1,5 +1,4 @@
 import type {
-  ActivityEventData,
   ActivityEventTicketSnapshot,
   ActivityEventType,
 } from '@trybun/contracts/activity-events';
@@ -11,6 +10,7 @@ import {
   type TicketStatus,
   type TicketWaitingReason,
 } from '@trybun/contracts/tickets';
+import type { StoredActivityEventData } from '../../activity-events/domain/stored-data.js';
 
 /** The fields of a ticket that its status decides (§4.3). */
 export interface StatusFields {
@@ -41,7 +41,7 @@ export interface StatusChangeRequest {
 /** An activity event of the change, written by the service with the actor (§4.5). */
 export interface StatusEvent {
   type: ActivityEventType;
-  data: ActivityEventData | null;
+  data: StoredActivityEventData | null;
   isPublic: boolean;
 }
 

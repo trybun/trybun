@@ -4079,11 +4079,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         }
@@ -4369,11 +4378,20 @@
                             "displayName": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "isAnonymized": {
+                              "type": "boolean"
+                            },
+                            "githubLogin": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
                             "id",
-                            "displayName"
+                            "displayName",
+                            "isAnonymized",
+                            "githubLogin"
                           ],
                           "additionalProperties": false
                         }

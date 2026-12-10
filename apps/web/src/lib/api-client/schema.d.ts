@@ -2328,6 +2328,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         };
                     };
                 };
@@ -2401,6 +2403,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             displayName: string | null;
+                            isAnonymized: boolean;
+                            githubLogin: string | null;
                         };
                     };
                 };

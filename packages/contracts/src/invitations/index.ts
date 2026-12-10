@@ -107,7 +107,7 @@ export const createdInvitationSchema = z.discriminatedUnion('outcome', [
   }),
   z.object({
     outcome: z.literal('access_granted'),
-    user: z.object({ id: z.uuid(), displayName: z.string().nullable() }),
+    user: personReferenceSchema,
   }),
 ]);
 export type CreatedInvitation = z.infer<typeof createdInvitationSchema>;

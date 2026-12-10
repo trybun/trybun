@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
   ActivityEvent,
-  ActivityEventData,
   ActivityEventPage,
   ActivityEventResponse,
   ActivityEventSource,
@@ -27,6 +26,10 @@ import {
 } from '../users/visible-person.js';
 import { originalIdsOf, toEndUserEvent } from './domain/end-user-events.js';
 import { fieldChanges, type TrackedTicketFields } from './domain/field-changes.js';
+import {
+  type StoredActivityEventData,
+  storedActivityEventDataSchema,
+} from './domain/stored-data.js';
 
 /** Who made a change: a person, or the system for an automatic change (§4.5). */
 export type ActivityActor = { userId: string } | { automaticSource: ActivityEventSource };
@@ -96,6 +99,11 @@ function withPersonSnapshots(
   };
 }
 
+/** The data of an event as it is written: checked, so nothing but the stored shape is kept. */
+function storedData(data: StoredActivityEventData | null): StoredActivityEventData | undefined {
+  return data === null ? undefined : storedActivityEventDataSchema.parse(data);
+}
+
 /** Events are sorted by their time-ordered ID (UUIDv7). */
 export const eventSortKeySchema = z.tuple([z.uuid()]);
 
@@ -127,7 +135,7 @@ export class ActivityEventsService {
       data: changes.map((change) => ({
         ticketId,
         type: change.type,
-        data: change.data ?? undefined,
+        data: storedData(change.data),
         actorId: 'userId' in actor ? actor.userId : null,
         automaticSource: 'automaticSource' in actor ? actor.automaticSource : null,
         isPublic: false,
@@ -145,7 +153,7 @@ export class ActivityEventsService {
     ticketId: string,
     events: readonly {
       type: ActivityEventType;
-      data: ActivityEventData | null;
+      data: StoredActivityEventData | null;
       isPublic: boolean;
     }[],
   ): Promise<void> {
@@ -156,7 +164,7 @@ export class ActivityEventsService {
       data: events.map((event) => ({
         ticketId,
         type: event.type,
-        data: event.data ?? undefined,
+        data: storedData(event.data),
         actorId: 'userId' in actor ? actor.userId : null,
         automaticSource: 'automaticSource' in actor ? actor.automaticSource : null,
         isPublic: event.isPublic,

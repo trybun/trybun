@@ -3,7 +3,6 @@ import { accessibleBy } from '@casl/prisma/runtime';
 import { Injectable } from '@nestjs/common';
 import type {
   ActivityEventPage,
-  ActivityEventSnapshot,
   ActivityEventTicketSnapshot,
   ListActivityEventsQuery,
 } from '@trybun/contracts/activity-events';
@@ -61,6 +60,7 @@ import {
   personSnapshotOf,
   type TrackedTicketFields,
 } from '../activity-events/domain/field-changes.js';
+import type { StoredSnapshot } from '../activity-events/domain/stored-data.js';
 import { ASSIGNABLE_MEMBER } from '../projects/assignable-members.js';
 import { requesterReplyTarget } from './domain/requester-reply.js';
 import { PROJECT, projectRuleSelect } from '../projects/projects.abilities.js';
@@ -182,7 +182,7 @@ function systemTicketSelect() {
 type StatusChangeSubject = Pick<
   TicketRow,
   'id' | 'projectId' | 'status' | 'waitingReason' | 'waitingSince' | 'version'
-> & { assignee: ActivityEventSnapshot | null };
+> & { assignee: StoredSnapshot | null };
 
 /** How long the timer waits before it checks a ticket of an archived project again (Q19). */
 export const ARCHIVED_PROJECT_RECHECK_MS = 24 * 60 * 60 * 1000;
@@ -1280,7 +1280,7 @@ export class TicketsService {
   private async ineligibleAssignee(
     tx: Transaction,
     ticket: StatusChangeSubject,
-  ): Promise<ActivityEventSnapshot | null> {
+  ): Promise<StoredSnapshot | null> {
     if (ticket.assignee === null) {
       return null;
     }

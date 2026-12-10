@@ -20,7 +20,11 @@ import type { UserKind } from '@trybun/contracts/users';
 import { z } from 'zod';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { UserPrincipal } from '../../platform/authentication/principal.js';
-import { PERSON_REFERENCE_SELECT, personReference } from '../users/visible-person.js';
+import {
+  PERSON_REFERENCE_SELECT,
+  type PersonReferenceRow,
+  personReference,
+} from '../users/visible-person.js';
 import {
   AbilityFactory,
   type AppAbility,
@@ -202,7 +206,7 @@ interface NamedOrganization {
 type Outcome =
   | { type: 'new_account'; organization: NamedOrganization | null }
   | { type: 'further_invitation'; userId: string }
-  | { type: 'grant'; user: { id: string; displayName: string | null } };
+  | { type: 'grant'; user: PersonReferenceRow };
 
 /** A new token of an invitation link; only its hash is stored (ADR 0009). */
 function newToken(now: Date): { token: string; tokenHash: string; expiresAt: Date } {
@@ -470,7 +474,10 @@ export class InvitationsService {
           type: 'user.access_granted',
           payload: { userId: outcome.user.id, ...targetIds(target) },
         });
-        return { created: { outcome: 'access_granted', user: outcome.user }, isNew: false };
+        return {
+          created: { outcome: 'access_granted', user: personReference(principal, outcome.user) },
+          isNew: false,
+        };
       }
       const userId =
         outcome.type === 'further_invitation'
@@ -631,6 +638,7 @@ export class InvitationsService {
         state: true,
         isAdmin: true,
         displayName: true,
+        githubLogin: true,
         organizationMember: { select: { organizationId: true } },
       },
     });
@@ -655,7 +663,7 @@ export class InvitationsService {
     }
     await this.assertNoAccess(tx, account, target);
     return account.state === 'active'
-      ? { type: 'grant', user: { id: account.id, displayName: account.displayName } }
+      ? { type: 'grant', user: account }
       : { type: 'further_invitation', userId: account.id };
   }
 
