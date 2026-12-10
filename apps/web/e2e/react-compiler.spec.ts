@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './test.js';
 
 /** A rendered component of @trybun/ui: its `data-slot` and whether it holds a memo cache. */
 interface RenderedComponent {

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { expect, type Page, test as setup } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test as setup } from './test.js';
 import { SignInPage } from './pages/sign-in.page.js';
 import {
   ADMIN_STORAGE_STATE,

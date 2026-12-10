@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { test } from './test.js';
 import { OrganizationsPage } from './pages/organizations.page.js';
 import { ProjectsPage } from './pages/projects.page.js';
 import { ADMIN_STORAGE_STATE } from './storage-state.js';

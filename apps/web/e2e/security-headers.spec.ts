@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './test.js';
 
 /**
  * The pages of the application (§13.5): the team views – with the ticket list and a ticket of the

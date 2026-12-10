@@ -1,4 +1,5 @@
-import { expect, type Locator, test } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
+import { test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { forcesColours } from './forced-colours.js';
 import { AppShellPage } from './pages/app-shell.page.js';

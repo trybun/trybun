@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { expectFullContentWidth } from './content-width.js';
 import { AppShellPage } from './pages/app-shell.page.js';

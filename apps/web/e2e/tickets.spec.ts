@@ -1,4 +1,5 @@
-import { type APIRequestContext, devices, expect, request, test } from '@playwright/test';
+import { type APIRequestContext, devices, expect, request } from '@playwright/test';
+import { test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { navigateInApp } from './client-navigation.js';
 import { AppShellPage } from './pages/app-shell.page.js';

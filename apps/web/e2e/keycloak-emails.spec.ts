@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './test.js';
 import { createEndUser } from './end-user-account.js';
 import { ALL_LOCALES, messagesOf } from './locales.js';
 import { firstLink, waitForEmail } from './mailpit.js';

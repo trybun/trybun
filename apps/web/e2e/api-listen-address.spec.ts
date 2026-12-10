@@ -1,6 +1,7 @@
 import { connect } from 'node:net';
 import { networkInterfaces } from 'node:os';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './test.js';
 
 /** Whether a TCP connection to `host:port` opens within two seconds. */
 function opens(host: string, port: number): Promise<boolean> {

@@ -1,4 +1,5 @@
-import { type Browser, devices, expect, test } from '@playwright/test';
+import { type Browser, devices, expect } from '@playwright/test';
+import { test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { AppShellPage } from './pages/app-shell.page.js';
 import { SettingsPage } from './pages/settings.page.js';

@@ -1,4 +1,5 @@
-import { type Browser, devices, expect, test } from '@playwright/test';
+import { type Browser, devices, expect } from '@playwright/test';
+import { test } from './test.js';
 import { DEFAULT_PAGE_LIMIT } from '@trybun/contracts/pagination';
 import { seriousViolations } from './accessibility.js';
 import { BffReads } from './bff-reads.js';
