@@ -58,8 +58,9 @@ export const CLIENT_NAMESPACES = {
   invitations: [...ROOT, 'errors', 'invitations', ...PERSON_NAMES, 'rateLimited'],
   /**
    * `AccountShell` of `app/(team)/layout.tsx`, `app/(portal)/layout.tsx` and `app/help/layout.tsx`:
-   * the application shell, its menus, the product tours and the error of a failed query
-   * (`QueryErrorAlert`, `QueryErrorRetry`).
+   * the application shell, its menus, the product tours, the error of a failed query
+   * (`QueryErrorAlert`, `QueryErrorRetry`) and the names of people (`PersonName`), which the views
+   * of most routes under the shell show (#727).
    */
   shell: SHELL,
   /** `app/(portal)/portal/layout.tsx`: the portal views and their toasts. */

@@ -95,7 +95,7 @@ export function PendingInvitationList({
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [newLink, setNewLink] = useState<IssuedInvitation | null>(null);
 
-  // An invitation is named by its address; an account without one (anonymized) by its name.
+  // An invitation is named by its address; an account without one by the person's name.
   const emailOf = (invitation: Invitation) => invitation.user.email ?? personName(invitation.user);
   const accessibleNameOf = nameOf ?? emailOf;
   // No inviting person: the system issued the invitation (§7.4).

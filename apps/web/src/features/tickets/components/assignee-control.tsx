@@ -166,7 +166,12 @@ export function AssigneePicker({
     if (value === selected.value) {
       return;
     }
-    const label = choices.find((choice) => choice.value === value)?.label ?? '';
+    // "Assign to me" passes the person's own name, as the ticket names them once assigned (#727).
+    const own = value === me ? people.find((person) => person.id === me) : undefined;
+    const label =
+      own === undefined
+        ? (choices.find((choice) => choice.value === value)?.label ?? '')
+        : personName(own);
     onAssign(value === UNASSIGNED ? null : value, label);
   };
   const label = t('view.fields.assignee');

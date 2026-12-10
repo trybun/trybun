@@ -132,7 +132,8 @@ export function ProjectMembers({ project }: { project: Project }) {
           <ListRow key={member.user.id}>
             <RowContent>
               <RowTitle {...loadMoreItem(member.user.id)}>{nameOf(member)}</RowTitle>
-              {member.user.githubLogin !== null && (
+              {/* The login is the title of an account without a name (#727). */}
+              {member.user.displayName !== null && member.user.githubLogin !== null && (
                 <RowDescription className="truncate">@{member.user.githubLogin}</RowDescription>
               )}
             </RowContent>

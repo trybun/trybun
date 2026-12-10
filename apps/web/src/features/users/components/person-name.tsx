@@ -24,7 +24,12 @@ export interface PersonNameSubject {
  * the GitHub login of a team account, or the e-mail address where the page already shows it – and
  * "No name yet" only without one; `null` is a person the identity rule hides, "Customer" (§5.4).
  */
-export function usePersonName(): (person: PersonNameSubject | null) => string {
+export function usePersonName({
+  isMention = false,
+}: {
+  /** In a mention, whose `@` the Markdown renderer adds (S1-12 Q2): the login without its own. */
+  isMention?: boolean;
+} = {}): (person: PersonNameSubject | null) => string {
   const t = useTranslations('personNames');
   return (person) => {
     if (person === null) {
@@ -37,7 +42,7 @@ export function usePersonName(): (person: PersonNameSubject | null) => string {
       return person.displayName;
     }
     if (person.githubLogin != null) {
-      return `@${person.githubLogin}`;
+      return isMention ? person.githubLogin : `@${person.githubLogin}`;
     }
     return person.email ?? t('noName');
   };

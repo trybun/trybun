@@ -82,6 +82,10 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
     accounts.data?.pages.flatMap((page) =>
       page.items.map((user) => ({ user, pageAccounts: page.items })),
     ) ?? [];
+  // The name of an account's row; its address has its own line or column (#727).
+  const titleOf = ({ displayName, state, githubLogin }: User) =>
+    personName({ displayName, state, githubLogin });
+  // The name of the actions of a row: the address tells apart accounts without a name.
   const nameOf = (user: User) => personName(user);
   const filter = (next: AccountsSearchParams) => router.replace(accountsHref(next));
 
@@ -169,8 +173,8 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
               <ListRow key={user.id}>
                 <div className="flex items-start gap-3">
                   <RowContent>
-                    <RowTitle {...loadMoreItem(user.id)}>{nameOf(user)}</RowTitle>
-                    {user.displayName !== null && user.email !== null && (
+                    <RowTitle {...loadMoreItem(user.id)}>{titleOf(user)}</RowTitle>
+                    {user.email !== null && (
                       <RowDescription className="truncate">{user.email}</RowDescription>
                     )}
                     <RowDescription>{t(`kinds.${user.kind}`)}</RowDescription>
@@ -210,8 +214,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
                         className="min-w-28 wrap-anywhere whitespace-normal"
                         {...loadMoreItem(user.id)}
                       >
-                        {/* The address has its own column. */}
-                        {personName({ displayName: user.displayName, state: user.state })}
+                        {titleOf(user)}
                       </TableRowHeader>
                       <TableCell className="min-w-28 wrap-anywhere whitespace-normal">
                         {user.email ?? t('noEmail')}

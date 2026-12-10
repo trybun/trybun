@@ -3,7 +3,7 @@ import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
-import { PersonName, type PersonNameSubject } from './person-name.js';
+import { PersonName, type PersonNameSubject, usePersonName } from './person-name.js';
 
 function render(person: PersonNameSubject | null, locale: 'en' | 'pl' = 'en'): string {
   return renderToStaticMarkup(
@@ -51,6 +51,20 @@ describe('PersonName', () => {
     ['a person the identity rule hides (§5.4)', null, personName.customer],
   ] as const)('names %s', (_case, person, expected) => {
     expect(render(person)).toBe(expected);
+  });
+
+  it('gives a mention the login without its @, which the mention adds', () => {
+    function Mention() {
+      const personName = usePersonName({ isMention: true });
+      return <>{personName({ displayName: null, githubLogin: 'anowak' })}</>;
+    }
+    expect(
+      renderToStaticMarkup(
+        <TestIntlProvider locale="en">
+          <Mention />
+        </TestIntlProvider>,
+      ),
+    ).toBe('anowak');
   });
 
   it('prefers the GitHub login to the address', () => {

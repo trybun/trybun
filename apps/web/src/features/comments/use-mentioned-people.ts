@@ -12,7 +12,7 @@ import { usePersonName } from '../users/components/person-name.js';
 export function useMentionedPeople(
   mentions: readonly CommentMention[],
 ): NonNullable<MarkdownProps['mentions']>[number][] {
-  const personName = usePersonName();
+  const personName = usePersonName({ isMention: true });
   return mentions.map((person) => ({
     id: person.id,
     displayName: personName(person.id === HIDDEN_MENTION_ID ? null : person),

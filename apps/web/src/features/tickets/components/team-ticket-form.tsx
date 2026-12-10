@@ -57,7 +57,6 @@ import {
 import { useUnsavedChanges } from '../../../lib/forms/use-unsaved-changes.js';
 import { AssigneePicker } from './assignee-control.js';
 import { LazyMarkdownEditor } from './lazy-markdown-editor.js';
-import { usePersonName } from '../../users/components/person-name.js';
 
 /** The default type of the full form (§3.3). */
 const DEFAULT_TYPE: TicketType = 'task';
@@ -375,7 +374,6 @@ function AssigneeField({
 }) {
   const errorId = useId();
   const t = useTranslations('tickets');
-  const personName = usePersonName();
   const errorMessage = useErrorMessage();
   const user = useQuery(currentUserQueryOptions(browserApiClient));
   const me = user.data?.id;
@@ -411,14 +409,8 @@ function AssigneeField({
             </Field>
           );
         }
-        const label =
-          assigneeId === null
-            ? t('view.unassigned')
-            : assigneeId === me
-              ? user.data === undefined
-                ? chosenName
-                : personName(user.data)
-              : chosenName;
+        // The picker names the chosen person, the principal too (#727).
+        const label = assigneeId === null ? t('view.unassigned') : chosenName;
         return (
           <Field invalid={fieldState.invalid}>
             <FieldLabel>{t('form.assignee')}</FieldLabel>
