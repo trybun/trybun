@@ -808,6 +808,22 @@ describe('lint rules', () => {
       "import { ticketList } from '../../features/tickets/ticket-list.js';\nexport const x = ticketList;\n",
       'import-x/no-restricted-paths',
     ],
+    [
+      'console in a test set-up file of a library other than the console check (#730)',
+      ui,
+      'ui',
+      'test/setup/other-setup.ts',
+      "console.error('x');\n",
+      'no-console',
+    ],
+    [
+      'an img element in a test helper other than the next/image stand-in (#730)',
+      web,
+      'web',
+      'test/dom/avatar.tsx',
+      'export function Avatar({ src }: { src: string }) {\n  return <img src={src} alt={src} />;\n}\n',
+      '@next/next/no-img-element',
+    ],
   ])('reports %s', async (_case, config, fixture, filePath, code, ruleId) => {
     expect(await ruleIds(config, fixture, filePath, code)).toContain(ruleId);
   });
@@ -938,6 +954,20 @@ describe('lint rules', () => {
       'web',
       'src/app/(team)/tickets/[id]/page.tsx',
       'export default function TicketPage() {\n  return <main />;\n}\n',
+    ],
+    [
+      'the console check of the tests replacing the console methods (#730)',
+      ui,
+      'ui',
+      'test/setup/fail-on-console.ts',
+      'const original = console.error;\nconsole.error = (...args: unknown[]) => original(...args);\n',
+    ],
+    [
+      'the plain img element of the next/image stand-in of component tests (#730)',
+      web,
+      'web',
+      'test/dom/next-image.tsx',
+      'export function NextImage({ src }: { src: string }) {\n  return <img src={src} alt={src} />;\n}\n',
     ],
   ])('accepts %s', async (_case, config, fixture, filePath, code) => {
     expect(await ruleIds(config, fixture, filePath, code)).toEqual([]);

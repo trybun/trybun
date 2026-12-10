@@ -100,5 +100,12 @@ export function nextjs({ allowedPackages, root }) {
       ],
       rules: { 'no-restricted-properties': 'off' },
     },
+    {
+      name: 'trybun/next-image-mock',
+      // The stand-in of `next/image` in component tests renders the plain element, as the image
+      // server of Next.js does not run there (#730).
+      files: ['test/dom/next-image.tsx'],
+      rules: { '@next/next/no-img-element': 'off' },
+    },
   );
 }

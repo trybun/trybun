@@ -18,6 +18,5 @@ export function NextImage({
   className?: string;
 }) {
   // A test of a page renders the image as the page would, without the image server of Next.js.
-  // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt={alt} width={width} height={height} className={className} />;
 }
