@@ -9,6 +9,9 @@
         "$TURBO_ROOT$/docs/user/**",
         "$TURBO_ROOT$/packages/i18n/messages/**"
       ]
+    },
+    "test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/ui/test/setup/fail-on-console.ts"]
     }
   }
 }

@@ -1,4 +1,3 @@
-/* eslint-disable no-console -- the check replaces the methods of the console it watches (#730) */
 // Set-up file of the unit and component tests of `packages/ui` and `apps/web` (#730): a test fails
 // on output to `console.error` or `console.warn` it did not expect, as in React, MUI, GitLab and
 // Mattermost. Such output is a bug the test shows: a missing message, a prop React does not know, an
@@ -7,14 +6,17 @@
 // The check runs after the test (`onTestFinished`), not inside `console.error`: an error thrown
 // there could be caught by the code under test. Output outside a test – in a `describe` body, a
 // hook of the file or after a test has ended – fails the file in `afterAll`. The output is still
-// printed, so the failure shows where it comes from.
+// printed, so the failure shows where it comes from. Under jsdom, the errors jsdom reports itself
+// count too ("Not implemented: navigation…"): they go to its virtual console, not to `console`.
 //
-// A test that expects an error replaces the method itself and asserts the call, which also fails
-// when the error does not come:
+// A test that expects an error replaces the method itself, asserts the call, which also fails when
+// the error does not come, and restores the method; a test that leaves it replaced fails, as the
+// check would no longer see the output of the next tests:
 //
 //   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 //   …
 //   expect(error).toHaveBeenCalledWith(expect.stringContaining('…'));
+//   error.mockRestore();
 import { format } from 'node:util';
 import { afterAll, beforeEach, onTestFinished } from 'vitest';
 
@@ -38,15 +40,41 @@ let current: string[] | null = null;
 /** The output outside a test of this file. */
 const outside: string[] = [];
 
+/** Records output that its allowlist does not name, against the running test or the file. */
+function record(source: string, text: string): void {
+  if (!ALLOWED.some(({ message }) => message.test(text))) {
+    (current ?? outside).push(`${source}: ${text.split('\n')[0]}`);
+  }
+}
+
+/** The methods of the check, which a test must leave in place. */
+const watching = new Map<(typeof METHODS)[number], (...args: unknown[]) => void>();
 for (const method of METHODS) {
   const original = console[method].bind(console);
-  console[method] = (...args: unknown[]) => {
-    const text = format(...args);
-    if (!ALLOWED.some(({ message }) => message.test(text))) {
-      (current ?? outside).push(`console.${method}: ${text.split('\n')[0]}`);
-    }
+  const watch = (...args: unknown[]) => {
+    record(`console.${method}`, format(...args));
     original(...args);
   };
+  watching.set(method, watch);
+  console[method] = watch;
+}
+
+/** The JSDOM instance of the test environment (`vitest/jsdom`), absent in the other environments. */
+const { jsdom } = globalThis as {
+  jsdom?: { virtualConsole: { on(event: 'jsdomError', listener: (error: Error) => void): void } };
+};
+jsdom?.virtualConsole.on('jsdomError', (error) => record('jsdom', error.message));
+
+/** The methods a test left replaced, which are put back so the next tests are checked. */
+function replacedMethods(): string[] {
+  const replaced: string[] = [];
+  for (const [method, watch] of watching) {
+    if (console[method] !== watch) {
+      replaced.push(`console.${method}`);
+      console[method] = watch;
+    }
+  }
+  return replaced;
 }
 
 /** The message of a failure: what was written, and how a test declares an error it expects. */
@@ -65,6 +93,13 @@ beforeEach(() => {
   current = calls;
   onTestFinished(() => {
     current = null;
+    const replaced = replacedMethods();
+    if (replaced.length > 0) {
+      throw new Error(
+        `The test left ${replaced.join(' and ')} replaced, which hides the output of the next ` +
+          'tests from the console check: restore its spy (`mockRestore()`).',
+      );
+    }
     if (calls.length > 0) {
       throw unexpected(calls, 'in this test');
     }

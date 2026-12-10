@@ -12,9 +12,7 @@
     },
     "lint": {},
     "typecheck": {},
-    "test": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/ui/test/setup/**"]
-    },
+    "test": {},
     "test:integration": {
       "cache": false,
       "passThroughEnv": ["DOCKER_*", "TESTCONTAINERS_*"]
