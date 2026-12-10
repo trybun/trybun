@@ -872,6 +872,22 @@ describe('lint rules', () => {
       'export function Reload() {\n  return <p>Reload</p>;\n}\n',
       'no-restricted-syntax',
     ],
+    [
+      'the test of Playwright imported in an e2e spec (#730)',
+      web,
+      'web',
+      'e2e/tickets.spec.ts',
+      "import { expect, test } from '@playwright/test';\nexport const x = [expect, test];\n",
+      'no-restricted-imports',
+    ],
+    [
+      'a link part from the library in an e2e helper, next to the e2e test rule (#730)',
+      web,
+      'web',
+      'e2e/links.ts',
+      "import { TextLink } from '@trybun/ui/components/text-link';\nexport const x = TextLink;\n",
+      'no-restricted-imports',
+    ],
   ])('reports %s', async (_case, config, fixture, filePath, code, ruleId) => {
     expect(await ruleIds(config, fixture, filePath, code)).toContain(ruleId);
   });
@@ -1030,6 +1046,20 @@ describe('lint rules', () => {
       'web',
       'src/lib/forms/page.ts',
       'export const page = () => new URL(window.location.href);\n',
+    ],
+    [
+      'the test of Playwright in e2e/test.ts (#730)',
+      web,
+      'web',
+      'e2e/test.ts',
+      "import { test as base } from '@playwright/test';\nexport const test = base;\n",
+    ],
+    [
+      'the types and expect of Playwright in an e2e spec (#730)',
+      web,
+      'web',
+      'e2e/tickets.spec.ts',
+      "import { expect, type Page } from '@playwright/test';\nimport { test } from './test.js';\nexport const x = (page: Page) => [expect, test, page];\n",
     ],
   ])('accepts %s', async (_case, config, fixture, filePath, code) => {
     expect(await ruleIds(config, fixture, filePath, code)).toEqual([]);

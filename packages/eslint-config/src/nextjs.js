@@ -14,6 +14,16 @@ export const LINK_PART_WRAPPERS = LINK_PARTS.map(
   (part) => `src/features/app-shell/components/${part}.tsx`,
 );
 
+/** A link part imported from the library instead of its wrapper (§18.6). */
+const LINK_PARTS_FROM_WRAPPERS = {
+  group: LINK_PARTS.map((part) => `@trybun/ui/components/${part}`),
+  message:
+    'Import the link part from features/app-shell/components, which binds the link of Next.js (§18.6).',
+};
+
+/** The test of the E2E specs, the one module that imports the test of Playwright (#730). */
+const E2E_TEST_MODULE = 'e2e/test.ts';
+
 /** The one module that loads a new document, which component tests replace (#730). */
 const PAGE_NAVIGATION_MODULE = 'src/lib/browser/page-navigation.ts';
 const LEAVE_THROUGH_MODULE = `Load a new document through pageNavigation of ${PAGE_NAVIGATION_MODULE}, which tests replace; jsdom implements no navigation (#730).`;
@@ -64,11 +74,19 @@ export function nextjs({ allowedPackages, root }) {
     {
       name: 'trybun/next-link-parts',
       ignores: LINK_PART_WRAPPERS,
+      rules: { 'no-restricted-imports': restrictedImports(LINK_PARTS_FROM_WRAPPERS) },
+    },
+    {
+      name: 'trybun/next-e2e-test',
+      // Every E2E spec uses the test of e2e/test.ts, which fails it on the errors of the browser
+      // (#730). The rule replaces the one of `trybun/next-link-parts`, so it keeps its pattern.
+      files: ['e2e/**'],
+      ignores: [E2E_TEST_MODULE],
       rules: {
-        'no-restricted-imports': restrictedImports({
-          group: LINK_PARTS.map((part) => `@trybun/ui/components/${part}`),
-          message:
-            'Import the link part from features/app-shell/components, which binds the link of Next.js (§18.6).',
+        'no-restricted-imports': restrictedImports(LINK_PARTS_FROM_WRAPPERS, {
+          group: ['@playwright/test'],
+          importNames: ['test'],
+          message: `Import test from ${E2E_TEST_MODULE}, which fails a test on the errors of the browser (#730).`,
         }),
       },
     },

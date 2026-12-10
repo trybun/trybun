@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { test } from './test.js';
+import { failedResponse, test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { navigateInApp } from './client-navigation.js';
 import { AppShellPage } from './pages/app-shell.page.js';
@@ -282,7 +282,9 @@ test.describe('the portal of an end user with one project', () => {
 
   test('shows the not-found page of the portal for a ticket that does not exist', async ({
     page,
+    expectBrowserErrors,
   }) => {
+    expectBrowserErrors(failedResponse(404, '/portal/tickets/CP-999999'));
     const response = await page.goto('/portal/tickets/CP-999999');
 
     expect(response?.status()).toBe(404);
