@@ -140,12 +140,15 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
   );
 }
 
+// The content keeps its own height, as in Base UI's demos: Base UI measures it to set the height of
+// the toast, and a content that took that height (`h-full`) resized again within the same
+// measurement, which the browser reports as a `ResizeObserver` loop (#730).
 function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
   return (
     <ToastPrimitive.Content
       data-slot="toast-content"
       className={cn(
-        'flex h-full items-center gap-3 overflow-hidden p-4 transition-opacity duration-toast ease-emphasized data-behind:opacity-0 data-expanded:opacity-100',
+        'flex items-center gap-3 overflow-hidden p-4 transition-opacity duration-toast ease-emphasized data-behind:opacity-0 data-expanded:opacity-100',
         className,
       )}
       {...props}
