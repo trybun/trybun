@@ -1,10 +1,8 @@
 import { join } from 'node:path';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
-import { playwright } from '@vitest/browser-playwright';
-import { configDefaults, defineConfig, mergeConfig, type ViteUserConfig } from 'vitest/config';
+import { defineConfig, mergeConfig, type ViteUserConfig } from 'vitest/config';
+import { CONSOLE_CHECK, type ChromiumOptions, inChromium } from './test/in-chromium.js';
 import viteConfig from './vite.config.js';
-
-type ProviderOptions = NonNullable<Parameters<typeof playwright>[0]>;
 
 /** A run of the story tests besides the plain one of each theme. */
 interface Run {
@@ -12,9 +10,9 @@ interface Run {
   /** The stories it takes, by tag. */
   tags: { include?: string[]; exclude?: string[] };
   /** The browser context of Playwright that sets its condition. */
-  contextOptions?: ProviderOptions['contextOptions'];
+  contextOptions?: ChromiumOptions['contextOptions'];
   /** The launch of Chromium that sets its condition, when a browser context cannot. */
-  launchOptions?: ProviderOptions['launchOptions'];
+  launchOptions?: ChromiumOptions['launchOptions'];
 }
 
 const RUNS = {
@@ -45,29 +43,6 @@ const RUNS = {
     launchOptions: { args: ['--force-device-scale-factor=1.5'] },
   },
 } satisfies Record<string, Run>;
-
-/** Fails a test on output to the console it did not expect (#730); `apps/web` uses it too. */
-const CONSOLE_CHECK = 'test/setup/fail-on-console.ts';
-
-/**
- * A project of tests in Chromium (Vitest's browser mode), with the console check: the story tests
- * and the console check's own test in the browser (`*.browser.spec.ts`).
- */
-function inChromium(name: string, options?: ProviderOptions): NonNullable<ViteUserConfig['test']> {
-  return {
-    name,
-    setupFiles: [CONSOLE_CHECK],
-    // After the Node.js projects: starting Chromium next to them starves type-aware lint tests
-    // of CPU on CI runners.
-    sequence: { groupOrder: 1 },
-    browser: {
-      enabled: true,
-      headless: true,
-      provider: playwright(options),
-      instances: [{ browser: 'chromium' }],
-    },
-  };
-}
 
 /**
  * Every story as a test in Chromium, with the accessibility check, in the given theme (§13.4),
@@ -103,11 +78,9 @@ export default defineConfig({
         test: {
           name: 'ui',
           include: ['src/**/*.spec.{ts,tsx}', 'test/**/*.spec.ts'],
-          exclude: [...configDefaults.exclude, '**/*.browser.spec.ts'],
           setupFiles: [CONSOLE_CHECK],
         },
       },
-      { test: { ...inChromium('ui-browser'), include: ['test/**/*.browser.spec.ts'] } },
       storyTests('light'),
       storyTests('dark'),
       storyTests('light', 'forcedColours'),

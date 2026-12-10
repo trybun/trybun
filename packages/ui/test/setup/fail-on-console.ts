@@ -29,7 +29,9 @@ const METHODS = ['error', 'warn'] as const;
 
 /**
  * Output that is not a bug of the code under test, each with its reason. An entry names the one
- * message it allows; a new one is reviewed like code.
+ * message it allows; a new one is reviewed like code. It matches the text `format` of
+ * `@vitest/utils/display` makes of the arguments, which differs from `node:util` only when the
+ * first argument is not a string: the strings after it are quoted, and an error reads `[Error: …]`.
  */
 const ALLOWED: readonly { message: RegExp; reason: string }[] = [
   {
