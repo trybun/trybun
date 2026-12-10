@@ -18,7 +18,17 @@ export function getWebMessages(locale: RequestLocale): WebMessages {
 const ROOT = ['app', 'errorPage', 'ui'] as const satisfies (keyof WebMessages)[];
 /** `QueryErrorAlert` and `QueryErrorRetry`: wherever a client query may fail. */
 const QUERY_ERROR = ['queryError', 'rateLimited'] as const satisfies (keyof WebMessages)[];
-const SHELL = [...ROOT, 'appShell', 'help', 'languages', 'productTours', ...QUERY_ERROR] as const;
+/** `PersonName`: every view that names a person (#727). */
+const PERSON_NAMES = ['personNames'] as const satisfies (keyof WebMessages)[];
+const SHELL = [
+  ...ROOT,
+  'appShell',
+  'help',
+  'languages',
+  'productTours',
+  ...PERSON_NAMES,
+  ...QUERY_ERROR,
+] as const;
 
 /**
  * The namespaces the client components of a route use, by the layout whose
@@ -45,7 +55,7 @@ export const CLIENT_NAMESPACES = {
    * `app/invitations/layout.tsx`, with the error of a failed query (`QueryErrorAlert`,
    * `rateLimited`); the page of an invitation offers no Try again (`QueryErrorRetry`).
    */
-  invitations: [...ROOT, 'errors', 'invitations', 'rateLimited'],
+  invitations: [...ROOT, 'errors', 'invitations', ...PERSON_NAMES, 'rateLimited'],
   /**
    * `AccountShell` of `app/(team)/layout.tsx`, `app/(portal)/layout.tsx` and `app/help/layout.tsx`:
    * the application shell, its menus, the product tours and the error of a failed query

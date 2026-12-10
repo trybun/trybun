@@ -690,6 +690,23 @@ describe('ActivityEventItem', () => {
       },
       'Deleted user assigned Deleted user',
     ],
+    [
+      'people without a name by their login, never as deleted (#727)',
+      {
+        type: 'assignee_changed',
+        data: { from: null, to: { ...JAN, displayName: null, githubLogin: 'jan' } },
+        actor: { ...ANNA, displayName: null, githubLogin: null },
+      },
+      'No name yet assigned @jan',
+    ],
+    [
+      "an assignee's snapshot stored before the account's state was sent",
+      {
+        type: 'assignee_changed',
+        data: { from: null, to: { id: JAN.id, displayName: 'Jan' } },
+      },
+      'Anna assigned Jan',
+    ],
   ])('shows %s', (_name, overrides, expected) => {
     expect(renderEvent(event(overrides))).toBe(expected);
   });

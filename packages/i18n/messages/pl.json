@@ -153,7 +153,6 @@
       "title": "Członkowie",
       "empty": "Projekt nie ma jeszcze członków.",
       "loading": "Wczytywanie członków…",
-      "noName": "Bez nazwy",
       "roleOf": "Rola: {name}",
       "add": "Dodaj członka",
       "addTitle": "Dodaj członka",
@@ -279,7 +278,6 @@
       "description": "Użytkownicy końcowi firmy klienta. Osoba należy najwyżej do jednej organizacji.",
       "empty": "Organizacja nie ma jeszcze członków.",
       "loading": "Wczytywanie członków…",
-      "noName": "Bez nazwy",
       "noEmail": "Brak adresu e-mail",
       "email": "Adres e-mail",
       "add": "Dodaj członka",
@@ -412,7 +410,6 @@
       "developer": "Developer",
       "integration": "Integracja"
     },
-    "deletedUser": "Usunięty użytkownik",
     "view": {
       "copyIdentifier": "Kopiuj identyfikator {identifier}",
       "identifierCopied": "Skopiowano identyfikator {identifier}",
@@ -730,8 +727,6 @@
     "redact": "Zredaguj",
     "save": "Zapisz",
     "cancel": "Anuluj",
-    "customer": "Klient",
-    "unknownPerson": "Nieznana osoba",
     "deleteDialog": {
       "title": "Usunąć ten komentarz?",
       "description": "Komentarz, jego wcześniejsze wersje i pliki zostaną usunięte. Tego nie można cofnąć.",
@@ -781,7 +776,6 @@
       "email": "Adres e-mail",
       "administrator": "Administrator",
       "actions": "Działania",
-      "noName": "Jeszcze bez nazwy",
       "noEmail": "Bez adresu e-mail",
       "actionsOf": "Działania dla: {name}",
       "empty": "Żadne konto nie pasuje do tych filtrów.",
@@ -823,6 +817,11 @@
     "active": "Aktywny",
     "deactivated": "Dezaktywowany",
     "anonymized": "Zanonimizowany"
+  },
+  "personNames": {
+    "deleted": "Usunięty użytkownik",
+    "noName": "Jeszcze bez nazwy",
+    "customer": "Klient"
   },
   "invitations": {
     "link": {
@@ -889,7 +888,7 @@
     "pending": {
       "title": "Oczekujące zaproszenia",
       "invitedBy": "Zaprasza: {name}",
-      "invitedByUnknown": "Nie wiadomo, kto zaprasza",
+      "invitedBySystem": "Zaprasza system",
       "expires": "Wygasa {date}",
       "copyNewLink": "Skopiuj nowy link",
       "copyNewLinkOf": "Skopiuj nowy link dla {email}",
@@ -921,7 +920,7 @@
       "targetOrganization": "organizacji {name}",
       "targetAdministrator": "roli Administratora",
       "invitedBy": "Zaprasza",
-      "invitedByUnknown": "Nieznana osoba",
+      "invitedBySystem": "System",
       "expires": "Ważne do",
       "passwordTitle": "Utwórz konto",
       "firstName": "Imię",
@@ -1036,7 +1035,6 @@
       "attachmentAdded": "{person} dodał(a) plik {file}",
       "attachmentDeleted": "{person} usunął(-ęła) plik {file}",
       "system": "System",
-      "unknownPerson": "Były użytkownik",
       "loadMoreHistory": "Pokaż więcej historii",
       "duplicateOf": "Połączone ze zgłoszeniem <link>{identifier}</link>",
       "archivedBanner": "Ten projekt jest zarchiwizowany. Jego zgłoszenia można tylko czytać.",
@@ -1044,8 +1042,7 @@
         "solved": "Dziękujemy. Zgłoszenie jest rozwiązane.",
         "not_solved": "Dziękujemy. Zespół dalej pracuje nad zgłoszeniem."
       },
-      "sharedWithEveryone": "Udostępnione wszystkim",
-      "customer": "Klient"
+      "sharedWithEveryone": "Udostępnione wszystkim"
     },
     "confirmation": {
       "tabTitle": "Potwierdzenie rozwiązania",

@@ -118,7 +118,7 @@ describe('AccountInvitations', () => {
       'aria-label="Copy a new link for ewa@customer.example.com, Project Customer portal, End user"',
     );
     expect(html).toContain('Organization Customer company');
-    expect(html).toContain('Inviting person unknown');
+    expect(html).toContain('Invited by the system');
     expect(html).toContain(
       'aria-label="Revoke the invitation of ewa@customer.example.com, Organization Customer company"',
     );

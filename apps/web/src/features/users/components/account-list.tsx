@@ -44,6 +44,7 @@ import {
   RowList,
   RowTitle,
 } from '../../app-shell/components/list-row.js';
+import { usePersonName } from './person-name.js';
 
 /** The value of the "all" choice of a filter; the filters are URL state (§18.5). */
 const ALL = 'all';
@@ -68,6 +69,7 @@ function AccountBadges({ user }: { user: User }) {
  */
 export function AccountList({ kind, state }: AccountsSearchParams) {
   const t = useTranslations('users.accounts');
+  const personName = usePersonName();
   const tState = useTranslations('userStates');
   const list = useRef<HTMLDivElement>(null);
   const errorMessage = useErrorMessage();
@@ -80,7 +82,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
     accounts.data?.pages.flatMap((page) =>
       page.items.map((user) => ({ user, pageAccounts: page.items })),
     ) ?? [];
-  const nameOf = (user: User) => user.displayName ?? user.email ?? t('noName');
+  const nameOf = (user: User) => personName(user);
   const filter = (next: AccountsSearchParams) => router.replace(accountsHref(next));
 
   return (
@@ -208,7 +210,8 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
                         className="min-w-28 wrap-anywhere whitespace-normal"
                         {...loadMoreItem(user.id)}
                       >
-                        {user.displayName ?? t('noName')}
+                        {/* The address has its own column. */}
+                        {personName({ displayName: user.displayName, state: user.state })}
                       </TableRowHeader>
                       <TableCell className="min-w-28 wrap-anywhere whitespace-normal">
                         {user.email ?? t('noEmail')}

@@ -496,7 +496,7 @@ describe('ProjectInvitations', () => {
 
     expect(html).not.toContain('Copy new link');
     expect(html).toContain('Revoke');
-    expect(html).toContain('Inviting person unknown');
+    expect(html).toContain('Invited by the system');
   });
 
   it('keeps the loaded invitations when a later page fails, with the error above Show more (#434)', () => {
@@ -650,12 +650,15 @@ describe('AccountForm of Add member', () => {
           githubLogin: 'jkowalski',
         },
         { id: '0199a3f0-0000-7000-8000-000000000013', displayName: null, githubLogin: null },
+        { id: '0199a3f0-0000-7000-8000-000000000014', displayName: null, githubLogin: 'anowak' },
       ]),
     );
 
     expect(html).toContain('Jan Kowalski');
     expect(html).toContain('@jkowalski');
-    expect(html).toContain(CATALOGUES.en.projects.members.noName);
+    expect(html).toContain(CATALOGUES.en.personNames.noName);
+    // An account without a name is titled by its login, shown once (#727).
+    expect(html.split('@anowak')).toHaveLength(2);
     expect(html).toContain(CATALOGUES.en.projects.members.search);
     expect(html).toContain(CATALOGUES.en.projects.members.role);
     expect(html).not.toContain('@example');

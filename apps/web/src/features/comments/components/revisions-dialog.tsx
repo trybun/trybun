@@ -21,6 +21,7 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
 import { useMentionedPeople } from '../use-mentioned-people.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /** The text whose history is shown: a comment or a ticket's description. */
 export type RevisedText = { commentId: string } | { ticketId: string };
@@ -42,6 +43,7 @@ export function RevisionsDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('comments');
+  const personName = usePersonName();
   const list = useRef<HTMLOListElement>(null);
   const format = useFormatter();
   const errorMessage = useErrorMessage();
@@ -75,10 +77,7 @@ export function RevisionsDialog({
                 {...loadMoreItem(revision.id)}
               >
                 {t('history.writtenBy', {
-                  person:
-                    revision.author === null
-                      ? t('customer')
-                      : (revision.author.displayName ?? t('unknownPerson')),
+                  person: personName(revision.author),
                   time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
                 })}
               </Text>

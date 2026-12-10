@@ -39,6 +39,7 @@ import {
   RowList,
   RowTitle,
 } from '../../app-shell/components/list-row.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /** A change of a member that needs a confirmation first. */
 type PendingChange = { kind: 'remove' | 'demote'; member: ProjectMember };
@@ -52,6 +53,7 @@ type PendingChange = { kind: 'remove' | 'demote'; member: ProjectMember };
  */
 export function ProjectMembers({ project }: { project: Project }) {
   const t = useTranslations('projects');
+  const personName = usePersonName();
   const list = useRef<HTMLUListElement>(null);
   const errorMessage = useErrorMessage();
   const canManage = project.allowedActions.includes('manage_members');
@@ -64,8 +66,7 @@ export function ProjectMembers({ project }: { project: Project }) {
   const removeMember = useRemoveProjectMember(project.id);
   const [pending, setPending] = useState<PendingChange | null>(null);
 
-  const nameOf = (member: ProjectMember) =>
-    member.user.displayName ?? member.user.githubLogin ?? t('members.noName');
+  const nameOf = (member: ProjectMember) => personName(member.user);
   const isLastManager = (member: ProjectMember) =>
     member.role === 'project_manager' && (managerCount.data ?? 0) <= 1;
   const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });

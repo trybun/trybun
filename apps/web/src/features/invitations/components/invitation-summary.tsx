@@ -6,6 +6,7 @@ import { Input } from '@trybun/ui/components/input';
 import { DescriptionItem, DescriptionList } from '@trybun/ui/components/description-list';
 import { Timestamp } from '@trybun/ui/components/timestamp';
 import { useTranslations } from 'next-intl';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /**
  * What the acceptance page shows of a valid link (ADR 0009): the invited address read-only – the
@@ -13,6 +14,7 @@ import { useTranslations } from 'next-intl';
  */
 export function InvitationSummary({ invitation }: { invitation: InvitationToAccept }) {
   const t = useTranslations('invitations.acceptance');
+  const personName = usePersonName();
   const roles = useTranslations('invitations.roles');
   const { target } = invitation;
   return (
@@ -31,7 +33,8 @@ export function InvitationSummary({ invitation }: { invitation: InvitationToAcce
               : t('targetAdministrator')}
         </DescriptionItem>
         <DescriptionItem term={t('invitedBy')}>
-          {invitation.invitedBy?.displayName ?? t('invitedByUnknown')}
+          {/* No inviting person: the system issued the invitation (§7.4). */}
+          {invitation.invitedBy === null ? t('invitedBySystem') : personName(invitation.invitedBy)}
         </DescriptionItem>
         <DescriptionItem term={t('expires')}>
           <Timestamp value={invitation.expiresAt} />

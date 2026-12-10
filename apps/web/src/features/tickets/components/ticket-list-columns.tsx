@@ -21,6 +21,7 @@ import { useMemo } from 'react';
 import { MAX_BULK_CHANGE_TICKETS } from '../ticket-list.js';
 import { PriorityBadge } from './priority-badge.js';
 import { StatusBadge } from './status-badge.js';
+import { PersonName } from '../../users/components/person-name.js';
 
 /** The features of the list's table (§18.5): the selection of the bulk actions. */
 export const TICKET_TABLE_FEATURES = tableFeatures({ rowSelectionFeature });
@@ -91,13 +92,13 @@ export function TicketCheckbox({
   );
 }
 
-/** The person a ticket names, or the text of its absence. */
-function PersonName({ person }: { person: TicketListItem['assignee'] }) {
+/** The assignee of a ticket, or the text of its absence. */
+function AssigneeName({ person }: { person: TicketListItem['assignee'] }) {
   const t = useTranslations('tickets');
   if (person === null) {
     return <span className="text-muted-foreground">{t('view.unassigned')}</span>;
   }
-  return <>{person.displayName ?? t('deletedUser')}</>;
+  return <PersonName person={person} />;
 }
 
 /** The fields of a ticket the list shows as text (its type); a status and a priority are badges. */
@@ -116,7 +117,7 @@ function UpdatedTime({ ticket }: { ticket: TicketListItem }) {
   return <Timestamp value={ticket.updatedAt} relative className="text-muted-foreground" />;
 }
 
-export { PersonName, UpdatedTime };
+export { AssigneeName, UpdatedTime };
 
 /**
  * The columns of the table (§8.1, S1-13): the selection, identifier, title, status, priority,
@@ -191,7 +192,7 @@ export function useTicketColumns(organizationsExist: boolean) {
           header: () => t('columns.assignee'),
           cell: ({ row }) => (
             <TableCellLabel>
-              <PersonName person={row.original.assignee} />
+              <AssigneeName person={row.original.assignee} />
             </TableCellLabel>
           ),
         }),

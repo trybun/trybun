@@ -29,6 +29,7 @@ import { CommentEditForm } from './comment-edit-form.js';
 import { LazyRedactionDialog } from './lazy-redaction-dialog.js';
 import { LazyRevisionsDialog } from './lazy-revisions-dialog.js';
 import { EditedMark } from './edited-mark.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /** Whether the team's shape of a comment is an internal note (§6.1). */
 function isInternalNote(comment: CommentResponse): boolean {
@@ -58,6 +59,7 @@ export function CommentItem({
   attachmentMaxSizeMb: number;
 }) {
   const t = useTranslations('comments');
+  const personName = usePersonName();
   const errorMessage = useErrorMessage();
   const mentions = useMentionedPeople(comment.mentions);
   const deleteComment = useDeleteComment();
@@ -67,8 +69,7 @@ export function CommentItem({
   const can = (action: CommentResponse['allowedActions'][number]) =>
     comment.allowedActions.includes(action);
   const hasActions = can('update') || can('delete') || can('redact');
-  const author =
-    comment.author === null ? t('customer') : (comment.author.displayName ?? t('unknownPerson'));
+  const author = personName(comment.author);
   return (
     <li
       className={cn(

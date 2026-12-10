@@ -23,6 +23,7 @@ import {
 } from '../queries.js';
 import { TICKET_LIST_FILTER_KEYS, type TicketListFilterKey } from '../ticket-list.js';
 import { STATUS_KINDS } from './status-control.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /** A value of a filter with its label; `short` is what its chip shows, if not the label. */
 export interface FilterOption {
@@ -126,14 +127,17 @@ export function useFixedFilterGroups(): (
   };
 }
 
-/** The option of a record; a deleted user has no name. */
+/** The option of a record; a person is named by `PersonName` (#727). */
 export function useRecordOption() {
-  const t = useTranslations('tickets');
-  return ({ id, label, short }: FilterRecord): FilterOption => ({
-    value: id,
-    label: label ?? t('deletedUser'),
-    ...(short === undefined ? {} : { short }),
-  });
+  const personName = usePersonName();
+  return (record: FilterRecord): FilterOption =>
+    'person' in record
+      ? { value: record.id, label: personName(record.person) }
+      : {
+          value: record.id,
+          label: record.label,
+          ...(record.short === undefined ? {} : { short: record.short }),
+        };
 }
 
 /**
