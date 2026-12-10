@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { failedResponse, test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { AppShellPage } from './pages/app-shell.page.js';
 import { SetupPage } from './pages/setup.page.js';
@@ -56,7 +57,8 @@ test.describe('first-run wizard', () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test('rejects an invalid setup link', async ({ page }) => {
+  test('rejects an invalid setup link', async ({ page, expectBrowserErrors }) => {
+    expectBrowserErrors(failedResponse(404, '/api/v1/setup/token-verification'));
     await freshInstallation(page, { status: 201 });
     const setup = new SetupPage(page);
     await setup.goto('used-token');
@@ -65,7 +67,9 @@ test.describe('first-run wizard', () => {
     await expect(page.getByText('./trybun setup-token')).toBeVisible();
   });
 
-  test('creates the first Administrator in one step', async ({ page }) => {
+  test('creates the first Administrator in one step', async ({ page, expectBrowserErrors }) => {
+    // Once the installation is set up, the page checks its link again and is refused.
+    expectBrowserErrors(failedResponse(409, '/api/v1/setup/token-verification'));
     await freshInstallation(page, { status: 201 });
     const setup = new SetupPage(page);
     await setup.goto('valid-token');
@@ -125,7 +129,8 @@ test.describe('first-run wizard', () => {
     expect(isSent).toBe(false);
   });
 
-  test('shows a rule of the API at its field', async ({ page }) => {
+  test('shows a rule of the API at its field', async ({ page, expectBrowserErrors }) => {
+    expectBrowserErrors(failedResponse(422, '/api/v1/setup/administrator'));
     await freshInstallation(page, {
       status: 422,
       body: {

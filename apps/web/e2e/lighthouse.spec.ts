@@ -1,7 +1,8 @@
 import { appendFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { availableParallelism, loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type BrowserContextOptions, chromium, expect, test } from '@playwright/test';
+import { type BrowserContextOptions, chromium, expect } from '@playwright/test';
+import { test } from './test.js';
 import lighthouse, { type Result } from 'lighthouse';
 import { type CpuCalibration, calibrateCpuSlowdown } from './cpu-calibration.js';
 import { TEAM_STORAGE_STATE } from './storage-state.js';

@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 
 // The accessibility check itself (#502): axe measures the page once its animations have finished.

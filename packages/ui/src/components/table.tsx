@@ -60,6 +60,7 @@ function useLabelReserve(containerRef: RefObject<HTMLDivElement | null>) {
       ? [...table.tHead.rows[0].cells].filter((cell) => cell.dataset.labelReserve)
       : [];
     if (!container || !table || heads.length === 0) return;
+    let written = '';
     const measure = () => {
       let reserved = 0;
       for (const head of heads) {
@@ -69,17 +70,31 @@ function useLabelReserve(containerRef: RefObject<HTMLDivElement | null>) {
             ? parseFloat(getComputedStyle(head).minWidth) || 0
             : head.getBoundingClientRect().width;
       }
-      table.style.setProperty('--table-label-reserved', `${Math.ceil(reserved)}px`);
+      const value = `${Math.ceil(reserved)}px`;
+      if (value === written) return;
+      written = value;
+      table.style.setProperty('--table-label-reserved', value);
     };
     measure();
     // Without `ResizeObserver` (jsdom) the first measurement stays, as in `ScrollFade`.
     if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
+    // The new reserve resizes the observed headers; written in the observer's own callback, that
+    // resize would be observed again in the same frame, and the browser reports a loop with
+    // undelivered notifications (#730). The measurement waits for the next frame instead, once
+    // for all the sizes that changed, and writes only a changed reserve.
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
     observer.observe(container);
     for (const head of heads) {
       if (head.dataset.labelReserve === 'width') observer.observe(head);
     }
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   });
 }
 

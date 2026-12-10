@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './test.js';
 
 // Without a session: the browser state of a person who has not signed in.
 test.use({ storageState: { cookies: [], origins: [] }, locale: 'pl-PL' });

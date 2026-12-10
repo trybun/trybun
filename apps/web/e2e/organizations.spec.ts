@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { failedResponse, test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { expectFullContentWidth } from './content-width.js';
 import { AppShellPage } from './pages/app-shell.page.js';
@@ -25,7 +26,14 @@ test.describe('organizations of the Administrator', () => {
 
   test('creates an organization, manages its domains and members, archives and deletes it', async ({
     page,
+    expectBrowserErrors,
   }, testInfo) => {
+    // A public mail domain is refused at its field (422), a member of another organization is
+    // moved only after the confirmation (409).
+    expectBrowserErrors(
+      failedResponse(422, /^\/api\/v1\/organizations\/[\w-]+$/),
+      failedResponse(409, /^\/api\/v1\/organizations\/[\w-]+\/members$/),
+    );
     // The whole life of an organization in one flow: longer than the default 30 seconds on a busy
     // runner.
     test.slow();
@@ -177,7 +185,8 @@ test.describe('organizations of the Administrator', () => {
 });
 
 test.describe('organizations of a Developer', () => {
-  test('are not found', async ({ page }) => {
+  test('are not found', async ({ page, expectBrowserErrors }) => {
+    expectBrowserErrors(failedResponse(404, '/admin/organizations'));
     const response = await page.goto('/admin/organizations');
 
     expect(response?.status()).toBe(404);

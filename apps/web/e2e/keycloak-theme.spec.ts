@@ -1,11 +1,11 @@
 import {
   type BrowserContext,
   type BrowserContextOptions,
-  test as base,
   expect,
   type Locator,
   type Page,
 } from '@playwright/test';
+import { test as base } from './test.js';
 import type { Messages } from '@trybun/i18n/catalogues';
 import { seriousViolations } from './accessibility.js';
 import { bounded } from './bounded.js';

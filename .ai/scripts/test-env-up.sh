@@ -47,6 +47,8 @@
 #              anything starts or stops), recorded as app.rateLimitPerUser (additive) and in the notes
 #              and the boot log; a running environment of this checkout with another limit, or none
 #              recorded, is restarted instead of reused
+#   2026-12-10 TRYBUN_STRICT_MESSAGES=true (#730): an error of next-intl in the rendering of the web
+#              application throws, as playwright.config.ts sets it for the E2E tests
 set -eu
 
 # --- project-specific facts (discovered from README.md, compose*.yaml, ci.yml, playwright.config.ts)
@@ -82,6 +84,8 @@ export TRYBUN_RATE_LIMIT_PER_USER="$RATE_LIMIT_PER_USER" TRYBUN_RATE_LIMIT_PER_I
 # The pseudo-locale of the width-sensitive E2E checks (§2.9), as in playwright.config.ts; the web
 # application accepts it on the loopback NEXTAUTH_URL of .env only.
 export TRYBUN_PSEUDO_LOCALE=true
+# An error of a message fails the page (#730), as in playwright.config.ts; loopback only, too.
+export TRYBUN_STRICT_MESSAGES=true
 API_COMMAND="pnpm --filter @trybun/server start"
 # The Worker scans and releases uploaded attachments (S1-08); without it they stay "Checking…".
 WORKER_COMMAND="pnpm --filter @trybun/server start:worker"

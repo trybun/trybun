@@ -16,11 +16,13 @@ vi.mock('next/headers.js', () => ({
 }));
 // Vitest resolves the client build of next-intl; on the server, the function returns its argument.
 vi.mock('next-intl/server', () => ({ getRequestConfig: <T>(create: T) => create }));
-// The environment of the E2E tests: the pseudo-locale switched on, on a loopback address.
+// The environment of the E2E tests: the pseudo-locale and the strict messages switched on, on a
+// loopback address.
 for (const [name, value] of Object.entries({
   ...TEST_ENV,
   NEXTAUTH_URL: 'http://localhost:3000',
   TRYBUN_PSEUDO_LOCALE: 'true',
+  TRYBUN_STRICT_MESSAGES: 'true',
 })) {
   vi.stubEnv(name, value);
 }
@@ -68,5 +70,29 @@ describe('the request configuration with the pseudo-locale of the tests (§13.1)
 
     expect(config.locale).toBe('pl');
     expect(config.messages?.signIn).toEqual(CATALOGUES.pl.signIn);
+  });
+});
+
+describe('the errors of the messages (#730)', () => {
+  const missing = new Error('MISSING_MESSAGE: tickets.nothing');
+
+  it('throw with the strict messages of the tests, so the page fails', async () => {
+    const config = await getRequestConfig({ requestLocale: Promise.resolve(undefined) });
+
+    expect(() => config.onError?.(missing as never)).toThrow(missing);
+  });
+
+  it('are left to next-intl, which logs them, in an installation', async () => {
+    vi.stubEnv('TRYBUN_STRICT_MESSAGES', 'false');
+    vi.resetModules();
+    try {
+      const { default: installed } = await import('./request.js');
+
+      const config = await installed({ requestLocale: Promise.resolve(undefined) });
+
+      expect(config.onError).toBeUndefined();
+    } finally {
+      vi.stubEnv('TRYBUN_STRICT_MESSAGES', 'true');
+    }
   });
 });

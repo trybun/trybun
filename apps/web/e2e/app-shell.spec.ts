@@ -1,4 +1,5 @@
-import { expect, type Locator, test } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
+import { failedResponse, test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { forcesColours } from './forced-colours.js';
 import { AppShellPage } from './pages/app-shell.page.js';
@@ -335,7 +336,9 @@ test.describe('not-found page of an unmatched address', () => {
 
   test('says so in the language of the person, with the way back home', async ({
     page,
+    expectBrowserErrors,
   }, testInfo) => {
+    expectBrowserErrors(failedResponse(404, '/no-such-page'));
     const response = await page.goto('/no-such-page');
 
     expect(response?.status()).toBe(404);

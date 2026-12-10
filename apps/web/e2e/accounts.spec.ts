@@ -1,4 +1,5 @@
-import { type Browser, devices, expect, test } from '@playwright/test';
+import { type Browser, devices, expect } from '@playwright/test';
+import { failedResponse, test } from './test.js';
 import { DEFAULT_PAGE_LIMIT } from '@trybun/contracts/pagination';
 import { seriousViolations } from './accessibility.js';
 import { BffReads } from './bff-reads.js';
@@ -119,8 +120,11 @@ test.describe('accounts of the Administrator', () => {
 
   test('invites an address, copies the link, sees the pending invitation and revokes it', async ({
     page,
+    expectBrowserErrors,
     browserName,
   }, testInfo) => {
+    // The preview refuses the Administrator role: GitHub sign-in is not configured here.
+    expectBrowserErrors(failedResponse(422, '/api/v1/invitation-previews'));
     if (browserName === 'chromium') {
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     }

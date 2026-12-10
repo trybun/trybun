@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { failedResponse, test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { AdministrationPage } from './pages/administration.page.js';
 import { AppShellPage } from './pages/app-shell.page.js';
@@ -126,7 +127,8 @@ test.describe('Administrator panel', () => {
 });
 
 test.describe('Administrator panel for a team member', () => {
-  test('is not found and not offered', async ({ page }) => {
+  test('is not found and not offered', async ({ page, expectBrowserErrors }) => {
+    expectBrowserErrors(failedResponse(404, '/admin'));
     const shell = new AppShellPage(page);
     await shell.goto();
     await expect(shell.heading).toBeVisible();

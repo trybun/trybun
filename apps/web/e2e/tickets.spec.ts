@@ -1,4 +1,5 @@
-import { type APIRequestContext, devices, expect, request, test } from '@playwright/test';
+import { type APIRequestContext, devices, expect, request } from '@playwright/test';
+import { failedResponse, test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { navigateInApp } from './client-navigation.js';
 import { AppShellPage } from './pages/app-shell.page.js';
@@ -57,7 +58,11 @@ test.describe('the team ticket view', () => {
     ]);
   });
 
-  test('shows the not-found page for a ticket that does not exist', async ({ page }) => {
+  test('shows the not-found page for a ticket that does not exist', async ({
+    page,
+    expectBrowserErrors,
+  }) => {
+    expectBrowserErrors(failedResponse(404, '/tickets/CP-999999'));
     const response = await new TicketPage(page).goto('CP-999999');
 
     expect(response?.status()).toBe(404);

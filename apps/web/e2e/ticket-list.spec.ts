@@ -1,11 +1,6 @@
-import {
-  type APIRequestContext,
-  expect,
-  type Locator,
-  type Page,
-  request,
-  test,
-} from '@playwright/test';
+import { type APIRequestContext, expect, type Locator, type Page, request } from '@playwright/test';
+import { waitForHydration } from './hydration.js';
+import { test } from './test.js';
 import { predefinedViewSchema, type TicketListView } from '../src/features/tickets/ticket-list.js';
 import { seriousViolations } from './accessibility.js';
 import {
@@ -399,6 +394,8 @@ test.describe('the ticket list', () => {
             const container = page.locator('[data-slot=table-container]');
             const identifier = container.locator('tbody [data-slot=identifier]').first();
             await expect(identifier).toBeVisible();
+            // Rewritten before React hydrated it, the text would not match the server's HTML.
+            await waitForHydration(identifier);
             await identifier.evaluate((element) => {
               element.textContent = 'WAREHOUSE1-12345';
             });

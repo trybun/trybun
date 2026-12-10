@@ -1,4 +1,5 @@
-import { type Locator, type Page, expect, request, test } from '@playwright/test';
+import { type Locator, type Page, expect, request } from '@playwright/test';
+import { test } from './test.js';
 import { expectFocusOutlineInForcedColours, forcesColours } from './forced-colours.js';
 import { AccountsPage } from './pages/accounts.page.js';
 import { TicketPage } from './pages/ticket.page.js';

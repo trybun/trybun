@@ -15,6 +15,16 @@ function PassThroughProvider({ children, messages }: { children: ReactNode; mess
   return children;
 }
 vi.mock('next-intl', () => ({ NextIntlClientProvider: PassThroughProvider }));
+// The nonce of the request's policy, which the proxy passes in `x-nonce` (#730).
+vi.mock('next/headers.js', () => ({
+  headers: () => Promise.resolve(new Headers({ 'x-nonce': 'bm9uY2U=' })),
+}));
+const providedNonce = vi.fn();
+function PassThroughCspProvider({ children, nonce }: { children: ReactNode; nonce?: string }) {
+  providedNonce(nonce);
+  return children;
+}
+vi.mock('@trybun/ui/components/csp-provider', () => ({ CSPProvider: PassThroughCspProvider }));
 // The font loader of Next.js replaces the call at build time.
 vi.mock('next/font/google', () => ({ Manrope: vi.fn(() => ({ variable: 'font-manrope' })) }));
 
@@ -39,6 +49,12 @@ describe('RootLayout', () => {
       errorPage: CATALOGUES.pl.errorPage,
       ui: CATALOGUES.pl.ui,
     });
+  });
+
+  it('gives the nonce of the request to the style elements of Base UI (#730)', async () => {
+    renderToStaticMarkup(await RootLayout({ children: <main /> }));
+
+    expect(providedNonce).toHaveBeenCalledWith('bm9uY2U=');
   });
 
   it('takes the title from the messages', async () => {

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { failedResponse, test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { navigateInApp } from './client-navigation.js';
 import { expectFocusOutlineInForcedColours, forcesColours } from './forced-colours.js';
@@ -66,7 +67,11 @@ test.describe('help', () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  test('shows the not-found page of the help for a topic that does not exist', async ({ page }) => {
+  test('shows the not-found page of the help for a topic that does not exist', async ({
+    page,
+    expectBrowserErrors,
+  }) => {
+    expectBrowserErrors(failedResponse(404, '/help/no-such-topic'));
     const response = await page.goto('/help/no-such-topic');
 
     expect(response?.status()).toBe(404);

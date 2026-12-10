@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { failedResponse, test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { messagesOf } from './locales.js';
 import { AccountsPage } from './pages/accounts.page.js';
@@ -17,9 +18,12 @@ test.describe('invitations', () => {
 
   test('a Project manager invites an end user, who accepts with a password and lands in the project', async ({
     page,
+    expectBrowserErrors,
     browser,
     browserName,
   }, testInfo) => {
+    // The used link is opened again at the end and refused.
+    expectBrowserErrors(failedResponse(404, '/api/v1/invitations/token-verification'));
     // Two people, a Keycloak sign-in and a new account: longer than the default 30 seconds.
     test.slow();
     if (browserName === 'chromium') {
@@ -112,7 +116,8 @@ test.describe('invitations', () => {
     ).toBeVisible();
   });
 
-  test('rejects a link that is not valid', async ({ page }) => {
+  test('rejects a link that is not valid', async ({ page, expectBrowserErrors }) => {
+    expectBrowserErrors(failedResponse(404, '/api/v1/invitations/token-verification'));
     const invitation = new InvitationPage(page);
     await invitation.goto('https://trybun.example.com/invitations#token=not-a-valid-token');
 
@@ -129,13 +134,18 @@ test.describe('invitations', () => {
 test.describe('the acceptance page in the language of the browser', () => {
   test.use({ locale: 'pl', storageState: { cookies: [], origins: [] } });
 
-  test('names itself in the tab in Polish', async ({ page }) => {
+  test('names itself in the tab in Polish', async ({ page, expectBrowserErrors }) => {
+    expectBrowserErrors(failedResponse(404, '/api/v1/invitations/token-verification'));
     await new InvitationPage(page).goto(
       'https://trybun.example.com/invitations#token=not-a-valid-token',
     );
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Przyjmij zaproszenie');
     await expect(page).toHaveTitle('Przyjmij zaproszenie – Trybun');
+    // The check of the link has ended: the refusal is part of the test, not of its end (#730).
+    await expect(
+      page.getByRole('heading', { name: 'Ten link z zaproszeniem jest nieważny' }),
+    ).toBeVisible();
   });
 });
 

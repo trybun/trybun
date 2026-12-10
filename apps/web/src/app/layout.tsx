@@ -1,10 +1,12 @@
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
+import { CSPProvider } from '@trybun/ui/components/csp-provider';
 import { Manrope } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { pickClientMessages } from '../lib/i18n/messages.js';
+import { cspNonce } from '../lib/next/csp-nonce.js';
 import { QueryProvider } from '../lib/query-client/query-provider.js';
 
 // The UI typeface of the brand, self-hosted by Next.js (docs/brand/README.md). `subsets` are the
@@ -35,9 +37,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={locale} className={manrope.variable}>
       <body>
-        <NextIntlClientProvider messages={messages}>
-          <QueryProvider>{children}</QueryProvider>
-        </NextIntlClientProvider>
+        {/* The nonce of the page for the style elements of Base UI (#730). */}
+        <CSPProvider nonce={await cspNonce()}>
+          <NextIntlClientProvider messages={messages}>
+            <QueryProvider>{children}</QueryProvider>
+          </NextIntlClientProvider>
+        </CSPProvider>
       </body>
     </html>
   );
