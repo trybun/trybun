@@ -1,8 +1,8 @@
 # 0017 – Browser errors and message errors fail the E2E tests
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-10
-- Deciders: the maintainer (`@dtk7c2`), who accepted the recommendations of [#730](https://github.com/trybun/trybun/issues/730) (research comment 7568147531, decisions 7568179963) and the decisions on the collected errors (comment 7583323784 of [#733](https://github.com/trybun/trybun/pull/733)) on 2026-12-09 and 2026-12-10
+- Deciders: the maintainer (`@dtk7c2`), who accepted the recommendations of [#730](https://github.com/trybun/trybun/issues/730) (research comment 7568147531, decisions 7568179963) and the decisions on the collected errors (comment 7583323784 of [#733](https://github.com/trybun/trybun/pull/733)) on 2026-12-09 and 2026-12-10, and accepted this record after the QA of #733 on 2026-12-10
 - Specification: [§18.7](../spec/18-code-patterns.md#187-tests), [§15.3](../spec/15-deployment.md) (`TRYBUN_STRICT_MESSAGES`)
 - Pull request: [#733](https://github.com/trybun/trybun/pull/733); the component tests: [ADR 0012](0012-web-component-tests.md), amendments
 
