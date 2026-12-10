@@ -142,13 +142,18 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
 
 // The content keeps its own height, as in Base UI's demos: Base UI measures it to set the height of
 // the toast, and a content that took that height (`h-full`) resized again within the same
-// measurement, which the browser reports as a `ResizeObserver` loop (#730).
+// measurement, which the browser reports as a `ResizeObserver` loop (#730; Base UI removed it from
+// its demos in mui/base-ui#5307). While the stack is collapsed, every toast has the height of the
+// frontmost one, so the content of a taller toast behind it reaches below its toast: the clip cuts
+// it at the toast's height, so it neither shows nor takes the taps meant for the page – the toast
+// itself cannot hide its overflow, as that would clip the hover bridge of `::after`. A clip does not
+// change the size Base UI measures.
 function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
   return (
     <ToastPrimitive.Content
       data-slot="toast-content"
       className={cn(
-        'flex items-center gap-3 overflow-hidden p-4 transition-opacity duration-toast ease-emphasized data-behind:opacity-0 data-expanded:opacity-100',
+        'flex items-center gap-3 overflow-hidden p-4 transition-opacity duration-toast ease-emphasized not-data-expanded:[clip-path:inset(0_0_max(0px,calc(100%-var(--height)))_0)] data-behind:opacity-0 data-expanded:opacity-100',
         className,
       )}
       {...props}
