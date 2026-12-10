@@ -125,7 +125,12 @@ describe('editing comments and descriptions', { timeout: 30_000 }, () => {
           id: expect.any(String) as string,
           body: 'My phone number is 555-0100',
           mentions: [],
-          author: { id: requester.id, displayName: requester.displayName },
+          author: {
+            id: requester.id,
+            displayName: requester.displayName,
+            isAnonymized: false,
+            githubLogin: null,
+          },
           writtenAt: comment.createdAt.toISOString(),
         },
       ],

@@ -676,7 +676,7 @@ describe('ticket status endpoints', () => {
   describe('reopening', () => {
     it('removes an assignee who is no longer an active team member of the project (Q22)', async () => {
       const { project, developer, ticket } = await setUp({ status: 'done' });
-      const former = await createUser(prisma, { kind: 'team' });
+      const former = await createUser(prisma, { kind: 'team', githubLogin: 'former-member' });
       await prisma.ticket.update({ where: { id: ticket.id }, data: { assigneeId: former.id } });
 
       const res = await changeStatus(developer.authorization, ticket, { status: 'in_progress' });
@@ -689,6 +689,11 @@ describe('ticket status endpoints', () => {
         ['assignee_changed', 'system'],
         ['status_changed', null],
       ]);
+      // The event stores only the ID and the name, never the reference of the person (#727).
+      expect((await events(ticket.id))[0]?.data).toEqual({
+        from: { id: former.id, displayName: former.displayName },
+        to: null,
+      });
       expect(await prisma.projectMember.count({ where: { projectId: project.id } })).toBe(1);
     });
 

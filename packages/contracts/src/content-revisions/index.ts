@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { pageQuerySchema, pageSchema } from '../pagination/index.js';
-import { ticketDescriptionSchema, ticketPersonSchema } from '../tickets/index.js';
+import { ticketDescriptionSchema } from '../tickets/index.js';
+import { personReferenceSchema } from '../users/index.js';
 
 /**
  * A content revision (§6.1): an earlier version of a comment or of a ticket's description, with
@@ -13,12 +14,9 @@ export const contentRevisionSchema = z.object({
   body: z.string(),
   /** The people the version mentions, as the reader may see them (S1-12 Q2). */
   mentions: z.array(
-    z.object({
-      id: z.union([z.uuid(), z.literal('customer')]),
-      displayName: z.string().nullable(),
-    }),
+    personReferenceSchema.extend({ id: z.union([z.uuid(), z.literal('customer')]) }),
   ),
-  author: ticketPersonSchema.nullable(),
+  author: personReferenceSchema.nullable(),
   writtenAt: z.iso.datetime(),
 });
 export type ContentRevision = z.infer<typeof contentRevisionSchema>;

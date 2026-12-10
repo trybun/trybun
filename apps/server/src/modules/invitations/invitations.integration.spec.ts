@@ -8,6 +8,7 @@ import type {
   Invitation,
   InvitationPage,
   InvitationTarget,
+  InvitationToAccept,
   ResentInvitation,
 } from '@trybun/contracts/invitations';
 import request from 'supertest';
@@ -322,7 +323,11 @@ describe('invitations', () => {
       it('adds an active team account to the project directly, without an invitation', async () => {
         const { user: admin, authorization } = await signIn();
         const project = await createProject(prisma);
-        const member = await createUser(prisma, { kind: 'team', displayName: 'Ewa Kowalska' });
+        const member = await createUser(prisma, {
+          kind: 'team',
+          displayName: 'Ewa Kowalska',
+          githubLogin: `ewa-${randomUUID()}`,
+        });
 
         const previewed = await preview(authorization, member.email?.toUpperCase() ?? '', {
           type: 'project',
@@ -339,7 +344,13 @@ describe('invitations', () => {
         expect(res.status).toBe(200);
         expect(res.body).toEqual({
           outcome: 'access_granted',
-          user: { id: member.id, displayName: 'Ewa Kowalska' },
+          // The person reference of §7.4: the team gets the GitHub login of a team account (#727).
+          user: {
+            id: member.id,
+            displayName: 'Ewa Kowalska',
+            isAnonymized: false,
+            githubLogin: member.githubLogin,
+          },
         });
         expect(await prisma.invitation.count({ where: { userId: member.id } })).toBe(0);
         expect(
@@ -964,8 +975,28 @@ describe('invitations', () => {
         kind: 'end_user',
         accountState: 'invited',
         target: invitation.target,
-        invitedBy: { displayName: invitation.invitedBy?.displayName },
+        invitedBy: { displayName: invitation.invitedBy?.displayName, isAnonymized: false },
         expiresAt: invitation.expiresAt,
+      });
+    });
+
+    it('tells that the inviting account is anonymized, not that it has no name (#727)', async () => {
+      const project = await createProject(prisma);
+      const { invitation, token } = await issued(
+        newEmail(),
+        projectTarget({ projectId: project.id }, 'end_user'),
+      );
+      await prisma.user.update({
+        where: { id: invitation.invitedBy?.id ?? '' },
+        data: { displayName: null, state: 'anonymized' },
+      });
+
+      const res = await verify(token);
+
+      expect(res.status).toBe(200);
+      expect((res.body as InvitationToAccept).invitedBy).toEqual({
+        displayName: null,
+        isAnonymized: true,
       });
     });
 

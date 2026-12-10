@@ -1,8 +1,5 @@
-import type {
-  ActivityEventData,
-  ActivityEventSnapshot,
-  ActivityEventType,
-} from '@trybun/contracts/activity-events';
+import type { ActivityEventType } from '@trybun/contracts/activity-events';
+import type { StoredActivityEventData, StoredSnapshot } from './stored-data.js';
 
 /**
  * The fields of a ticket whose changes the activity history records (§4.5), as one before/after
@@ -14,13 +11,23 @@ export interface TrackedTicketFields {
   description: string;
   type: string | null;
   priority: string;
-  assignee: ActivityEventSnapshot | null;
+  assignee: StoredSnapshot | null;
+}
+
+/**
+ * A person as an event stores them (§4.5): their ID and their name at the time of the change, never
+ * the other fields of their reference, which a response reads when the event is read (#727).
+ */
+export function personSnapshotOf(
+  person: { id: string; displayName: string | null } | null,
+): StoredSnapshot | null {
+  return person === null ? null : { id: person.id, displayName: person.displayName };
 }
 
 /** One event to write: its type and the previous and new value, none for a description edit. */
 export interface FieldChange {
   type: ActivityEventType;
-  data: ActivityEventData | null;
+  data: StoredActivityEventData | null;
 }
 
 /**

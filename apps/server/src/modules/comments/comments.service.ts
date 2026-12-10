@@ -447,11 +447,10 @@ export class CommentsService {
       take: MAX_MENTION_CANDIDATES,
     });
     return {
-      items: people.flatMap((person) =>
-        visiblePerson(principal, person) === null
-          ? []
-          : [{ id: person.id, displayName: person.displayName, userKind: person.kind }],
-      ),
+      items: people.flatMap((person) => {
+        const visible = visiblePerson(principal, person);
+        return visible === null ? [] : [{ ...visible, userKind: person.kind }];
+      }),
       nextCursor: null,
     };
   }

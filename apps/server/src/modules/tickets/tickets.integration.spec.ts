@@ -245,7 +245,12 @@ describe('tickets endpoints', () => {
         identifier: `${project.key}-1`,
         title: 'Invoice missing',
         description: 'Since **Monday**',
-        requester: { id: user.id, displayName: user.displayName },
+        requester: {
+          id: user.id,
+          displayName: user.displayName,
+          isAnonymized: false,
+          githubLogin: null,
+        },
         version: 1,
         createdAt: expect.any(String) as string,
         updatedAt: expect.any(String) as string,
@@ -509,11 +514,86 @@ describe('tickets endpoints', () => {
         {
           id: expect.any(String) as string,
           type: 'assignee_changed',
-          data: { from: null, to: { id: developer.id, displayName: 'Ewa Nowak' } },
-          actor: { id: user.id, displayName: 'Jan Nowy' },
+          data: {
+            from: null,
+            to: {
+              id: developer.id,
+              displayName: 'Ewa Nowak',
+              isAnonymized: false,
+              githubLogin: null,
+            },
+          },
+          actor: { id: user.id, displayName: 'Jan Nowy', isAnonymized: false, githubLogin: null },
           automaticSource: null,
           createdAt: expect.any(String) as string,
         },
+      ]);
+    });
+
+    it('names people by their account, never an account without a name as deleted (#727)', async () => {
+      const project = await createProject(prisma);
+      const { user, authorization } = await signIn('project_manager', { project });
+      const { user: developer } = await signIn('developer', { project, displayName: 'Ewa Nowak' });
+      const ticket = await teamTicket(project, user);
+      await update(authorization, ticket, { assigneeId: developer.id });
+      // A team member who signed in with GitHub without a name, and an anonymized assignee.
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { displayName: null, githubLogin: `jan-${user.id}` },
+      });
+      await prisma.user.update({
+        where: { id: developer.id },
+        data: { displayName: null, state: 'anonymized' },
+      });
+
+      const events = await http()
+        .get(`/api/v1/tickets/${ticket.id}/activity-events`)
+        .set('Authorization', authorization);
+      const detail = await http()
+        .get(`/api/v1/tickets/${ticket.id}`)
+        .set('Authorization', authorization);
+
+      const namelessManager = {
+        id: user.id,
+        displayName: null,
+        isAnonymized: false,
+        githubLogin: `jan-${user.id}`,
+      };
+      expect((events.body as ActivityEventPage).items).toMatchObject([
+        {
+          type: 'assignee_changed',
+          // The name of the snapshot stays the name at the time of the change (§4.5).
+          data: {
+            from: null,
+            to: {
+              id: developer.id,
+              displayName: 'Ewa Nowak',
+              isAnonymized: true,
+              githubLogin: null,
+            },
+          },
+          actor: namelessManager,
+        },
+      ]);
+      expect(detail.body).toMatchObject({
+        requester: namelessManager,
+        assignee: { id: developer.id, displayName: null, isAnonymized: true, githubLogin: null },
+      });
+      // An end user never gets the GitHub login of a team member: here the actor of a public event.
+      const { user: requester, authorization: endUser } = await signIn('end_user', { project });
+      const own = await createTicket(prisma, { projectId: project.id, requesterId: requester.id });
+      await createActivityEvent(prisma, {
+        ticketId: own.id,
+        type: 'status_changed',
+        data: { from: 'new', to: 'in_progress' },
+        actorId: user.id,
+        isPublic: true,
+      });
+      const publicEvents = await http()
+        .get(`/api/v1/tickets/${own.id}/activity-events`)
+        .set('Authorization', endUser);
+      expect((publicEvents.body as ActivityEventPage).items).toMatchObject([
+        { actor: { ...namelessManager, githubLogin: null } },
       ]);
     });
 

@@ -10,7 +10,7 @@ function statusChanged(data: ActivityEvent['data']): ActivityEvent {
     id: ID,
     type: 'status_changed',
     data,
-    actor: { id: ID, displayName: 'Ewa' },
+    actor: { id: ID, displayName: 'Ewa', isAnonymized: false, githubLogin: null },
     automaticSource: null,
     createdAt: '2026-11-04T10:00:00.000Z',
   };

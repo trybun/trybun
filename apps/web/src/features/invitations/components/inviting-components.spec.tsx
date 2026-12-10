@@ -6,6 +6,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { prerender } from 'react-dom/static';
 import { describe, expect, it } from 'vitest';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
+import { personReference } from '../../../../test/factories/person.factory.js';
 
 const { AccountInvitations } = await import('./account-invitations.js');
 const { InviteDialog } = await import('./invite-dialog.js');
@@ -58,7 +59,10 @@ function invitation(overrides: Partial<Invitation> = {}): Invitation {
       role: 'end_user',
       organization: null,
     },
-    invitedBy: { id: '0199a3f0-0000-7000-8000-000000000001', displayName: 'Ada Admin' },
+    invitedBy: personReference({
+      id: '0199a3f0-0000-7000-8000-000000000001',
+      displayName: 'Ada Admin',
+    }),
     state: 'pending',
     expiresAt: '2026-11-05T09:00:00.000Z',
     createdAt: '2026-10-29T09:00:00.000Z',

@@ -3,6 +3,7 @@ import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { teamRolesFrom } from '../../platform/authorization/project-roles.js';
 import { PrismaService, type Transaction } from '../../platform/database/prisma.service.js';
 import { ActivityEventsService } from '../activity-events/activity-events.service.js';
+import { personSnapshotOf } from '../activity-events/domain/field-changes.js';
 import { ProjectsService } from '../projects/projects.service.js';
 import { UsersService } from '../users/users.service.js';
 import { unassignOpenTickets } from './tickets.sql.js';
@@ -81,6 +82,7 @@ export class TicketUnassignmentService {
           where: { id: userId },
           select: { id: true, displayName: true },
         });
+        const snapshot = personSnapshotOf(person);
         const tickets = await unassignOpenTickets(tx, userId, projectId, BATCH_SIZE);
         for (const ticket of tickets) {
           const fields = {
@@ -93,7 +95,7 @@ export class TicketUnassignmentService {
             tx,
             { automaticSource: 'system' },
             ticket.id,
-            { ...fields, assignee: person },
+            { ...fields, assignee: snapshot },
             { ...fields, assignee: null },
           );
         }

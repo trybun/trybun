@@ -313,8 +313,18 @@ describe('identities of other customers (§5.4, Q9)', () => {
         uploaders,
       };
     };
-    const authorPerson = { id: author.id, displayName: author.displayName };
-    const developerPerson = { id: developer.id, displayName: developer.displayName };
+    const authorPerson = {
+      id: author.id,
+      displayName: author.displayName,
+      isAnonymized: false,
+      githubLogin: null,
+    };
+    const developerPerson = {
+      id: developer.id,
+      displayName: developer.displayName,
+      isAnonymized: false,
+      githubLogin: null,
+    };
 
     expect(await view(colleague)).toEqual({
       requester: authorPerson,

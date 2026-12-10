@@ -37,7 +37,7 @@ const ACCEPTANCE_SELECT = {
   user: { select: { id: true, email: true, kind: true, state: true, keycloakUserId: true } },
   project: { select: { id: true, key: true, name: true } },
   organization: { select: { id: true, name: true } },
-  invitedBy: { select: { displayName: true } },
+  invitedBy: { select: { displayName: true, state: true } },
 } satisfies Prisma.InvitationSelect;
 
 type AcceptanceRow = Prisma.InvitationGetPayload<{ select: typeof ACCEPTANCE_SELECT }>;
@@ -103,7 +103,13 @@ export class InvitationAcceptanceService {
       kind: row.user.kind,
       accountState: row.user.state === 'active' ? 'active' : 'invited',
       target: toTargetDetail(row),
-      invitedBy: row.invitedBy,
+      invitedBy:
+        row.invitedBy === null
+          ? null
+          : {
+              displayName: row.invitedBy.displayName,
+              isAnonymized: row.invitedBy.state === 'anonymized',
+            },
       expiresAt: row.expiresAt.toISOString(),
     };
   }

@@ -1,5 +1,6 @@
-import type { ActivityEventData, ActivityEventType } from '@trybun/contracts/activity-events';
+import type { ActivityEventType } from '@trybun/contracts/activity-events';
 import type { TicketSharingRequest, TicketVisibility } from '@trybun/contracts/tickets';
+import type { StoredActivityEventData } from '../../activity-events/domain/stored-data.js';
 
 /** The fields of a ticket that its visibility and sharing request decide (§5.1, §5.2). */
 export interface VisibilityFields {
@@ -10,7 +11,7 @@ export interface VisibilityFields {
 /** The activity event of a use case, written by the service with the actor (§4.5). */
 export interface VisibilityEvent {
   type: ActivityEventType;
-  data: ActivityEventData | null;
+  data: StoredActivityEventData | null;
   isPublic: boolean;
 }
 

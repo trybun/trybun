@@ -10,6 +10,7 @@ import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { stateOfView, withFilters } from '../ticket-list.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
+import { personReference } from '../../../../test/factories/person.factory.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -76,7 +77,7 @@ function ticket(number: number, overrides: Partial<TicketListItem> = {}): Ticket
     number,
     identifier: `ERP-${number}`,
     title: `Ticket ${number}`,
-    requester: { id: ME, displayName: 'Anna' },
+    requester: personReference({ id: ME }),
     version: 3,
     createdAt: '2026-11-02T09:00:00.000Z',
     updatedAt: '2026-11-03T10:30:00.000Z',
@@ -92,7 +93,7 @@ function ticket(number: number, overrides: Partial<TicketListItem> = {}): Ticket
     priority: 'high',
     status: 'in_progress',
     organization: null,
-    assignee: { id: ME, displayName: 'Anna' },
+    assignee: personReference({ id: ME }),
     closedAt: null,
     ...overrides,
   };

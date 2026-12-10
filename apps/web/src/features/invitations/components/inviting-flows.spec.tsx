@@ -9,6 +9,7 @@ import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
+import { personReference } from '../../../../test/factories/person.factory.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 const signInToContinue = vi.hoisted(() => vi.fn());
@@ -108,7 +109,7 @@ describe('InviteDialog', () => {
   it('says that an existing account gets the access at once', async () => {
     fake.on('POST /api/v1/invitation-previews', { data: { outcome: 'grant', organization: null } });
     fake.on('POST /api/v1/invitations', {
-      data: { outcome: 'access_granted', user: { id: PROJECT_ID, displayName: 'Anna' } },
+      data: { outcome: 'access_granted', user: personReference({ id: PROJECT_ID }) },
     });
     const events = userEvent.setup();
     await inviteAdministrator(events);

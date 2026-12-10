@@ -48,7 +48,7 @@ function invitation(overrides: Partial<InvitationToAccept> = {}): InvitationToAc
       role: 'end_user',
       organization: null,
     },
-    invitedBy: { displayName: 'Marek Manager' },
+    invitedBy: { displayName: 'Marek Manager', isAnonymized: false },
     expiresAt: '2026-11-05T09:30:00.000Z',
     ...overrides,
   };

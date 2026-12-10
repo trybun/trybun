@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { pageQuerySchema, pageSchema } from '../pagination/index.js';
-import { MAX_LINKED_ATTACHMENTS_PER_REQUEST, ticketPersonSchema } from '../tickets/index.js';
+import { MAX_LINKED_ATTACHMENTS_PER_REQUEST } from '../tickets/index.js';
+import { personReferenceSchema } from '../users/index.js';
 
 /**
  * `attachment.status` (§13.3): `quarantine` until the malware scan has finished, then `available`;
@@ -40,7 +41,7 @@ export const attachmentSchema = z.object({
    * The uploader; `null` when the reader may not see their name – a customer of another
    * organization, shown as "Customer" (§5.4, S1-11 Q9).
    */
-  uploadedBy: ticketPersonSchema.nullable(),
+  uploadedBy: personReferenceSchema.nullable(),
   createdAt: z.iso.datetime(),
   allowedActions: z.array(attachmentActionSchema),
 });

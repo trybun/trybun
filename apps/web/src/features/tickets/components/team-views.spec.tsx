@@ -10,6 +10,7 @@ import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
+import { personReference } from '../../../../test/factories/person.factory.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -49,8 +50,8 @@ const fake = createFakeApiClient();
 api.current = fake.client;
 
 const PROJECT = { id: '0199a3f0-0000-7000-8000-000000000010', key: 'ERP', name: 'ERP system' };
-const ANNA = { id: '0199a3f0-0000-7000-8000-000000000031', displayName: 'Anna' };
-const JAN = { id: '0199a3f0-0000-7000-8000-000000000032', displayName: 'Jan' };
+const ANNA = personReference();
+const JAN = personReference({ id: '0199a3f0-0000-7000-8000-000000000032', displayName: 'Jan' });
 const FILE = { id: '0199a3f0-0000-7000-8000-0000000000a1', displayName: 'log.txt' };
 const ORIGINAL = { id: '0199a3f0-0000-7000-8000-000000000027', number: 7, projectKey: 'ERP' };
 const OTHER_ORIGINAL = { id: '0199a3f0-0000-7000-8000-000000000029', number: 9, projectKey: 'ERP' };
@@ -64,7 +65,10 @@ function ticket(overrides: Partial<Ticket> = {}): Ticket {
     identifier: 'ERP-12',
     title: 'Invoice totals are wrong',
     description: 'The total shows **23%**.',
-    requester: { id: '0199a3f0-0000-7000-8000-000000000030', displayName: 'Celina Customer' },
+    requester: personReference({
+      id: '0199a3f0-0000-7000-8000-000000000030',
+      displayName: 'Celina Customer',
+    }),
     version: 3,
     createdAt: '2026-11-02T09:00:00.000Z',
     updatedAt: '2026-11-03T10:30:00.000Z',
@@ -681,8 +685,8 @@ describe('ActivityEventItem', () => {
       'an anonymized actor and assignee',
       {
         type: 'assignee_changed',
-        data: { from: null, to: { id: JAN.id, displayName: null } },
-        actor: { id: ANNA.id, displayName: null },
+        data: { from: null, to: { ...JAN, displayName: null, isAnonymized: true } },
+        actor: { ...ANNA, displayName: null, isAnonymized: true },
       },
       'Deleted user assigned Deleted user',
     ],
