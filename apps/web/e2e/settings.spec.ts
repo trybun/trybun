@@ -52,6 +52,32 @@ test.describe('account settings', () => {
   });
 });
 
+// A refresh of the tree – `router.refresh()`, the actions that save the language or the time zone –
+// renders the root layout in a new request with a new nonce; the style elements of Base UI keep the
+// nonce of the document's policy, so the browser applies them (#730).
+test('keep the style elements of Base UI allowed after a refresh of the page', async ({ page }) => {
+  const settings = new SettingsPage(page);
+  await settings.goto();
+  await expect(settings.heading('Account settings')).toBeVisible();
+  await page.waitForFunction(() => (window as WindowWithRouter).next?.router !== undefined);
+
+  const refreshed = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/settings' &&
+      response.request().headers()['rsc'] === '1',
+  );
+  await page.evaluate(() => (window as WindowWithRouter).next?.router?.refresh());
+  await refreshed;
+  // A combobox opens a list that renders the scrollbar style of Base UI.
+  await page.getByRole('combobox').first().click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+});
+
+/** The router of Next.js in the browser, a test aid (`e2e/client-navigation.ts`). */
+interface WindowWithRouter {
+  next?: { router?: { refresh(): void } };
+}
+
 test.describe('account settings on a device in another time zone', () => {
   // A long IANA name in the label of "Use this device's time zone".
   test.use({ timezoneId: 'America/North_Dakota/New_Salem' });
