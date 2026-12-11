@@ -309,6 +309,7 @@
       "archived": "Organization archived",
       "undo": "Undo",
       "unarchive": "Unarchive organization",
+      "unarchiving": "Unarchiving…",
       "unarchiveDescription": "The organization can be changed again.",
       "unarchived": "Organization unarchived",
       "delete": "Delete organization",
@@ -682,6 +683,7 @@
         "resultDescription": "These tickets were not changed:",
         "left": "{count, plural, one {# ticket no longer matches the list and left the selection.} other {# tickets no longer match the list and left the selection.}}",
         "retry": "Reload and retry",
+        "retrying": "Retrying…",
         "close": "Close",
         "failed": "The tickets could not be changed.",
         "reasons": {

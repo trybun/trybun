@@ -77,9 +77,12 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
   }
   if (ticket.allowedActions.includes('assign_self') && me !== undefined) {
     const isMine = current?.id === me;
-    // Pending while the change this button sends – or its Undo – is under way.
-    const isAssigning =
-      change.isPending && change.variables?.input.assigneeId === (isMine ? null : me);
+    // Pending while the change this button sends – or its Undo – is under way. Its label and
+    // message are those of what was sent: the ticket in the cache changes before the change has
+    // ended (the reads after it), which would swap the label of the pressed button (§18.5).
+    const sent = change.isPending ? change.variables?.input : undefined;
+    const isAssigning = sent !== undefined && 'assigneeId' in sent;
+    const isUnassigning = isAssigning ? sent.assigneeId === null : isMine;
     return (
       <div className="flex flex-col items-start gap-2">
         <span>{currentName}</span>
@@ -89,7 +92,7 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
           className="w-full lg:w-fit"
           disabled={isChanging}
           pending={isAssigning}
-          pendingMessage={isMine ? t('view.unassigning') : t('view.assigning')}
+          pendingMessage={isUnassigning ? t('view.unassigning') : t('view.assigning')}
           onClick={() =>
             isMine
               ? assign(null, '')
@@ -97,7 +100,7 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
                 assign(me, '', current === null)
           }
         >
-          {isMine ? t('view.unassignMe') : t('view.assignToMe')}
+          {isUnassigning ? t('view.unassignMe') : t('view.assignToMe')}
         </Button>
       </div>
     );

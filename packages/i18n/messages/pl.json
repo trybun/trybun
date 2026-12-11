@@ -309,6 +309,7 @@
       "archived": "Organizacja zarchiwizowana",
       "undo": "Cofnij",
       "unarchive": "Przywróć organizację z archiwum",
+      "unarchiving": "Przywracanie…",
       "unarchiveDescription": "Organizację będzie można znów zmieniać.",
       "unarchived": "Organizacja przywrócona z archiwum",
       "delete": "Usuń organizację",
@@ -682,6 +683,7 @@
         "resultDescription": "Tych zgłoszeń nie zmieniono:",
         "left": "{count, plural, one {# zgłoszenie nie pasuje już do listy i zostało odznaczone.} few {# zgłoszenia nie pasują już do listy i zostały odznaczone.} many {# zgłoszeń nie pasuje już do listy i zostało odznaczonych.} other {# zgłoszenia nie pasuje już do listy i zostało odznaczonych.}}",
         "retry": "Odśwież i ponów",
+        "retrying": "Ponawianie…",
         "close": "Zamknij",
         "failed": "Nie udało się zmienić zgłoszeń.",
         "reasons": {

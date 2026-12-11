@@ -65,6 +65,7 @@ export function BulkChangeResultDialog({
   unchanged,
   left,
   isRetrying,
+  isBusy,
   onRetry,
   onClose,
 }: {
@@ -73,7 +74,10 @@ export function BulkChangeResultDialog({
   unchanged: UnchangedTicket[];
   /** How many selected tickets a retry dropped, as they left the list. */
   left: number;
+  /** Whether the press of Reload and retry is under way. */
   isRetrying: boolean;
+  /** Whether the list is read or changed otherwise, which a retry waits for. */
+  isBusy: boolean;
   onRetry: () => void;
   onClose: () => void;
 }) {
@@ -110,7 +114,13 @@ export function BulkChangeResultDialog({
       </Button>
       {/* Nothing is left to retry once every unchanged ticket left the list. */}
       {unchanged.length > 0 && (
-        <Button type="button" disabled={isRetrying} onClick={onRetry}>
+        <Button
+          type="button"
+          disabled={isBusy}
+          pending={isRetrying}
+          pendingMessage={t('retrying')}
+          onClick={onRetry}
+        >
           {t('retry')}
         </Button>
       )}

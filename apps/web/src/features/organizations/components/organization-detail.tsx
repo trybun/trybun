@@ -54,7 +54,8 @@ export function OrganizationDetail({ organizationId }: { organizationId: string 
               <Button
                 variant="secondary"
                 className="w-full md:w-fit"
-                disabled={isUnarchiving}
+                pending={isUnarchiving}
+                pendingMessage={t('danger.unarchiving')}
                 onClick={() => unarchive(organization)}
               >
                 {t('danger.unarchive')}

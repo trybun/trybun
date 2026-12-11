@@ -69,8 +69,8 @@ export function AccountActions({ user, name }: { user: User; name: string }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          // A change without a confirmation is under way at the trigger, which keeps the focus
-          // the menu returns to it (§18.5); a confirmed one is shown by its dialog.
+          // A change without a confirmation is under way at the trigger, to which the menu returns
+          // the focus: a pending `Button` keeps it (§18.5); a confirmed one is shown by its dialog.
           render={
             <Button
               variant="ghost"
@@ -80,7 +80,7 @@ export function AccountActions({ user, name }: { user: User; name: string }) {
             />
           }
           aria-label={t('actionsOf', { name })}
-          disabled={changeAccount.isPending && direct === undefined}
+          disabled={changeAccount.isPending}
         >
           <EllipsisVerticalIcon aria-hidden />
         </DropdownMenuTrigger>
