@@ -94,10 +94,12 @@ export function ProjectDangerZone({ project }: { project: Project }) {
         <LazyConfirmDialog
           title={t('deleteTitle', { name: project.name })}
           description={t('deleteDescription')}
-          confirmLabel={deleteProject.isPending ? t('deleting') : t('deleteConfirm')}
+          confirmLabel={t('deleteConfirm')}
           cancelLabel={t('cancel')}
           isDestructive
-          isPending={deleteProject.isPending}
+          // The page changes after the deletion: pending until it has (§18.5).
+          isPending={deleteProject.isPending || deleteProject.isSuccess}
+          pendingMessage={t('deleting')}
           isConfirmDisabled={typedKey !== project.key}
           onConfirm={() =>
             deleteProject.mutate(project, {
@@ -111,6 +113,7 @@ export function ProjectDangerZone({ project }: { project: Project }) {
           onClose={() => {
             setIsDeleting(false);
             setTypedKey('');
+            deleteProject.reset();
           }}
         >
           <Field>

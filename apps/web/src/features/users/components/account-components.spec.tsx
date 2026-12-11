@@ -3,6 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { User, UserAction } from '@trybun/contracts/users';
+import { Announcer } from '@trybun/ui/components/announcer';
 import { toast } from '@trybun/ui/components/toast';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
@@ -136,6 +137,52 @@ describe('AccountActions', () => {
       expect(fake.callsTo('POST /api/v1/users/{userId}/deactivation')).toHaveLength(1),
     );
   });
+
+  it.each([
+    {
+      action: 'deactivate',
+      item: 'Deactivate',
+      confirm: 'Deactivate',
+      method: 'POST',
+      message: 'Deactivating…',
+    },
+    {
+      action: 'revoke_admin',
+      item: 'Revoke Administrator role',
+      confirm: 'Revoke role',
+      method: 'DELETE',
+      message: 'Revoking the role…',
+    },
+  ] as const)(
+    'keeps $confirm with the focus while it is sent, and says so (§18.5)',
+    async ({ action, item, confirm, method, message }) => {
+      const answer = Promise.withResolvers<unknown>();
+      fake.client[method].mockImplementationOnce(() => answer.promise as never);
+      const events = userEvent.setup();
+      const { container } = renderInApp(
+        <>
+          <AccountActions user={user({ allowedActions: [action] })} name="Anna" />
+          <Announcer />
+        </>,
+      );
+      await events.click(screen.getByRole('button', { name: /Anna/ }));
+      await events.click(await screen.findByRole('menuitem', { name: item }));
+      const button = within(await screen.findByRole('dialog')).getByRole('button', {
+        name: confirm,
+      });
+
+      await events.click(button);
+
+      await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'));
+      expect(document.activeElement).toBe(button);
+      expect(button).toHaveProperty('textContent', confirm);
+      expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe(message);
+      answer.resolve({ data: {}, response: new Response(null, { status: 200 }) });
+      await waitFor(() =>
+        expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' })),
+      );
+    },
+  );
 
   it('cancels a confirmation without a request', async () => {
     const events = await open(['revoke_admin']);

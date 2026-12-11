@@ -13,6 +13,14 @@ import {
 import type { ReactNode, RefObject } from 'react';
 
 /**
+ * While the confirmed change is made, the confirmation is pending (§18.5): what is under way is
+ * said with `pendingMessage` ("Deleting…"), as on a pending `Button`.
+ */
+type PendingProps =
+  | { isPending?: undefined; pendingMessage?: never }
+  | { isPending: boolean; pendingMessage: string };
+
+/**
  * A confirmation of a change that cannot be undone with Undo, open while it is rendered: the
  * question, an optional explanation and content, and the two answers. Closing it any way but
  * with the confirming button calls `onClose`. The texts come from the caller.
@@ -23,19 +31,18 @@ function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   isDestructive = false,
-  isPending = false,
   isConfirmDisabled = false,
   children,
   finalFocus,
   onConfirm,
   onClose,
-}: {
+  ...pending
+}: PendingProps & {
   title: string;
   description?: string;
   confirmLabel: string;
   cancelLabel: string;
   isDestructive?: boolean;
-  isPending?: boolean;
   isConfirmDisabled?: boolean;
   /** Further content, e.g. the field of a typed confirmation. */
   children?: ReactNode;
@@ -47,6 +54,11 @@ function ConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  // The pending state of `Button`, under the names of a dialog's state.
+  const confirmPending =
+    pending.isPending === undefined
+      ? {}
+      : { pending: pending.isPending, pendingMessage: pending.pendingMessage };
   return (
     <Dialog
       defaultOpen
@@ -66,7 +78,8 @@ function ConfirmDialog({
           <DialogClose render={<Button variant="outline" />}>{cancelLabel}</DialogClose>
           <Button
             variant={isDestructive ? 'destructive' : 'default'}
-            disabled={isPending || isConfirmDisabled}
+            disabled={isConfirmDisabled}
+            {...confirmPending}
             onClick={onConfirm}
           >
             {confirmLabel}

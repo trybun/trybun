@@ -234,7 +234,13 @@ export function OrganizationMembers({ organization }: { organization: Organizati
           description={t('moveDescription')}
           confirmLabel={t('moveConfirm')}
           cancelLabel={t('cancel')}
-          isPending={addMember.isPending}
+          // Pending only for the move it asks for, not an addition of the form or an Undo.
+          isPending={
+            addMember.isPending &&
+            addMember.variables.email === pendingMove &&
+            addMember.variables.move === true
+          }
+          pendingMessage={t('moving')}
           onConfirm={() =>
             void add(pendingMove, true)
               .catch(showError)

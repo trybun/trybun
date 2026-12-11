@@ -165,6 +165,7 @@ export function CommentItem({
           cancelLabel={t('cancel')}
           isDestructive
           isPending={deleteComment.isPending}
+          pendingMessage={t('deleteDialog.deleting')}
           onConfirm={() =>
             deleteComment.mutate(
               { comment },
