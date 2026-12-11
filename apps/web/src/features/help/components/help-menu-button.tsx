@@ -10,7 +10,9 @@ import { APP_HEADER_ICON_CLASS_NAME } from '../../app-shell/components/app-heade
  * module of its own without Base UI's `Menu`, which loads after the first paint (#72).
  * @param props the props of the menu trigger, which renders this button
  */
-export function HelpMenuButton(props: Omit<ComponentProps<typeof Button>, 'children'>) {
+export function HelpMenuButton(
+  props: Omit<ComponentProps<typeof Button>, 'children' | 'pending' | 'pendingMessage'>,
+) {
   const t = useTranslations('help');
   return (
     <Button

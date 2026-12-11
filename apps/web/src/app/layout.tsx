@@ -1,5 +1,6 @@
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
+import { Announcer } from '@trybun/ui/components/announcer';
 import { CSPProvider } from '@trybun/ui/components/csp-provider';
 import { Manrope } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
@@ -43,6 +44,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <QueryProvider>{children}</QueryProvider>
           </NextIntlClientProvider>
         </CSPProvider>
+        {/* The one live region of the page, there from the page load (§18.5): the pending
+            buttons say through it what is under way, also outside the shell and in dialogs. */}
+        <Announcer />
       </body>
     </html>
   );

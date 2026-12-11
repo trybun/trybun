@@ -153,8 +153,14 @@ function TitleForm({ ticket, onClose }: { ticket: TicketResponse; onClose: () =>
         )}
       />
       <div className="flex gap-2">
-        <Button type="submit" className="flex-1 md:flex-none" disabled={isChanging}>
-          {updateTicket.isPending ? t('view.saving') : t('view.save')}
+        <Button
+          type="submit"
+          className="flex-1 md:flex-none"
+          disabled={isChanging}
+          pending={updateTicket.isPending}
+          pendingMessage={t('view.saving')}
+        >
+          {t('view.save')}
         </Button>
         <Button type="button" variant="outline" className="flex-1 md:flex-none" onClick={onClose}>
           {t('view.cancel')}

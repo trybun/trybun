@@ -148,8 +148,12 @@ export function NewOrganizationDialog() {
             <DialogClose render={<Button variant="outline" type="button" />}>
               {t('cancel')}
             </DialogClose>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? t('submitting') : t('submit')}
+            <Button
+              type="submit"
+              pending={form.formState.isSubmitting}
+              pendingMessage={t('submitting')}
+            >
+              {t('submit')}
             </Button>
           </DialogFooter>
         </form>

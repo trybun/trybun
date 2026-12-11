@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { User } from '@trybun/contracts/users';
+import { Announcer } from '@trybun/ui/components/announcer';
 import { toast } from '@trybun/ui/components/toast';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
@@ -104,6 +105,31 @@ describe('InviteDialog', () => {
     expect(fake.callsTo('POST /api/v1/invitations')[0]!.init).toMatchObject({
       body: { email: 'new@acme.com', target: { type: 'administrator' } },
     });
+  });
+
+  it('keeps Invite with the focus while the invitation is sent, and says so (§18.5)', async () => {
+    fake.on('POST /api/v1/invitation-previews', {
+      data: { outcome: 'invite', organization: null },
+    });
+    const events = userEvent.setup();
+    const { container } = renderInApp(<Announcer />);
+    await inviteAdministrator(events);
+    expect(await screen.findByText('This person gets an invitation link.')).toBeTruthy();
+    const answer = Promise.withResolvers<unknown>();
+    fake.client.POST.mockImplementationOnce(() => answer.promise as never);
+
+    const invite = within(screen.getByRole('dialog')).getByRole('button', { name: 'Invite' });
+    await events.click(invite);
+
+    await waitFor(() => expect(invite.getAttribute('aria-disabled')).toBe('true'));
+    expect(invite.hasAttribute('disabled')).toBe(false);
+    expect(document.activeElement).toBe(invite);
+    expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe('Inviting…');
+    answer.resolve({
+      data: { outcome: 'invited', invitation: invitation(), link: LINK },
+      response: new Response(null, { status: 201 }),
+    });
+    expect(await screen.findByDisplayValue(LINK)).toBeTruthy();
   });
 
   it('says that an existing account gets the access at once', async () => {

@@ -142,7 +142,9 @@ export function OrganizationProjects({ organization }: { organization: Organizat
               </Field>
               <Button
                 className="w-full md:w-fit"
-                disabled={chosen === undefined || updateOrganization.isPending}
+                disabled={chosen === undefined}
+                pending={updateOrganization.isPending}
+                pendingMessage={t('adding')}
                 onClick={() => {
                   if (chosen !== undefined) {
                     change([...projectIds, chosen.id], t('added', { name: chosen.name }), () =>
@@ -152,7 +154,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
                 }}
               >
                 <PlusIcon aria-hidden />
-                {updateOrganization.isPending ? t('adding') : t('add')}
+                {t('add')}
               </Button>
             </div>
           )}

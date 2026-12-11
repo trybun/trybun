@@ -212,9 +212,11 @@ function DescriptionForm({
         <Button
           type="submit"
           className="w-full md:w-fit"
-          disabled={isSaving || isChanging || attachments.isUploading}
+          disabled={isChanging || attachments.isUploading}
+          pending={isSaving}
+          pendingMessage={t('view.saving')}
         >
-          {isSaving ? t('view.saving') : t('view.save')}
+          {t('view.save')}
         </Button>
       </div>
       {(isDiscarding || leaving.isAsking) && (

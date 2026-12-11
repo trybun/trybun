@@ -31,14 +31,19 @@ vi.mock('next/font/google', () => ({ Manrope: vi.fn(() => ({ variable: 'font-man
 const { default: RootLayout, generateMetadata } = await import('./layout.js');
 
 describe('RootLayout', () => {
-  it('renders the page inside the document in the language of the request', async () => {
+  it('renders the page and the announcer inside the document in the language of the request', async () => {
     expect(
       renderToStaticMarkup(
         await RootLayout({
           children: <main />,
         }),
       ),
-    ).toBe('<html lang="pl" class="font-manrope"><head></head><body><main></main></body></html>');
+    ).toBe(
+      '<html lang="pl" class="font-manrope"><head></head><body><main></main>' +
+        // The one live region of the page, there from the page load (§18.5).
+        '<div data-slot="announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>' +
+        '</body></html>',
+    );
   });
 
   it('passes only the shared texts and those of the error page to the browser', async () => {

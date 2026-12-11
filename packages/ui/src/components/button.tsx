@@ -1,6 +1,8 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@trybun/ui/lib/utils';
+import { LoaderCircleIcon } from 'lucide-react';
+import { PendingAnnouncement } from './pending-announcement.js';
 
 // Touch targets are 44 px (§2.9); the compact sizes apply only on desktop with a precise pointer.
 const buttonVariants = cva(
@@ -37,18 +39,64 @@ const buttonVariants = cva(
   },
 );
 
+/**
+ * The pending state of a button whose action is under way (Primer's loading Button, §18.5).
+ * `pendingMessage` is what the announcer of the page says when the button becomes pending, e.g.
+ * "Saving…": the label stays as it is, as the changed name of a focused button is not announced
+ * reliably (Primer, Base UI).
+ */
+type PendingProps =
+  { pending?: undefined; pendingMessage?: never } | { pending: boolean; pendingMessage: string };
+
+/**
+ * A pending button keeps its label; a spinner takes the place of its icon, or stands before the
+ * label when it has none (Primer's guidance – its code hides such a label, which the maintainer
+ * rejected, #719). It is `aria-disabled`, not `disabled`, so it keeps the focus (HTML Standard) and
+ * takes no press – Base UI cancels the click, which also stops the implicit submission of its
+ * form by Enter. It is dimmed to 65 %, not the 50 % of a disabled button, so its text keeps a
+ * contrast of 4.5:1, as the **Show more** button (§18.5). The spinner turns only without reduced
+ * motion, as the spinner of an uploading attachment.
+ */
 function Button({
   className,
   variant = 'default',
   size = 'default',
+  pending,
+  pendingMessage,
+  disabled,
+  focusableWhenDisabled,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants> & PendingProps) {
+  const isPending = pending === true;
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-pending={isPending ? '' : undefined}
+      className={cn(
+        buttonVariants({ variant, size }),
+        // The spinner replaces the icon; it moves to the end when the only icon stands there.
+        'data-pending:pointer-events-none data-pending:opacity-65 has-[>svg[data-icon=inline-end]]:not-has-[>svg[data-icon=inline-start]]:[&>[data-slot=button-spinner]]:order-last data-pending:[&>svg:not([data-slot=button-spinner])]:hidden',
+        className,
+      )}
+      // Without the pending state both reach Base UI as they came, also from a trigger that renders
+      // the button (`render`).
+      disabled={isPending ? true : disabled}
+      focusableWhenDisabled={isPending ? true : focusableWhenDisabled}
       {...props}
-    />
+    >
+      {isPending && (
+        <LoaderCircleIcon
+          data-slot="button-spinner"
+          aria-hidden="true"
+          className="motion-safe:animate-spin"
+        />
+      )}
+      {children}
+      {isPending && pendingMessage !== undefined && (
+        <PendingAnnouncement message={pendingMessage} />
+      )}
+    </ButtonPrimitive>
   );
 }
 

@@ -297,19 +297,11 @@ export function InvitationForm({
         cancelLabel={t('cancel')}
         // An invalid address can be sent, so that the form says what is wrong with it.
         isDisabled={
-          form.formState.isSubmitting ||
-          target === null ||
-          (parsedEmail.success && (!preview.isSuccess || preview.isFetching))
+          target === null || (parsedEmail.success && (!preview.isSuccess || preview.isFetching))
         }
-        label={
-          form.formState.isSubmitting
-            ? isGrant
-              ? t('granting')
-              : t('inviting')
-            : isGrant
-              ? t('grant')
-              : t('invite')
-        }
+        isPending={form.formState.isSubmitting}
+        label={isGrant ? t('grant') : t('invite')}
+        pendingMessage={isGrant ? t('granting') : t('inviting')}
       />
     </form>
   );
@@ -509,12 +501,17 @@ export function FormFooter({
   rootError,
   cancelLabel,
   isDisabled,
+  isPending,
   label,
+  pendingMessage,
 }: {
   rootError: { message?: string } | undefined;
   cancelLabel: string;
   isDisabled: boolean;
+  isPending: boolean;
   label: string;
+  /** What the announcer says while the form is sent, e.g. "Inviting…". */
+  pendingMessage: string;
 }) {
   const errorMessage = useErrorMessage();
   return (
@@ -522,7 +519,12 @@ export function FormFooter({
       {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
       <DialogFooter>
         <DialogClose render={<Button variant="outline" type="button" />}>{cancelLabel}</DialogClose>
-        <Button type="submit" disabled={isDisabled}>
+        <Button
+          type="submit"
+          disabled={isDisabled}
+          pending={isPending}
+          pendingMessage={pendingMessage}
+        >
           {label}
         </Button>
       </DialogFooter>

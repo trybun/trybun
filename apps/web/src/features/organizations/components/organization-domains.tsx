@@ -139,10 +139,11 @@ export function OrganizationDomains({ organization }: { organization: Organizati
           <Button
             type="submit"
             className="w-full md:mt-6 md:w-fit"
-            disabled={form.formState.isSubmitting}
+            pending={form.formState.isSubmitting}
+            pendingMessage={t('adding')}
           >
             <PlusIcon aria-hidden />
-            {form.formState.isSubmitting ? t('adding') : t('add')}
+            {t('add')}
           </Button>
           {form.formState.errors.root !== undefined && (
             <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>

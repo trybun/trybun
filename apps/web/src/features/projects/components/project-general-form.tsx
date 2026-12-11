@@ -159,8 +159,13 @@ export function ProjectGeneralForm({ project }: { project: Project }) {
         <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
       )}
       {(canUpdate || canUpdateSettings) && (
-        <Button type="submit" className="w-full md:w-fit" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? t('general.saving') : t('general.save')}
+        <Button
+          type="submit"
+          className="w-full md:w-fit"
+          pending={form.formState.isSubmitting}
+          pendingMessage={t('general.saving')}
+        >
+          {t('general.save')}
         </Button>
       )}
     </form>
