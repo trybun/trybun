@@ -768,10 +768,64 @@ describe('PendingInvitationList', () => {
 
       await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'));
       expect(document.activeElement).toBe(button);
+      expect(button).toHaveProperty('textContent', confirm);
       expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe(pendingMessage);
-      answer.resolve({ data: {}, response: new Response(null, { status: 500 }) });
+      answer.resolve({
+        error: problem(500, 'server.internal_error').error,
+        response: new Response(null, { status: 500 }),
+      });
+      await waitFor(() =>
+        expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })),
+      );
     },
   );
+
+  it('keeps the confirmation of another invitation free while one is still sent', async () => {
+    // Revoking A is cancelled while it is sent; the confirmation of B is not pending for it.
+    const answer = Promise.withResolvers<unknown>();
+    fake.client.POST.mockImplementationOnce(() => answer.promise as never);
+    const other = invitation({
+      id: '0199a3f0-0000-7000-8000-000000000051',
+      user: { id: '0199a3f0-0000-7000-8000-000000000002', email: 'b@acme.com', displayName: null },
+    });
+    const events = userEvent.setup();
+    renderInApp(
+      <PendingInvitationList
+        aria-label="Pending"
+        invitations={[invitation(), other] as never}
+        titleOf={(item) => item.user.email ?? ''}
+        detailOf={() => 'Developer'}
+        paging={{
+          hasNextPage: false,
+          isFetching: false,
+          isFetchingNextPage: false,
+          isPaused: false,
+          error: null,
+          headingLevel: 4,
+          onLoadMore: vi.fn(),
+        }}
+      />,
+    );
+
+    await events.click(
+      screen.getByRole('button', { name: 'Revoke the invitation of new@acme.com' }),
+    );
+    await events.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Revoke' }),
+    );
+    await events.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await events.click(screen.getByRole('button', { name: 'Revoke the invitation of b@acme.com' }));
+
+    const confirm = within(await screen.findByRole('dialog')).getByRole('button', {
+      name: 'Revoke',
+    });
+    expect(confirm.hasAttribute('aria-disabled')).toBe(false);
+    answer.resolve({ data: {}, response: new Response(null, { status: 200 }) });
+    await waitFor(() =>
+      expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ title: 'Invitation revoked' })),
+    );
+  });
 
   describe.each(actions)('a refused $action', (action) => {
     it.each([

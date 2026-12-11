@@ -77,7 +77,8 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
           confirmLabel={t('deleteConfirm')}
           cancelLabel={t('cancel')}
           isDestructive
-          isPending={deleteOrganization.isPending}
+          // The page changes after the deletion: pending until it has (§18.5).
+          isPending={deleteOrganization.isPending || deleteOrganization.isSuccess}
           pendingMessage={t('deleting')}
           onConfirm={() =>
             deleteOrganization.mutate(organization, {
@@ -88,7 +89,10 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
               onError: showError,
             })
           }
-          onClose={() => setIsDeleting(false)}
+          onClose={() => {
+            setIsDeleting(false);
+            deleteOrganization.reset();
+          }}
         />
       )}
     </Section>

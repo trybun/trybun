@@ -175,6 +175,7 @@ describe('AccountActions', () => {
 
       await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'));
       expect(document.activeElement).toBe(button);
+      expect(button).toHaveProperty('textContent', confirm);
       expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe(message);
       answer.resolve({ data: {}, response: new Response(null, { status: 200 }) });
       await waitFor(() =>

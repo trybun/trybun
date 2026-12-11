@@ -94,6 +94,8 @@ export function PendingInvitationList({
   const revoke = useRevokeInvitation();
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [newLink, setNewLink] = useState<IssuedInvitation | null>(null);
+  // The mutation the open confirmation sends.
+  const confirming = pending?.kind === 'resend' ? resend : revoke;
 
   // An invitation is named by its address; an account without one by the person's name.
   const emailOf = (invitation: Invitation) => invitation.user.email ?? personName(invitation.user);
@@ -210,7 +212,8 @@ export function PendingInvitationList({
           confirmLabel={pending.kind === 'resend' ? t('resendConfirm') : t('revokeConfirm')}
           cancelLabel={t('cancel')}
           isDestructive={pending.kind === 'revoke'}
-          isPending={resend.isPending || revoke.isPending}
+          // Pending only for its own invitation: one cancelled while sent may still be under way.
+          isPending={confirming.isPending && confirming.variables === pending.invitation.id}
           pendingMessage={pending.kind === 'resend' ? t('resending') : t('revoking')}
           onConfirm={() => confirm(pending)}
           onClose={() => setPending(null)}
