@@ -162,7 +162,7 @@ export function ProjectGeneralForm({ project }: { project: Project }) {
         <Button
           type="submit"
           className="w-full md:w-fit"
-          pending={form.formState.isSubmitting}
+          pending={updateProject.isPending}
           pendingMessage={t('general.saving')}
         >
           {t('general.save')}

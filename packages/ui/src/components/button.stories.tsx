@@ -253,8 +253,9 @@ export const Pending: Story = {
     await expect(save).toHaveFocus();
     await expect(save).toHaveAccessibleName('Save');
     await expect(announcer()).toHaveTextContent('Saving…');
-    // Dimmed to 65 %, so the label keeps a contrast of 4.5:1 – after the transition of the button.
-    await waitFor(() => expect(getComputedStyle(save).opacity).toBe('0.65'));
+    // Dimmed to 80 %, where every variant keeps a contrast of 4.5:1 (ADR 0018) – after the
+    // transition of the button.
+    await waitFor(() => expect(getComputedStyle(save).opacity).toBe('0.8'));
     const spinner = save.querySelector('[data-slot="button-spinner"]');
     await expect(spinner).toHaveAttribute('aria-hidden', 'true');
     // The spinner turns only without reduced motion.
@@ -263,7 +264,9 @@ export const Pending: Story = {
 
     await userEvent.keyboard('{Enter}');
     await userEvent.keyboard(' ');
-    // Pressed through the pointer events of the button, which a pending button does not take.
+    // A click reaches the button, which keeps the focus and does nothing (#741).
+    await userEvent.dblClick(save);
+    await expect(save).toHaveFocus();
     save.click();
     await userEvent.click(canvas.getByRole('textbox', { name: 'Name' }));
     await userEvent.keyboard('{Enter}');
@@ -329,5 +332,23 @@ export const PendingWithIcon: Story = {
         centre(canvas.getByRole('button', { name })),
       );
     }
+  },
+};
+
+// A button that is unavailable for another reason as well – a ticket that another change holds –
+// is still pending: it keeps the focus and shows the spinner. Neither it nor any other
+// `aria-disabled` button shows a hover.
+export const PendingAndDisabled: Story = {
+  args: { disabled: true, pending: true, pendingMessage: 'Saving…' },
+  play: async ({ canvas, userEvent }) => {
+    const save = canvas.getByRole('button', { name: 'Save' });
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await expect(save).not.toBeDisabled();
+    await expect(save.querySelector('[data-slot="button-spinner"]')).not.toBeNull();
+    await userEvent.tab();
+    await expect(save).toHaveFocus();
+    const fill = getComputedStyle(save).backgroundColor;
+    await userEvent.hover(save);
+    await expect(getComputedStyle(save).backgroundColor).toBe(fill);
   },
 };

@@ -153,8 +153,13 @@ function DescriptionForm({
   const isDirty = form.formState.isDirty;
   const leaving = useUnsavedChanges(isDirty);
   const [isDiscarding, setIsDiscarding] = useState(false);
+  // A save sends the description, then the new attachments: pending from the first request to the
+  // last, without the moment between them that the two mutations show (§18.5), and not during the
+  // validation that `isSubmitting` covers.
+  const [isSaving, setIsSaving] = useState(false);
 
   const submit = form.handleSubmit(async ({ description, attachmentIds }) => {
+    setIsSaving(true);
     try {
       // The ticket of the latest render: after a refused save, its version is the current one.
       if (description !== ticket.description) {
@@ -166,10 +171,11 @@ function DescriptionForm({
       onClose();
     } catch (error) {
       form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
+    } finally {
+      setIsSaving(false);
     }
   });
   const rootError = form.formState.errors.root;
-  const isSaving = form.formState.isSubmitting;
   // A change of another field sends the version this save would send too (412).
   const isChanging = useIsTicketChanging(ticket.id);
 

@@ -222,7 +222,7 @@ export function AdministratorForm({
       <Button
         type="submit"
         className="w-full md:w-fit"
-        pending={form.formState.isSubmitting}
+        pending={createAdministrator.isPending}
         pendingMessage={t('submitting')}
       >
         {t('submit')}

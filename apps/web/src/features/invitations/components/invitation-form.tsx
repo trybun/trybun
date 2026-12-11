@@ -299,7 +299,7 @@ export function InvitationForm({
         isDisabled={
           target === null || (parsedEmail.success && (!preview.isSuccess || preview.isFetching))
         }
-        isPending={form.formState.isSubmitting}
+        isPending={createInvitation.isPending}
         label={isGrant ? t('grant') : t('invite')}
         pendingMessage={isGrant ? t('granting') : t('inviting')}
       />

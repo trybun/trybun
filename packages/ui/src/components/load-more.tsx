@@ -92,9 +92,9 @@ type Place =
  * - A read that another read of the list cancelled is decided when that read has ended, by what it
  *   brought – its promise settles then: until then the button takes no press, so nothing tells
  *   the person to press it.
- * - The button is dimmed while it takes no press, to 65 %: its text keeps a contrast of 4.5:1
- *   (5.17:1 on the light theme), as it stays focusable and WCAG has not decided whether such a
- *   control is "inactive" (w3c/wcag#5053).
+ * - The button is dimmed while it takes no press, to the 80 % of every `aria-disabled` `Button`:
+ *   its text keeps a contrast of 4.5:1, as it stays focusable and WCAG has not decided whether
+ *   such a control is "inactive" (w3c/wcag#5053; ADR 0018).
  * - `isPaused`: a read of the list waits for the network (the browser is offline). The read of a
  *   press is then still under way – the button keeps saying so and takes no press – and the
  *   status says that loading resumes with the connection, as a list says in place of its first
@@ -262,10 +262,7 @@ function LoadMore({
           data-slot="load-more"
           type="button"
           variant="outline"
-          className={cn(
-            'w-full aria-disabled:pointer-events-none aria-disabled:opacity-65 md:w-fit',
-            className,
-          )}
+          className={cn('w-full md:w-fit', className)}
           disabled={isReading || isUndecided || isBusy || !hasNextPage}
           focusableWhenDisabled
           onFocus={() => setHasFocus(true)}

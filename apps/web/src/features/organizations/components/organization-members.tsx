@@ -160,7 +160,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
           <Button
             type="submit"
             className="w-full md:mt-6 md:w-fit"
-            pending={form.formState.isSubmitting || addMember.isPending}
+            pending={addMember.isPending}
             pendingMessage={t('adding')}
           >
             <UserPlusIcon aria-hidden />

@@ -210,7 +210,7 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
       <Button
         type="submit"
         className="w-full md:w-fit"
-        pending={form.formState.isSubmitting}
+        pending={updateCurrentUser.isPending}
         pendingMessage={t('saving')}
       >
         {t('save')}

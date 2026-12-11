@@ -294,7 +294,7 @@ export function AccountForm({
         rootError={form.formState.errors.root}
         cancelLabel={t('members.cancel')}
         isDisabled={!isChosenShown}
-        isPending={form.formState.isSubmitting}
+        isPending={addMember.isPending}
         label={t('members.submit')}
         pendingMessage={t('members.adding')}
       />

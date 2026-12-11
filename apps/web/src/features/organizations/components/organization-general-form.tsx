@@ -78,7 +78,7 @@ export function OrganizationGeneralForm({ organization }: { organization: Organi
           type="submit"
           variant="outline"
           className="w-full md:mt-6 md:w-fit"
-          pending={form.formState.isSubmitting}
+          pending={updateOrganization.isPending}
           pendingMessage={t('saving')}
         >
           {t('save')}

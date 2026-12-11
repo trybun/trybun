@@ -85,6 +85,8 @@ export function NewOrganizationDialog() {
         setIsOpen(open);
         if (!open) {
           form.reset();
+          // A dialog closed before its page has replaced it is not pending when it opens again.
+          createOrganization.reset();
         }
       }}
     >
@@ -150,7 +152,8 @@ export function NewOrganizationDialog() {
             </DialogClose>
             <Button
               type="submit"
-              pending={form.formState.isSubmitting}
+              // Pending until the page of the new record has replaced the dialog.
+              pending={createOrganization.isPending || createOrganization.isSuccess}
               pendingMessage={t('submitting')}
             >
               {t('submit')}
