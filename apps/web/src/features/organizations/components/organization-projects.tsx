@@ -42,6 +42,8 @@ export function OrganizationProjects({ organization }: { organization: Organizat
   const removeProject = useUpdateOrganization();
   // Both send the whole set with the version: one change at a time.
   const isChanging = addProject.isPending || removeProject.isPending;
+  // The project whose Remove was pressed: the set that is sent does not name it.
+  const [removing, setRemoving] = useState<string | null>(null);
   const canManage = organization.allowedActions.includes('manage_projects');
   const activeProjects = useInfiniteQuery({
     ...projectsQueryOptions(browserApiClient, 'active'),
@@ -74,6 +76,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
           onSuccess?.();
         },
         onError: showError,
+        onSettled: () => setRemoving(null),
       },
     );
 
@@ -102,13 +105,17 @@ export function OrganizationProjects({ organization }: { organization: Organizat
                   variant="outline"
                   aria-label={t('removeOf', { name: project.name })}
                   disabled={isChanging}
-                  onClick={() =>
+                  // Pending only in the row of the project that is removed.
+                  pending={removeProject.isPending && removing === project.id}
+                  pendingMessage={t('removing')}
+                  onClick={() => {
+                    setRemoving(project.id);
                     change(
                       removeProject,
                       projectIds.filter((id) => id !== project.id),
                       t('removed', { name: project.name }),
-                    )
-                  }
+                    );
+                  }}
                 >
                   {t('remove')}
                 </Button>

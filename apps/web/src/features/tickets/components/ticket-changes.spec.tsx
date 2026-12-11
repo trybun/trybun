@@ -10,6 +10,7 @@ import { problem, ticketResponse } from '../../../../test/factories/ticket.facto
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 import type { PersonReference } from '@trybun/contracts/users';
 import { personReference } from '../../../../test/factories/person.factory.js';
+import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -626,6 +627,33 @@ describe('assignee', () => {
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[0]?.init).toMatchObject({
       body: { assigneeId: ANNA.id },
     });
+    expect(await screen.findByRole('button', { name: 'Unassign me' })).toBeDefined();
+  });
+
+  it('assigns to me pending with the focus (§18.5)', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse({ assignee: null, allowedActions: ['read', 'update', 'assign_self'] }));
+    const reply = fake.hold('PATCH /api/v1/tickets/{ticketId}');
+    renderView();
+    renderAnnouncer();
+
+    const assign = await screen.findByRole('button', { name: 'Assign to me' });
+    await user.click(assign);
+
+    await expectPending(assign, 'Assign to me', 'Assigning…');
+    // The change ends only with the reads after it; the answer is in the cache before.
+    const assigned = ticketResponse({
+      assignee: ANNA,
+      allowedActions: ['read', 'update', 'assign_self'],
+    });
+    const reads = fake.callsTo('GET /api/v1/tickets/{ticketId}/timeline').length;
+    const readsAfter = fake.hold('GET /api/v1/tickets/{ticketId}/timeline');
+    reply({ data: assigned });
+    await waitFor(() =>
+      expect(fake.callsTo('GET /api/v1/tickets/{ticketId}/timeline').length).toBeGreaterThan(reads),
+    );
+    await expectPending(assign, 'Assign to me', 'Assigning…');
+    readsAfter({ data: { items: [], nextCursor: null } });
     expect(await screen.findByRole('button', { name: 'Unassign me' })).toBeDefined();
   });
 

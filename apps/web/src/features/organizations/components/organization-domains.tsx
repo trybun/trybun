@@ -15,6 +15,7 @@ import { Text } from '@trybun/ui/components/text';
 import { toast } from '@trybun/ui/components/toast';
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
@@ -39,6 +40,8 @@ export function OrganizationDomains({ organization }: { organization: Organizati
   const removeDomain = useUpdateOrganization();
   // Both send the whole set with the version: one change at a time.
   const isChanging = addDomain.isPending || removeDomain.isPending;
+  // The domain whose Remove was pressed: the set that is sent does not name it.
+  const [removing, setRemoving] = useState<string | null>(null);
   const canUpdate = organization.allowedActions.includes('update');
   const form = useForm<AddDomainValues>({
     resolver: zodResolver(addDomainSchema, FORM_ERROR_MAP),
@@ -66,7 +69,8 @@ export function OrganizationDomains({ organization }: { organization: Organizati
     }
   });
 
-  const remove = (domain: string) =>
+  const remove = (domain: string) => {
+    setRemoving(domain);
     removeDomain.mutate(
       {
         organization,
@@ -75,8 +79,10 @@ export function OrganizationDomains({ organization }: { organization: Organizati
       {
         onSuccess: () => toast.add({ title: t('removed', { domain }), type: 'success' }),
         onError: showError,
+        onSettled: () => setRemoving(null),
       },
     );
+  };
 
   return (
     <Section
@@ -100,6 +106,9 @@ export function OrganizationDomains({ organization }: { organization: Organizati
                   variant="outline"
                   aria-label={t('removeOf', { domain })}
                   disabled={isChanging}
+                  // Pending only in the row of the domain that is removed.
+                  pending={removeDomain.isPending && removing === domain}
+                  pendingMessage={t('removing')}
                   onClick={() => remove(domain)}
                 >
                   {t('remove')}

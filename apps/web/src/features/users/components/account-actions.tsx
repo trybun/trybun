@@ -55,6 +55,8 @@ export function AccountActions({ user, name }: { user: User; name: string }) {
         },
       },
     );
+  const sent = changeAccount.isPending ? changeAccount.variables.change : undefined;
+  const direct = sent === 'reactivate' || sent === 'grant_admin' ? sent : undefined;
   const request = (change: AccountChange) => {
     if (change === 'deactivate' || change === 'revoke_admin') {
       setConfirming(change);
@@ -67,7 +69,16 @@ export function AccountActions({ user, name }: { user: User; name: string }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button variant="ghost" size="icon" />}
+          // A change without a confirmation is under way at the trigger, to which the menu returns
+          // the focus: a pending `Button` keeps it (§18.5); a confirmed one is shown by its dialog.
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              pending={direct !== undefined}
+              pendingMessage={direct === 'grant_admin' ? t('grantingAdmin') : t('reactivating')}
+            />
+          }
           aria-label={t('actionsOf', { name })}
           disabled={changeAccount.isPending}
         >

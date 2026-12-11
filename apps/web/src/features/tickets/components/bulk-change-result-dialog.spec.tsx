@@ -35,6 +35,7 @@ describe('BulkChangeResultDialog', () => {
         unchanged={[CONFLICT]}
         left={0}
         isRetrying={false}
+        isBusy={false}
         onRetry={onRetry}
         onClose={() => undefined}
       />,
@@ -55,6 +56,7 @@ describe('BulkChangeResultDialog', () => {
         unchanged={[]}
         left={1}
         isRetrying={false}
+        isBusy={false}
         onRetry={() => undefined}
         onClose={() => undefined}
       />,
