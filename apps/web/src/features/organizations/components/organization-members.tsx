@@ -235,6 +235,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
           confirmLabel={t('moveConfirm')}
           cancelLabel={t('cancel')}
           isPending={addMember.isPending}
+          pendingMessage={t('moving')}
           onConfirm={() =>
             void add(pendingMove, true)
               .catch(showError)

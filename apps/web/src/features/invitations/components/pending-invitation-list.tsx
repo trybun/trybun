@@ -211,6 +211,7 @@ export function PendingInvitationList({
           cancelLabel={t('cancel')}
           isDestructive={pending.kind === 'revoke'}
           isPending={resend.isPending || revoke.isPending}
+          pendingMessage={pending.kind === 'resend' ? t('resending') : t('revoking')}
           onConfirm={() => confirm(pending)}
           onClose={() => setPending(null)}
         />

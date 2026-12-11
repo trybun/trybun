@@ -641,21 +641,24 @@ describe('AccountInvitations', () => {
 describe('PendingInvitationList', () => {
   function renderList(onLoadMore = vi.fn(), hasNextPage = false) {
     return renderInApp(
-      <PendingInvitationList
-        aria-label="Pending"
-        invitations={[invitation()] as never}
-        titleOf={(item) => item.user.email ?? ''}
-        detailOf={() => 'Developer'}
-        paging={{
-          hasNextPage,
-          isFetching: false,
-          isFetchingNextPage: false,
-          isPaused: false,
-          error: null,
-          headingLevel: 4,
-          onLoadMore,
-        }}
-      />,
+      <>
+        <PendingInvitationList
+          aria-label="Pending"
+          invitations={[invitation()] as never}
+          titleOf={(item) => item.user.email ?? ''}
+          detailOf={() => 'Developer'}
+          paging={{
+            hasNextPage,
+            isFetching: false,
+            isFetchingNextPage: false,
+            isPaused: false,
+            error: null,
+            headingLevel: 4,
+            onLoadMore,
+          }}
+        />
+        <Announcer />
+      </>,
     );
   }
 
@@ -717,12 +720,14 @@ describe('PendingInvitationList', () => {
       route: 'POST /api/v1/invitations/{invitationId}/revocation',
       open: 'Revoke the invitation of new@acme.com',
       confirm: 'Revoke',
+      pendingMessage: 'Revoking…',
     },
     {
       action: 'Copy new link',
       route: 'POST /api/v1/invitations/{invitationId}/resending',
       open: 'Copy a new link for new@acme.com',
       confirm: 'Create new link',
+      pendingMessage: 'Creating the link…',
     },
   ];
   const problem = (status: number, code: string) => ({
@@ -746,6 +751,27 @@ describe('PendingInvitationList', () => {
       expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })),
     );
   }
+
+  it.each(actions)(
+    'keeps $confirm with the focus while it is sent, and says so (§18.5)',
+    async ({ open, confirm, pendingMessage }) => {
+      const answer = Promise.withResolvers<unknown>();
+      fake.client.POST.mockImplementationOnce(() => answer.promise as never);
+      const events = userEvent.setup();
+      const { container } = renderList();
+
+      await events.click(screen.getByRole('button', { name: open }));
+      const button = within(await screen.findByRole('dialog')).getByRole('button', {
+        name: confirm,
+      });
+      await events.click(button);
+
+      await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'));
+      expect(document.activeElement).toBe(button);
+      expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe(pendingMessage);
+      answer.resolve({ data: {}, response: new Response(null, { status: 500 }) });
+    },
+  );
 
   describe.each(actions)('a refused $action', (action) => {
     it.each([

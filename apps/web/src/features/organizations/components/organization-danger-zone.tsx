@@ -74,10 +74,11 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
         <LazyConfirmDialog
           title={t('deleteTitle', { name: organization.name })}
           description={t('deleteDescription')}
-          confirmLabel={deleteOrganization.isPending ? t('deleting') : t('deleteConfirm')}
+          confirmLabel={t('deleteConfirm')}
           cancelLabel={t('cancel')}
           isDestructive
           isPending={deleteOrganization.isPending}
+          pendingMessage={t('deleting')}
           onConfirm={() =>
             deleteOrganization.mutate(organization, {
               onSuccess: () => {

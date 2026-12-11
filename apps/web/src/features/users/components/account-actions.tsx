@@ -96,15 +96,12 @@ export function AccountActions({ user, name }: { user: User; name: string }) {
             confirming === 'deactivate' ? t('deactivateDescription') : t('revokeAdminDescription')
           }
           confirmLabel={
-            confirming === 'deactivate'
-              ? changeAccount.isPending
-                ? t('deactivating')
-                : t('deactivateConfirm')
-              : t('revokeAdminConfirm')
+            confirming === 'deactivate' ? t('deactivateConfirm') : t('revokeAdminConfirm')
           }
           cancelLabel={t('cancel')}
           isDestructive
           isPending={changeAccount.isPending}
+          pendingMessage={confirming === 'deactivate' ? t('deactivating') : t('revokingAdmin')}
           onConfirm={() => apply(confirming)}
           onClose={() => setConfirming(null)}
         />

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useRef, useState } from 'react';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
+import { Announcer } from './announcer.js';
 import { ConfirmDialog } from './confirm-dialog.js';
 
 const meta = {
@@ -87,17 +88,52 @@ export const Destructive: Story = {
   },
 };
 
-// While the change is made, or while its condition is not met, it cannot be confirmed.
+/** The live region of the page, which the root layout renders (`Announcer`). */
+const announcer = () => document.querySelector<HTMLElement>('[data-slot="announcer"]');
+
+// While the change is made, the confirmation is a pending `Button` (§18.5): its label stays, a
+// spinner stands before it, it keeps the focus and takes no second press, and what is under way
+// goes to the announcer of the page – which Base UI leaves outside the `aria-hidden` of the dialog.
 export const Pending: Story = {
-  args: { isPending: true },
-  play: async ({ args }) => {
+  render: (args) => {
+    function Place() {
+      const [isPending, setIsPending] = useState(false);
+      return (
+        <>
+          <Announcer />
+          <ConfirmDialog
+            {...args}
+            isPending={isPending}
+            pendingMessage="Removing…"
+            onConfirm={() => {
+              args.onConfirm();
+              setIsPending(true);
+            }}
+          />
+        </>
+      );
+    }
+    return <Place />;
+  },
+  play: async ({ args, userEvent }) => {
     const dialog = await screen.findByRole('dialog');
     const confirm = within(dialog).getByRole('button', { name: 'Remove' });
-    await expect(confirm).toBeDisabled();
+    await expect(announcer()).toBeEmptyDOMElement();
+
+    await userEvent.click(confirm);
+
+    await expect(confirm).toHaveAttribute('aria-disabled', 'true');
+    await expect(confirm).toBeEnabled();
+    await expect(confirm).toHaveFocus();
+    await expect(confirm).toHaveAccessibleName('Remove');
+    await expect(confirm.querySelector('[data-slot="button-spinner"]')).not.toBeNull();
+    await expect(announcer()).toHaveTextContent('Removing…');
+    await expect(announcer()).not.toHaveAttribute('aria-hidden');
+    // Neither a click nor a key confirms again; Cancel still answers.
+    await userEvent.click(confirm);
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onConfirm).toHaveBeenCalledTimes(1);
     await expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeEnabled();
-    // A press on the disabled button confirms nothing.
-    confirm.click();
-    await expect(args.onConfirm).not.toHaveBeenCalled();
   },
 };
 

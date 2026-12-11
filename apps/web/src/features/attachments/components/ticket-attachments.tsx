@@ -109,6 +109,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
           cancelLabel={t('cancel')}
           isDestructive
           isPending={deleteAttachment.isPending}
+          pendingMessage={t('deleting')}
           finalFocus={heading}
           onConfirm={() => confirmDelete(pending)}
           onClose={() => setPending(null)}

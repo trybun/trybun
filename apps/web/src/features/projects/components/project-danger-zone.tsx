@@ -94,10 +94,11 @@ export function ProjectDangerZone({ project }: { project: Project }) {
         <LazyConfirmDialog
           title={t('deleteTitle', { name: project.name })}
           description={t('deleteDescription')}
-          confirmLabel={deleteProject.isPending ? t('deleting') : t('deleteConfirm')}
+          confirmLabel={t('deleteConfirm')}
           cancelLabel={t('cancel')}
           isDestructive
           isPending={deleteProject.isPending}
+          pendingMessage={t('deleting')}
           isConfirmDisabled={typedKey !== project.key}
           onConfirm={() =>
             deleteProject.mutate(project, {

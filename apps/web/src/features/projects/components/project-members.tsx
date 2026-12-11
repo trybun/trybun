@@ -213,6 +213,7 @@ export function ProjectMembers({ project }: { project: Project }) {
           cancelLabel={t('members.cancel')}
           isDestructive={pending.kind === 'remove'}
           isPending={removeMember.isPending}
+          pendingMessage={t('members.removing')}
           onConfirm={() => confirm(pending)}
           onClose={() => setPending(null)}
         />

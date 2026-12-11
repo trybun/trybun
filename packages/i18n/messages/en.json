@@ -168,6 +168,7 @@
       "removeOf": "Remove {name}",
       "removeTitle": "Remove {name} from the project?",
       "removeConfirm": "Remove",
+      "removing": "Removing…",
       "demoteTitle": "Make {name} a Developer?",
       "demoteConfirm": "Change role",
       "lastManagerWarning": "This project will have no Project manager. The Administrator covers the role.",
@@ -292,6 +293,7 @@
       "moveTitle": "Move {email} to this organization?",
       "moveDescription": "This person already belongs to another organization. Moving them changes which tickets they can see.",
       "moveConfirm": "Move",
+      "moving": "Moving…",
       "cancel": "Cancel"
     },
     "danger": {
@@ -695,6 +697,7 @@
     "deleteTitle": "Delete {name}?",
     "deleteDescription": "The file is deleted for everyone and cannot be restored.",
     "deleteConfirm": "Delete",
+    "deleting": "Deleting…",
     "cancel": "Cancel",
     "deleted": "File {name} deleted",
     "unavailable": "File {name} is no longer available"
@@ -730,7 +733,8 @@
     "deleteDialog": {
       "title": "Delete this comment?",
       "description": "The comment, its earlier versions and its files are deleted. This cannot be undone.",
-      "confirm": "Delete"
+      "confirm": "Delete",
+      "deleting": "Deleting…"
     },
     "discard": {
       "title": "Discard your changes?",
@@ -791,6 +795,7 @@
       "revokeAdminTitle": "Revoke the Administrator role of {name}?",
       "revokeAdminDescription": "The person can no longer open the Administrator panel or manage every project.",
       "revokeAdminConfirm": "Revoke role",
+      "revokingAdmin": "Revoking the role…",
       "cancel": "Cancel",
       "deactivated": "{name} is deactivated.",
       "reactivated": "{name} is reactivated.",
@@ -897,9 +902,11 @@
       "resendTitle": "Create a new link for {email}?",
       "resendDescription": "The old link stops working. The new link is valid for {days} days.",
       "resendConfirm": "Create new link",
+      "resending": "Creating the link…",
       "revokeTitle": "Revoke the invitation of {email}?",
       "revokeDescription": "The link stops working. You can invite the person again later.",
       "revokeConfirm": "Revoke",
+      "revoking": "Revoking…",
       "revoked": "Invitation revoked",
       "newLinkTitle": "New invitation link",
       "newLinkDescription": "Copy the link and send it to {email}.",

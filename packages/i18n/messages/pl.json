@@ -168,6 +168,7 @@
       "removeOf": "Usuń: {name}",
       "removeTitle": "Usunąć z projektu: {name}?",
       "removeConfirm": "Usuń",
+      "removing": "Usuwanie…",
       "demoteTitle": "Zmienić rolę na Developer: {name}?",
       "demoteConfirm": "Zmień rolę",
       "lastManagerWarning": "Projekt nie będzie miał kierownika projektu. Tę rolę przejmuje Administrator.",
@@ -292,6 +293,7 @@
       "moveTitle": "Przenieść {email} do tej organizacji?",
       "moveDescription": "Ta osoba należy już do innej organizacji. Przeniesienie zmienia zgłoszenia, które widzi.",
       "moveConfirm": "Przenieś",
+      "moving": "Przenoszenie…",
       "cancel": "Anuluj"
     },
     "danger": {
@@ -695,6 +697,7 @@
     "deleteTitle": "Usunąć {name}?",
     "deleteDescription": "Plik zostanie usunięty dla wszystkich i nie będzie można go przywrócić.",
     "deleteConfirm": "Usuń",
+    "deleting": "Usuwanie…",
     "cancel": "Anuluj",
     "deleted": "Usunięto plik {name}",
     "unavailable": "Plik {name} nie jest już dostępny"
@@ -730,7 +733,8 @@
     "deleteDialog": {
       "title": "Usunąć ten komentarz?",
       "description": "Komentarz, jego wcześniejsze wersje i pliki zostaną usunięte. Tego nie można cofnąć.",
-      "confirm": "Usuń"
+      "confirm": "Usuń",
+      "deleting": "Usuwanie…"
     },
     "discard": {
       "title": "Odrzucić zmiany?",
@@ -791,6 +795,7 @@
       "revokeAdminTitle": "Odebrać rolę Administratora: {name}?",
       "revokeAdminDescription": "Ta osoba nie otworzy już panelu Administratora ani nie będzie zarządzać wszystkimi projektami.",
       "revokeAdminConfirm": "Odbierz rolę",
+      "revokingAdmin": "Odbieranie roli…",
       "cancel": "Anuluj",
       "deactivated": "Konto {name} jest dezaktywowane.",
       "reactivated": "Konto {name} jest znowu aktywne.",
@@ -897,9 +902,11 @@
       "resendTitle": "Utworzyć nowy link dla {email}?",
       "resendDescription": "Stary link przestanie działać. Nowy link jest ważny {days} dni.",
       "resendConfirm": "Utwórz nowy link",
+      "resending": "Tworzenie linku…",
       "revokeTitle": "Odwołać zaproszenie dla {email}?",
       "revokeDescription": "Link przestanie działać. Możesz później zaprosić tę osobę ponownie.",
       "revokeConfirm": "Odwołaj",
+      "revoking": "Odwoływanie…",
       "revoked": "Zaproszenie odwołane",
       "newLinkTitle": "Nowy link z zaproszeniem",
       "newLinkDescription": "Skopiuj link i wyślij go na adres {email}.",
