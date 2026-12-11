@@ -1,8 +1,8 @@
 # 0018 – Buttons that take no press are dimmed to 80 %
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-11
-- Deciders: the maintainer (`@dtk7c2`), who chose 80 % for every such button on 2026-12-11 ([decisions on the review of #741](https://github.com/trybun/trybun/pull/741#issuecomment-7616312456))
+- Deciders: the maintainer (`@dtk7c2`), who chose 80 % for every such button on 2026-12-11 ([decisions on the review of #741](https://github.com/trybun/trybun/pull/741#issuecomment-7616312456)), and accepted this record after the QA of #741 on 2026-12-11
 - Specification: [§18.2](../spec/18-code-patterns.md#182-quick-reference), [§18.5](../spec/18-code-patterns.md#185-web-application) ("A pending action", "The end of a paged list"), [§13.4](../spec/13-non-functional.md)
 - Pull request: [#741](https://github.com/trybun/trybun/pull/741)
 
