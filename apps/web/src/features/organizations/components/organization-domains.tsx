@@ -100,6 +100,12 @@ export function OrganizationDomains({ organization }: { organization: Organizati
                   variant="outline"
                   aria-label={t('removeOf', { domain })}
                   disabled={isChanging}
+                  // Pending only in the row of the domain that is removed.
+                  pending={
+                    removeDomain.isPending &&
+                    !removeDomain.variables.input.domains?.includes(domain)
+                  }
+                  pendingMessage={t('removing')}
                   onClick={() => remove(domain)}
                 >
                   {t('remove')}

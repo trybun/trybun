@@ -228,7 +228,9 @@ function NewCommentForm({
         <Button
           type="submit"
           className="w-full md:w-fit"
-          disabled={form.formState.isSubmitting || attachments.isUploading}
+          disabled={attachments.isUploading}
+          pending={addComment.isPending}
+          pendingMessage={t('sending')}
         >
           {!isTeam ? t('submit') : isNote ? t('submitInternal') : t('submitPublic')}
         </Button>

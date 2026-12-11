@@ -77,6 +77,9 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
   }
   if (ticket.allowedActions.includes('assign_self') && me !== undefined) {
     const isMine = current?.id === me;
+    // Pending while the change this button sends – or its Undo – is under way.
+    const isAssigning =
+      change.isPending && change.variables?.input.assigneeId === (isMine ? null : me);
     return (
       <div className="flex flex-col items-start gap-2">
         <span>{currentName}</span>
@@ -85,6 +88,8 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
           variant="outline"
           className="w-full lg:w-fit"
           disabled={isChanging}
+          pending={isAssigning}
+          pendingMessage={isMine ? t('view.unassigning') : t('view.assigning')}
           onClick={() =>
             isMine
               ? assign(null, '')

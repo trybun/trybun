@@ -180,10 +180,12 @@
     },
     "danger": {
       "archive": "Archive project",
+      "archiving": "Archiving…",
       "archiveDescription": "The project becomes read-only for everyone, the Administrator included, until it is unarchived.",
       "archived": "Project archived",
       "undo": "Undo",
       "unarchive": "Unarchive project",
+      "unarchiving": "Unarchiving…",
       "unarchiveDescription": "The project can be changed again.",
       "unarchived": "Project unarchived",
       "delete": "Delete project",
@@ -253,6 +255,7 @@
       "domainRequired": "Enter a domain",
       "adding": "Adding…",
       "remove": "Remove",
+      "removing": "Removing…",
       "removeOf": "Remove {domain}",
       "added": "{domain} added",
       "removed": "{domain} removed"
@@ -268,6 +271,7 @@
       "add": "Add project",
       "adding": "Adding…",
       "remove": "Remove",
+      "removing": "Removing…",
       "removeOf": "Remove {name}",
       "added": "{name} added",
       "removed": "{name} removed",
@@ -286,6 +290,7 @@
       "added": "{name} added to the organization",
       "alreadyMember": "{name} is already a member",
       "remove": "Remove",
+      "removing": "Removing…",
       "removeOf": "Remove {name}",
       "removed": "{name} removed from the organization",
       "undo": "Undo",
@@ -299,6 +304,7 @@
     "danger": {
       "title": "Danger zone",
       "archive": "Archive organization",
+      "archiving": "Archiving…",
       "archiveDescription": "The organization becomes read-only until it is unarchived. Its e-mail domains stay reserved.",
       "archived": "Organization archived",
       "undo": "Undo",
@@ -356,7 +362,8 @@
       "answers": {
         "solved": "Yes, solved",
         "not_solved": "No, still a problem"
-      }
+      },
+      "sending": "Sending…"
     },
     "types": {
       "bug": "Bug",
@@ -389,10 +396,12 @@
       "sharingRefused": "Sharing refused",
       "refusalReasonInTimeline": "The reason is in the timeline.",
       "share": "Share with all customers",
+      "sharing": "Sharing…",
       "shareTitle": "Share {identifier} with all customers?",
       "shareDescription": "Check that the description and attachments contain no data identifying the customer.",
       "shared": "Shared with all customers",
       "refuse": "Refuse",
+      "refusing": "Refusing…",
       "refuseTitle": "Refuse to share {identifier}?",
       "refuseDescription": "The ticket stays visible as it is now.",
       "reason": "Reason",
@@ -458,7 +467,9 @@
         "cancel": "Keep editing"
       },
       "assignToMe": "Assign to me",
+      "assigning": "Assigning…",
       "unassignMe": "Unassign me",
+      "unassigning": "Unassigning…",
       "people": "People",
       "searchPeople": "Search by name or GitHub login",
       "loadingPeople": "Loading…",
@@ -479,6 +490,7 @@
       "assignee": "Assignee",
       "assignToMe": "Assign to me",
       "submit": "Create ticket",
+      "submitting": "Creating…",
       "cancel": "Cancel",
       "created": "Ticket {identifier} created"
     },
@@ -533,13 +545,15 @@
       "reason": "Reason",
       "reasonRequired": "Enter the reason for the rejection",
       "rejectConfirm": "Reject ticket",
+      "rejecting": "Rejecting…",
       "duplicateTitle": "Mark {identifier} as a duplicate",
       "duplicateDescription": "Enter the identifier of the original ticket in this project, e.g. ERP-7 or just 7.",
       "original": "Original ticket",
       "originalFound": "{identifier} · {title}",
       "originalNotFound": "There is no ticket {identifier} in this project.",
       "originalInvalid": "Enter an identifier such as ERP-7.",
-      "duplicateConfirm": "Mark as duplicate"
+      "duplicateConfirm": "Mark as duplicate",
+      "markingDuplicate": "Marking as duplicate…"
     },
     "list": {
       "title": "Tickets",
@@ -719,6 +733,7 @@
     "submit": "Comment",
     "submitInternal": "Add internal note",
     "submitPublic": "Comment publicly",
+    "sending": "Sending…",
     "closed": "This ticket is closed for comments.",
     "createNewTicket": "Create a new ticket",
     "internalNote": "Internal note",
@@ -729,6 +744,7 @@
     "delete": "Delete",
     "redact": "Redact",
     "save": "Save",
+    "saving": "Saving…",
     "cancel": "Cancel",
     "deleteDialog": {
       "title": "Delete this comment?",
@@ -756,6 +772,7 @@
       "text": "New text",
       "versions": "Earlier versions to delete",
       "confirm": "Redact",
+      "redacting": "Redacting…",
       "loadAll": "List every earlier version before redacting, so none is kept by mistake."
     },
     "descriptionHistory": "Description history",
@@ -786,7 +803,9 @@
       "loading": "Loading accounts…",
       "deactivate": "Deactivate",
       "reactivate": "Reactivate",
+      "reactivating": "Reactivating…",
       "grantAdmin": "Grant Administrator role",
+      "grantingAdmin": "Granting the role…",
       "revokeAdmin": "Revoke Administrator role",
       "deactivateTitle": "Deactivate {name}?",
       "deactivateDescription": "The person is signed out on every device at once and cannot sign in again until the account is reactivated. Their pending invitations are revoked. Their access to projects and organizations is kept.",
@@ -1019,6 +1038,7 @@
       "description": "Description",
       "placeholder": "What happened?\nWhat did you expect?\nHow can we reproduce it?",
       "submit": "Submit",
+      "submitting": "Sending…",
       "cancel": "Cancel",
       "created": "Ticket {identifier} created"
     },

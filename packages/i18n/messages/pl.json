@@ -180,10 +180,12 @@
     },
     "danger": {
       "archive": "Zarchiwizuj projekt",
+      "archiving": "Archiwizowanie…",
       "archiveDescription": "Projekt stanie się tylko do odczytu dla wszystkich, także dla Administratora, dopóki nie zostanie przywrócony z archiwum.",
       "archived": "Projekt zarchiwizowany",
       "undo": "Cofnij",
       "unarchive": "Przywróć projekt z archiwum",
+      "unarchiving": "Przywracanie…",
       "unarchiveDescription": "Projekt będzie można znów zmieniać.",
       "unarchived": "Projekt przywrócony z archiwum",
       "delete": "Usuń projekt",
@@ -253,6 +255,7 @@
       "domainRequired": "Podaj domenę",
       "adding": "Dodawanie…",
       "remove": "Usuń",
+      "removing": "Usuwanie…",
       "removeOf": "Usuń: {domain}",
       "added": "Dodano: {domain}",
       "removed": "Usunięto: {domain}"
@@ -268,6 +271,7 @@
       "add": "Dodaj projekt",
       "adding": "Dodawanie…",
       "remove": "Usuń",
+      "removing": "Usuwanie…",
       "removeOf": "Usuń: {name}",
       "added": "Dodano: {name}",
       "removed": "Usunięto: {name}",
@@ -286,6 +290,7 @@
       "added": "Dodano do organizacji: {name}",
       "alreadyMember": "Już jest członkiem: {name}",
       "remove": "Usuń",
+      "removing": "Usuwanie…",
       "removeOf": "Usuń: {name}",
       "removed": "Usunięto z organizacji: {name}",
       "undo": "Cofnij",
@@ -299,6 +304,7 @@
     "danger": {
       "title": "Strefa niebezpieczna",
       "archive": "Zarchiwizuj organizację",
+      "archiving": "Archiwizowanie…",
       "archiveDescription": "Organizacja stanie się tylko do odczytu, dopóki nie zostanie przywrócona z archiwum. Jej domeny e-mail pozostają zarezerwowane.",
       "archived": "Organizacja zarchiwizowana",
       "undo": "Cofnij",
@@ -356,7 +362,8 @@
       "answers": {
         "solved": "Tak, rozwiązane",
         "not_solved": "Nie, problem nadal występuje"
-      }
+      },
+      "sending": "Wysyłanie…"
     },
     "types": {
       "bug": "Błąd",
@@ -389,10 +396,12 @@
       "sharingRefused": "Odmowa udostępnienia",
       "refusalReasonInTimeline": "Powód jest na osi czasu.",
       "share": "Udostępnij wszystkim klientom",
+      "sharing": "Udostępnianie…",
       "shareTitle": "Udostępnić {identifier} wszystkim klientom?",
       "shareDescription": "Sprawdź, czy opis i załączniki nie zawierają danych identyfikujących klienta.",
       "shared": "Udostępniono wszystkim klientom",
       "refuse": "Odmów",
+      "refusing": "Odmawianie…",
       "refuseTitle": "Odmówić udostępnienia {identifier}?",
       "refuseDescription": "Zgłoszenie pozostanie widoczne tak jak teraz.",
       "reason": "Powód",
@@ -458,7 +467,9 @@
         "cancel": "Edytuj dalej"
       },
       "assignToMe": "Przypisz do mnie",
+      "assigning": "Przypisywanie…",
       "unassignMe": "Usuń moje przypisanie",
+      "unassigning": "Usuwanie przypisania…",
       "people": "Osoby",
       "searchPeople": "Szukaj po nazwie lub loginie GitHub",
       "loadingPeople": "Wczytywanie…",
@@ -479,6 +490,7 @@
       "assignee": "Przypisany",
       "assignToMe": "Przypisz do mnie",
       "submit": "Utwórz zgłoszenie",
+      "submitting": "Tworzenie…",
       "cancel": "Anuluj",
       "created": "Utworzono zgłoszenie {identifier}"
     },
@@ -533,13 +545,15 @@
       "reason": "Powód",
       "reasonRequired": "Podaj powód odrzucenia",
       "rejectConfirm": "Odrzuć zgłoszenie",
+      "rejecting": "Odrzucanie…",
       "duplicateTitle": "Oznacz {identifier} jako duplikat",
       "duplicateDescription": "Podaj identyfikator oryginalnego zgłoszenia z tego projektu, np. ERP-7 albo samo 7.",
       "original": "Oryginalne zgłoszenie",
       "originalFound": "{identifier} · {title}",
       "originalNotFound": "W tym projekcie nie ma zgłoszenia {identifier}.",
       "originalInvalid": "Podaj identyfikator, np. ERP-7.",
-      "duplicateConfirm": "Oznacz jako duplikat"
+      "duplicateConfirm": "Oznacz jako duplikat",
+      "markingDuplicate": "Oznaczanie jako duplikat…"
     },
     "list": {
       "title": "Zgłoszenia",
@@ -719,6 +733,7 @@
     "submit": "Skomentuj",
     "submitInternal": "Dodaj notatkę wewnętrzną",
     "submitPublic": "Skomentuj publicznie",
+    "sending": "Wysyłanie…",
     "closed": "To zgłoszenie jest zamknięte dla komentarzy.",
     "createNewTicket": "Utwórz nowe zgłoszenie",
     "internalNote": "Notatka wewnętrzna",
@@ -729,6 +744,7 @@
     "delete": "Usuń",
     "redact": "Zredaguj",
     "save": "Zapisz",
+    "saving": "Zapisywanie…",
     "cancel": "Anuluj",
     "deleteDialog": {
       "title": "Usunąć ten komentarz?",
@@ -756,6 +772,7 @@
       "text": "Nowa treść",
       "versions": "Wcześniejsze wersje do usunięcia",
       "confirm": "Zredaguj",
+      "redacting": "Redagowanie…",
       "loadAll": "Wyświetl wszystkie wcześniejsze wersje przed redakcją, aby żadna nie została przez pomyłkę."
     },
     "descriptionHistory": "Historia opisu",
@@ -786,7 +803,9 @@
       "loading": "Wczytywanie kont…",
       "deactivate": "Dezaktywuj",
       "reactivate": "Aktywuj ponownie",
+      "reactivating": "Aktywowanie…",
       "grantAdmin": "Nadaj rolę Administratora",
+      "grantingAdmin": "Nadawanie roli…",
       "revokeAdmin": "Odbierz rolę Administratora",
       "deactivateTitle": "Dezaktywować konto {name}?",
       "deactivateDescription": "Ta osoba zostanie od razu wylogowana na wszystkich urządzeniach i nie zaloguje się ponownie, dopóki konto nie zostanie aktywowane. Jej oczekujące zaproszenia zostaną odwołane. Dostęp do projektów i organizacji zostanie zachowany.",
@@ -1019,6 +1038,7 @@
       "description": "Opis",
       "placeholder": "Co się stało?\nCzego się spodziewałeś?\nJak możemy to powtórzyć?",
       "submit": "Wyślij",
+      "submitting": "Wysyłanie…",
       "cancel": "Anuluj",
       "created": "Utworzono zgłoszenie {identifier}"
     },

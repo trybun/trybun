@@ -8,6 +8,7 @@ import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { problem, ticketResponse } from '../../../../test/factories/ticket.factory.js';
 import { expectFocusedFieldError, findFocusedFormError } from '../../../../test/dom/form-error.js';
+import { expectNotPending, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -370,6 +371,47 @@ describe('the duplicate dialog', () => {
       'disabled',
       true,
     );
+  });
+
+  it('rejects pending with the focus, never for a refused empty reason (§18.5)', async () => {
+    answer(ticketResponse());
+    const reply = fake.hold('PUT /api/v1/tickets/{ticketId}/status');
+    renderView();
+    renderAnnouncer();
+
+    const user = await chooseStatus('Rejected');
+    const dialog = await screen.findByRole('dialog', { name: 'Reject ERP-12' });
+    const reject = within(dialog).getByRole('button', { name: 'Reject ticket' });
+    await user.click(reject);
+    expect(await within(dialog).findByText('Enter the reason for the rejection')).toBeDefined();
+    expectNotPending(reject);
+    await user.type(
+      await within(dialog).findByRole('textbox', { name: 'Reason' }),
+      'Works as designed.',
+    );
+    await user.click(reject);
+
+    await expectPending(reject, 'Reject ticket', 'Rejecting…');
+    reply({ data: ticketResponse({ status: 'rejected' }) });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('marks a duplicate pending with the focus (§18.5)', async () => {
+    answer(ticketResponse());
+    const reply = fake.hold('PUT /api/v1/tickets/{ticketId}/status');
+    renderView();
+    renderAnnouncer();
+
+    const user = await chooseStatus('Duplicate');
+    const dialog = await screen.findByRole('dialog', { name: 'Mark ERP-12 as a duplicate' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Original ticket' }), 'ERP-7');
+    await within(dialog).findByText('ERP-7 · Totals are rounded twice');
+    const mark = within(dialog).getByRole('button', { name: 'Mark as duplicate' });
+    await user.click(mark);
+
+    await expectPending(mark, 'Mark as duplicate', 'Marking as duplicate…');
+    reply({ data: ticketResponse({ status: 'duplicate' }) });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('says when to try again a refused lookup of the original, and looks it up again (#471)', async () => {

@@ -338,9 +338,10 @@ export function TeamTicketForm({
         <Button
           type="submit"
           className="w-full md:w-fit"
-          disabled={
-            form.formState.isSubmitting || createTicket.isSuccess || attachments.isUploading
-          }
+          disabled={attachments.isUploading}
+          // The ticket page opens after the creation: pending until it has (§18.5).
+          pending={createTicket.isPending || createTicket.isSuccess}
+          pendingMessage={t('form.submitting')}
         >
           {t('form.submit')}
         </Button>

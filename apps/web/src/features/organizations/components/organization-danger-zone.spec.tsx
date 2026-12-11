@@ -6,6 +6,7 @@ import { Announcer } from '@trybun/ui/components/announcer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 const push = vi.hoisted(() => vi.fn());
@@ -71,5 +72,23 @@ describe('OrganizationDangerZone', () => {
     expect(confirm.getAttribute('aria-disabled')).toBe('true');
     await events.click(confirm);
     expect(fake.client.DELETE).toHaveBeenCalledTimes(1);
+  });
+
+  it('archives pending with the focus (§18.5)', async () => {
+    const reply = fake.hold('PUT /api/v1/organizations/{organizationId}/archive');
+    const events = userEvent.setup();
+    renderInApp(
+      <OrganizationDangerZone
+        organization={{ ...ORGANIZATION, allowedActions: ['read', 'archive'] }}
+      />,
+    );
+    renderAnnouncer();
+    const archive = screen.getByRole('button', { name: 'Archive organization' });
+
+    await events.click(archive);
+
+    await expectPending(archive, 'Archive organization', 'Archiving…');
+    reply({ data: { ...ORGANIZATION, state: 'archived' } });
+    await waitFor(() => expect(archive.hasAttribute('data-pending')).toBe(false));
   });
 });

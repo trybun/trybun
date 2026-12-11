@@ -58,7 +58,12 @@ export function ProjectDangerZone({ project }: { project: Project }) {
     <Section headingId="project-danger-title" title={tTabs('danger')}>
       {can('archive') && (
         <DangerAction headingLevel={3} title={t('archive')} description={t('archiveDescription')}>
-          <Button variant="outline" disabled={archive.isPending} onClick={archiveProject}>
+          <Button
+            variant="outline"
+            pending={archive.isPending}
+            pendingMessage={t('archiving')}
+            onClick={archiveProject}
+          >
             {t('archive')}
           </Button>
         </DangerAction>
@@ -71,7 +76,8 @@ export function ProjectDangerZone({ project }: { project: Project }) {
         >
           <Button
             variant="outline"
-            disabled={unarchive.isPending}
+            pending={unarchive.isPending}
+            pendingMessage={t('unarchiving')}
             onClick={() =>
               unarchive.mutate(project, {
                 onSuccess: () => toast.add({ title: t('unarchived'), type: 'success' }),

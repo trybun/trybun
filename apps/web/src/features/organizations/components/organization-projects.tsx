@@ -102,6 +102,12 @@ export function OrganizationProjects({ organization }: { organization: Organizat
                   variant="outline"
                   aria-label={t('removeOf', { name: project.name })}
                   disabled={isChanging}
+                  // Pending only in the row of the project that is removed.
+                  pending={
+                    removeProject.isPending &&
+                    !removeProject.variables.input.projectIds?.includes(project.id)
+                  }
+                  pendingMessage={t('removing')}
                   onClick={() =>
                     change(
                       removeProject,

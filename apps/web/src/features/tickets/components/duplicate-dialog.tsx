@@ -169,7 +169,9 @@ export function DuplicateDialog({
             </DialogClose>
             <Button
               type="submit"
-              disabled={found === undefined || found === null || changeStatus.isPending}
+              disabled={found === undefined || found === null}
+              pending={changeStatus.isPending}
+              pendingMessage={t('markingDuplicate')}
             >
               {t('duplicateConfirm')}
             </Button>

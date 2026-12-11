@@ -65,7 +65,8 @@ export function ResolutionConfirmation({
           <Button
             size="lg"
             className="w-full md:w-fit"
-            disabled={confirmResolution.isPending}
+            pending={confirmResolution.isPending}
+            pendingMessage={tQuestion('sending')}
             onClick={() => confirmResolution.mutate({ ticketId: ticket.data.id, answer })}
           >
             {tQuestion(`answers.${answer}`)}
