@@ -37,7 +37,11 @@ import { ListRow, RowContent, RowList, RowTitle } from '../../app-shell/componen
 export function OrganizationProjects({ organization }: { organization: Organization }) {
   const t = useTranslations('organizations.projects');
   const errorMessage = useErrorMessage();
-  const updateOrganization = useUpdateOrganization();
+  // One mutation per action, so that the pending state of Add is that of an addition only.
+  const addProject = useUpdateOrganization();
+  const removeProject = useUpdateOrganization();
+  // Both send the whole set with the version: one change at a time.
+  const isChanging = addProject.isPending || removeProject.isPending;
   const canManage = organization.allowedActions.includes('manage_projects');
   const activeProjects = useInfiniteQuery({
     ...projectsQueryOptions(browserApiClient, 'active'),
@@ -56,8 +60,13 @@ export function OrganizationProjects({ organization }: { organization: Organizat
   };
   const chosen = candidates.find((project) => project.id === projectId);
 
-  const change = (ids: string[], message: string, onSuccess?: () => void) =>
-    updateOrganization.mutate(
+  const change = (
+    mutation: typeof addProject,
+    ids: string[],
+    message: string,
+    onSuccess?: () => void,
+  ) =>
+    mutation.mutate(
       { organization, input: { projectIds: ids } },
       {
         onSuccess: () => {
@@ -92,9 +101,10 @@ export function OrganizationProjects({ organization }: { organization: Organizat
                 <Button
                   variant="outline"
                   aria-label={t('removeOf', { name: project.name })}
-                  disabled={updateOrganization.isPending}
+                  disabled={isChanging}
                   onClick={() =>
                     change(
+                      removeProject,
                       projectIds.filter((id) => id !== project.id),
                       t('removed', { name: project.name }),
                     )
@@ -142,13 +152,16 @@ export function OrganizationProjects({ organization }: { organization: Organizat
               </Field>
               <Button
                 className="w-full md:w-fit"
-                disabled={chosen === undefined}
-                pending={updateOrganization.isPending}
+                disabled={chosen === undefined || removeProject.isPending}
+                pending={addProject.isPending}
                 pendingMessage={t('adding')}
                 onClick={() => {
                   if (chosen !== undefined) {
-                    change([...projectIds, chosen.id], t('added', { name: chosen.name }), () =>
-                      setProjectId(null),
+                    change(
+                      addProject,
+                      [...projectIds, chosen.id],
+                      t('added', { name: chosen.name }),
+                      () => setProjectId(null),
                     );
                   }
                 }}
