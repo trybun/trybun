@@ -408,7 +408,7 @@ async function loadPage() {
 // While its page is read the button says so, cannot be pressed again and keeps the focus: it is
 // `aria-disabled`, not `disabled`, which would drop the focus to the document.
 export const Loading: Story = {
-  play: async () => {
+  play: async ({ userEvent }) => {
     const button = showMore();
     await expect(status()).toBeEmptyDOMElement();
     // The status is for screen readers only.
@@ -419,14 +419,17 @@ export const Loading: Story = {
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).not.toHaveAttribute('disabled');
     await expect(button).toHaveFocus();
-    // It looks disabled – dimmed only as far as its text keeps a contrast of 4.5:1 – and takes no
-    // pointer.
-    await waitFor(() => expect(getComputedStyle(button).opacity).toBe('0.65'));
-    await expect(getComputedStyle(button).pointerEvents).toBe('none');
-    // A second press reads nothing more.
+    // It looks disabled – dimmed only as far as its text keeps a contrast of 4.5:1 (ADR 0018) –,
+    // and a click still reaches it, so the focus stays on it (#741).
+    await waitFor(() => expect(getComputedStyle(button).opacity).toBe('0.8'));
+    await expect(getComputedStyle(button).pointerEvents).not.toBe('none');
+    // A second press reads nothing more, and a double click with the pointer leaves the focus on
+    // the button.
     await expect(reads()).toHaveTextContent('1');
     button.click();
+    await userEvent.dblClick(button);
     await expect(reads()).toHaveTextContent('1');
+    await expect(button).toHaveFocus();
   },
 };
 

@@ -27,3 +27,4 @@ Significant technical decisions of Trybun, in the [MADR](https://adr.github.io/m
 | [0015](0015-page-titles-through-absolute-metadata.md) | The tab title of every page through `title.absolute` of one helper | accepted |
 | [0016](0016-form-errors-through-focus.md) | Form errors read through focus, not live regions | accepted |
 | [0017](0017-browser-errors-fail-e2e-tests.md) | Browser errors and message errors fail the E2E tests | accepted |
+| [0018](0018-dimming-of-buttons-that-take-no-press.md) | Buttons that take no press are dimmed to 80 % | accepted |

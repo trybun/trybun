@@ -35,7 +35,9 @@ export function initialsOf(name: string): string {
 export function UserMenuButton({
   name,
   ...props
-}: Omit<ComponentProps<typeof Button>, 'children'> & { name: string | undefined }) {
+}: Omit<ComponentProps<typeof Button>, 'children' | 'pending' | 'pendingMessage'> & {
+  name: string | undefined;
+}) {
   const t = useTranslations('appShell');
   return (
     <Button

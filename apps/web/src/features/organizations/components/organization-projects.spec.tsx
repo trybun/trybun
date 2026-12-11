@@ -71,4 +71,30 @@ describe('OrganizationProjects', () => {
     );
     expect(screen.queryByRole('button', { name: /Show more/ })).toBeNull();
   });
+
+  it('keeps Add out of the pending state while a project is removed (§18.5)', async () => {
+    fake.on('GET /api/v1/projects', {
+      data: { items: [project('AA'), project('BB')], nextCursor: null },
+    });
+    const answer = Promise.withResolvers<unknown>();
+    fake.client.PATCH.mockImplementationOnce(() => answer.promise as never);
+    renderInApp(<OrganizationProjects organization={ORGANIZATION} />);
+    const add = await screen.findByRole('button', { name: 'Add project' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Project AA' }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Remove Project DD' }).hasAttribute('disabled'),
+      ).toBe(true),
+    );
+    expect(add.hasAttribute('data-pending')).toBe(false);
+    expect(add.querySelector('[data-slot="button-spinner"]')).toBeNull();
+    answer.resolve({ data: ORGANIZATION, response: new Response(null, { status: 200 }) });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Remove Project DD' }).hasAttribute('disabled'),
+      ).toBe(false),
+    );
+  });
 });

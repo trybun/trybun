@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ArrowRightIcon, PlusIcon, TrashIcon } from 'lucide-react';
-import type { ComponentProps } from 'react';
-import { expect, fn } from 'storybook/test';
+import { useState, type ComponentProps } from 'react';
+import { expect, fn, waitFor } from 'storybook/test';
 import { IS_FORCED_COLOURS } from '../../.storybook/forced-colours.js';
 import { desktopSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
+import { Announcer } from './announcer.js';
 import { Button } from './button.js';
+import { Input } from './input.js';
 
 const VARIANTS = ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'] as const;
 const SIZES = ['sm', 'default', 'lg'] as const;
@@ -205,5 +207,148 @@ export const Desktop: Story = {
     await expect(height(iconSm!)).toBe(desktopSize(28));
     await expect(icon?.getBoundingClientRect().width).toBe(desktopSize(32));
     await expect(height(icon!)).toBe(desktopSize(32));
+  },
+};
+
+/** The live region of the page, which the root layout renders (`Announcer`). */
+const announcer = () => document.querySelector<HTMLElement>('[data-slot="announcer"]');
+
+/** A form whose Save is pending until Done ends the save. */
+function SaveForm({ onSubmit }: { onSubmit: () => void }) {
+  const [isSaving, setIsSaving] = useState(false);
+  return (
+    <>
+      <Announcer />
+      <form
+        className="flex flex-wrap gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+          setIsSaving(true);
+        }}
+      >
+        <Input aria-label="Name" className="w-48" />
+        <Button type="submit" pending={isSaving} pendingMessage="Saving…">
+          Save
+        </Button>
+        <Button type="button" variant="outline" onClick={() => setIsSaving(false)}>
+          Done
+        </Button>
+      </form>
+    </>
+  );
+}
+
+// A pending button keeps its label and the focus, takes no press – neither a click, nor a key,
+// nor Enter in a field of its form – and its message goes to the announcer of the page (§18.5).
+export const Pending: Story = {
+  render: (args) => <SaveForm onSubmit={args.onClick as () => void} />,
+  play: async ({ args, canvas, userEvent }) => {
+    const save = canvas.getByRole('button', { name: 'Save' });
+    await expect(announcer()).toBeEmptyDOMElement();
+    await userEvent.click(save);
+    await expect(args.onClick).toHaveBeenCalledOnce();
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await expect(save).not.toBeDisabled();
+    await expect(save).toHaveFocus();
+    await expect(save).toHaveAccessibleName('Save');
+    await expect(announcer()).toHaveTextContent('Saving…');
+    // Dimmed to 80 %, where every variant keeps a contrast of 4.5:1 (ADR 0018) – after the
+    // transition of the button.
+    await waitFor(() => expect(getComputedStyle(save).opacity).toBe('0.8'));
+    const spinner = save.querySelector('[data-slot="button-spinner"]');
+    await expect(spinner).toHaveAttribute('aria-hidden', 'true');
+    // The spinner turns only without reduced motion.
+    const isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    await expect(getComputedStyle(spinner!).animationName === 'none').toBe(isMotionReduced);
+
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
+    // A click reaches the button, which keeps the focus and does nothing (#741).
+    await userEvent.dblClick(save);
+    await expect(save).toHaveFocus();
+    save.click();
+    await userEvent.click(canvas.getByRole('textbox', { name: 'Name' }));
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onClick).toHaveBeenCalledOnce();
+
+    // The same message again is announced again: it differs by a no-break space.
+    await userEvent.click(canvas.getByRole('button', { name: 'Done' }));
+    await expect(save).not.toHaveAttribute('aria-disabled');
+    await expect(save.querySelector('[data-slot="button-spinner"]')).toBeNull();
+    await userEvent.click(save);
+    await expect(args.onClick).toHaveBeenCalledTimes(2);
+    await expect(announcer()?.textContent).toBe('Saving…\u00A0');
+  },
+};
+
+// The spinner takes the place of the icon, at the start or at the end; a button without an icon
+// shows it before its label, which stays.
+export const PendingWithIcon: Story = {
+  render: (args) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button {...args} pending pendingMessage="Creating…">
+        <PlusIcon data-icon="inline-start" />
+        New ticket
+      </Button>
+      <Button {...args} variant="outline" pending pendingMessage="Loading…">
+        Next
+        <ArrowRightIcon data-icon="inline-end" />
+      </Button>
+      <Button {...args} pending pendingMessage="Saving…">
+        Save
+      </Button>
+      <Button
+        {...args}
+        size="icon"
+        variant="outline"
+        aria-label="Delete"
+        pending
+        pendingMessage="Deleting…"
+      >
+        <TrashIcon />
+      </Button>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const shown = (button: HTMLElement) =>
+      [...button.querySelectorAll('svg')].filter((svg) => getComputedStyle(svg).display !== 'none');
+    for (const name of ['New ticket', 'Next', 'Save', 'Delete']) {
+      const button = canvas.getByRole('button', { name });
+      const [spinner, ...others] = shown(button);
+      await expect(others).toHaveLength(0);
+      await expect(spinner).toHaveAttribute('data-slot', 'button-spinner');
+    }
+    const centre = (element: Element) => {
+      const { left, width } = element.getBoundingClientRect();
+      return left + width / 2;
+    };
+    const spinnerOf = (name: string) =>
+      canvas.getByRole('button', { name }).querySelector('[data-slot="button-spinner"]')!;
+    const next = canvas.getByRole('button', { name: 'Next' });
+    await expect(centre(spinnerOf('Next'))).toBeGreaterThan(centre(next));
+    for (const name of ['New ticket', 'Save']) {
+      await expect(centre(spinnerOf(name))).toBeLessThan(
+        centre(canvas.getByRole('button', { name })),
+      );
+    }
+  },
+};
+
+// A button that is unavailable for another reason as well – a ticket that another change holds –
+// is still pending: it keeps the focus and shows the spinner. Neither it nor any other
+// `aria-disabled` button shows a hover.
+export const PendingAndDisabled: Story = {
+  args: { disabled: true, pending: true, pendingMessage: 'Saving…' },
+  play: async ({ canvas, userEvent }) => {
+    const save = canvas.getByRole('button', { name: 'Save' });
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await expect(save).not.toBeDisabled();
+    await expect(save.querySelector('[data-slot="button-spinner"]')).not.toBeNull();
+    await userEvent.tab();
+    await expect(save).toHaveFocus();
+    const fill = getComputedStyle(save).backgroundColor;
+    await userEvent.hover(save);
+    await expect(getComputedStyle(save).backgroundColor).toBe(fill);
   },
 };

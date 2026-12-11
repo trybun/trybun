@@ -34,7 +34,11 @@ type AddDomainValues = z.infer<typeof addDomainSchema>;
 export function OrganizationDomains({ organization }: { organization: Organization }) {
   const t = useTranslations('organizations.domains');
   const errorMessage = useErrorMessage();
-  const updateOrganization = useUpdateOrganization();
+  // One mutation per action, so that the pending state of Add is that of an addition only.
+  const addDomain = useUpdateOrganization();
+  const removeDomain = useUpdateOrganization();
+  // Both send the whole set with the version: one change at a time.
+  const isChanging = addDomain.isPending || removeDomain.isPending;
   const canUpdate = organization.allowedActions.includes('update');
   const form = useForm<AddDomainValues>({
     resolver: zodResolver(addDomainSchema, FORM_ERROR_MAP),
@@ -44,7 +48,7 @@ export function OrganizationDomains({ organization }: { organization: Organizati
 
   const submit = form.handleSubmit(async ({ domain }) => {
     try {
-      await updateOrganization.mutateAsync({
+      await addDomain.mutateAsync({
         organization,
         input: { domains: [...organization.domains, domain] },
       });
@@ -63,7 +67,7 @@ export function OrganizationDomains({ organization }: { organization: Organizati
   });
 
   const remove = (domain: string) =>
-    updateOrganization.mutate(
+    removeDomain.mutate(
       {
         organization,
         input: { domains: organization.domains.filter((value) => value !== domain) },
@@ -95,7 +99,7 @@ export function OrganizationDomains({ organization }: { organization: Organizati
                 <Button
                   variant="outline"
                   aria-label={t('removeOf', { domain })}
-                  disabled={updateOrganization.isPending}
+                  disabled={isChanging}
                   onClick={() => remove(domain)}
                 >
                   {t('remove')}
@@ -139,10 +143,12 @@ export function OrganizationDomains({ organization }: { organization: Organizati
           <Button
             type="submit"
             className="w-full md:mt-6 md:w-fit"
-            disabled={form.formState.isSubmitting}
+            disabled={removeDomain.isPending}
+            pending={addDomain.isPending}
+            pendingMessage={t('adding')}
           >
             <PlusIcon aria-hidden />
-            {form.formState.isSubmitting ? t('adding') : t('add')}
+            {t('add')}
           </Button>
           {form.formState.errors.root !== undefined && (
             <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>

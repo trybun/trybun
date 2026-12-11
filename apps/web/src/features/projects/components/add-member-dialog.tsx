@@ -293,8 +293,10 @@ export function AccountForm({
       <FormFooter
         rootError={form.formState.errors.root}
         cancelLabel={t('members.cancel')}
-        isDisabled={!isChosenShown || form.formState.isSubmitting}
-        label={form.formState.isSubmitting ? t('members.adding') : t('members.submit')}
+        isDisabled={!isChosenShown}
+        isPending={addMember.isPending}
+        label={t('members.submit')}
+        pendingMessage={t('members.adding')}
       />
     </form>
   );

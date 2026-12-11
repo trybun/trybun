@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Project } from '@trybun/contracts/projects';
+import { Announcer } from '@trybun/ui/components/announcer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
@@ -52,5 +53,38 @@ describe('ProjectGeneralForm', () => {
 
     expect(await screen.findByText(message)).toBeDefined();
     expect(fake.calls).toHaveLength(0);
+  });
+
+  // Pending is the time the request is sent, not the validation that React Hook Form runs inside
+  // `isSubmitting`: a refused form says nothing is being saved (§18.5, review of #741).
+  it('says "Saving…" only while the change is sent', async () => {
+    const events = userEvent.setup();
+    const { container } = renderInApp(
+      <>
+        <Announcer />
+        <ProjectGeneralForm project={project} />
+      </>,
+    );
+    const announcer = () => container.querySelector('[data-slot="announcer"]')?.textContent;
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    const save = screen.getByRole('button', { name: 'Save changes' });
+
+    await events.clear(name);
+    await events.click(save);
+    expect(await screen.findByText('Enter the name of the project')).toBeDefined();
+    expect(announcer()).toBe('');
+    expect(save.hasAttribute('aria-disabled')).toBe(false);
+
+    const answer = Promise.withResolvers<unknown>();
+    fake.client.PATCH.mockImplementationOnce(() => answer.promise as never);
+    await events.type(name, 'Portal');
+    await events.click(save);
+    await waitFor(() => expect(save.getAttribute('aria-disabled')).toBe('true'));
+    expect(announcer()).toBe('Saving…');
+    answer.resolve({
+      data: { ...project, name: 'Portal', version: 4 },
+      response: new Response(null, { status: 200 }),
+    });
+    await waitFor(() => expect(save.hasAttribute('aria-disabled')).toBe(false));
   });
 });

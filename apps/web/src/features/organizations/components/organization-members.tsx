@@ -160,10 +160,11 @@ export function OrganizationMembers({ organization }: { organization: Organizati
           <Button
             type="submit"
             className="w-full md:mt-6 md:w-fit"
-            disabled={form.formState.isSubmitting || addMember.isPending}
+            pending={addMember.isPending}
+            pendingMessage={t('adding')}
           >
             <UserPlusIcon aria-hidden />
-            {form.formState.isSubmitting ? t('adding') : t('add')}
+            {t('add')}
           </Button>
           {form.formState.errors.root !== undefined && (
             <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>

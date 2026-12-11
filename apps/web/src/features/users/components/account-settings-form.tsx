@@ -207,8 +207,13 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
           </Field>
         )}
       />
-      <Button type="submit" className="w-full md:w-fit" disabled={form.formState.isSubmitting}>
-        {form.formState.isSubmitting ? t('saving') : t('save')}
+      <Button
+        type="submit"
+        className="w-full md:w-fit"
+        pending={updateCurrentUser.isPending}
+        pendingMessage={t('saving')}
+      >
+        {t('save')}
       </Button>
       {form.formState.errors.root !== undefined && (
         <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>

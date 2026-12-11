@@ -147,9 +147,11 @@ export function PasswordAcceptanceForm({
       <Button
         type="submit"
         className="w-full md:w-fit"
-        disabled={form.formState.isSubmitting || accept.isSuccess}
+        // Pending until the browser has left for the sign-in, which the success starts.
+        pending={accept.isPending || accept.isSuccess}
+        pendingMessage={t('submitting')}
       >
-        {form.formState.isSubmitting || accept.isSuccess ? t('submitting') : t('submit')}
+        {t('submit')}
       </Button>
     </form>
   );

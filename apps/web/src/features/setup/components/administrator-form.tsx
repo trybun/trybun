@@ -219,8 +219,13 @@ export function AdministratorForm({
       {form.formState.errors.root !== undefined && (
         <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
       )}
-      <Button type="submit" className="w-full md:w-fit" disabled={form.formState.isSubmitting}>
-        {form.formState.isSubmitting ? t('submitting') : t('submit')}
+      <Button
+        type="submit"
+        className="w-full md:w-fit"
+        pending={createAdministrator.isPending}
+        pendingMessage={t('submitting')}
+      >
+        {t('submit')}
       </Button>
     </form>
   );

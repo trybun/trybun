@@ -78,9 +78,10 @@ export function OrganizationGeneralForm({ organization }: { organization: Organi
           type="submit"
           variant="outline"
           className="w-full md:mt-6 md:w-fit"
-          disabled={form.formState.isSubmitting}
+          pending={updateOrganization.isPending}
+          pendingMessage={t('saving')}
         >
-          {form.formState.isSubmitting ? t('saving') : t('save')}
+          {t('save')}
         </Button>
       )}
       {form.formState.errors.root !== undefined && (

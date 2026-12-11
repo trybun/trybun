@@ -81,6 +81,8 @@ export function NewProjectDialog() {
         if (!open) {
           form.reset();
           setIsKeyEdited(false);
+          // A dialog closed before its page has replaced it is not pending when it opens again.
+          createProject.reset();
         }
       }}
     >
@@ -158,8 +160,13 @@ export function NewProjectDialog() {
             <DialogClose render={<Button variant="outline" type="button" />}>
               {t('cancel')}
             </DialogClose>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? t('submitting') : t('submit')}
+            <Button
+              type="submit"
+              // Pending until the page of the new record has replaced the dialog.
+              pending={createProject.isPending || createProject.isSuccess}
+              pendingMessage={t('submitting')}
+            >
+              {t('submit')}
             </Button>
           </DialogFooter>
         </form>
