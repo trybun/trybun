@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 import { PriorityBadge } from './priority-badge.js';
 import { StatusBadge } from './status-badge.js';
 import {
-  PersonName,
+  AssigneeName,
   TicketCheckbox,
   type TicketTable,
   ticketHref,
@@ -70,7 +70,7 @@ export function TicketCardList({
                 <StatusBadge status={ticket.status} />
                 <PriorityBadge priority={ticket.priority} />
                 <span className="truncate">
-                  <PersonName person={ticket.assignee} />
+                  <AssigneeName person={ticket.assignee} />
                 </span>
               </div>
               {rowActions?.(ticket)}

@@ -39,6 +39,7 @@ import {
   RowList,
   RowTitle,
 } from '../../app-shell/components/list-row.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 const addMemberSchema = addOrganizationMemberSchema.pick({ email: true });
 type AddMemberValues = z.infer<typeof addMemberSchema>;
@@ -57,6 +58,7 @@ function isOfOtherOrganization(error: unknown): boolean {
  */
 export function OrganizationMembers({ organization }: { organization: Organization }) {
   const t = useTranslations('organizations.members');
+  const personName = usePersonName();
   const list = useRef<HTMLUListElement>(null);
   const format = useFormatter();
   const errorMessage = useErrorMessage();
@@ -74,8 +76,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
   const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
 
   const items = members.data?.pages.flatMap((page) => page.items) ?? [];
-  const nameOf = (member: OrganizationMember) =>
-    member.user.displayName ?? member.user.email ?? t('noName');
+  const nameOf = (member: OrganizationMember) => personName(member.user);
 
   const add = async (email: string, move: boolean) => {
     const { member, isNew } = await addMember.mutateAsync({ email, move });

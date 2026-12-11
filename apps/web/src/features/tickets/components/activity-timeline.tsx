@@ -16,6 +16,7 @@ import { TimelineList } from '../../comments/components/timeline-list.js';
 import { timelineQueryOptions } from '../../comments/queries.js';
 import { ActivityEventItem } from './activity-event-item.js';
 import { TimelineEvent } from '../../comments/components/timeline-event.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /**
  * The team's timeline of a ticket (§4.5, Q13, S1-12 Q11): "{requester} opened the ticket" from its
@@ -35,6 +36,7 @@ export function ActivityTimeline({
   attachmentMaxSizeMb: number;
 }) {
   const t = useTranslations('tickets');
+  const personName = usePersonName();
   const errorMessage = useErrorMessage();
   const user = useQuery(currentUserQueryOptions(browserApiClient));
   const updateCurrentUser = useUpdateCurrentUser();
@@ -81,7 +83,7 @@ export function ActivityTimeline({
           opening={
             <TimelineEvent at={ticket.createdAt}>
               {t('timeline.opened', {
-                person: ticket.requester.displayName ?? t('deletedUser'),
+                person: personName(ticket.requester),
               })}
             </TimelineEvent>
           }

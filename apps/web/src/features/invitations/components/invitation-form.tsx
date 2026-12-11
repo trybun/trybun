@@ -58,6 +58,7 @@ import {
   type TargetSearchQueryOptions,
 } from '../queries.js';
 import { InvitationPreviewLine } from './invitation-preview-line.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /**
  * An address with a target: the type, and the project with a role or the organization it names.
@@ -130,6 +131,7 @@ export function InvitationForm({
   onInvited: (invitation: IssuedInvitation) => void;
 }) {
   const t = useTranslations('invitations.form');
+  const personName = usePersonName();
   const errorMessage = useErrorMessage();
   const createInvitation = useCreateInvitation();
   const roles = kind === undefined ? projectMemberRoleSchema.options : ROLES_OF_KIND[kind];
@@ -172,7 +174,8 @@ export function InvitationForm({
       .mutateAsync({ email: input.email, target: chosen })
       .then((created) => {
         if (created.outcome === 'access_granted') {
-          onGranted(created.user.displayName ?? input.email);
+          // The address the person typed names an account without a name or a GitHub login.
+          onGranted(personName({ ...created.user, email: input.email }));
           return;
         }
         onInvited({

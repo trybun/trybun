@@ -22,6 +22,7 @@ import { TicketDescription } from './ticket-description.js';
 import { TicketFieldPanel } from './ticket-field-panel.js';
 import { TicketIdentifierLine } from './ticket-identifier-line.js';
 import { TicketTitle } from './ticket-title.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /** The team's shape of a ticket response (§3.2); the API sends it to every team account. */
 function isTeamTicket(ticket: TicketResponse): ticket is Ticket {
@@ -102,6 +103,7 @@ export function TeamTicketView({
  */
 function TicketHeader({ ticket }: { ticket: Ticket }) {
   const t = useTranslations('tickets');
+  const personName = usePersonName();
   const format = useFormatter();
   const now = useNow();
   const copy = () =>
@@ -130,7 +132,7 @@ function TicketHeader({ ticket }: { ticket: Ticket }) {
       <TicketTitle ticket={ticket} />
       <Text className="text-muted-foreground">
         {t.rich('view.opened', {
-          requester: ticket.requester.displayName ?? t('deletedUser'),
+          requester: personName(ticket.requester),
           relativeTime: format.relativeTime(new Date(ticket.createdAt), now),
           time: (chunks) => (
             <Timestamp value={ticket.createdAt} relative>

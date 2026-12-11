@@ -59,7 +59,7 @@ Zmiana między statusami, które nie są zamknięte, oferuje **Cofnij**. Zamkni�
 
 ## Aktywność
 
-**Aktywność** pokazuje wszystko, co działo się ze zgłoszeniem, od najstarszych wpisów: kto je utworzył oraz każdą zmianę tytułu, opisu, typu, priorytetu, osoby przypisanej, statusu, widoczności i plików, z poprzednią i nową wartością. Zmiany automatyczne zamiast osoby pokazują **System**; osoba, której konto usunięto, jest wyświetlana jako **Usunięty użytkownik**. **Pokaż więcej** na końcu wczytuje kolejne wpisy.
+**Aktywność** pokazuje wszystko, co działo się ze zgłoszeniem, od najstarszych wpisów: kto je utworzył oraz każdą zmianę tytułu, opisu, typu, priorytetu, osoby przypisanej, statusu, widoczności i plików, z poprzednią i nową wartością. Zmiany automatyczne zamiast osoby pokazują **System**; osoba, której konto usunięto, jest wyświetlana jako **Usunięty użytkownik**, a osoba, która nie ma jeszcze nazwy – jako jej login GitHub albo **Jeszcze bez nazwy**. **Pokaż więcej** na końcu wczytuje kolejne wpisy.
 
 Między tymi wpisami pojawiają się komentarze i notatki wewnętrzne, a formularz do ich pisania jest na końcu: zobacz [Komentarze i notatki wewnętrzne](comments-and-internal-notes.md).
 

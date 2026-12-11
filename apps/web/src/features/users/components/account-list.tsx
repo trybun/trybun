@@ -44,6 +44,7 @@ import {
   RowList,
   RowTitle,
 } from '../../app-shell/components/list-row.js';
+import { usePersonName } from './person-name.js';
 
 /** The value of the "all" choice of a filter; the filters are URL state (§18.5). */
 const ALL = 'all';
@@ -68,6 +69,7 @@ function AccountBadges({ user }: { user: User }) {
  */
 export function AccountList({ kind, state }: AccountsSearchParams) {
   const t = useTranslations('users.accounts');
+  const personName = usePersonName();
   const tState = useTranslations('userStates');
   const list = useRef<HTMLDivElement>(null);
   const errorMessage = useErrorMessage();
@@ -80,7 +82,11 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
     accounts.data?.pages.flatMap((page) =>
       page.items.map((user) => ({ user, pageAccounts: page.items })),
     ) ?? [];
-  const nameOf = (user: User) => user.displayName ?? user.email ?? t('noName');
+  // The name of an account's row; its address has its own line or column (#727).
+  const titleOf = ({ displayName, state, githubLogin }: User) =>
+    personName({ displayName, state, githubLogin });
+  // The name of the actions of a row: the address tells apart accounts without a name.
+  const nameOf = (user: User) => personName(user);
   const filter = (next: AccountsSearchParams) => router.replace(accountsHref(next));
 
   return (
@@ -167,8 +173,8 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
               <ListRow key={user.id}>
                 <div className="flex items-start gap-3">
                   <RowContent>
-                    <RowTitle {...loadMoreItem(user.id)}>{nameOf(user)}</RowTitle>
-                    {user.displayName !== null && user.email !== null && (
+                    <RowTitle {...loadMoreItem(user.id)}>{titleOf(user)}</RowTitle>
+                    {user.email !== null && (
                       <RowDescription className="truncate">{user.email}</RowDescription>
                     )}
                     <RowDescription>{t(`kinds.${user.kind}`)}</RowDescription>
@@ -208,7 +214,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
                         className="min-w-28 wrap-anywhere whitespace-normal"
                         {...loadMoreItem(user.id)}
                       >
-                        {user.displayName ?? t('noName')}
+                        {titleOf(user)}
                       </TableRowHeader>
                       <TableCell className="min-w-28 wrap-anywhere whitespace-normal">
                         {user.email ?? t('noEmail')}

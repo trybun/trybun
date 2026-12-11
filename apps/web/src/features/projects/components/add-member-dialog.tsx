@@ -56,6 +56,7 @@ import {
 import { InvitationIssued } from '../../invitations/components/invitation-issued.js';
 import { useAddProjectMember } from '../mutations.js';
 import { memberCandidatesQueryOptions } from '../queries.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /** How a member is added (§7.4, spec Q3): a team account picked from the list or an address. */
 const addModeSchema = z.enum(['account', 'email']);
@@ -173,6 +174,7 @@ export function AccountForm({
   onDone: () => void;
 }) {
   const t = useTranslations('projects');
+  const personName = usePersonName();
   const candidatesErrorId = useId();
   const errorMessage = useErrorMessage();
   const addMember = useAddProjectMember(projectId);
@@ -193,7 +195,7 @@ export function AccountForm({
 
   const submit = form.handleSubmit((input) => {
     const chosen = items.find((candidate) => candidate.id === input.userId);
-    const name = chosen?.displayName ?? chosen?.githubLogin ?? t('members.noName');
+    const name = personName(chosen ?? { displayName: null });
     return addMember
       .mutateAsync(input)
       .then(() => {
@@ -242,10 +244,9 @@ export function AccountForm({
                       <Field orientation="horizontal" invalid={fieldState.invalid}>
                         <RadioGroupItem value={candidate.id} aria-invalid={fieldState.invalid} />
                         <FieldContent className="min-w-0">
-                          <FieldTitle className="truncate">
-                            {candidate.displayName ?? t('members.noName')}
-                          </FieldTitle>
-                          {candidate.githubLogin !== null && (
+                          <FieldTitle className="truncate">{personName(candidate)}</FieldTitle>
+                          {/* The login is the title of an account without a name. */}
+                          {candidate.displayName !== null && candidate.githubLogin !== null && (
                             <FieldDescription className="truncate">
                               @{candidate.githubLogin}
                             </FieldDescription>

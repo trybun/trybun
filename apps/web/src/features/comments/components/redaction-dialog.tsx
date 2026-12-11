@@ -29,6 +29,7 @@ import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { useRedactComment, useRedactDescription } from '../mutations.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /** The text to redact: a comment or a ticket's description. */
 export type RedactedText = { comment: CommentResponse } | { ticket: TicketResponse };
@@ -49,6 +50,7 @@ export function RedactionDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('comments');
+  const personName = usePersonName();
   const format = useFormatter();
   const errorMessage = useErrorMessage();
   const redactComment = useRedactComment();
@@ -154,10 +156,7 @@ export function RedactionDialog({
                   />
                   <FieldLabel className="font-normal">
                     {t('history.writtenBy', {
-                      person:
-                        revision.author === null
-                          ? t('customer')
-                          : (revision.author.displayName ?? t('unknownPerson')),
+                      person: personName(revision.author),
                       time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
                     })}
                   </FieldLabel>

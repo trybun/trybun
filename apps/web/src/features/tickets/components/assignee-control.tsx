@@ -28,6 +28,7 @@ import { assignableMembersQueryOptions } from '../queries.js';
 import type { PickerOption } from './field-sheet.js';
 import { LazyFieldSheet } from './lazy-field-sheet.js';
 import { useFieldChange } from './use-field-change.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /** The value of the choice **Unassigned**; a user ID is a UUID, so it never collides. */
 const UNASSIGNED = 'unassigned';
@@ -48,8 +49,8 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
   const isChanging = useIsTicketChanging(ticket.id);
   const me = user.data?.id;
   const current = ticket.assignee;
-  const name = (person: { displayName: string | null }) => person.displayName ?? t('deletedUser');
-  const currentName = current === null ? t('view.unassigned') : name(current);
+  const personName = usePersonName();
+  const currentName = current === null ? t('view.unassigned') : personName(current);
 
   const assign = (assigneeId: string | null, label: string, withUndo = true) =>
     change.apply(
@@ -136,6 +137,7 @@ export function AssigneePicker({
   'aria-describedby'?: string;
 }) {
   const t = useTranslations('tickets');
+  const personName = usePersonName();
   const errorMessage = useErrorMessage();
   const isSheet = !useMediaQuery(TABLET_MEDIA_QUERY);
   const [isOpen, setIsOpen] = useState(false);
@@ -155,9 +157,7 @@ export function AssigneePicker({
       .filter((person) => person.id !== me)
       .map((person) => ({
         value: person.id,
-        label:
-          person.displayName ??
-          (person.githubLogin === null ? t('deletedUser') : `@${person.githubLogin}`),
+        label: personName(person),
       })),
     { value: UNASSIGNED, label: t('view.unassigned') },
   ];
@@ -166,7 +166,12 @@ export function AssigneePicker({
     if (value === selected.value) {
       return;
     }
-    const label = choices.find((choice) => choice.value === value)?.label ?? '';
+    // "Assign to me" passes the person's own name, as the ticket names them once assigned (#727).
+    const own = value === me ? people.find((person) => person.id === me) : undefined;
+    const label =
+      own === undefined
+        ? (choices.find((choice) => choice.value === value)?.label ?? '')
+        : personName(own);
     onAssign(value === UNASSIGNED ? null : value, label);
   };
   const label = t('view.fields.assignee');

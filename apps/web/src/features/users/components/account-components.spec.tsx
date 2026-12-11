@@ -199,6 +199,32 @@ describe('AccountList', () => {
     expect(screen.getAllByText('Deactivated').length).toBeGreaterThan(0);
   });
 
+  it('names an account alike on the phone and the desktop, with its address apart (#727)', async () => {
+    fake.on(
+      'GET /api/v1/users',
+      page([
+        user({ kind: 'team', displayName: null, githubLogin: 'anowak', email: 'anna@acme.com' }),
+        user({
+          id: '0199a3f0-0000-7000-8000-000000000002',
+          displayName: null,
+          email: null,
+          state: 'anonymized',
+        }),
+      ]),
+    );
+    renderInApp(<AccountList />);
+
+    const [cards, table] = [
+      await screen.findByRole('list', { name: 'Accounts' }),
+      screen.getByRole('table'),
+    ];
+    for (const layout of [cards, table]) {
+      expect(within(layout).getByText('@anowak')).toBeDefined();
+      expect(within(layout).getByText('anna@acme.com')).toBeDefined();
+      expect(within(layout).getByText('Deleted user')).toBeDefined();
+    }
+  });
+
   it('asks once for the pending invitations of a page with accounts that have some (#357)', async () => {
     const withInvitations = '0199a3f0-0000-7000-8000-000000000003';
     fake.on(

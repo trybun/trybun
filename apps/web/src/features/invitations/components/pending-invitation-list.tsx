@@ -22,6 +22,7 @@ import {
   RowList,
   RowTitle,
 } from '../../app-shell/components/list-row.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 // The new link opens only after a resending, so its dialog code loads then (§18.5).
 const InvitationLinkDialog = lazy(() =>
@@ -85,6 +86,7 @@ export function PendingInvitationList({
   'aria-label'?: string;
 }) {
   const t = useTranslations('invitations.pending');
+  const personName = usePersonName();
   const list = useRef<HTMLUListElement>(null);
   const format = useFormatter();
   const errorMessage = useErrorMessage();
@@ -93,13 +95,12 @@ export function PendingInvitationList({
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [newLink, setNewLink] = useState<IssuedInvitation | null>(null);
 
-  const emailOf = (invitation: Invitation) =>
-    invitation.user.email ?? invitation.user.displayName ?? '';
+  // An invitation is named by its address; an account without one by the person's name.
+  const emailOf = (invitation: Invitation) => invitation.user.email ?? personName(invitation.user);
   const accessibleNameOf = nameOf ?? emailOf;
+  // No inviting person: the system issued the invitation (§7.4).
   const invitedByOf = ({ invitedBy }: Invitation) =>
-    invitedBy?.displayName === null || invitedBy === null
-      ? t('invitedByUnknown')
-      : t('invitedBy', { name: invitedBy.displayName });
+    invitedBy === null ? t('invitedBySystem') : t('invitedBy', { name: personName(invitedBy) });
   const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
 
   const confirm = ({ kind, invitation }: PendingAction) => {

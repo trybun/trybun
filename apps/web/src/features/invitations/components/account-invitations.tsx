@@ -12,6 +12,7 @@ import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js
 import { accountsInvitationsQueryOptions, hasPendingInvitations } from '../queries.js';
 import { LazyInviteDialog } from './lazy-invite-dialog.js';
 import { PendingInvitationList } from './pending-invitation-list.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /**
  * The pending invitations of an account on the Accounts page (§7.4): target, inviting person and
@@ -38,6 +39,7 @@ export function AccountInvitations({
   wrap: (content: ReactNode) => ReactNode;
 }) {
   const t = useTranslations('invitations');
+  const personName = usePersonName();
   const errorMessage = useErrorMessage();
   const isInvitable = user.state === 'invited' || user.state === 'active';
   const hasInvitations = hasPendingInvitations(user);
@@ -95,7 +97,7 @@ export function AccountInvitations({
   if (items.length > 0) {
     const list = (
       <PendingInvitationList
-        aria-label={t('pending.listOf', { name: user.email ?? user.displayName ?? '' })}
+        aria-label={t('pending.listOf', { name: user.email ?? personName(user) })}
         invitations={items}
         titleOf={targetOf}
         nameOf={(invitation) => `${invitation.user.email ?? ''}, ${targetOf(invitation)}`}

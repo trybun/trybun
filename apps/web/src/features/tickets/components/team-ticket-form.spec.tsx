@@ -216,6 +216,39 @@ describe('TeamTicketForm', () => {
       expect(screen.queryByRole('checkbox', { name: 'Assign to me' })).toBeNull();
     });
 
+    it('names the principal without a name by their login, never their address (#727)', async () => {
+      const events = userEvent.setup();
+      fake.on('GET /api/v1/users/me', {
+        data: {
+          ...ME,
+          displayName: null,
+          email: 'anna@example.com',
+          kind: 'team',
+          language: 'en',
+          timeZone: null,
+        },
+      });
+      fake.on('GET /api/v1/projects/{projectId}/members', {
+        data: {
+          items: [
+            { ...ME, displayName: null, githubLogin: 'anowak' },
+            { ...JAN, githubLogin: null },
+          ].map((user) => ({ user, role: 'developer', createdAt: '2026-11-01T09:00:00.000Z' })),
+          nextCursor: null,
+        },
+      });
+      renderForm({ projects: [{ ...ERP, allowedActions: [...CREATE, 'assign_tickets'] }] });
+
+      await events.click(await screen.findByRole('combobox', { name: 'Assignee' }));
+      const list = await screen.findByRole('listbox', { name: 'People' });
+      await events.click(await within(list).findByRole('option', { name: 'Assign to me' }));
+
+      // The picker's input shows the chosen person once its list closes.
+      const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Assignee' });
+      await waitFor(() => expect(input.value).toBe('@anowak'));
+      expect(document.body.textContent).not.toContain('anna@example.com');
+    });
+
     it('offers only the Assign to me checkbox with assign_tickets_self', async () => {
       const events = userEvent.setup();
       fake.on('POST /api/v1/tickets', { status: 201, data: { identifier: 'ERP-12' } });

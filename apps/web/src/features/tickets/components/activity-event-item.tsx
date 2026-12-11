@@ -14,12 +14,24 @@ import type { ReactNode } from 'react';
 import { TimelineEvent } from '../../comments/components/timeline-event.js';
 import { PriorityBadge } from './priority-badge.js';
 import { StatusBadge } from './status-badge.js';
+import { type PersonNameSubject, usePersonName } from '../../users/components/person-name.js';
 
-/** The name of a person or a file in a snapshot (§4.5); `null` when the person was anonymized. */
-function snapshotNameOf(value: ActivityEventValue | undefined): string | null | undefined {
+/**
+ * A person in a snapshot (§4.5): the name at the time of the change, with whether the account is
+ * anonymized and the GitHub login as they are now (#727); a snapshot without them is a person
+ * without state.
+ */
+function personSnapshotOf(value: ActivityEventValue | undefined): PersonNameSubject {
   return typeof value === 'object' && value !== null && 'displayName' in value
-    ? value.displayName
-    : undefined;
+    ? value
+    : { displayName: null };
+}
+
+/** The name of a file in a snapshot (§4.5). */
+function fileNameOf(value: ActivityEventValue | undefined): string {
+  return typeof value === 'object' && value !== null && 'displayName' in value
+    ? (value.displayName ?? '')
+    : '';
 }
 
 /** A text value of an event, e.g. a title. */
@@ -51,11 +63,11 @@ export function ActivityEventItem({ event }: { event: ActivityEventResponse }) {
 
 function useEventText(event: ActivityEventResponse): ReactNode {
   const t = useTranslations('tickets');
-  const person =
-    event.actor === null ? t('timeline.system') : (event.actor.displayName ?? t('deletedUser'));
+  const personName = usePersonName();
+  const person = event.actor === null ? t('timeline.system') : personName(event.actor);
   // A comment event (S1-12) carries only the comment's ID, never a changed value.
   const data = event.data !== null && 'from' in event.data ? event.data : null;
-  const name = (value: ActivityEventValue | undefined) => snapshotNameOf(value) ?? t('deletedUser');
+  const assignee = (value: ActivityEventValue | undefined) => personName(personSnapshotOf(value));
   // A status or a priority is its badge; a value this version does not know stays its code.
   const status = (value: unknown) => () => {
     const parsed = ticketStatusSchema.safeParse(value);
@@ -97,15 +109,15 @@ function useEventText(event: ActivityEventResponse): ReactNode {
       });
     case 'assignee_changed':
       if (data?.from == null) {
-        return t('timeline.events.assigneeSet', { person, assignee: name(data?.to) });
+        return t('timeline.events.assigneeSet', { person, assignee: assignee(data?.to) });
       }
       if (data.to === null) {
-        return t('timeline.events.assigneeRemoved', { person, assignee: name(data.from) });
+        return t('timeline.events.assigneeRemoved', { person, assignee: assignee(data.from) });
       }
       return t('timeline.events.assigneeChanged', {
         person,
-        from: name(data.from),
-        to: name(data.to),
+        from: assignee(data.from),
+        to: assignee(data.to),
       });
     case 'status_changed':
       return statusText();
@@ -120,9 +132,9 @@ function useEventText(event: ActivityEventResponse): ReactNode {
     case 'rejection_reason_changed':
       return t('timeline.events.rejectionReasonChanged', { person });
     case 'attachment_added':
-      return t('timeline.events.attachmentAdded', { person, file: name(data?.to) });
+      return t('timeline.events.attachmentAdded', { person, file: fileNameOf(data?.to) });
     case 'attachment_deleted':
-      return t('timeline.events.attachmentDeleted', { person, file: name(data?.from) });
+      return t('timeline.events.attachmentDeleted', { person, file: fileNameOf(data?.from) });
     case 'visibility_changed':
       return t('timeline.events.visibilityChanged', {
         person,

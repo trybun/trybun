@@ -312,6 +312,20 @@ describe('a comment', () => {
     expect(await screen.findByText('@Customer')).toBeDefined();
   });
 
+  it('shows a mentioned person without a name by their login, with one @ (#727)', async () => {
+    const anna = personReference({ displayName: null, githubLogin: 'anowak' });
+    answer([
+      {
+        type: 'comment',
+        comment: teamComment({ body: `Ask @{${anna.id}}`, mentions: [anna] }),
+      },
+    ]);
+    renderTimeline(ticketResponse());
+
+    expect(await screen.findByText('@anowak')).toBeDefined();
+    expect(screen.queryByText('@@anowak')).toBeNull();
+  });
+
   it('redacts only after every earlier version is listed (Q9)', async () => {
     const user = userEvent.setup();
     const revision = (n: number) => ({

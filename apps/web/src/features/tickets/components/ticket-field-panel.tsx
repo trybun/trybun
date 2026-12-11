@@ -17,6 +17,7 @@ import { PriorityBadge } from './priority-badge.js';
 import { StatusControl } from './status-control.js';
 import { useFieldChange } from './use-field-change.js';
 import { VisibilityControl } from './visibility-control.js';
+import { PersonName } from '../../users/components/person-name.js';
 
 /**
  * The fields of a ticket in the team ticket view (§3.2): status with its waiting reason, assignee,
@@ -114,7 +115,7 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
         </DescriptionItem>
         <DescriptionItem term={t('view.fields.project')}>{ticket.project.name}</DescriptionItem>
         <DescriptionItem term={t('view.fields.requester')}>
-          {ticket.requester.displayName ?? t('deletedUser')}
+          <PersonName person={ticket.requester} />
         </DescriptionItem>
         {ticket.organization !== null && (
           <DescriptionItem term={t('view.fields.organization')}>

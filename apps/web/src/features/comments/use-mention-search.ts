@@ -2,9 +2,9 @@
 
 import type { CommentKind } from '@trybun/contracts/comments';
 import type { MentionSearch } from '@trybun/ui/components/markdown-editor';
-import { useTranslations } from 'next-intl';
 import { dataOf } from '../../lib/api-client/api-client.js';
 import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
+import { usePersonName } from '../users/components/person-name.js';
 
 /**
  * The search of the people a comment of a ticket may mention (§7.3, S1-12 Q4) for the GFM
@@ -12,7 +12,7 @@ import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
  * the body, never in the URL (§17.2).
  */
 export function useMentionSearch(ticketId: string, kind: CommentKind): MentionSearch {
-  const t = useTranslations('comments');
+  const personName = usePersonName();
   return async (query) => {
     const page = await dataOf(
       browserApiClient.POST('/api/v1/tickets/{ticketId}/mention-candidates', {
@@ -22,7 +22,7 @@ export function useMentionSearch(ticketId: string, kind: CommentKind): MentionSe
     );
     return page.items.map((person) => ({
       id: person.id,
-      displayName: person.displayName ?? t('unknownPerson'),
+      displayName: personName(person),
       userKind: person.userKind,
     }));
   };

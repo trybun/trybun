@@ -3,6 +3,7 @@ import { MAX_TICKET_FILTER_VALUES } from '@trybun/contracts/pagination';
 import type { SortOrder, TicketListFilters, TicketListSort } from '@trybun/contracts/tickets';
 import { type ApiClient, dataOf } from '../../lib/api-client/api-client.js';
 import { ApiError } from '../../lib/errors/api-error.js';
+import type { PersonNameSubject } from '../users/components/person-name.js';
 
 /**
  * "My tickets" (§5.7, Q10): the tickets the person requested – those awaiting their reply first,
@@ -152,11 +153,9 @@ export const FILTER_SEARCH_LIMIT = 50;
  * A record a filter can choose: its ID, its label (`null` for a deleted user) and, for a project,
  * its key, which its chip shows.
  */
-export interface FilterRecord {
-  id: string;
-  label: string | null;
-  short?: string;
-}
+/** A record of an entity filter: named by its label, or a person named by `PersonName` (#727). */
+export type FilterRecord =
+  { id: string; label: string; short?: string } | { id: string; person: PersonNameSubject };
 
 /** One search of a filter picker: the first page, and whether typing would find more. */
 export interface FilterSearchPage {
@@ -195,15 +194,11 @@ const projectRecord = ({ id, key, name }: { id: string; key: string; name: strin
 
 const organizationRecord = ({ id, name }: { id: string; name: string }) => ({ id, label: name });
 
-const personRecord = ({
-  id,
-  displayName,
-  githubLogin,
-}: {
+const personRecord = (person: {
   id: string;
   displayName: string | null;
   githubLogin: string | null;
-}) => ({ id, label: displayName ?? (githubLogin === null ? null : `@${githubLogin}`) });
+}): FilterRecord => ({ id: person.id, person });
 
 /**
  * The projects of the project filter's picker (§8.1, #279): searched on the server by key and

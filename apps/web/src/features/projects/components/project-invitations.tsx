@@ -9,6 +9,7 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
 import { PendingInvitationList } from '../../invitations/components/pending-invitation-list.js';
 import { projectInvitationsQueryOptions } from '../../invitations/queries.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /**
  * The pending invitations of a project in its Members tab (§7.4): address, role, inviting person
@@ -17,6 +18,7 @@ import { projectInvitationsQueryOptions } from '../../invitations/queries.js';
  */
 export function ProjectInvitations({ projectId }: { projectId: string }) {
   const t = useTranslations('invitations');
+  const personName = usePersonName();
   const errorMessage = useErrorMessage();
   const invitations = useInfiniteQuery(projectInvitationsQueryOptions(browserApiClient, projectId));
 
@@ -39,7 +41,7 @@ export function ProjectInvitations({ projectId }: { projectId: string }) {
       ) : (
         <PendingInvitationList
           invitations={items}
-          titleOf={(invitation) => invitation.user.email ?? ''}
+          titleOf={(invitation) => invitation.user.email ?? personName(invitation.user)}
           detailOf={({ target }: Invitation) =>
             target.type === 'project' ? t(`roles.${target.role}`) : undefined
           }

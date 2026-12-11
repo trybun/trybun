@@ -33,7 +33,7 @@ Every domain term has exactly one meaning. **Use the code identifier in code** (
 | Account settings | – | Account settings / Ustawienia konta | A person's own language and time zone (`/settings`, [§13.1](13-non-functional.md)) |
 | Hide events | `user.hide_timeline_events` | Hide events / Ukryj zdarzenia | A setting of the account that hides the events of the activity timeline from a team member, on every device ([§4.5](04-ticket-lifecycle.md)) |
 | Team group | – | – | Keycloak group `team`, kept in sync by the API; members must use 2FA ([§7.4](07-users-organizations-permissions.md)) |
-| Deleted user | – | Deleted user / Użytkownik usunięty | Tombstone that replaces an anonymized account in history ([§13.2](13-non-functional.md)) |
+| Deleted user | – | Deleted user / Usunięty użytkownik | Tombstone that replaces an anonymized account in history ([§13.2](13-non-functional.md)) |
 | Principal | `principal` | – | The identity a request or job acts as: a user (session or personal access token), an integration token or the system ([§18.3](18-code-patterns.md)) |
 | Allowed actions | `allowed_actions` | – | Codes of the actions the principal may perform on a record, sent by the API so that the UI adapts to them ([§18.3](18-code-patterns.md)) |
 

@@ -33,6 +33,7 @@ import { ResolutionConfirmationPanel } from './resolution-confirmation-panel.js'
 import { BackLink } from '../../app-shell/components/back-link.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
 import { TimelineEvent } from '../../comments/components/timeline-event.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 /**
  * A ticket in the portal (§3.2, §4.2, §4.5): what an end user may see – the identifier, title,
@@ -141,14 +142,13 @@ function Timeline({
   attachmentMaxSizeMb: number;
 }) {
   const t = useTranslations('portal.ticket');
+  const personName = usePersonName();
   const renderEvent = (event: ActivityEventResponse) => {
     // No actor: the system, or a customer the identity rule hides (§5.4, S1-11 Q9).
     const actor =
-      event.actor === null
-        ? event.automaticSource === null
-          ? t('customer')
-          : t('system')
-        : (event.actor.displayName ?? t('unknownPerson'));
+      event.actor === null && event.automaticSource !== null
+        ? t('system')
+        : personName(event.actor);
     if (event.type === 'sharing_approved') {
       return (
         <TimelineEvent key={event.id} at={event.createdAt} loadMoreId={event.id} reading>
@@ -196,10 +196,7 @@ function Timeline({
           <TimelineEvent at={ticket.createdAt} reading>
             {t('created', {
               // The requester under the identity rule: "Customer" when the API hides them (§5.4).
-              person:
-                ticket.requester === null
-                  ? t('customer')
-                  : (ticket.requester.displayName ?? t('unknownPerson')),
+              person: personName(ticket.requester),
             })}
           </TimelineEvent>
         }

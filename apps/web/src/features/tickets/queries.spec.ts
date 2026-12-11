@@ -86,10 +86,11 @@ describe('ticket filter search (#279)', () => {
       ),
     );
 
+    // People are named by PersonName when they become options (#727).
     expect(page.records).toEqual([
-      { id: uuid(5), label: 'Anna' },
-      { id: uuid(6), label: '@bob' },
-      { id: uuid(7), label: null },
+      { id: uuid(5), person: { id: uuid(5), displayName: 'Anna', githubLogin: 'anna' } },
+      { id: uuid(6), person: { id: uuid(6), displayName: null, githubLogin: 'bob' } },
+      { id: uuid(7), person: { id: uuid(7), displayName: null, githubLogin: null } },
     ]);
     expect(fake.callsTo('GET /api/v1/project-members')).toHaveLength(1);
     expect(queryOf(fake.callsTo('GET /api/v1/project-members')[0]?.init)).toEqual({
@@ -151,7 +152,9 @@ describe('ticket filter names (#279)', () => {
     ).resolves.toEqual([{ id: uuid(3), label: 'Acme' }]);
     await expect(
       new QueryClient().fetchQuery(assigneeFilterNamesQueryOptions(client, [uuid(5), uuid(8)])),
-    ).resolves.toEqual([{ id: uuid(5), label: 'Anna' }]);
+    ).resolves.toEqual([
+      { id: uuid(5), person: { id: uuid(5), displayName: 'Anna', githubLogin: null } },
+    ]);
     expect(queryOf(fake.callsTo('GET /api/v1/project-members')[0]?.init)).toEqual({
       userId: [uuid(5), uuid(8)],
       limit: 50,

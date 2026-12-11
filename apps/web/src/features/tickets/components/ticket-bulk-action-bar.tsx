@@ -15,6 +15,7 @@ import type { PickerGroup } from './field-sheet.js';
 import { FieldPicker } from './field-picker.js';
 import { LazyBulkRejectDialog } from './lazy-bulk-dialogs.js';
 import { STATUS_KINDS } from './status-control.js';
+import { usePersonName } from '../../users/components/person-name.js';
 
 const ME = 'me';
 const NONE = 'none';
@@ -43,6 +44,7 @@ export function TicketBulkActionBar({
   onClear: () => void;
 }) {
   const t = useTranslations('tickets');
+  const personName = usePersonName();
   const errorMessage = useErrorMessage();
   const [isRejecting, setIsRejecting] = useState(false);
   const allows = (...actions: TicketListItem['allowedActions']) =>
@@ -103,7 +105,7 @@ export function TicketBulkActionBar({
             label: t('list.bulk.people'),
             options: (people.data?.items ?? [])
               .filter(({ user }) => user.id !== currentUserId)
-              .map(({ user }) => ({ value: user.id, label: user.displayName ?? user.id })),
+              .map(({ user }) => ({ value: user.id, label: personName(user) })),
           },
         ]
       : []),

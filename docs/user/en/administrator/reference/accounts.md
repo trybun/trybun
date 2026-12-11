@@ -10,7 +10,7 @@ views: ['/admin/accounts']
 
 | Column | Meaning |
 |---|---|
-| **Name** | The display name; **No name yet** until the person accepts an invitation |
+| **Name** | The display name; **No name yet** until the person accepts an invitation; **Deleted user** for an anonymized account |
 | **E-mail address** | The address the account uses; it never changes by signing in with GitHub, Microsoft or Google |
 | **Kind** | **Team** – signs in with GitHub and a one-time code; **End user** – signs in with a password, Microsoft or Google |
 | **State** | See below; **Administrator** marks the Administrators |

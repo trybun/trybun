@@ -153,7 +153,6 @@
       "title": "Members",
       "empty": "The project has no members yet.",
       "loading": "Loading members…",
-      "noName": "No name",
       "roleOf": "Role of {name}",
       "add": "Add member",
       "addTitle": "Add member",
@@ -279,7 +278,6 @@
       "description": "End users of the customer company. A person belongs to one organization at most.",
       "empty": "The organization has no members yet.",
       "loading": "Loading members…",
-      "noName": "No name",
       "noEmail": "No e-mail address",
       "email": "E-mail address",
       "add": "Add member",
@@ -412,7 +410,6 @@
       "developer": "Developer",
       "integration": "Integration"
     },
-    "deletedUser": "Deleted user",
     "view": {
       "copyIdentifier": "Copy identifier {identifier}",
       "identifierCopied": "Identifier {identifier} copied",
@@ -730,8 +727,6 @@
     "redact": "Redact",
     "save": "Save",
     "cancel": "Cancel",
-    "customer": "Customer",
-    "unknownPerson": "Unknown person",
     "deleteDialog": {
       "title": "Delete this comment?",
       "description": "The comment, its earlier versions and its files are deleted. This cannot be undone.",
@@ -781,7 +776,6 @@
       "email": "E-mail address",
       "administrator": "Administrator",
       "actions": "Actions",
-      "noName": "No name yet",
       "noEmail": "No e-mail address",
       "actionsOf": "Actions for {name}",
       "empty": "No accounts match these filters.",
@@ -823,6 +817,11 @@
     "active": "Active",
     "deactivated": "Deactivated",
     "anonymized": "Anonymized"
+  },
+  "personNames": {
+    "deleted": "Deleted user",
+    "noName": "No name yet",
+    "customer": "Customer"
   },
   "invitations": {
     "link": {
@@ -889,7 +888,7 @@
     "pending": {
       "title": "Pending invitations",
       "invitedBy": "Invited by {name}",
-      "invitedByUnknown": "Inviting person unknown",
+      "invitedBySystem": "Invited by the system",
       "expires": "Expires on {date}",
       "copyNewLink": "Copy new link",
       "copyNewLinkOf": "Copy a new link for {email}",
@@ -921,7 +920,7 @@
       "targetOrganization": "the organization {name}",
       "targetAdministrator": "the Administrator role",
       "invitedBy": "Invited by",
-      "invitedByUnknown": "Unknown",
+      "invitedBySystem": "System",
       "expires": "Valid until",
       "passwordTitle": "Create your account",
       "firstName": "First name",
@@ -1036,7 +1035,6 @@
       "attachmentAdded": "{person} added the file {file}",
       "attachmentDeleted": "{person} deleted the file {file}",
       "system": "System",
-      "unknownPerson": "Former user",
       "loadMoreHistory": "Show more history",
       "duplicateOf": "Merged with <link>{identifier}</link>",
       "archivedBanner": "This project is archived. Its tickets can only be read.",
@@ -1044,8 +1042,7 @@
         "solved": "Thank you. The ticket is resolved.",
         "not_solved": "Thank you. The team continues working on the ticket."
       },
-      "sharedWithEveryone": "Shared with everyone",
-      "customer": "Customer"
+      "sharedWithEveryone": "Shared with everyone"
     },
     "confirmation": {
       "tabTitle": "Resolution confirmation",

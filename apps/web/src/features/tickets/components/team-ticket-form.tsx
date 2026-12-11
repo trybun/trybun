@@ -409,12 +409,8 @@ function AssigneeField({
             </Field>
           );
         }
-        const label =
-          assigneeId === null
-            ? t('view.unassigned')
-            : assigneeId === me
-              ? (user.data?.displayName ?? chosenName)
-              : chosenName;
+        // The picker names the chosen person, the principal too (#727).
+        const label = assigneeId === null ? t('view.unassigned') : chosenName;
         return (
           <Field invalid={fieldState.invalid}>
             <FieldLabel>{t('form.assignee')}</FieldLabel>
