@@ -27,6 +27,9 @@ export function ResolutionConfirmationPanel({ ticketId }: { ticketId: string }) 
       },
     );
   }
+  // Only the pressed answer is pending; the other is disabled while it is sent.
+  const isAnswering = (value: ResolutionAnswer) =>
+    confirmResolution.isPending && confirmResolution.variables.answer === value;
   return (
     <section
       aria-labelledby="resolution-question"
@@ -39,6 +42,8 @@ export function ResolutionConfirmationPanel({ ticketId }: { ticketId: string }) 
         <Button
           className="w-full md:w-fit"
           disabled={confirmResolution.isPending}
+          pending={isAnswering('solved')}
+          pendingMessage={t('sending')}
           onClick={() => answer('solved')}
         >
           {t('answers.solved')}
@@ -47,6 +52,8 @@ export function ResolutionConfirmationPanel({ ticketId }: { ticketId: string }) 
           variant="outline"
           className="w-full md:w-fit"
           disabled={confirmResolution.isPending}
+          pending={isAnswering('not_solved')}
+          pendingMessage={t('sending')}
           onClick={() => answer('not_solved')}
         >
           {t('answers.not_solved')}

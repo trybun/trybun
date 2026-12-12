@@ -11,6 +11,7 @@ import { rateLimitedResult } from '../../../../test/factories/rate-limited.facto
 import { stateOfView, withFilters } from '../ticket-list.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
+import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -352,6 +353,58 @@ describe('TicketList', () => {
       within(table).getByRole('checkbox', { name, hidden: true }).getAttribute('aria-checked');
     await waitFor(() => expect(checkbox('Select ERP-2')).toBe('true'));
     expect(checkbox('Select ERP-1')).toBe('false');
+  });
+
+  it('keeps Reload and retry pending from the read of the list to the change (§18.5)', async () => {
+    const events = userEvent.setup();
+    const [first, second] = [ticket(1), ticket(2)];
+    answerList([first, second]);
+    fake.on('POST /api/v1/tickets/bulk-changes', {
+      data: {
+        results: [
+          { id: first.id, status: 200, ticket: { ...first, priority: 'low', version: 4 } },
+          { id: second.id, status: 412, code: 'request.precondition_failed' },
+        ],
+      },
+    });
+    renderInApp(
+      <TicketList
+        state={stateOfView('my_open_tickets')}
+        currentUserId={ME}
+        organizationsExist={false}
+      />,
+    );
+    renderAnnouncer();
+    await screen.findAllByRole('link', { name: 'Ticket 1' });
+    const table = screen.getByRole('table');
+    await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-1' }));
+    await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-2' }));
+    const bar = screen.getByRole('region', { name: 'Bulk actions' });
+    await events.click(within(bar).getByRole('combobox', { name: 'Priority' }));
+    await events.click(await screen.findByRole('option', { name: 'Low' }));
+    const dialog = await screen.findByRole('dialog', { name: '1 of 2 tickets updated' });
+    const retry = within(dialog).getByRole('button', { name: 'Reload and retry' });
+    await waitFor(() => expect(retry.hasAttribute('disabled')).toBe(false));
+    const read = fake.hold('GET /api/v1/tickets');
+    const change = fake.hold('POST /api/v1/tickets/bulk-changes');
+
+    await events.click(retry);
+
+    await expectPending(retry, 'Reload and retry', 'Retrying…');
+    read({
+      data: { items: [{ ...first, priority: 'low', version: 4 }, second], nextCursor: null },
+    });
+    await waitFor(() => expect(fake.callsTo('POST /api/v1/tickets/bulk-changes')).toHaveLength(2));
+    // Between the read and the change the press is still under way.
+    await expectPending(retry, 'Reload and retry', 'Retrying…');
+    change({
+      data: {
+        results: [
+          { id: second.id, status: 200, ticket: { ...second, priority: 'low', version: 4 } },
+        ],
+      },
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('says in a toast how many tickets a fully successful bulk change updated', async () => {

@@ -208,6 +208,9 @@ export function OrganizationMembers({ organization }: { organization: Organizati
                   variant="outline"
                   aria-label={t('removeOf', { name: nameOf(member) })}
                   disabled={removeMember.isPending}
+                  // Pending only in the row of the member who is removed.
+                  pending={removeMember.isPending && removeMember.variables === member.user.id}
+                  pendingMessage={t('removing')}
                   onClick={() => remove(member)}
                 >
                   {t('remove')}

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachmentResponse } from '../../../../test/factories/attachment.factory.js';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { expectNotPending, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -104,6 +105,28 @@ describe('NewTicketForm', () => {
     expect(fake.calls).toHaveLength(0);
   });
 
+  it('sends pending with the focus until the ticket opens, never for a refused form (§18.5)', async () => {
+    const events = userEvent.setup();
+    const reply = fake.hold('POST /api/v1/tickets');
+    renderInApp(
+      <NewTicketForm projectId={PROJECT_ID} visibilityOptions={ONLY_ME} attachmentMaxSizeMb={25} />,
+    );
+    renderAnnouncer();
+    const submit = screen.getByRole('button', { name: 'Submit' });
+
+    await events.click(submit);
+    expect(await screen.findByText('Enter a title.')).toBeDefined();
+    expectNotPending(submit);
+    await events.type(screen.getByRole('textbox', { name: 'Title' }), 'Invoice PDF is empty');
+    await events.click(submit);
+
+    await expectPending(submit, 'Submit', 'Sending…');
+    reply({ status: 201, data: { identifier: 'CP-7' } });
+    await waitFor(() => expect(push).toHaveBeenCalledOnce());
+    // Until the ticket page is shown, the form cannot send it again.
+    expect(submit.getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('shows a field error of the API at its field', async () => {
     const events = userEvent.setup();
     fake.on('POST /api/v1/tickets', {
@@ -155,7 +178,7 @@ describe('NewTicketForm', () => {
     await events.click(submit);
     await events.click(submit);
 
-    await waitFor(() => expect(submit.hasAttribute('disabled')).toBe(true));
+    await waitFor(() => expect(submit.getAttribute('aria-disabled')).toBe('true'));
     expect(fake.client.POST).toHaveBeenCalledOnce();
     answer();
     await waitFor(() => expect(push).toHaveBeenCalledOnce());

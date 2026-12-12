@@ -94,7 +94,12 @@ export function ShareDialog({
           <DialogClose render={<Button type="button" variant="outline" />}>
             {t('cancel')}
           </DialogClose>
-          <Button type="button" disabled={isPending} onClick={() => void share()}>
+          <Button
+            type="button"
+            pending={isPending}
+            pendingMessage={t('sharing')}
+            onClick={() => void share()}
+          >
             {t('share')}
           </Button>
         </DialogFooter>
@@ -179,7 +184,12 @@ export function RefuseSharingDialog({
             <DialogClose render={<Button type="button" variant="outline" />}>
               {t('cancel')}
             </DialogClose>
-            <Button type="submit" variant="destructive" disabled={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              variant="destructive"
+              pending={decide.isPending}
+              pendingMessage={t('refusing')}
+            >
               {t('refuse')}
             </Button>
           </DialogFooter>

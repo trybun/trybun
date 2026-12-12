@@ -6,6 +6,7 @@ import { Announcer } from '@trybun/ui/components/announcer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 const push = vi.hoisted(() => vi.fn());
@@ -72,4 +73,34 @@ describe('ProjectDangerZone', () => {
     await events.click(confirm);
     expect(fake.client.DELETE).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    {
+      route: 'PUT /api/v1/projects/{projectId}/archive',
+      project: { ...PROJECT, allowedActions: ['read', 'archive'] },
+      label: 'Archive project',
+      message: 'Archiving…',
+    },
+    {
+      route: 'DELETE /api/v1/projects/{projectId}/archive',
+      project: { ...PROJECT, state: 'archived', allowedActions: ['read', 'unarchive'] },
+      label: 'Unarchive project',
+      message: 'Unarchiving…',
+    },
+  ] satisfies { route: string; project: Project; label: string; message: string }[])(
+    'sends $label pending with the focus (§18.5)',
+    async ({ route, project, label, message }) => {
+      const reply = fake.hold(route);
+      const events = userEvent.setup();
+      renderInApp(<ProjectDangerZone project={project} />);
+      renderAnnouncer();
+      const button = screen.getByRole('button', { name: label });
+
+      await events.click(button);
+
+      await expectPending(button, label, message);
+      reply({ data: PROJECT });
+      await waitFor(() => expect(button.hasAttribute('data-pending')).toBe(false));
+    },
+  );
 });

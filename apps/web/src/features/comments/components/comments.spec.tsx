@@ -10,6 +10,7 @@ import { rateLimitedResult } from '../../../../test/factories/rate-limited.facto
 import { ticketResponse } from '../../../../test/factories/ticket.factory.js';
 import { newTicketHref } from '../../portal/hrefs.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
+import { expectNotPending, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -170,6 +171,27 @@ describe('the comment field', () => {
     );
   });
 
+  it('sends a note pending with the focus, never for a refused empty one (§18.5)', async () => {
+    const user = userEvent.setup();
+    answer([]);
+    const reply = fake.hold('POST /api/v1/tickets/{ticketId}/comments');
+    renderTimeline(
+      ticketResponse({ allowedActions: ['read', 'add_comment', 'add_internal_note'] }),
+    );
+    renderAnnouncer();
+    const send = await screen.findByRole('button', { name: 'Add internal note' });
+
+    await user.click(send);
+    expectNotPending(send);
+
+    await user.type(await screen.findByRole('textbox'), 'Root cause found');
+    await user.click(send);
+
+    await expectPending(send, 'Add internal note', 'Sending…');
+    reply({ data: teamComment() });
+    await waitFor(() => expect(send.hasAttribute('data-pending')).toBe(false));
+  });
+
   it('offers Create a new ticket in the portal on a ticket closed for comments (§4.3)', async () => {
     answer([]);
     renderTimeline({ ...ticketResponse({ allowedActions: ['read'] }) }, false);
@@ -214,6 +236,28 @@ describe('the preview of a comment', () => {
       '[data-slot="markdown"]',
     );
     expect(preview?.getAttribute('data-size')).toBe('compact');
+  });
+
+  it('redacts pending with the focus (§18.5)', async () => {
+    const user = userEvent.setup();
+    answer([{ type: 'comment', comment: teamComment() }]);
+    fake.on('GET /api/v1/comments/{commentId}/revisions', {
+      data: { items: [], nextCursor: null },
+    });
+    const reply = fake.hold('POST /api/v1/comments/{commentId}/redaction');
+    renderTimeline(ticketResponse());
+    renderAnnouncer();
+
+    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
+    const redact = dialog.getByRole('button', { name: 'Redact' });
+    await waitFor(() => expect(redact.hasAttribute('disabled')).toBe(false));
+    await user.click(redact);
+
+    await expectPending(redact, 'Redact', 'Redacting…');
+    reply({ data: teamComment() });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });
 

@@ -295,6 +295,7 @@ function TicketResults({
   });
   const bulkChange = useBulkChangeTickets();
   const [outcome, setOutcome] = useState<BulkOutcome | null>(null);
+  const [isRetrying, setIsRetrying] = useState(false);
 
   // A selected ticket that left the list (after a refetch) is no longer selected (Q17).
   const selected = items.filter((ticket) => table.state.rowSelection[ticket.id] === true);
@@ -340,6 +341,16 @@ function TicketResults({
     if (outcome === null) {
       return;
     }
+    // One press, two requests in turn – the list, then the change: pending from the first to the
+    // last (§18.5).
+    setIsRetrying(true);
+    try {
+      await retryChange(outcome);
+    } finally {
+      setIsRetrying(false);
+    }
+  };
+  const retryChange = async (outcome: BulkOutcome) => {
     const refetched = await tickets.refetch();
     const current = new Map(
       (refetched.data?.pages.flatMap((page) => page.items).filter(isTeamItem) ?? []).map(
@@ -431,7 +442,8 @@ function TicketResults({
           total={outcome.total}
           unchanged={outcome.unchanged}
           left={outcome.left}
-          isRetrying={bulkChange.isPending || tickets.isRefetching}
+          isRetrying={isRetrying}
+          isBusy={bulkChange.isPending || tickets.isRefetching}
           onRetry={() => void retry()}
           onClose={() => setOutcome(null)}
         />

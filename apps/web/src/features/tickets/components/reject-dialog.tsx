@@ -107,7 +107,12 @@ export function RejectDialog({
             <DialogClose render={<Button type="button" variant="outline" />}>
               {t('cancel')}
             </DialogClose>
-            <Button type="submit" variant="destructive" disabled={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              variant="destructive"
+              pending={changeStatus.isPending}
+              pendingMessage={t('rejecting')}
+            >
               {t('rejectConfirm')}
             </Button>
           </DialogFooter>

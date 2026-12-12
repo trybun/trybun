@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import type { Organization } from '@trybun/contracts/organizations';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { notFoundResult } from '../../../../test/factories/not-found.factory.js';
 import { BROWSER_QUERY_CLIENT_CONFIG } from '../../../lib/query-client/query-client-config.js';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
+import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 vi.mock('client-only', () => ({}));
 vi.mock('next/link', () => ({ default: (props: ComponentProps<'a'>) => <a {...props} /> }));
@@ -14,7 +17,10 @@ const refresh = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({ refresh, push: vi.fn(), replace: vi.fn() }));
 vi.mock('next/navigation.js', () => ({ useRouter: () => router }));
 const GET = vi.hoisted(() => vi.fn());
-vi.mock('../../../lib/api-client/browser-api-client.js', () => ({ browserApiClient: { GET } }));
+const DELETE = vi.hoisted(() => vi.fn());
+vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
+  browserApiClient: { GET, DELETE },
+}));
 
 const { OrganizationDetail } = await import('./organization-detail.js');
 
@@ -43,5 +49,52 @@ describe('OrganizationDetail of an organization that is gone', () => {
       expect(refresh).toHaveBeenCalledOnce();
     });
     expect(container.innerHTML).toBe('');
+  });
+});
+
+describe('OrganizationDetail of an archived organization', () => {
+  it('unarchives from its banner pending with the focus (§18.5)', async () => {
+    const organization: Organization = {
+      id: '0199a3f0-0000-7000-8000-000000000020',
+      name: 'Acme',
+      state: 'archived',
+      domains: [],
+      memberCount: 0,
+      version: 2,
+      createdAt: '2026-10-27T09:00:00.000Z',
+      updatedAt: '2026-10-27T09:00:00.000Z',
+      allowedActions: ['read', 'unarchive'],
+      projects: [],
+      hasTickets: false,
+    };
+    GET.mockImplementation((path: string) =>
+      Promise.resolve({
+        data:
+          path === '/api/v1/organizations/{organizationId}'
+            ? organization
+            : { items: [], nextCursor: null },
+        response: new Response(null, { status: 200 }),
+      }),
+    );
+    const answer = Promise.withResolvers<unknown>();
+    DELETE.mockImplementationOnce(() => answer.promise);
+    render(
+      <TestIntlProvider locale="en">
+        <QueryClientProvider client={new QueryClient(BROWSER_QUERY_CLIENT_CONFIG)}>
+          <OrganizationDetail organizationId={organization.id} />
+        </QueryClientProvider>
+      </TestIntlProvider>,
+    );
+    renderAnnouncer();
+    const unarchive = await screen.findByRole('button', { name: 'Unarchive organization' });
+
+    await userEvent.click(unarchive);
+
+    await expectPending(unarchive, 'Unarchive organization', 'Unarchiving…');
+    answer.resolve({
+      data: { ...organization, state: 'active' },
+      response: new Response(null, { status: 200 }),
+    });
+    await waitFor(() => expect(unarchive.hasAttribute('data-pending')).toBe(false));
   });
 });

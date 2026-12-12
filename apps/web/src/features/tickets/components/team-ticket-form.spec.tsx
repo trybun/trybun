@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
+import { expectNotPending, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -117,6 +118,26 @@ describe('TeamTicketForm', () => {
     expect(await screen.findByText('Choose a project.')).toBeDefined();
     expect(screen.getByText('Enter a title.')).toBeDefined();
     expect(fake.callsTo('POST /api/v1/tickets')).toHaveLength(0);
+  });
+
+  it('creates pending with the focus until the ticket opens, never for a refused form (§18.5)', async () => {
+    const events = userEvent.setup();
+    const reply = fake.hold('POST /api/v1/tickets');
+    renderForm();
+    renderAnnouncer();
+    const create = screen.getByRole('button', { name: 'Create ticket' });
+
+    await events.click(create);
+    expect(await screen.findByText('Enter a title.')).toBeDefined();
+    expectNotPending(create);
+    await events.type(screen.getByRole('textbox', { name: 'Title' }), 'Export the invoices');
+    await events.click(create);
+
+    await expectPending(create, 'Create ticket', 'Creating…');
+    reply({ status: 201, data: { identifier: 'ERP-12' } });
+    await waitFor(() => expect(push).toHaveBeenCalledOnce());
+    // Until the ticket page is shown, the form cannot create it again.
+    expect(create.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('replaces an unchanged template and the default priority when the type changes (§3.4)', async () => {
@@ -321,7 +342,7 @@ describe('TeamTicketForm', () => {
     await events.click(submit);
     await events.click(submit);
 
-    await waitFor(() => expect(submit.hasAttribute('disabled')).toBe(true));
+    await waitFor(() => expect(submit.getAttribute('aria-disabled')).toBe('true'));
     expect(fake.client.POST).toHaveBeenCalledOnce();
     answer();
     await waitFor(() => expect(push).toHaveBeenCalledOnce());

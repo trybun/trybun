@@ -11,6 +11,7 @@ import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
+import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -619,6 +620,31 @@ describe('TicketView', () => {
     expect(
       fake.callsTo('POST /api/v1/tickets/{ticketId}/resolution-confirmation')[0]?.init,
     ).toMatchObject({ body: { answer: 'solved' } });
+  });
+
+  it('keeps the pressed answer pending with the focus, the other one disabled (§18.5)', async () => {
+    const events = userEvent.setup();
+    answerTicket(
+      ticket({
+        publicStatus: 'awaiting_reply',
+        waitingReason: 'confirmation',
+        publicStatusDescription: 'confirmation_needed',
+        allowedActions: ['read', 'confirm_resolution'],
+      }),
+    );
+    const reply = fake.hold('POST /api/v1/tickets/{ticketId}/resolution-confirmation');
+    renderInApp(<TicketView attachmentMaxSizeMb={25} identifier="CP-7" />);
+    renderAnnouncer();
+
+    const solved = await screen.findByRole('button', { name: 'Yes, solved' });
+    await events.click(solved);
+
+    await expectPending(solved, 'Yes, solved', 'Sending…');
+    const other = screen.getByRole('button', { name: 'No, still a problem' });
+    expect(other.hasAttribute('disabled')).toBe(true);
+    expect(other.hasAttribute('data-pending')).toBe(false);
+    reply({ data: {} });
+    await waitFor(() => expect(toastAdd).toHaveBeenCalled());
   });
 });
 

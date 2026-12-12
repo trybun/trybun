@@ -46,10 +46,16 @@ describe('OrganizationDomains', () => {
     renderInApp(<OrganizationDomains organization={ORGANIZATION} />);
     const add = screen.getByRole('button', { name: 'Add domain' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Remove acme.com' }));
+    const removed = screen.getByRole('button', { name: 'Remove acme.com' });
+    await userEvent.click(removed);
 
     const other = screen.getByRole('button', { name: 'Remove acme.org' });
     await waitFor(() => expect(other.hasAttribute('disabled')).toBe(true));
+    // Only the pressed Remove is pending, and it keeps the focus.
+    expect(removed.getAttribute('aria-disabled')).toBe('true');
+    expect(removed.hasAttribute('data-pending')).toBe(true);
+    expect(document.activeElement).toBe(removed);
+    expect(other.hasAttribute('data-pending')).toBe(false);
     expect(add.hasAttribute('data-pending')).toBe(false);
     expect(add.querySelector('[data-slot="button-spinner"]')).toBeNull();
     answer.resolve(ok);

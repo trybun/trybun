@@ -184,6 +184,44 @@ describe('AccountActions', () => {
     },
   );
 
+  it.each([
+    { action: 'reactivate', item: 'Reactivate', method: 'POST', message: 'Reactivating…' },
+    {
+      action: 'grant_admin',
+      item: 'Grant Administrator role',
+      method: 'PUT',
+      message: 'Granting the role…',
+    },
+  ] as const)(
+    'keeps the focus on the menu button while $item is sent, and says so (§18.5)',
+    async ({ action, item, method, message }) => {
+      const answer = Promise.withResolvers<unknown>();
+      fake.client[method].mockImplementationOnce(() => answer.promise as never);
+      const events = userEvent.setup();
+      const { container } = renderInApp(
+        <>
+          <AccountActions user={user({ allowedActions: [action] })} name="Anna" />
+          <Announcer />
+        </>,
+      );
+      const trigger = screen.getByRole('button', { name: 'Actions for Anna' });
+      await events.click(trigger);
+      await events.click(await screen.findByRole('menuitem', { name: item }));
+
+      await waitFor(() => expect(trigger.getAttribute('aria-disabled')).toBe('true'));
+      await waitFor(() => expect(document.activeElement).toBe(trigger));
+      expect(trigger.hasAttribute('disabled')).toBe(false);
+      expect(trigger.querySelector('[data-slot="button-spinner"]')).not.toBeNull();
+      expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe(message);
+      // The menu does not open again while the change is sent.
+      await events.click(trigger);
+      await events.keyboard('{Enter}');
+      expect(screen.queryByRole('menu')).toBeNull();
+      answer.resolve({ data: {}, response: new Response(null, { status: 200 }) });
+      await waitFor(() => expect(trigger.hasAttribute('aria-disabled')).toBe(false));
+    },
+  );
+
   it('cancels a confirmation without a request', async () => {
     const events = await open(['revoke_admin']);
 

@@ -50,7 +50,12 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
     <Section headingLevel={3} headingId="organization-danger-title" title={t('title')}>
       {can('archive') && (
         <DangerAction headingLevel={4} title={t('archive')} description={t('archiveDescription')}>
-          <Button variant="outline" disabled={archive.isPending} onClick={archiveOrganization}>
+          <Button
+            variant="outline"
+            pending={archive.isPending}
+            pendingMessage={t('archiving')}
+            onClick={archiveOrganization}
+          >
             {t('archive')}
           </Button>
         </DangerAction>

@@ -188,8 +188,9 @@ export function RedactionDialog({
             <Button
               type="submit"
               variant="destructive"
+              pending={isPending}
+              pendingMessage={t('redaction.redacting')}
               disabled={
-                isPending ||
                 isCommentEmpty ||
                 !revisions.isSuccess ||
                 revisions.hasNextPage ||

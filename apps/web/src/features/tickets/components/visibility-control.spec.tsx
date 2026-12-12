@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { problem, ticketResponse } from '../../../../test/factories/ticket.factory.js';
+import { expectNotPending, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -103,6 +104,49 @@ describe('VisibilityControl', () => {
     expect(fake.callsTo('POST /api/v1/tickets/{ticketId}/sharing/approve')[0]?.init).toMatchObject({
       headers: { 'If-Match': 'W/"3"' },
     });
+  });
+
+  it('shares pending with the focus (§18.5)', async () => {
+    const user = userEvent.setup();
+    answer(PENDING);
+    const reply = fake.hold('POST /api/v1/tickets/{ticketId}/sharing/approve');
+    renderView();
+    renderAnnouncer();
+
+    await user.click(await screen.findByRole('button', { name: 'Share with all customers' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Share ERP-12 with all customers?' });
+    const share = within(dialog).getByRole('button', { name: 'Share with all customers' });
+    await user.click(share);
+
+    await expectPending(share, 'Share with all customers', 'Sharing…');
+    reply({
+      data: { ...PENDING, visibility: 'all_customers', sharingRequest: 'none', version: 4 },
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('refuses pending with the focus, never for a refused empty reason (§18.5)', async () => {
+    const user = userEvent.setup();
+    answer(PENDING);
+    const reply = fake.hold('POST /api/v1/tickets/{ticketId}/sharing/reject');
+    renderView();
+    renderAnnouncer();
+
+    await user.click(await screen.findByRole('button', { name: 'Refuse' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Refuse to share ERP-12?' });
+    const refuse = within(dialog).getByRole('button', { name: 'Refuse' });
+    await user.click(refuse);
+    expect(await within(dialog).findByText('Enter a reason.')).toBeDefined();
+    expectNotPending(refuse);
+    await user.type(
+      await within(dialog).findByRole('textbox', { name: 'Reason' }),
+      'Names a customer.',
+    );
+    await user.click(refuse);
+
+    await expectPending(refuse, 'Refuse', 'Refusing…');
+    reply({ data: { ...PENDING, sharingRequest: 'rejected', version: 4 } });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('previews the reason of a refusal as the comment it becomes in the team view', async () => {
