@@ -160,7 +160,7 @@ export function DuplicateDialog({
               isPaused={original.isPaused}
               onRetry={originalRead.retry}
               successFocus={() => input.current}
-              message={errorMessage(original.error)}
+              message={errorMessage(originalRead.error)}
               headingLevel={3}
             />
           )}

@@ -156,7 +156,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
         query={accounts}
         queryKey={options.queryKey}
         loadingText={t('loading')}
-        errorMessage={errorMessage(accounts.error)}
+        errorMessage={errorMessage}
         headingLevel={3}
         empty={<EmptyText>{t('empty')}</EmptyText>}
         // A list of another query starts the button anew, or a read of the old list would end in

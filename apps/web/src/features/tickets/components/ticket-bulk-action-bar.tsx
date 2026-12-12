@@ -79,7 +79,7 @@ export function TicketBulkActionBar({
         isPaused={people.isPaused}
         onRetry={peopleRead.retry}
         successFocus={successFocus}
-        message={errorMessage(people.error)}
+        message={errorMessage(peopleRead.error)}
         headingLevel={level}
         className={className}
       />

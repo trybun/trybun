@@ -37,7 +37,7 @@ export function ProjectList({ state }: { state: ProjectState }) {
       query={projects}
       queryKey={options.queryKey}
       loadingText={t('list.loading')}
-      errorMessage={errorMessage(projects.error)}
+      errorMessage={errorMessage}
       headingLevel={2}
       empty={
         <EmptyText>

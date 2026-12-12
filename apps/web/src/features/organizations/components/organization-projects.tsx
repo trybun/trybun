@@ -132,7 +132,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
             query={activeProjects}
             queryKey={activeProjectsOptions.queryKey}
             loadingText={t('loading')}
-            errorMessage={errorMessage(activeProjects.error)}
+            errorMessage={errorMessage}
             headingLevel={4}
             loadMoreLabel={t('loadMore')}
             itemCount={candidates.length}

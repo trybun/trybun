@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, type QueryKey } from '@tanstack/react-query';
 import { useTable } from '@tanstack/react-table';
 import {
   type BulkChangeResult,
@@ -186,16 +186,15 @@ function SharingActions({ ticket }: { ticket: TicketListItem }) {
   );
 }
 
-/** The tickets of the list's state, page by page (§18.4). */
+/** The tickets of the list's state, page by page (§18.4), with the key of their query. */
 function useTicketListQuery(state: TicketListState) {
+  const options = ticketListInfiniteQueryOptions(browserApiClient, state);
   // A filter applies at once (#279): while the next page loads, the rows of the last one stay.
-  return useInfiniteQuery({
-    ...ticketListInfiniteQueryOptions(browserApiClient, state),
-    placeholderData: keepPreviousData,
-  });
+  const tickets = useInfiniteQuery({ ...options, placeholderData: keepPreviousData });
+  return { tickets, queryKey: options.queryKey };
 }
 
-type TicketListQuery = ReturnType<typeof useTicketListQuery>;
+type TicketListQuery = ReturnType<typeof useTicketListQuery>['tickets'];
 
 /**
  * The team's ticket list (§8.1, S1-13): the view picker, the filter bar and the tickets. The
@@ -218,7 +217,7 @@ export function TicketList({
   const tf = useTranslations('tickets.list.filters');
   const router = useRouter();
   const go = (next: TicketListState) => router.replace(ticketListHref(next), { scroll: false });
-  const tickets = useTicketListQuery(state);
+  const { tickets, queryKey } = useTicketListQuery(state);
   // The chips and the pickers show a change at once, before the server renders the new address.
   const [, startTransition] = useTransition();
   const [filters, setOptimisticFilters] = useOptimistic(state.filters);
@@ -250,6 +249,7 @@ export function TicketList({
         key={ticketListHref(state)}
         state={state}
         tickets={tickets}
+        queryKey={queryKey}
         currentUserId={currentUserId}
         organizationsExist={organizationsExist}
         onStateChange={go}
@@ -267,12 +267,14 @@ export function TicketList({
 function TicketResults({
   state,
   tickets,
+  queryKey,
   currentUserId,
   organizationsExist,
   onStateChange: go,
 }: {
   state: TicketListState;
   tickets: TicketListQuery;
+  queryKey: QueryKey;
   currentUserId: string;
   organizationsExist: boolean;
   onStateChange: (state: TicketListState) => void;
@@ -399,9 +401,10 @@ function TicketResults({
           pages (#434). */}
       <InfiniteListState
         query={tickets}
-        queryKey={ticketListInfiniteQueryOptions(browserApiClient, state).queryKey}
+        queryKey={queryKey}
         loadingText={t('loading')}
-        errorMessage={t('loadFailed')}
+        errorMessage={() => t('loadFailed')}
+        shows={isTeamItem}
         headingLevel={2}
         empty={
           <div className="flex flex-col items-start gap-2">

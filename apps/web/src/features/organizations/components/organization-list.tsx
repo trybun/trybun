@@ -36,7 +36,7 @@ export function OrganizationList({ state }: { state: OrganizationState }) {
       query={organizations}
       queryKey={options.queryKey}
       loadingText={t('loading')}
-      errorMessage={errorMessage(organizations.error)}
+      errorMessage={errorMessage}
       headingLevel={3}
       empty={<EmptyText>{state === 'active' ? t('emptyActive') : t('emptyArchived')}</EmptyText>}
       // A list of another state starts the button anew, or a read of the old list would end in

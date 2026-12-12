@@ -282,7 +282,7 @@ export function AccountForm({
                     candidateList.current?.querySelector<HTMLElement>('[role="radio"]') ??
                     searchInput.current
                   }
-                  message={errorMessage(candidates.error)}
+                  message={errorMessage(candidatesRead.error)}
                   headingLevel={3}
                 />
               )}

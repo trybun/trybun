@@ -142,14 +142,29 @@ describe('QueryErrorRetry', () => {
     expect(announced()).toBe(MESSAGE);
   });
 
-  it('says the wait of a refusal when the read is refused again', () => {
+  it('says a repeated refusal with its heading and its wait as sentences', () => {
+    renderAnnouncer();
+    renderInApp(<Place />);
+    act(() => setRead({ state: 'failed', error: REFUSAL }));
+    act(() => setRead({ state: 'reading', error: REFUSAL }));
+    act(() =>
+      setRead({ state: 'failed', error: new ApiError(429, 'request.rate_limited', [], 45) }),
+    );
+
+    // Never "Too many requestsYou have sent…".
+    expect(announced()).toMatch(/^Too many requests\. \S/);
+    expect(announced()).toContain('Try again in 45 seconds.');
+  });
+
+  it('says nothing more when the read fails with another text, which the alert announces itself', () => {
     renderAnnouncer();
     renderInApp(<Place />);
     act(() => setRead({ state: 'reading', error: FAILURE }));
     act(() => setRead({ state: 'failed', error: REFUSAL }));
 
-    expect(announced()).toContain('Too many requests');
-    expect(announced()).toContain('Try again in 45 seconds.');
+    expect(screen.getByRole('alert').textContent).toContain('Too many requests');
+    // Only the message of the pending button, never the changed alert a second time.
+    expect(announced()).toBe('Trying again…');
   });
 
   it('says nothing for the first failure, which its alert announces as it appears', () => {

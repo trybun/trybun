@@ -36,12 +36,13 @@ type Place =
  *   the empty list or its empty state, which look like "no records" (#428).
  * - **First read failed** (`isLoadingError`): `QueryErrorRetry` in place of the records – the error
  *   (a refusal with the wait of `Retry-After`, #433) with **Try again**, never **Reload page**,
- *   which would drop what the page around the list holds (#719 decision 2). The error stays while
- *   **Try again** reads the list again (`useQueryRetry`). When the read succeeds
+ *   which would drop what the page around the list holds (#719 decision 2). The error and its text
+ *   stay while **Try again** reads the list again (`useQueryRetry`), also over the records of the
+ *   query before that a list with `keepPreviousData` holds meanwhile. When the read succeeds
  *   the focus goes from the button to the first record (as after **Show more**), else to the list,
  *   else to the empty state – or, for a list not on the page, to `fallbackFocus`. What stands
  *   around the list – a heading, its actions, its filters – stays (#719 decisions 7660945091).
- * - **No item**: `empty`, e.g. `EmptyText` (`Empty` in step 3c), in place of `children`.
+ * - **No item** – of those the place shows (`shows`) –: `empty`, e.g. `EmptyText` (`Empty` in step 3c), in place of `children`.
  * - **Records**: `children`. Below them, or below `empty`, `QueryLoadMore` with the error of a later
  *   page or of a read again of the loaded pages, which keeps the records (#434) – a refused read
  *   again of an empty list shows its error there too. `loadMoreKey` names what the list
@@ -60,6 +61,7 @@ export function InfiniteListState<Item>({
   errorMessage,
   headingLevel,
   empty,
+  shows,
   canLoadMore = true,
   loadMoreKey,
   loadMoreLabel,
@@ -73,11 +75,13 @@ export function InfiniteListState<Item>({
   /** The key of `query`, whose failed first read **Try again** keeps on screen (`useQueryRetry`). */
   queryKey: QueryKey;
   loadingText: ReactNode;
-  /** The text of a failure other than a refusal. */
-  errorMessage: string;
+  /** The text of a failure other than a refusal, from the error shown (`useErrorMessage`). */
+  errorMessage: (error: Error) => string;
   headingLevel: RateLimitedHeadingLevel;
   /** Shown when the list has no item; the place renders its records' own empty text otherwise. */
   empty?: ReactNode;
+  /** Whether the place shows an item, when it leaves some out; every item by default. */
+  shows?: (item: Item) => boolean;
   canLoadMore?: boolean;
   loadMoreKey?: string;
   /** Replaces "Show more", e.g. with a noun. */
@@ -89,8 +93,9 @@ export function InfiniteListState<Item>({
   const emptyState = useRef<HTMLDivElement>(null);
   const firstRead = useQueryRetry(query, queryKey);
 
-  // The first read failed (`isLoadingError`), or **Try again** reads it again.
-  if (query.data === undefined && firstRead.error !== null) {
+  // The first read failed (`isLoadingError`), or **Try again** reads it again – meanwhile a list
+  // with `placeholderData: keepPreviousData` has the records of its query before, never shown.
+  if ((query.data === undefined || query.isPlaceholderData) && firstRead.error !== null) {
     return (
       <QueryErrorRetry
         error={firstRead.error}
@@ -102,9 +107,10 @@ export function InfiniteListState<Item>({
             ? fallbackFocus.current
             : (shownItems(list.current)[0] ??
               list.current ??
-              (emptyState.current?.firstElementChild as HTMLElement | null | undefined))
+              // The text of the empty state, which says why there is nothing, never its wrapper.
+              emptyState.current?.querySelector<HTMLElement>('h1, h2, h3, h4, h5, h6, p'))
         }
-        message={errorMessage}
+        message={errorMessage(firstRead.error)}
         headingLevel={headingLevel}
       />
     );
@@ -112,7 +118,9 @@ export function InfiniteListState<Item>({
   if (query.isPending) {
     return <LoadingStatus fetchStatus={query.fetchStatus}>{loadingText}</LoadingStatus>;
   }
-  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = (query.data?.pages.flatMap((page) => page.items) ?? []).filter(
+    (item) => shows === undefined || shows(item),
+  );
   const place = list === undefined ? { itemCount, fallbackFocus } : { list };
   const records = (
     <>
@@ -126,7 +134,7 @@ export function InfiniteListState<Item>({
       <QueryLoadMore
         key={loadMoreKey}
         error={query.isError ? query.error : null}
-        errorMessage={errorMessage}
+        errorMessage={query.error === null ? '' : errorMessage(query.error)}
         headingLevel={headingLevel}
         isFetching={query.isFetching}
         isFetchingNextPage={query.isFetchingNextPage}

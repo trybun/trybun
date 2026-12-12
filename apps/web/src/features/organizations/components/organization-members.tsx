@@ -173,7 +173,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
         query={members}
         queryKey={membersOptions.queryKey}
         loadingText={t('loading')}
-        errorMessage={errorMessage(members.error)}
+        errorMessage={errorMessage}
         headingLevel={4}
         empty={<EmptyText>{t('empty')}</EmptyText>}
         list={list}

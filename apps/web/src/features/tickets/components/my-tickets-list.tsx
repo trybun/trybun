@@ -53,7 +53,7 @@ export function MyTicketsList({
       query={tickets}
       queryKey={options.queryKey}
       loadingText={t('loading')}
-      errorMessage={errorMessage(tickets.error)}
+      errorMessage={errorMessage}
       headingLevel={headingLevel}
       empty={
         <div className="flex flex-col gap-3">

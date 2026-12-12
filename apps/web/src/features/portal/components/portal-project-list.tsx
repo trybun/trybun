@@ -28,7 +28,7 @@ export function PortalProjectList() {
       query={projects}
       queryKey={options.queryKey}
       loadingText={t('loading')}
-      errorMessage={errorMessage(projects.error)}
+      errorMessage={errorMessage}
       headingLevel={2}
       // The page shows the empty state itself when its prefetch read the projects; this one follows
       // a read of the browser, after a failed prefetch (#428).

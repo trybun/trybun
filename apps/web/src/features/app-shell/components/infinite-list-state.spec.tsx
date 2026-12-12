@@ -86,7 +86,11 @@ function List({
     query,
     queryKey: ['items'],
     loadingText: 'Loading items…',
-    errorMessage: 'The items could not be loaded.',
+    // The text of the error shown, as `useErrorMessage` gives it.
+    errorMessage: (error: Error) =>
+      error instanceof ApiError && error.status === 403
+        ? 'You are not allowed to see the items.'
+        : 'The items could not be loaded.',
     headingLevel: 3 as const,
     empty,
     ...(canLoadMore === undefined ? {} : { canLoadMore }),
@@ -175,6 +179,17 @@ describe('InfiniteListState', () => {
     // A second press would restart the read.
     await userEvent.click(button);
     expect(answers.count).toBe(2);
+  });
+
+  it('keeps the text of the error while it reads again, which the query no longer has', async () => {
+    const answers = renderList();
+    await answers.fail(new ApiError(403, 'request.forbidden'));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('You are not allowed to see the items.');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(answers.count).toBe(2));
+    expect(screen.getByRole('alert').textContent).toBe('You are not allowed to see the items.');
   });
 
   it('moves the focus to the first record when the read succeeds', async () => {

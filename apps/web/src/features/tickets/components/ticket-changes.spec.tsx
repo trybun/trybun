@@ -473,6 +473,10 @@ describe('assignee', () => {
     expect(document.activeElement?.textContent).toBe('Try again');
     await user.keyboard('{Enter}');
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    // The button is gone with the error: the input of the picker takes the focus (#608).
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Assignee' })),
+    );
     await user.click(screen.getByRole('combobox', { name: 'Assignee' }));
     expect(await screen.findByRole('option', { name: 'Jan' })).toBeDefined();
   });

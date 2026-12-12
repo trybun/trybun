@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Invitation } from '@trybun/contracts/invitations';
 import type { User } from '@trybun/contracts/users';
 import { Text } from '@trybun/ui/components/text';
+import { LOAD_MORE_ITEM_ATTRIBUTE, shownItems } from '@trybun/ui/lib/load-more-item';
 import { useTranslations } from 'next-intl';
 import { useRef, type ReactNode } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -65,7 +66,8 @@ export function AccountInvitations({
   // once. A refusal says when to try again, `h3` under the `h2` of the page like the errors of the
   // list; **Try again** reads the invitations of the page again, so it offers no **Reload page**,
   // which would drop the accounts loaded with **Show more** (§18.5). Invitations that are read take
-  // the button away: their list, named by the account, takes the focus.
+  // the button away: their list, named by the account, takes the focus – or the line that says it
+  // has no working link, or, when the account shows nothing more, its own title in the list.
   const shown = useRef<HTMLDivElement>(null);
   const isFirstOfPage = pageAccounts.find(hasPendingInvitations)?.id === user.id;
   const readError =
@@ -77,8 +79,13 @@ export function AccountInvitations({
         isFetching={invitations.isFetching}
         isPaused={invitations.isPaused}
         onRetry={invitationsRead.retry}
-        successFocus={() => shown.current?.querySelector('ul')}
-        message={errorMessage(invitations.error)}
+        successFocus={() =>
+          shown.current?.querySelector<HTMLElement>('ul, p') ??
+          shownItems(document.body).find(
+            (item) => item.getAttribute(LOAD_MORE_ITEM_ATTRIBUTE) === user.id,
+          )
+        }
+        message={errorMessage(invitationsRead.error)}
         headingLevel={3}
       />
     ) : (
@@ -126,7 +133,7 @@ export function AccountInvitations({
     return null;
   }
   return wrap(
-    <div className="flex flex-col gap-2 md:flex-row md:items-center">
+    <div ref={shown} className="flex flex-col gap-2 md:flex-row md:items-center">
       <Text className="text-muted-foreground md:flex-1">{t('invite.noLink')}</Text>
       <LazyInviteDialog email={user.email} kind={user.kind} />
     </div>,

@@ -115,7 +115,7 @@ export function ProjectMembers({ project }: { project: Project }) {
         query={members}
         queryKey={membersOptions.queryKey}
         loadingText={t('members.loading')}
-        errorMessage={errorMessage(members.error)}
+        errorMessage={errorMessage}
         headingLevel={3}
         empty={<EmptyText>{t('members.empty')}</EmptyText>}
         list={list}

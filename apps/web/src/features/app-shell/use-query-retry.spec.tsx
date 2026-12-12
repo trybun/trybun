@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -32,14 +37,24 @@ function reads() {
   };
 }
 
-function renderRetry(answers: ReturnType<typeof reads>, initialKey = 'a') {
+function renderRetry(
+  answers: ReturnType<typeof reads>,
+  {
+    initialKey = 'a',
+    keepsPrevious = false,
+  }: { initialKey?: string; keepsPrevious?: boolean } = {},
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
   return renderHook(
     ({ queryKey }: { queryKey: string }) => {
-      const query = useQuery({ queryKey: [queryKey], queryFn: answers.read });
+      const query = useQuery({
+        queryKey: [queryKey],
+        queryFn: answers.read,
+        ...(keepsPrevious ? { placeholderData: keepPreviousData } : {}),
+      });
       return { query, ...useQueryRetry(query, [queryKey]) };
     },
     { wrapper, initialProps: { queryKey: initialKey } },
@@ -114,6 +129,36 @@ describe('useQueryRetry', () => {
 
     act(() => void result.current.query.refetch());
     await waitFor(() => expect(result.current.query.isFetching).toBe(true));
+    expect(result.current.error).toBeNull();
+  });
+
+  it('shows no old error when the person comes back to a query that failed before', async () => {
+    const answers = reads();
+    const { result, rerender } = renderRetry(answers);
+    await answers.fail(FIRST);
+    rerender({ queryKey: 'b' });
+    await answers.succeed('other');
+
+    // Back to the failed query, which is read anew: its state is that of a first read.
+    rerender({ queryKey: 'a' });
+    await waitFor(() => expect(result.current.query.isFetching).toBe(true));
+    expect(result.current.error).toBeNull();
+  });
+
+  it('keeps the error over the data of the query before, which keepPreviousData shows meanwhile', async () => {
+    const answers = reads();
+    const { result, rerender } = renderRetry(answers, { keepsPrevious: true });
+    await answers.succeed('first filters');
+    rerender({ queryKey: 'b' });
+    await answers.fail(FIRST);
+    expect(result.current.error).toBe(FIRST);
+
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.query.isPlaceholderData).toBe(true));
+    // TanStack Query shows the data of `a` as a success while `b` is read again.
+    expect(result.current.query.isSuccess).toBe(true);
+    expect(result.current.error).toBe(FIRST);
+    await answers.succeed('second filters');
     expect(result.current.error).toBeNull();
   });
 });

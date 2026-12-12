@@ -549,6 +549,43 @@ describe('AccountInvitations', () => {
     await waitFor(() => expect(document.activeElement).toBe(list));
   });
 
+  it('moves the focus to the line without a link when the invitations read again are gone', async () => {
+    fake.on('GET /api/v1/invitations', { data: { items: [], nextCursor: null } });
+    fake.refuse('GET /api/v1/invitations');
+    const events = userEvent.setup();
+    renderAccount();
+
+    await screen.findByRole('alert');
+    fake.answer('GET /api/v1/invitations');
+    await events.click(screen.getByRole('button', { name: 'Try again' }));
+    const line = await screen.findByText('No working invitation link.');
+    await waitFor(() => expect(document.activeElement).toBe(line));
+  });
+
+  it('moves the focus to the title of the account when it shows nothing after the read', async () => {
+    // jsdom has no layout: every marked record counts as shown.
+    const layout = vi
+      .spyOn(HTMLElement.prototype, 'getClientRects')
+      .mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+    const active: User = { ...account, state: 'active' };
+    fake.on('GET /api/v1/invitations', { data: { items: [], nextCursor: null } });
+    fake.refuse('GET /api/v1/invitations');
+    const events = userEvent.setup();
+    renderInApp(
+      <>
+        <span data-load-more-item={active.id}>new@acme.com</span>
+        <AccountInvitations user={active} pageAccounts={[active]} wrap={(content) => content} />
+      </>,
+    );
+
+    await screen.findByRole('alert');
+    fake.answer('GET /api/v1/invitations');
+    await events.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText('new@acme.com')));
+    layout.mockRestore();
+  });
+
   it('announces a failed read once for the page of accounts, and says so at every account (#471)', async () => {
     const other: User = {
       ...account,

@@ -462,7 +462,7 @@ function Picker({
           isPaused={page.isPaused}
           onRetry={searchRead.retry}
           successFocus={() => input.current}
-          message={errorMessage(page.error)}
+          message={errorMessage(searchRead.error)}
           headingLevel={3}
         />
       )}

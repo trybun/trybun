@@ -649,6 +649,42 @@ describe('TicketList', () => {
     layout.mockRestore();
   });
 
+  it('keeps the error of new filters over the tickets of the old ones while Try again reads them (#608)', async () => {
+    renderAnnouncer();
+    answerList([ticket(1)]);
+    const events = userEvent.setup();
+    /** The list whose state changes while it stays, as the view picker changes it. */
+    function Views() {
+      const [view, setView] = useState<'my_open_tickets' | 'triage'>('my_open_tickets');
+      return (
+        <>
+          <button type="button" onClick={() => setView('triage')}>
+            Triage
+          </button>
+          <TicketList state={stateOfView(view)} currentUserId={ME} organizationsExist={false} />
+        </>
+      );
+    }
+    renderInApp(<Views />);
+    await screen.findAllByRole('link', { name: 'Ticket 1' });
+
+    refuseTickets();
+    await events.click(screen.getByRole('button', { name: 'Triage' }));
+    const alert = await screen.findByRole('alert');
+    const reply = fake.hold('GET /api/v1/tickets');
+    fake.client.GET.mockImplementation(answerRoute);
+    const tryAgain = screen.getByRole('button', { name: 'Try again' });
+    await events.click(tryAgain);
+
+    // `keepPreviousData` holds the tickets of the old view meanwhile: never shown under the new one.
+    await expectPending(tryAgain, 'Try again', 'Trying again…');
+    expect(screen.getByRole('alert')).toBe(alert);
+    expect(screen.queryByRole('link', { name: 'Ticket 1' })).toBeNull();
+    reply({ data: { items: [ticket(2)], nextCursor: null } });
+    expect(await screen.findAllByRole('link', { name: 'Ticket 2' })).not.toHaveLength(0);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('shows the wait above Show more for a refused later page, without Reload page (#433)', async () => {
     answerList([]);
     fake.on('GET /api/v1/tickets', { data: { items: [ticket(1)], nextCursor: 'next' } });

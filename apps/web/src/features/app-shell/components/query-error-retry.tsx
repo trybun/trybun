@@ -21,9 +21,11 @@ import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
  *   under way by default) – and the announcer of the page says "Trying again…", or that loading
  *   resumes with the connection (#608). A read in the background makes it pending too, as a press
  *   would cancel that read.
- * - A read that fails again leaves the alert as it was, which assistive technologies do not
- *   announce again (MDN, alert role; w3c/aria#671), so its text is said through the announcer of
- *   the page, which repeats an identical message (`announce()`, #719 decisions 7660945091).
+ * - A read that fails again with the same text leaves the alert as it was, which assistive
+ *   technologies do not announce again (MDN, alert role; w3c/aria#671), so its text – heading and
+ *   paragraphs as sentences – is said through the announcer of the page, which repeats an identical
+ *   message (`announce()`, #719 decisions 7660945091). An alert whose text changed announces
+ *   itself, so nothing is said twice.
  * - A read that succeeds removes the place, the button with it: when the button had the focus,
  *   `successFocus` names what takes it – the first record of a list, the input of a picker, the
  *   field a dialog has read –, so the focus never drops to the document (GitLab Pajamas, Primer
@@ -34,6 +36,22 @@ import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
  * features; **Try again** and its pending message are the component's own texts, provided on every
  * route that provides the texts of `QueryErrorAlert` (`lib/i18n/messages.ts`).
  */
+/**
+ * The text of the alert as a screen reader says it: its heading and paragraphs as sentences, so a
+ * refusal is never "Too many requestsYou have sent…".
+ */
+function spokenText(alert: HTMLElement | null): string | undefined {
+  if (alert === null) {
+    return undefined;
+  }
+  const blocks = [...alert.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6, p')]
+    .map((block) => block.textContent?.trim() ?? '')
+    .filter((text) => text !== '');
+  return blocks.length === 0
+    ? (alert.textContent ?? undefined)
+    : blocks.map((text) => (/[.!?…]$/.test(text) ? text : `${text}.`)).join(' ');
+}
+
 export function QueryErrorRetry({
   error,
   isFetching,
@@ -69,15 +87,23 @@ export function QueryErrorRetry({
   const pressed = useRef(false);
 
   // A read that ended while the place stays has failed again – one under way in a render, or a
-  // pressed one that brought another error: its alert is said once more.
+  // pressed one that brought another error. An alert whose text stays is not announced again, so it
+  // is said once more; one whose text changed – another error, another wait – announces itself.
   const wasReading = useRef(isReading);
   const lastError = useRef(error);
+  const lastText = useRef<string | null>(null);
   useEffect(() => {
+    const text = spokenText(alert.current) ?? message;
     const hasFailedAgain =
       !isReading && (wasReading.current || (pressed.current && error !== lastError.current));
     if (hasFailedAgain) {
       pressed.current = false;
-      announce(alert.current?.textContent ?? message);
+      if (text === lastText.current) {
+        announce(text);
+      }
+    }
+    if (!isReading) {
+      lastText.current = text;
     }
     wasReading.current = isReading;
     lastError.current = error;

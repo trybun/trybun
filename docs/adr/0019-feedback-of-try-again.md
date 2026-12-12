@@ -75,14 +75,18 @@ Option 1 for both, and **Try again** for the first page of a list, chosen by the
   its first-page error with **Try again**, its empty state and its end with `QueryLoadMore`;
   what stands around the list – a heading, its actions, its filters – stays.
 - The alert of a later page above **Show more** (`QueryLoadMore`) keeps its behaviour until step 4
-  of #719 changes its button; that step is the task that ends the two behaviours (Rule 12). The
-  attachments of a ticket and the pending invitations of a project, which hide while empty or
-  loading, move to `InfiniteListState` in step 3b with #620.
+  of #719 changes its button; that step is the task that ends the two behaviours (Rule 12). Six
+  lists move to `InfiniteListState` in step 3b, with #620 and #626, which decide how they look while
+  they load: the attachments of a ticket and the pending invitations of a project, which hide while
+  empty or loading; the timeline of a ticket and the revisions and redaction dialogs of a comment,
+  blank while they load; the organizations of a project, two queries in one list (#626). Until
+  then their first page offers **Reload page**, or only its alert.
 
 ### Consequences
 
 - Every **Try again** says that it works and keeps the focus; a repeated press does nothing.
-- The first page of a list never offers **Reload page** any more.
+- The first page of a list never offers **Reload page** any more, once step 3b has moved the six
+  lists above.
 - A place that shows `QueryErrorRetry` renders it from `useQueryRetry`, not from `isError`, and
   names `successFocus`.
 - Whether a screen reader says the repeated text depends on the announcer; it is checked by hand

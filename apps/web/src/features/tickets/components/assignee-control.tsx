@@ -204,7 +204,7 @@ export function AssigneePicker({
         isPaused={members.isPaused}
         onRetry={peopleRead.retry}
         successFocus={peopleFocus}
-        message={errorMessage(members.error)}
+        message={errorMessage(peopleRead.error)}
         headingLevel={level}
         size="sm"
         className={className}
@@ -297,8 +297,9 @@ export function AssigneePicker({
           maxLength={LIST_SEARCH_QUERY_MAX_LENGTH}
         />
         <ComboboxContent>
-          {/* Mounted in every state, so its text is announced; empty after an error (#303). */}
-          <ComboboxEmpty>{members.isError ? '' : t('view.noPeople')}</ComboboxEmpty>
+          {/* Mounted in every state, so its text is announced; empty after an error and while
+           **Try again** reads the people again (#303, #608). */}
+          <ComboboxEmpty>{peopleRead.error !== null ? '' : t('view.noPeople')}</ComboboxEmpty>
           <ComboboxList aria-label={t('view.people')}>
             {(choice: PickerOption) => (
               <ComboboxItem key={choice.value} value={choice}>
@@ -308,7 +309,9 @@ export function AssigneePicker({
           </ComboboxList>
           {/* A polite live region, filled while the read failed: the rest of the page may be
               hidden from assistive technologies while the list is open. */}
-          <ComboboxStatus>{members.isError ? t('view.peopleLoadFailed') : ''}</ComboboxStatus>
+          <ComboboxStatus>
+            {peopleRead.error !== null ? t('view.peopleLoadFailed') : ''}
+          </ComboboxStatus>
         </ComboboxContent>
       </Combobox>
       {readError(headingLevel)}
