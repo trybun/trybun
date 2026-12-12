@@ -180,7 +180,7 @@ describe('ProjectList', () => {
     expect(html).not.toContain(GENERIC);
   });
 
-  it('shows the wait and Reload page in place of the list when its read is refused (#433)', () => {
+  it('shows the wait and Try again in place of the list when its read is refused, never Reload page (#433, #719)', () => {
     const html = render(<ProjectList state="active" />, (client) =>
       seedRefusedFirstRead(client, ['projects', 'list', 'active']),
     );
@@ -188,7 +188,8 @@ describe('ProjectList', () => {
     // `h2` under the `h1` of the page.
     expect(html).toContain('>Too many requests</h2>');
     expect(html).toContain('Try again in 45 seconds.');
-    expect(html).toContain('<a href="/projects"');
+    expect(html).toContain('>Try again</button>');
+    expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });
 
@@ -364,15 +365,17 @@ describe('ProjectMembers', () => {
     expect(html).not.toContain(GENERIC);
   });
 
-  it('shows the wait and Reload page in place of the members when their read is refused (#433)', () => {
+  it('shows the wait and Try again in place of the members when their read is refused, under the heading of the section (#433, #719)', () => {
     const html = render(<ProjectMembers project={project()} />, (client) =>
       seedRefusedFirstRead(client, ['projects', 'members', PROJECT_ID]),
     );
 
-    // `h2` in place of the section and its `h2`, under the `h1` of the project.
-    expect(html).toContain('>Too many requests</h2>');
+    // Only the rows are replaced: the heading of the section and Add member stay, the error is
+    // `h3` under its `h2`.
+    expectInOrder(html, '>Members</h2>', 'Add member', '>Too many requests</h3>');
     expect(html).toContain('Try again in 45 seconds.');
-    expect(html).toContain('<a href="/projects"');
+    expect(html).toContain('>Try again</button>');
+    expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });
 

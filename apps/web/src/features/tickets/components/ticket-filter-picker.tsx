@@ -18,6 +18,7 @@ import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
+import { useQueryRetry } from '../../app-shell/use-query-retry.js';
 import {
   OPEN_TICKET_STATUSES,
   type TicketListFilterKey,
@@ -78,7 +79,8 @@ export function TicketFilterPicker({
   const deferredSearch = useDeferredValue(search.trim());
   const inputRef = useRef<HTMLInputElement>(null);
   const hintId = useId();
-  const page = useEntityFilterSearch(field, filters, deferredSearch);
+  const { page, queryKey } = useEntityFilterSearch(field, filters, deferredSearch);
+  const optionsRead = useQueryRetry(page, queryKey);
   const toOption = useRecordOption();
   const fixedGroups = useFixedFilterGroups()(field, filters);
   const values: readonly string[] = filters[field] ?? [];
@@ -223,15 +225,17 @@ export function TicketFilterPicker({
             {tf('chooseProjects')}
           </Text>
         )}
-        {page?.isError === true && (
+        {optionsRead.error !== null && (
           // A refusal says when to try again (#433), `h3` under the `h2` title of the popover or
           // drawer; **Try again** reads the options again, so it offers no **Reload page**, which
-          // would close the picker. The alert is gone while they are read again, so a second
-          // failure is announced again (#471).
+          // would close the picker (#471). Options that are read take the button away: the
+          // search takes the focus.
           <QueryErrorRetry
-            error={page.error}
-            isFetching={page.isFetching}
-            onRetry={() => void page.refetch()}
+            error={optionsRead.error}
+            isFetching={page?.isFetching === true}
+            isPaused={page?.isPaused === true}
+            onRetry={optionsRead.retry}
+            successFocus={() => inputRef.current}
             message={tf('loadFailed')}
             headingLevel={3}
             size="sm"

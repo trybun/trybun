@@ -192,7 +192,7 @@ describe('OrganizationList', () => {
     expect(loadMoreItems(html)).toEqual(['a[list-row]']);
   });
 
-  it('shows the wait and Reload page in place of the list when its read is refused (#433)', () => {
+  it('shows the wait and Try again in place of the list when its read is refused, never Reload page (#433, #719)', () => {
     const html = render(<OrganizationList state="active" />, (client) =>
       seedRefusedFirstRead(client, ['organizations', 'list', 'active']),
     );
@@ -200,7 +200,8 @@ describe('OrganizationList', () => {
     // `h3` under the `h2` of the page, inside the `h1` of the Administrator panel.
     expect(html).toContain('>Too many requests</h3>');
     expect(html).toContain('Try again in 45 seconds.');
-    expect(html).toContain('<a href="/admin/organizations"');
+    expect(html).toContain('>Try again</button>');
+    expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });
 
@@ -424,7 +425,7 @@ describe('OrganizationProjects', () => {
     expect(html).not.toContain(GENERIC);
   });
 
-  it('shows the wait and Reload page when the read of the projects to choose is refused (#433)', () => {
+  it('shows the wait and Try again when the read of the projects to choose is refused, never Reload page (#433, #719)', () => {
     const html = render(<OrganizationProjects organization={organization()} />, (client) =>
       seedRefusedFirstRead(client, ['projects', 'list', 'active']),
     );
@@ -432,7 +433,8 @@ describe('OrganizationProjects', () => {
     // `h4` under the `h3` of the section.
     expect(html).toContain('>Too many requests</h4>');
     expect(html).toContain('Try again in 45 seconds.');
-    expect(html).toContain('Reload page');
+    expect(html).toContain('>Try again</button>');
+    expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });
 
@@ -512,7 +514,7 @@ describe('OrganizationMembers', () => {
     expect(html).not.toContain(GENERIC);
   });
 
-  it('shows the wait and Reload page in place of the members when their read is refused (#433)', () => {
+  it('shows the wait and Try again in place of the members when their read is refused, never Reload page (#433, #719)', () => {
     const html = render(<OrganizationMembers organization={organization()} />, (client) => {
       client.setQueryData(['organizations', 'detail', ORGANIZATION_ID], organization());
       seedRefusedFirstRead(client, ['organizations', 'members', ORGANIZATION_ID]);
@@ -521,7 +523,8 @@ describe('OrganizationMembers', () => {
     // `h4` under the `h3` of the section.
     expect(html).toContain('>Too many requests</h4>');
     expect(html).toContain('Try again in 45 seconds.');
-    expect(html).toContain('<a href="/admin/organizations"');
+    expect(html).toContain('>Try again</button>');
+    expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });
 

@@ -6,10 +6,12 @@ import { Button } from '@trybun/ui/components/button';
 import { Text } from '@trybun/ui/components/text';
 import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-query';
+import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
+import { useQueryRetry } from '../../app-shell/use-query-retry.js';
 import { assignableMembersQueryOptions } from '../queries.js';
 import type { PickerGroup } from './field-sheet.js';
 import { FieldPicker } from './field-picker.js';
@@ -47,6 +49,7 @@ export function TicketBulkActionBar({
   const personName = usePersonName();
   const errorMessage = useErrorMessage();
   const [isRejecting, setIsRejecting] = useState(false);
+  const isTablet = useMediaQuery(TABLET_MEDIA_QUERY);
   const allows = (...actions: TicketListItem['allowedActions']) =>
     selected.some((ticket) => actions.some((action) => ticket.allowedActions.includes(action)));
   const projectIds = new Set(selected.map((ticket) => ticket.projectId));
@@ -54,22 +57,28 @@ export function TicketBulkActionBar({
   const [projectId] = projectIds;
   const canAssignOthers =
     projectIds.size === 1 && selected.every((ticket) => ticket.allowedActions.includes('assign'));
+  const peopleOptions = assignableMembersQueryOptions(browserApiClient, projectId ?? '', '');
   const people = useQuery({
-    ...assignableMembersQueryOptions(browserApiClient, projectId ?? '', ''),
+    ...peopleOptions,
     enabled: canAssignOthers && projectId !== undefined,
   });
 
   // Only while the selection offers the people: a later selection disables the query, which keeps
   // its error. A refusal says when to try again; **Try again** reads the people again, so it offers
-  // no **Reload page**, which would drop the selection (§18.5). The alert is gone while they are
-  // read again, so a second failure is announced again.
-  const readError = (level: 2 | 3, className: string) =>
+  // no **Reload page**, which would drop the selection (§18.5). People who are read take the
+  // button away: the picker of **Assignee** takes the focus – the first choice in its bottom sheet.
+  const peopleRead = useQueryRetry(people, peopleOptions.queryKey);
+  const assigneePicker = useRef<HTMLButtonElement>(null);
+  const assigneeSheet = useRef<HTMLDivElement>(null);
+  const readError = (level: 2 | 3, className: string, successFocus: () => HTMLElement | null) =>
     canAssignOthers &&
-    people.isError && (
+    peopleRead.error !== null && (
       <QueryErrorRetry
-        error={people.error}
+        error={peopleRead.error}
         isFetching={people.isFetching}
-        onRetry={() => void people.refetch()}
+        isPaused={people.isPaused}
+        onRetry={peopleRead.retry}
+        successFocus={successFocus}
         message={errorMessage(people.error)}
         headingLevel={level}
         className={className}
@@ -160,7 +169,13 @@ export function TicketBulkActionBar({
             groups={assigneeGroups}
             disabled={isPending}
             // `h3` under the `h2` title of the sheet.
-            alert={readError(3, cn('items-center px-2 py-3'))}
+            ref={assigneePicker}
+            sheetBodyRef={assigneeSheet}
+            alert={readError(3, cn('items-center px-2 py-3'), () =>
+              assigneeSheet.current === null
+                ? null
+                : assigneeSheet.current.querySelector<HTMLElement>('[role="radio"]'),
+            )}
             onValueChange={(value) =>
               onChange({
                 field: 'assignee',
@@ -171,8 +186,10 @@ export function TicketBulkActionBar({
         )}
       </div>
       {/* From the tablet breakpoint on, where the bar is not fixed; on phones the bar keeps its
-          height over the list and the error shows in the sheet of **Assignee** instead. */}
-      {readError(2, cn('hidden md:order-last md:flex md:basis-full'))}
+          height over the list and the error shows in the sheet of **Assignee** instead. Not
+          rendered there at all: hidden, its pending button would still speak through the
+          announcer of the page. */}
+      {isTablet && readError(2, 'order-last basis-full', () => assigneePicker.current)}
       <Button type="button" variant="ghost" onClick={onClear} className="md:ml-auto">
         {t('list.selection.clear')}
       </Button>

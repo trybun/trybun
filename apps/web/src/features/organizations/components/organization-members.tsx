@@ -25,9 +25,7 @@ import { browserApiClient } from '../../../lib/api-client/browser-api-client.js'
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
-import { LoadingStatus } from '../../app-shell/components/loading-status.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
-import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
+import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useAddOrganizationMember, useRemoveOrganizationMember } from '../mutations.js';
 import { organizationMembersQueryOptions } from '../queries.js';
@@ -63,9 +61,8 @@ export function OrganizationMembers({ organization }: { organization: Organizati
   const format = useFormatter();
   const errorMessage = useErrorMessage();
   const canManage = organization.allowedActions.includes('manage_members');
-  const members = useInfiniteQuery(
-    organizationMembersQueryOptions(browserApiClient, organization.id),
-  );
+  const membersOptions = organizationMembersQueryOptions(browserApiClient, organization.id);
+  const members = useInfiniteQuery(membersOptions);
   const addMember = useAddOrganizationMember(organization.id);
   const removeMember = useRemoveOrganizationMember(organization.id);
   const [pendingMove, setPendingMove] = useState<string | null>(null);
@@ -75,7 +72,6 @@ export function OrganizationMembers({ organization }: { organization: Organizati
   });
   const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
 
-  const items = members.data?.pages.flatMap((page) => page.items) ?? [];
   const nameOf = (member: OrganizationMember) => personName(member.user);
 
   const add = async (email: string, move: boolean) => {
@@ -171,66 +167,55 @@ export function OrganizationMembers({ organization }: { organization: Organizati
           )}
         </form>
       )}
-      {/* Only a failure of the first read stands in for the rows; a failed **Show more** is shown
-          above its button (#434). */}
-      {members.isLoadingError ? (
-        <QueryErrorAlert
-          error={members.error}
-          message={errorMessage(members.error)}
-          headingLevel={4}
-        />
-      ) : members.isPending ? (
-        // Never the empty state, which looks like "no members" (#428).
-        <LoadingStatus fetchStatus={members.fetchStatus}>{t('loading')}</LoadingStatus>
-      ) : (
-        items.length === 0 && <EmptyText>{t('empty')}</EmptyText>
-      )}
-      <RowList ref={list}>
-        {items.map((member) => (
-          <ListRow key={member.user.id}>
-            <RowContent>
-              <span className="flex min-w-0 items-center gap-2">
-                <RowTitle {...loadMoreItem(member.user.id)}>{nameOf(member)}</RowTitle>
-                {member.user.state !== 'active' && <UserStateBadge state={member.user.state} />}
-              </span>
-              <RowDescription className="truncate">
-                {member.user.email ?? t('noEmail')}
-              </RowDescription>
-              <RowDescription>
-                {t('joined', {
-                  date: format.dateTime(new Date(member.createdAt), DATE),
-                })}
-              </RowDescription>
-            </RowContent>
-            {canManage && (
-              <RowActions>
-                <Button
-                  variant="outline"
-                  aria-label={t('removeOf', { name: nameOf(member) })}
-                  disabled={removeMember.isPending}
-                  // Pending only in the row of the member who is removed.
-                  pending={removeMember.isPending && removeMember.variables === member.user.id}
-                  pendingMessage={t('removing')}
-                  onClick={() => remove(member)}
-                >
-                  {t('remove')}
-                </Button>
-              </RowActions>
-            )}
-          </ListRow>
-        ))}
-      </RowList>
-      <QueryLoadMore
-        error={members.isError && !members.isLoadingError ? members.error : null}
+      {/* Only a failure of the first read stands in for the rows, with **Try again**; the form above
+          stays. A failed **Show more** is shown above its button (#434). */}
+      <InfiniteListState
+        query={members}
+        queryKey={membersOptions.queryKey}
+        loadingText={t('loading')}
         errorMessage={errorMessage(members.error)}
         headingLevel={4}
-        isFetching={members.isFetching}
-        isFetchingNextPage={members.isFetchingNextPage}
-        isPaused={members.isPaused}
-        hasNextPage={members.hasNextPage}
-        onLoadMore={() => members.fetchNextPage()}
+        empty={<EmptyText>{t('empty')}</EmptyText>}
         list={list}
-      />
+      >
+        {(items) => (
+          <RowList ref={list}>
+            {items.map((member) => (
+              <ListRow key={member.user.id}>
+                <RowContent>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <RowTitle {...loadMoreItem(member.user.id)}>{nameOf(member)}</RowTitle>
+                    {member.user.state !== 'active' && <UserStateBadge state={member.user.state} />}
+                  </span>
+                  <RowDescription className="truncate">
+                    {member.user.email ?? t('noEmail')}
+                  </RowDescription>
+                  <RowDescription>
+                    {t('joined', {
+                      date: format.dateTime(new Date(member.createdAt), DATE),
+                    })}
+                  </RowDescription>
+                </RowContent>
+                {canManage && (
+                  <RowActions>
+                    <Button
+                      variant="outline"
+                      aria-label={t('removeOf', { name: nameOf(member) })}
+                      disabled={removeMember.isPending}
+                      // Pending only in the row of the member who is removed.
+                      pending={removeMember.isPending && removeMember.variables === member.user.id}
+                      pendingMessage={t('removing')}
+                      onClick={() => remove(member)}
+                    >
+                      {t('remove')}
+                    </Button>
+                  </RowActions>
+                )}
+              </ListRow>
+            ))}
+          </RowList>
+        )}
+      </InfiniteListState>
       {pendingMove !== null && (
         <LazyConfirmDialog
           title={t('moveTitle', { email: pendingMove })}

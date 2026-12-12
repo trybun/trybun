@@ -41,7 +41,7 @@ import {
   SelectValue,
 } from '@trybun/ui/components/select';
 import { useTranslations } from 'next-intl';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -49,6 +49,7 @@ import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
+import { useQueryRetry } from '../../app-shell/use-query-retry.js';
 import { useCreateInvitation } from '../mutations.js';
 import {
   invitationPreviewQueryOptions,
@@ -386,9 +387,12 @@ function Picker({
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search.trim());
-  const page = useQuery({ ...searchQueryOptions(deferredSearch), enabled: isOpen });
+  const searchOptions = searchQueryOptions(deferredSearch);
+  const page = useQuery({ ...searchOptions, enabled: isOpen });
+  const searchRead = useQueryRetry(page, searchOptions.queryKey);
   // A search being read, also while it waits for the connection (`fetchStatus: 'paused'`).
   const isLoading = page.isPending && page.fetchStatus !== 'idle';
+  const input = useRef<HTMLInputElement>(null);
   return (
     <Field>
       <FieldLabel>{label}</FieldLabel>
@@ -402,7 +406,7 @@ function Picker({
           setIsOpen(open);
           // A failed search stays when the list closes – by Tab or by a press outside it – so its
           // error and **Try again** below the input stay too and read that search again.
-          if (!open && !page.isError) {
+          if (!open && searchRead.error === null) {
             setSearch('');
           }
         }}
@@ -419,7 +423,11 @@ function Picker({
           }
         }}
       >
-        <ComboboxInput placeholder={selected?.label} maxLength={LIST_SEARCH_QUERY_MAX_LENGTH} />
+        <ComboboxInput
+          ref={input}
+          placeholder={selected?.label}
+          maxLength={LIST_SEARCH_QUERY_MAX_LENGTH}
+        />
         <ComboboxContent>
           {/* Mounted in every state, so its text is announced (#303): nothing matches only once a
               search has answered, not while it loads nor after a failure. */}
@@ -444,14 +452,16 @@ function Picker({
           </ComboboxStatus>
         </ComboboxContent>
       </Combobox>
-      {page.isError && (
+      {searchRead.error !== null && (
         // A refusal says when to try again, `h3` under the `h2` title of the dialog; **Try again**
         // reads the search again, so it offers no **Reload page**, which would close the dialog
-        // (§18.5). The alert is gone while it reads, so that a second failure is announced again.
+        // (§18.5). A search that answers takes the button away: the input takes the focus.
         <QueryErrorRetry
-          error={page.error}
+          error={searchRead.error}
           isFetching={page.isFetching}
-          onRetry={() => void page.refetch()}
+          isPaused={page.isPaused}
+          onRetry={searchRead.retry}
+          successFocus={() => input.current}
           message={errorMessage(page.error)}
           headingLevel={3}
         />

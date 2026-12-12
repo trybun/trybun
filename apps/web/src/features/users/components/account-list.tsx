@@ -30,9 +30,7 @@ import { UserStateBadge } from './user-state-badge.js';
 import { Fragment, useDeferredValue, useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { LoadingStatus } from '../../app-shell/components/loading-status.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
-import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
+import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { AccountInvitations } from '../../invitations/components/account-invitations.js';
 import { usersQueryOptions } from '../queries.js';
 import { type AccountsSearchParams, accountsHref } from '../search-params.js';
@@ -64,8 +62,9 @@ function AccountBadges({ user }: { user: User }) {
  * The accounts of the Accounts page (§7.4): display name, e-mail address, kind, state and the
  * Administrator role, filtered by kind and state and searched by name and address. A table on
  * tablets and desktops, cards on phones (Rule 9); the actions of each account follow its
- * `allowedActions`. While the browser reads the accounts, a status says so in their place (#427); a
- * failed **Show more** keeps the accounts already loaded (#434).
+ * `allowedActions`. Its states – loading (#427), a failed first read with **Try again**, empty, a
+ * failed **Show more** that keeps the accounts loaded (#434) – are those of `InfiniteListState`
+ * (§18.2); the filters above stay in every state.
  */
 export function AccountList({ kind, state }: AccountsSearchParams) {
   const t = useTranslations('users.accounts');
@@ -76,7 +75,8 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
   const router = useRouter();
   const [search, setSearch] = useState('');
   const query = useDeferredValue(search.trim());
-  const accounts = useInfiniteQuery(usersQueryOptions(browserApiClient, { kind, state, query }));
+  const options = usersQueryOptions(browserApiClient, { kind, state, query });
+  const accounts = useInfiniteQuery(options);
   // Each account with the accounts of its page, whose pending invitations are one query (#357).
   const rows =
     accounts.data?.pages.flatMap((page) =>
@@ -150,122 +150,104 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
           </Select>
         </Field>
       </div>
-      {accounts.isLoadingError ? (
-        // Only a failure of the first read replaces the rows; a failure of a later page keeps the
-        // accounts already loaded and is shown above **Show more** (#434). A refusal shows the wait
-        // of `Retry-After` (#430), `h3` under the `h2` of the page.
-        <QueryErrorAlert
-          error={accounts.error}
-          message={errorMessage(accounts.error)}
-          headingLevel={3}
-        />
-      ) : accounts.isPending ? (
-        // Read in the browser – the prefetch of the server failed, or a new search: never the empty
-        // table, which looks like "no accounts" (#427).
-        <LoadingStatus fetchStatus={accounts.fetchStatus}>{t('loading')}</LoadingStatus>
-      ) : rows.length === 0 ? (
-        <EmptyText>{t('empty')}</EmptyText>
-      ) : (
-        // One element around the cards and the table, where **Show more** finds the new accounts.
-        <div ref={list} className="contents">
-          <RowList className="md:hidden" aria-label={t('title')}>
-            {rows.map(({ user, pageAccounts }) => (
-              <ListRow key={user.id}>
-                <div className="flex items-start gap-3">
-                  <RowContent>
-                    <RowTitle {...loadMoreItem(user.id)}>{titleOf(user)}</RowTitle>
-                    {user.email !== null && (
-                      <RowDescription className="truncate">{user.email}</RowDescription>
-                    )}
-                    <RowDescription>{t(`kinds.${user.kind}`)}</RowDescription>
-                    <AccountBadges user={user} />
-                  </RowContent>
-                  <AccountActions user={user} name={nameOf(user)} />
-                </div>
-                <AccountInvitations
-                  user={user}
-                  pageAccounts={pageAccounts}
-                  wrap={(content) => content}
-                />
-              </ListRow>
-            ))}
-          </RowList>
-          <div className="hidden md:block">
-            <Table>
-              <TableCaption visuallyHidden>{t('title')}</TableCaption>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('name')}</TableHead>
-                  <TableHead>{t('email')}</TableHead>
-                  <TableHead>{t('kind')}</TableHead>
-                  <TableHead>{t('state')}</TableHead>
-                  <TableHead>
-                    <span className="sr-only">{t('actions')}</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map(({ user, pageAccounts }) => (
-                  <Fragment key={user.id}>
-                    <TableRow>
-                      {/* A long name or address wraps, so the table never scrolls sideways and
-                          the actions of a row stay in view at the tablet width (§2.9). */}
-                      <TableRowHeader
-                        className="min-w-28 wrap-anywhere whitespace-normal"
-                        {...loadMoreItem(user.id)}
-                      >
-                        {titleOf(user)}
-                      </TableRowHeader>
-                      <TableCell className="min-w-28 wrap-anywhere whitespace-normal">
-                        {user.email ?? t('noEmail')}
-                      </TableCell>
-                      <TableCell>{t(`kinds.${user.kind}`)}</TableCell>
-                      <TableCell className="whitespace-normal">
-                        <span className="flex flex-wrap items-center gap-1">
-                          {user.state === 'active' && tState('active')}
-                          <AccountBadges user={user} />
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <AccountActions user={user} name={nameOf(user)} />
-                      </TableCell>
-                    </TableRow>
-                    <AccountInvitations
-                      user={user}
-                      pageAccounts={pageAccounts}
-                      wrap={(content) => (
-                        <TableRow>
-                          <TableCell colSpan={5} className="whitespace-normal">
-                            {content}
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    />
-                  </Fragment>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </div>
-      )}
-      {/* Gone while the page is read again, so a second failure is announced again. **Show more**
-          tries a refused page again and keeps the loaded pages, so the refusal offers no **Reload
-          page** (#434); a refused refetch without a next page then shows only the wait, and the next
-          refetch – on focus, or after a change – reads the accounts again. */}
-      <QueryLoadMore
-        // A list of another query starts the button anew, or a read of the old list would end in
-        // the status of the new one (§18.5).
-        key={JSON.stringify([kind, state, query])}
-        error={accounts.isError && !accounts.isLoadingError ? accounts.error : null}
+      {/* A refusal shows the wait of `Retry-After` (#430), `h3` under the `h2` of the page. The rows
+          come from `rows`, each with the accounts of its page. */}
+      <InfiniteListState
+        query={accounts}
+        queryKey={options.queryKey}
+        loadingText={t('loading')}
         errorMessage={errorMessage(accounts.error)}
         headingLevel={3}
-        isFetching={accounts.isFetching}
-        isFetchingNextPage={accounts.isFetchingNextPage}
-        isPaused={accounts.isPaused}
-        hasNextPage={accounts.hasNextPage}
-        onLoadMore={() => accounts.fetchNextPage()}
+        empty={<EmptyText>{t('empty')}</EmptyText>}
+        // A list of another query starts the button anew, or a read of the old list would end in
+        // the status of the new one (§18.5).
+        loadMoreKey={JSON.stringify([kind, state, query])}
         list={list}
-      />
+      >
+        {() => (
+          // One element around the cards and the table, where **Show more** finds the new accounts.
+          <div ref={list} className="contents">
+            <RowList className="md:hidden" aria-label={t('title')}>
+              {rows.map(({ user, pageAccounts }) => (
+                <ListRow key={user.id}>
+                  <div className="flex items-start gap-3">
+                    <RowContent>
+                      <RowTitle {...loadMoreItem(user.id)}>{titleOf(user)}</RowTitle>
+                      {user.email !== null && (
+                        <RowDescription className="truncate">{user.email}</RowDescription>
+                      )}
+                      <RowDescription>{t(`kinds.${user.kind}`)}</RowDescription>
+                      <AccountBadges user={user} />
+                    </RowContent>
+                    <AccountActions user={user} name={nameOf(user)} />
+                  </div>
+                  <AccountInvitations
+                    user={user}
+                    pageAccounts={pageAccounts}
+                    wrap={(content) => content}
+                  />
+                </ListRow>
+              ))}
+            </RowList>
+            <div className="hidden md:block">
+              <Table>
+                <TableCaption visuallyHidden>{t('title')}</TableCaption>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('name')}</TableHead>
+                    <TableHead>{t('email')}</TableHead>
+                    <TableHead>{t('kind')}</TableHead>
+                    <TableHead>{t('state')}</TableHead>
+                    <TableHead>
+                      <span className="sr-only">{t('actions')}</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map(({ user, pageAccounts }) => (
+                    <Fragment key={user.id}>
+                      <TableRow>
+                        {/* A long name or address wraps, so the table never scrolls sideways and
+                          the actions of a row stay in view at the tablet width (§2.9). */}
+                        <TableRowHeader
+                          className="min-w-28 wrap-anywhere whitespace-normal"
+                          {...loadMoreItem(user.id)}
+                        >
+                          {titleOf(user)}
+                        </TableRowHeader>
+                        <TableCell className="min-w-28 wrap-anywhere whitespace-normal">
+                          {user.email ?? t('noEmail')}
+                        </TableCell>
+                        <TableCell>{t(`kinds.${user.kind}`)}</TableCell>
+                        <TableCell className="whitespace-normal">
+                          <span className="flex flex-wrap items-center gap-1">
+                            {user.state === 'active' && tState('active')}
+                            <AccountBadges user={user} />
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <AccountActions user={user} name={nameOf(user)} />
+                        </TableCell>
+                      </TableRow>
+                      <AccountInvitations
+                        user={user}
+                        pageAccounts={pageAccounts}
+                        wrap={(content) => (
+                          <TableRow>
+                            <TableCell colSpan={5} className="whitespace-normal">
+                              {content}
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      />
+                    </Fragment>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        )}
+      </InfiniteListState>
     </div>
   );
 }

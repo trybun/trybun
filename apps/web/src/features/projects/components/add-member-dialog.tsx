@@ -33,7 +33,7 @@ import { RadioGroup, RadioGroupItem } from '@trybun/ui/components/radio-group';
 import { toast } from '@trybun/ui/components/toast';
 import { UserPlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useDeferredValue, useId, useState } from 'react';
+import { useDeferredValue, useId, useRef, useState } from 'react';
 import {
   Controller,
   type FieldValues,
@@ -47,6 +47,7 @@ import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
+import { useQueryRetry } from '../../app-shell/use-query-retry.js';
 import {
   FormFooter,
   InvitationForm,
@@ -185,13 +186,18 @@ export function AccountForm({
   });
   const userId = useWatch({ control: form.control, name: 'userId' });
   const deferredSearch = useDeferredValue(search.trim());
-  const candidates = useQuery({
-    ...memberCandidatesQueryOptions(browserApiClient, projectId, deferredSearch),
-    enabled: isOpen,
-  });
+  const candidatesOptions = memberCandidatesQueryOptions(
+    browserApiClient,
+    projectId,
+    deferredSearch,
+  );
+  const candidates = useQuery({ ...candidatesOptions, enabled: isOpen });
+  const candidatesRead = useQueryRetry(candidates, candidatesOptions.queryKey);
   const items = candidates.data?.items ?? [];
   // A search that hides the chosen account also withdraws the choice from the submit.
   const isChosenShown = items.some((candidate) => candidate.id === userId);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const candidateList = useRef<HTMLFieldSetElement>(null);
 
   const submit = form.handleSubmit((input) => {
     const chosen = items.find((candidate) => candidate.id === input.userId);
@@ -211,6 +217,7 @@ export function AccountForm({
         <Field>
           <FieldLabel>{t('members.search')}</FieldLabel>
           <Input
+            ref={searchInput}
             type="search"
             value={search}
             autoComplete="off"
@@ -221,12 +228,16 @@ export function AccountForm({
           control={form.control}
           name="userId"
           render={({ field, fieldState }) => (
-            <FieldSet aria-describedby={fieldState.invalid ? candidatesErrorId : undefined}>
+            <FieldSet
+              ref={candidateList}
+              aria-describedby={fieldState.invalid ? candidatesErrorId : undefined}
+            >
               <FieldLegend variant="label">{t('members.candidates')}</FieldLegend>
               {/* Only a failure of the first search replaces the accounts; a failed search
                   again (on focus, after the cache time) keeps those shown, and the error follows
                   them. */}
-              {candidates.isLoadingError ? null : candidates.data !== undefined &&
+              {candidates.data === undefined &&
+              candidatesRead.error !== null ? null : candidates.data !== undefined &&
                 items.length === 0 ? (
                 <EmptyText>{t('members.noCandidates')}</EmptyText>
               ) : (
@@ -257,15 +268,20 @@ export function AccountForm({
                   ))}
                 </RadioGroup>
               )}
-              {candidates.isError && (
+              {candidatesRead.error !== null && (
                 // A refusal says when to try again, `h3` under the `h2` title of the dialog;
                 // **Try again** searches again, so it offers no **Reload page**, which would close
-                // the dialog (§18.5). The alert is gone while it searches again, so a second
-                // failure is announced again.
+                // the dialog (§18.5). A search that answers takes the button away: the first
+                // account takes the focus, or the search when none is found.
                 <QueryErrorRetry
-                  error={candidates.error}
+                  error={candidatesRead.error}
                   isFetching={candidates.isFetching}
-                  onRetry={() => void candidates.refetch()}
+                  isPaused={candidates.isPaused}
+                  onRetry={candidatesRead.retry}
+                  successFocus={() =>
+                    candidateList.current?.querySelector<HTMLElement>('[role="radio"]') ??
+                    searchInput.current
+                  }
                   message={errorMessage(candidates.error)}
                   headingLevel={3}
                 />

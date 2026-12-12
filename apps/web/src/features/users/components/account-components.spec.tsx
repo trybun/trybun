@@ -413,11 +413,17 @@ describe('AccountList', () => {
   });
 
   it.each([
-    ['en', 'Too many requests', 'Try again in 45 seconds.', 'Reload page'],
-    ['pl', 'Zbyt wiele żądań', 'Spróbuj ponownie za 45 sekund.', 'Odśwież stronę'],
+    ['en', 'Too many requests', 'Try again in 45 seconds.', 'Reload page', 'Try again'],
+    [
+      'pl',
+      'Zbyt wiele żądań',
+      'Spróbuj ponownie za 45 sekund.',
+      'Odśwież stronę',
+      'Spróbuj ponownie',
+    ],
   ] as const)(
-    'says in %s when to try again a refused read and offers Reload page (#430)',
-    async (locale, title, wait, reload) => {
+    'says in %s when to try again a refused read and offers Try again, never Reload page (#430, #719)',
+    async (locale, title, wait, reload, retry) => {
       // The answer of the BFF with its `Retry-After: 45`.
       fake.client.GET.mockImplementationOnce(() => rateLimitedResult());
       renderInApp(<AccountList kind="team" />, { locale });
@@ -426,10 +432,9 @@ describe('AccountList', () => {
       // `h3` under the `h2` of the page, inside the `h1` of the Administrator panel.
       expect(within(alert).getByRole('heading', { level: 3 }).textContent).toBe(title);
       expect(alert.textContent).toContain(wait);
-      // A document request of the same address, with its filters.
-      expect(within(alert).getByRole('link', { name: reload }).getAttribute('href')).toBe(
-        '/admin/accounts?kind=team',
-      );
+      // Reload page would drop the search typed into the filters; Try again reads the list again.
+      expect(screen.queryByRole('link', { name: reload })).toBeNull();
+      expect(screen.getByRole('button', { name: retry })).toBeTruthy();
       // Only the list is replaced: the filters stay usable.
       expect(screen.getByRole('searchbox')).toBeTruthy();
       expect(screen.queryByRole('table')).toBeNull();

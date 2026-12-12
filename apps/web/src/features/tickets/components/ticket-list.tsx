@@ -28,9 +28,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { LoadingStatus } from '../../app-shell/components/loading-status.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
-import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
+import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { type TicketVersion, useBulkChangeTickets } from '../mutations.js';
 import { ticketListInfiniteQueryOptions } from '../queries.js';
 import {
@@ -396,46 +394,44 @@ function TicketResults({
           onClear={() => table.resetRowSelection()}
         />
       )}
-      {/* Only a failure of the first read replaces the rows; a failed **Show more** keeps them (#434). */}
-      {tickets.isLoadingError ? (
-        // A refusal shows the wait of `Retry-After` (#433), `h2` under the `h1` of the page; the
-        // filters above stay usable.
-        <QueryErrorAlert error={tickets.error} headingLevel={2} message={t('loadFailed')} />
-      ) : tickets.isPending ? (
-        // Never the empty state, which looks like "no tickets" (#428).
-        <LoadingStatus fetchStatus={tickets.fetchStatus}>{t('loading')}</LoadingStatus>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-start gap-2">
-          <EmptyText>{t(`empty.${state.view}`)}</EmptyText>
-          {state.view === 'custom' && Object.keys(state.filters).length > 0 && (
-            <Button type="button" variant="link" onClick={() => go(withFilters(state, {}))}>
-              {t('filters.clear')}
-            </Button>
-          )}
-        </div>
-      ) : (
-        // One element around the cards and the table, where **Show more** finds the new tickets.
-        <div ref={list} className="contents">
-          <div className="md:hidden">
-            <TicketCardList table={table} rowActions={rowActions} />
-          </div>
-          <div className="hidden md:block">
-            <TicketTable table={table} sorting={sorting} onSort={onSort} rowActions={rowActions} />
-          </div>
-        </div>
-      )}
-      {/* **Show more** tries a refused page again and keeps the loaded pages (#434). */}
-      <QueryLoadMore
-        error={tickets.isError && !tickets.isLoadingError ? tickets.error : null}
+      {/* A refusal shows the wait of `Retry-After` (#433), `h2` under the `h1` of the page; the
+          filters above stay usable. **Show more** tries a refused page again and keeps the loaded
+          pages (#434). */}
+      <InfiniteListState
+        query={tickets}
+        queryKey={ticketListInfiniteQueryOptions(browserApiClient, state).queryKey}
+        loadingText={t('loading')}
         errorMessage={t('loadFailed')}
         headingLevel={2}
-        isFetching={tickets.isFetching}
-        isFetchingNextPage={tickets.isFetchingNextPage}
-        isPaused={tickets.isPaused}
-        hasNextPage={tickets.hasNextPage}
-        onLoadMore={() => tickets.fetchNextPage()}
+        empty={
+          <div className="flex flex-col items-start gap-2">
+            <EmptyText>{t(`empty.${state.view}`)}</EmptyText>
+            {state.view === 'custom' && Object.keys(state.filters).length > 0 && (
+              <Button type="button" variant="link" onClick={() => go(withFilters(state, {}))}>
+                {t('filters.clear')}
+              </Button>
+            )}
+          </div>
+        }
         list={list}
-      />
+      >
+        {() => (
+          // One element around the cards and the table, where **Show more** finds the new tickets.
+          <div ref={list} className="contents">
+            <div className="md:hidden">
+              <TicketCardList table={table} rowActions={rowActions} />
+            </div>
+            <div className="hidden md:block">
+              <TicketTable
+                table={table}
+                sorting={sorting}
+                onSort={onSort}
+                rowActions={rowActions}
+              />
+            </div>
+          </div>
+        )}
+      </InfiniteListState>
       {outcome !== null && (
         <LazyBulkChangeResultDialog
           changed={outcome.changed}

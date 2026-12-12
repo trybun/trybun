@@ -36,7 +36,8 @@
     "reload": "Reload page"
   },
   "queryError": {
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "retrying": "Trying again…"
   },
   "errorPage": {
     "title": "Something went wrong",

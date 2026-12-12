@@ -426,6 +426,10 @@ describe('AddMemberDialog', () => {
     await events.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('radio', { name: /Dev Eloper/ })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+    // The button is gone with the error: the first account found takes the focus (#608).
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('radio', { name: /Dev Eloper/ })),
+    );
   });
 
   it('shows the message of a failed search of the accounts, never an empty list (#471)', async () => {
@@ -539,9 +543,10 @@ describe('AccountInvitations', () => {
     expect(within(alert).queryByRole('link')).toBeNull();
     fake.answer('GET /api/v1/invitations');
     await events.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(
-      await screen.findByRole('list', { name: 'Pending invitations of new@acme.com' }),
-    ).toBeTruthy();
+    const list = await screen.findByRole('list', { name: 'Pending invitations of new@acme.com' });
+    // The button is gone with the error: the invitations, named by the account, take the focus
+    // (#608).
+    await waitFor(() => expect(document.activeElement).toBe(list));
   });
 
   it('announces a failed read once for the page of accounts, and says so at every account (#471)', async () => {

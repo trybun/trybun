@@ -12,7 +12,7 @@ import {
 } from '@trybun/ui/components/select';
 import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-query';
 import { ChevronDownIcon } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, type Ref, useState } from 'react';
 import type { PickerGroup } from './field-sheet.js';
 import { LazyFieldSheet } from './lazy-field-sheet.js';
 
@@ -21,7 +21,9 @@ import { LazyFieldSheet } from './lazy-field-sheet.js';
  * breakpoint on, a button that opens a bottom sheet on phones (§18.6, Rule 9). Choosing the
  * current value changes nothing. `value` is `null` while the field is not set (`placeholder`).
  * `alert` – the error of a read of its choices with **Try again** – shows in the bottom sheet only;
- * from the tablet breakpoint on, the owner shows it beside the picker.
+ * from the tablet breakpoint on, the owner shows it beside the picker. `ref` reaches the control
+ * that opens the choices and `sheetBodyRef` the body of the bottom sheet, e.g. for the focus once
+ * the choices have been read again.
  */
 export function FieldPicker({
   label,
@@ -30,6 +32,8 @@ export function FieldPicker({
   groups,
   disabled = false,
   alert,
+  ref,
+  sheetBodyRef,
   onValueChange,
 }: {
   label: string;
@@ -38,6 +42,8 @@ export function FieldPicker({
   groups: PickerGroup[];
   disabled?: boolean;
   alert?: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
+  sheetBodyRef?: Ref<HTMLDivElement>;
   onValueChange: (value: string) => void;
 }) {
   const isSheet = !useMediaQuery(TABLET_MEDIA_QUERY);
@@ -54,6 +60,7 @@ export function FieldPicker({
     return (
       <>
         <Button
+          ref={ref}
           type="button"
           variant="outline"
           aria-haspopup="dialog"
@@ -71,6 +78,7 @@ export function FieldPicker({
             value={value}
             groups={groups}
             alert={alert}
+            bodyRef={sheetBodyRef}
             onValueChange={choose}
             onClose={() => setIsOpen(false)}
           />
@@ -89,7 +97,7 @@ export function FieldPicker({
         }
       }}
     >
-      <SelectTrigger aria-label={label} className="w-full">
+      <SelectTrigger ref={ref} aria-label={label} className="w-full">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

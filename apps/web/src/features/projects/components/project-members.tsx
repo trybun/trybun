@@ -23,10 +23,8 @@ import { useTranslations } from 'next-intl';
 import { useState, useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { LoadingStatus } from '../../app-shell/components/loading-status.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
-import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
+import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { useChangeProjectMemberRole, useRemoveProjectMember } from '../mutations.js';
 import { projectMembersQueryOptions, projectRoleCountQueryOptions } from '../queries.js';
 import { LazyAddMemberDialog } from './lazy-add-member-dialog.js';
@@ -57,7 +55,8 @@ export function ProjectMembers({ project }: { project: Project }) {
   const list = useRef<HTMLUListElement>(null);
   const errorMessage = useErrorMessage();
   const canManage = project.allowedActions.includes('manage_members');
-  const members = useInfiniteQuery(projectMembersQueryOptions(browserApiClient, project.id));
+  const membersOptions = projectMembersQueryOptions(browserApiClient, project.id);
+  const members = useInfiniteQuery(membersOptions);
   const managerCount = useQuery({
     ...projectRoleCountQueryOptions(browserApiClient, project.id, 'project_manager'),
     enabled: canManage,
@@ -104,98 +103,86 @@ export function ProjectMembers({ project }: { project: Project }) {
     });
   };
 
-  // Only a failure of the first read replaces the rows; a failed **Show more** keeps them (#434).
-  if (members.isLoadingError) {
-    return (
-      <QueryErrorAlert
-        error={members.error}
-        message={errorMessage(members.error)}
-        headingLevel={2}
-      />
-    );
-  }
-  const items = members.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <Section
       headingId="project-members-title"
       title={t('members.title')}
       actions={canManage && <LazyAddMemberDialog projectId={project.id} />}
     >
-      {members.isPending ? (
-        // Never the empty state, which looks like "no members" (#428).
-        <LoadingStatus fetchStatus={members.fetchStatus}>{t('members.loading')}</LoadingStatus>
-      ) : (
-        items.length === 0 && <EmptyText>{t('members.empty')}</EmptyText>
-      )}
-      <RowList ref={list}>
-        {items.map((member) => (
-          <ListRow key={member.user.id}>
-            <RowContent>
-              <RowTitle {...loadMoreItem(member.user.id)}>{nameOf(member)}</RowTitle>
-              {/* The login is the title of an account without a name (#727). */}
-              {member.user.displayName !== null && member.user.githubLogin !== null && (
-                <RowDescription className="truncate">@{member.user.githubLogin}</RowDescription>
-              )}
-            </RowContent>
-            {canManage ? (
-              <RowActions>
-                {member.role === 'end_user' ? (
-                  <span className="flex flex-1 items-center type-body text-muted-foreground md:w-48">
-                    {t('roles.end_user')}
-                  </span>
-                ) : (
-                  <Select
-                    items={projectRoleSchema.options.map((value) => ({
-                      value,
-                      label: t(`roles.${value}`),
-                    }))}
-                    value={
-                      changeRole.isPending && changeRole.variables.userId === member.user.id
-                        ? changeRole.variables.role
-                        : member.role
-                    }
-                    onValueChange={(value) => requestRole(member, projectRoleSchema.parse(value))}
-                  >
-                    <SelectTrigger
-                      className="flex-1 md:w-48"
-                      aria-label={t('members.roleOf', { name: nameOf(member) })}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {projectRoleSchema.options.map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {t(`roles.${value}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-                <Button
-                  variant="outline"
-                  aria-label={t('members.removeOf', { name: nameOf(member) })}
-                  onClick={() => setPending({ kind: 'remove', member })}
-                >
-                  {t('members.remove')}
-                </Button>
-              </RowActions>
-            ) : (
-              <RowDescription>{t(`roles.${member.role}`)}</RowDescription>
-            )}
-          </ListRow>
-        ))}
-      </RowList>
-      <QueryLoadMore
-        error={members.isError ? members.error : null}
+      {/* Only a failure of the first read stands in for the rows, with **Try again**; the heading
+          and **Add member** stay. A failed **Show more** keeps the rows (#434). */}
+      <InfiniteListState
+        query={members}
+        queryKey={membersOptions.queryKey}
+        loadingText={t('members.loading')}
         errorMessage={errorMessage(members.error)}
         headingLevel={3}
-        isFetching={members.isFetching}
-        isFetchingNextPage={members.isFetchingNextPage}
-        isPaused={members.isPaused}
-        hasNextPage={members.hasNextPage}
-        onLoadMore={() => members.fetchNextPage()}
+        empty={<EmptyText>{t('members.empty')}</EmptyText>}
         list={list}
-      />
+      >
+        {(items) => (
+          <RowList ref={list}>
+            {items.map((member) => (
+              <ListRow key={member.user.id}>
+                <RowContent>
+                  <RowTitle {...loadMoreItem(member.user.id)}>{nameOf(member)}</RowTitle>
+                  {/* The login is the title of an account without a name (#727). */}
+                  {member.user.displayName !== null && member.user.githubLogin !== null && (
+                    <RowDescription className="truncate">@{member.user.githubLogin}</RowDescription>
+                  )}
+                </RowContent>
+                {canManage ? (
+                  <RowActions>
+                    {member.role === 'end_user' ? (
+                      <span className="flex flex-1 items-center type-body text-muted-foreground md:w-48">
+                        {t('roles.end_user')}
+                      </span>
+                    ) : (
+                      <Select
+                        items={projectRoleSchema.options.map((value) => ({
+                          value,
+                          label: t(`roles.${value}`),
+                        }))}
+                        value={
+                          changeRole.isPending && changeRole.variables.userId === member.user.id
+                            ? changeRole.variables.role
+                            : member.role
+                        }
+                        onValueChange={(value) =>
+                          requestRole(member, projectRoleSchema.parse(value))
+                        }
+                      >
+                        <SelectTrigger
+                          className="flex-1 md:w-48"
+                          aria-label={t('members.roleOf', { name: nameOf(member) })}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {projectRoleSchema.options.map((value) => (
+                            <SelectItem key={value} value={value}>
+                              {t(`roles.${value}`)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                    <Button
+                      variant="outline"
+                      aria-label={t('members.removeOf', { name: nameOf(member) })}
+                      onClick={() => setPending({ kind: 'remove', member })}
+                    >
+                      {t('members.remove')}
+                    </Button>
+                  </RowActions>
+                ) : (
+                  <RowDescription>{t(`roles.${member.role}`)}</RowDescription>
+                )}
+              </ListRow>
+            ))}
+          </RowList>
+        )}
+      </InfiniteListState>
       {/* After the error and **Show more** of the members: before them, the member list's **Show
           more** and its refusal stood under the pending invitations, as if they were theirs (#433). */}
       {canManage && <ProjectInvitations projectId={project.id} />}

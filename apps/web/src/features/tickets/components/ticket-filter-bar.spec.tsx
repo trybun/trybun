@@ -354,6 +354,12 @@ describe('TicketFilterBar (#279)', () => {
     answerLists();
     await events.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('option', { name: 'ERP · ERP system' })).toBeDefined();
+    // The button is gone with the error: the search of the picker takes the focus (#608).
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('combobox', { name: 'Search projects…' }),
+      ),
+    );
   });
 
   it('offers Me and Unassigned and asks for projects before it offers people', async () => {

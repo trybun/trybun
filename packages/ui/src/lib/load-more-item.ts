@@ -12,3 +12,14 @@ export const LOAD_MORE_ITEM_ATTRIBUTE = 'data-load-more-item';
 export function loadMoreItem(id: string) {
   return { [LOAD_MORE_ITEM_ATTRIBUTE]: id };
 }
+
+/** The marked elements of `list` that are shown, in document order. */
+export function shownItems(list: HTMLElement | null | undefined): HTMLElement[] {
+  if (list === null || list === undefined) {
+    return [];
+  }
+  return [...list.querySelectorAll<HTMLElement>(`[${LOAD_MORE_ITEM_ATTRIBUTE}]`)].filter(
+    // A list rendered twice – a table for wide screens, cards for phones – shows one of them.
+    (item) => item.getClientRects().length > 0,
+  );
+}

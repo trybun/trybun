@@ -5,10 +5,11 @@ import type { Invitation } from '@trybun/contracts/invitations';
 import type { User } from '@trybun/contracts/users';
 import { Text } from '@trybun/ui/components/text';
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
+import { useQueryRetry } from '../../app-shell/use-query-retry.js';
 import { accountsInvitationsQueryOptions, hasPendingInvitations } from '../queries.js';
 import { LazyInviteDialog } from './lazy-invite-dialog.js';
 import { PendingInvitationList } from './pending-invitation-list.js';
@@ -43,12 +44,14 @@ export function AccountInvitations({
   const errorMessage = useErrorMessage();
   const isInvitable = user.state === 'invited' || user.state === 'active';
   const hasInvitations = hasPendingInvitations(user);
+  const invitationsOptions = accountsInvitationsQueryOptions(browserApiClient, pageAccounts);
   const invitations = useQuery({
-    ...accountsInvitationsQueryOptions(browserApiClient, pageAccounts),
+    ...invitationsOptions,
     enabled: hasInvitations,
     select: (items) => items.filter((invitation) => invitation.user.id === user.id),
   });
   const items = invitations.data ?? [];
+  const invitationsRead = useQueryRetry(invitations, invitationsOptions.queryKey);
 
   const targetOf = ({ target }: Invitation) =>
     target.type === 'project'
@@ -61,17 +64,20 @@ export function AccountInvitations({
   // and **Try again**, the others say only that theirs are missing, so one failure is announced
   // once. A refusal says when to try again, `h3` under the `h2` of the page like the errors of the
   // list; **Try again** reads the invitations of the page again, so it offers no **Reload page**,
-  // which would drop the accounts loaded with **Show more** (§18.5). The alert is gone while they
-  // are read again, so a second failure is announced again.
+  // which would drop the accounts loaded with **Show more** (§18.5). Invitations that are read take
+  // the button away: their list, named by the account, takes the focus.
+  const shown = useRef<HTMLDivElement>(null);
   const isFirstOfPage = pageAccounts.find(hasPendingInvitations)?.id === user.id;
   const readError =
     hasInvitations &&
-    invitations.isError &&
+    invitationsRead.error !== null &&
     (isFirstOfPage ? (
       <QueryErrorRetry
-        error={invitations.error}
+        error={invitationsRead.error}
         isFetching={invitations.isFetching}
-        onRetry={() => void invitations.refetch()}
+        isPaused={invitations.isPaused}
+        onRetry={invitationsRead.retry}
+        successFocus={() => shown.current?.querySelector('ul')}
         message={errorMessage(invitations.error)}
         headingLevel={3}
       />
@@ -88,7 +94,7 @@ export function AccountInvitations({
   // Only a failure of the first read replaces the invitations; a failed read again (on focus, after
   // the cache time) keeps those shown, and the error follows them.
   // The query is shared with the page, so an account without invitations sees its failure too.
-  if (hasInvitations && invitations.isLoadingError) {
+  if (hasInvitations && invitations.data === undefined && invitationsRead.error !== null) {
     return wrap(readError);
   }
   if (hasInvitations && invitations.data === undefined) {
@@ -96,12 +102,14 @@ export function AccountInvitations({
   }
   if (items.length > 0) {
     const list = (
-      <PendingInvitationList
-        aria-label={t('pending.listOf', { name: user.email ?? personName(user) })}
-        invitations={items}
-        titleOf={targetOf}
-        nameOf={(invitation) => `${invitation.user.email ?? ''}, ${targetOf(invitation)}`}
-      />
+      <div ref={shown} className="contents">
+        <PendingInvitationList
+          aria-label={t('pending.listOf', { name: user.email ?? personName(user) })}
+          invitations={items}
+          titleOf={targetOf}
+          nameOf={(invitation) => `${invitation.user.email ?? ''}, ${targetOf(invitation)}`}
+        />
+      </div>
     );
     return wrap(
       !readError ? (

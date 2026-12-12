@@ -142,8 +142,9 @@ export function useRecordOption() {
 
 /**
  * One search of an entity field's picker (#279): projects and organizations by name in both
- * states, the people of the chosen projects – nobody before a project is chosen (S1-13 Q7);
- * `null` for a fixed field.
+ * states, the people of the chosen projects – nobody before a project is chosen (S1-13 Q7) –,
+ * with the key of its query, for **Try again** (`useQueryRetry`); `page` is `null` for a fixed
+ * field.
  */
 export function useEntityFilterSearch(
   key: TicketListFilterKey,
@@ -152,28 +153,25 @@ export function useEntityFilterSearch(
 ) {
   const projectIds = chosenRecordIds(filters, 'projectId');
   // One hook per list keeps each query's own types; only the field's own list is read.
-  const projects = useQuery({
-    ...projectFilterSearchQueryOptions(browserApiClient, search),
-    enabled: key === 'projectId',
-  });
-  const organizations = useQuery({
-    ...organizationFilterSearchQueryOptions(browserApiClient, search),
-    enabled: key === 'organizationId',
-  });
+  const projectOptions = projectFilterSearchQueryOptions(browserApiClient, search);
+  const projects = useQuery({ ...projectOptions, enabled: key === 'projectId' });
+  const organizationOptions = organizationFilterSearchQueryOptions(browserApiClient, search);
+  const organizations = useQuery({ ...organizationOptions, enabled: key === 'organizationId' });
+  const peopleOptions = assigneeFilterSearchQueryOptions(browserApiClient, projectIds, search);
   const people = useQuery({
-    ...assigneeFilterSearchQueryOptions(browserApiClient, projectIds, search),
+    ...peopleOptions,
     enabled: key === 'assigneeId' && projectIds.length > 0,
   });
   switch (key) {
     case 'projectId':
-      return projects;
+      return { page: projects, queryKey: projectOptions.queryKey };
     case 'organizationId':
-      return organizations;
+      return { page: organizations, queryKey: organizationOptions.queryKey };
     case 'assigneeId':
-      return people;
+      return { page: people, queryKey: peopleOptions.queryKey };
     default:
       // A fixed field filters its few options on the client.
-      return null;
+      return { page: null, queryKey: null };
   }
 }
 

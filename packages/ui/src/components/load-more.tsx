@@ -1,44 +1,14 @@
 'use client';
 
-import { LOAD_MORE_ITEM_ATTRIBUTE } from '@trybun/ui/lib/load-more-item';
+import { LOAD_MORE_ITEM_ATTRIBUTE, shownItems } from '@trybun/ui/lib/load-more-item';
+import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Button } from './button.js';
 
-/** The marked elements of `list` that are shown, in document order. */
-function shownItems(list: HTMLElement | null | undefined): HTMLElement[] {
-  if (list === null || list === undefined) {
-    return [];
-  }
-  return [...list.querySelectorAll<HTMLElement>(`[${LOAD_MORE_ITEM_ATTRIBUTE}]`)].filter(
-    // A list rendered twice – a table for wide screens, cards for phones – shows one of them.
-    (item) => item.getClientRects().length > 0,
-  );
-}
-
 function idOf(item: HTMLElement): string {
   return item.getAttribute(LOAD_MORE_ITEM_ATTRIBUTE) ?? '';
-}
-
-/**
- * Moves the focus to `element`. A text becomes focusable for a script only (`tabindex="-1"`), and
- * only until the focus leaves it: it need not take the focus again, and would otherwise take it on
- * every click on it (`setFocus` of GOV.UK Frontend). A window that loses the focus keeps the
- * element as the active one of its document, so the person who returns finds their place.
- */
-function moveFocusTo(element: HTMLElement) {
-  if (element.tabIndex < 0 && !element.hasAttribute('tabindex')) {
-    element.tabIndex = -1;
-    const onBlur = () => {
-      if (document.activeElement !== element) {
-        element.removeAttribute('tabindex');
-        element.removeEventListener('blur', onBlur);
-      }
-    };
-    element.addEventListener('blur', onBlur);
-  }
-  element.focus();
 }
 
 /** Where the new items are: in a list of marked records, or not on the page. */
