@@ -54,12 +54,17 @@ or in a layout above the skeletons.
 Option 1, with the maintainer's choices:
 
 - A `loading.tsx` beside each `page.tsx` that reads data on the server – 13 pages –, none for a
-  route group or a section. A page that redirects gets none (the portal root, the portal's new
+  route group or a section. A `loading.tsx` wraps every route below its folder, so a page with
+  routes below it sits with its `loading.tsx` in the route group `(index)` (Next.js, "Opting for
+  loading skeletons on a specific route"): each skeleton wraps its own page only, and a test checks
+  that no page is wrapped by another page's skeleton (review of #750). A page that redirects gets
+  none (the portal root, the portal's new
   ticket, the resolution confirmation, `projects/[projectId]`), nor a page without a read of the
   API (sign-in, set-up, invitations, help, the team home, the settings).
-- **The Administrator panel keeps its `404`**: its layout, above the skeletons of its pages, asks
-  for `open_administration` of the signed-in account – which the shell has already read in the
-  request – and answers others with the not-found page. Its pages still ask the API, which decides
+- **The Administrator panel keeps its `404`**: its layout, above the skeletons of its pages, checks
+  `open_administration` of the signed-in account with `getAdministrator`, the check of its pages –
+  on the account the shell has already read in the request – and answers others with the not-found
+  page. Its pages still ask the API, which decides
   every access (§14.4). Tested: the E2E tests of the panel and its organizations pass with the
   skeletons, their `404` included.
 - **A record that does not exist or is invisible** – a ticket of the team or the portal, an
@@ -87,6 +92,9 @@ Option 1, with the maintainer's choices:
 - A page load of a missing record no longer answers `404`: logs and monitoring see `200`, and the
   page carries `noindex`. The status of a page that should refuse must be decided in a layout above
   the skeletons.
+- The redirect of a ticket's lower-case identifier to its canonical upper-case address
+  (`getTicketPage`) runs after the skeleton has started, on the ticket pages of the team and the
+  portal: a page load answers `200` and the browser follows the redirect, where it answered `307`.
 - Until React reveals a streamed page in place of its skeleton – up to about 300 ms after the load
   (React 19's throttled reveal) – the page's HTML is also in a hidden element: an E2E test that
   finds a text with `getByText` right after a page load filters for the visible one.
