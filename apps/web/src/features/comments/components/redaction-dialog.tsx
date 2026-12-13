@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@trybun/ui/components/dialog';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Field, FieldLabel, FieldLegend, FieldSet, FormError } from '@trybun/ui/components/field';
 import { Text } from '@trybun/ui/components/text';
 import { DATE_TIME } from '@trybun/ui/components/timestamp';
@@ -143,43 +144,42 @@ export function RedactionDialog({
             loadingText={t('history.loading')}
             errorMessage={errorMessage}
             headingLevel={3}
+            empty={<EmptyText>{t('history.empty')}</EmptyText>}
             loadMoreText={<Text className="text-muted-foreground">{t('redaction.loadAll')}</Text>}
             list={list}
           >
-            {(versions) =>
-              versions.length > 0 && (
-                <FieldSet ref={list} className="gap-2">
-                  <FieldLegend variant="label" className="mb-2">
-                    {t('redaction.versions')}
-                  </FieldLegend>
-                  {versions.map((revision) => (
-                    <Field key={revision.id} orientation="horizontal">
-                      <Checkbox
-                        {...loadMoreItem(revision.id)}
-                        checked={!kept.has(revision.id)}
-                        onCheckedChange={(checked) =>
-                          setKept((current) => {
-                            const next = new Set(current);
-                            if (checked) {
-                              next.delete(revision.id);
-                            } else {
-                              next.add(revision.id);
-                            }
-                            return next;
-                          })
-                        }
-                      />
-                      <FieldLabel className="font-normal">
-                        {t('history.writtenBy', {
-                          person: personName(revision.author),
-                          time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
-                        })}
-                      </FieldLabel>
-                    </Field>
-                  ))}
-                </FieldSet>
-              )
-            }
+            {(versions) => (
+              <FieldSet ref={list} className="gap-2">
+                <FieldLegend variant="label" className="mb-2">
+                  {t('redaction.versions')}
+                </FieldLegend>
+                {versions.map((revision) => (
+                  <Field key={revision.id} orientation="horizontal">
+                    <Checkbox
+                      {...loadMoreItem(revision.id)}
+                      checked={!kept.has(revision.id)}
+                      onCheckedChange={(checked) =>
+                        setKept((current) => {
+                          const next = new Set(current);
+                          if (checked) {
+                            next.delete(revision.id);
+                          } else {
+                            next.add(revision.id);
+                          }
+                          return next;
+                        })
+                      }
+                    />
+                    <FieldLabel className="font-normal">
+                      {t('history.writtenBy', {
+                        person: personName(revision.author),
+                        time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
+                      })}
+                    </FieldLabel>
+                  </Field>
+                ))}
+              </FieldSet>
+            )}
           </InfiniteListState>
           {error !== null && <FormError>{errorMessage(error.code)}</FormError>}
           <DialogFooter>

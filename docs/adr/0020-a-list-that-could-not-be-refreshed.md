@@ -48,16 +48,24 @@ Option 1, chosen by the maintainer:
 - `InfiniteListState` shows, while `isRefetchError`, `QueryErrorRetry` with `isStale` above the
   records: the line (with the wait of `Retry-After` for a refusal) and **Try again**
   (`refetch()`); the records stay. The alert above **Show more** is for a later page only
-  (`isFetchNextPageError`).
+  (`isFetchNextPageError`). TanStack Query tells the two apart by the read under way
+  (`fetchMeta`), so the kind of the last failure is taken only while no read runs and kept during
+  one: a return to the tab after a failed **Show more** keeps its alert until that read has
+  ended (review of #747).
+- The invitations of an account, read once for a page of accounts, show the same line above the
+  invitations still shown, in place of the alert below them.
 - The line is no alert and no live region: the announcer of the page says it once, when it
   appears. A read in the background that fails again says nothing, and makes the button no
   pending one – only a press does, which may restart that read; a press that fails again is said
-  again (ADR 0019).
+  again (ADR 0019), also with another text, which no live region would say.
 - A **Try again** that succeeds takes the line away and moves the focus from the button to the
   first record, else to the empty state (ADR 0019).
 - A section hidden while its list is empty shows its heading for such a failure too, with the
   line and its empty text (`useSectionShown`), so an empty list that may no longer be empty says
-  so.
+  so. Once shown, such a section stays, also after its last item was deleted, with its empty text
+  and the focus on its heading.
+- The redaction of a comment needs every earlier version, so **Redact** stays unavailable while
+  the versions could not be refreshed; the line says why, and **Try again** reads them again.
 
 ### Consequences
 

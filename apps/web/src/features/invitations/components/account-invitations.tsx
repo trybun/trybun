@@ -75,6 +75,8 @@ export function AccountInvitations({
     invitationsRead.error !== null &&
     (isFirstOfPage ? (
       <QueryErrorRetry
+        // Invitations still shown: their read again failed, a line above them (ADR 0020).
+        isStale={invitations.data !== undefined}
         error={invitationsRead.error}
         isFetching={invitations.isFetching}
         isPaused={invitations.isPaused}
@@ -99,7 +101,7 @@ export function AccountInvitations({
     return null;
   }
   // Only a failure of the first read replaces the invitations; a failed read again (on focus, after
-  // the cache time) keeps those shown, and the error follows them.
+  // the cache time) keeps those shown, and says above them that they may be out of date.
   // The query is shared with the page, so an account without invitations sees its failure too.
   if (hasInvitations && invitations.data === undefined && invitationsRead.error !== null) {
     return wrap(readError);
@@ -123,8 +125,8 @@ export function AccountInvitations({
         list
       ) : (
         <div className="flex flex-col gap-2">
-          {list}
           {readError}
+          {list}
         </div>
       ),
     );

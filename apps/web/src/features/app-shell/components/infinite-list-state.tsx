@@ -2,7 +2,7 @@
 
 import type { InfiniteData, QueryKey, UseInfiniteQueryResult } from '@tanstack/react-query';
 import { shownItems } from '@trybun/ui/lib/load-more-item';
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useQueryRetry } from '../use-query-retry.js';
 import { LoadingStatus } from './loading-status.js';
 import { QueryErrorRetry } from './query-error-retry.js';
@@ -100,6 +100,7 @@ export function InfiniteListState<Item>({
 } & Place) {
   const emptyState = useRef<HTMLDivElement>(null);
   const firstRead = useQueryRetry(query, queryKey);
+  const failure = useSettledFailure(query);
   // After **Try again**: the first record, else the list, else the text of the empty state, which
   // says why there is nothing, never its wrapper – or, for a list not on the page, `fallbackFocus`.
   const successFocus = () =>
@@ -133,7 +134,7 @@ export function InfiniteListState<Item>({
   const place = list === undefined ? { itemCount, fallbackFocus } : { list };
   const records = (
     <>
-      {query.isRefetchError && (
+      {failure === 'refetch' && query.error !== null && (
         <QueryErrorRetry
           isStale
           error={query.error}
@@ -154,9 +155,9 @@ export function InfiniteListState<Item>({
       )}
       <QueryLoadMore
         key={loadMoreKey}
-        error={query.isFetchNextPageError ? query.error : null}
+        error={failure === 'page' ? query.error : null}
         errorMessage={query.error === null ? '' : errorMessage(query.error)}
-        hasErrorElsewhere={query.isRefetchError}
+        hasErrorElsewhere={failure === 'refetch'}
         headingLevel={headingLevel}
         isFetching={query.isFetching}
         isFetchingNextPage={query.isFetchingNextPage}
@@ -171,4 +172,24 @@ export function InfiniteListState<Item>({
     </>
   );
   return className === undefined ? records : <div className={className}>{records}</div>;
+}
+
+/**
+ * Which read of the loaded pages failed last: a later page (`'page'`, above **Show more**) or a
+ * read again of them (`'refetch'`, the line of a list that could not be refreshed). TanStack Query
+ * tells the two apart by the read under way (`fetchMeta`), so a read that starts – a return to
+ * the tab after a failed **Show more** – would turn the one into the other before it ends; the
+ * kind is taken only while no read runs, and kept during one.
+ */
+function useSettledFailure(query: PagedQuery<unknown>): 'page' | 'refetch' | null {
+  const kindNow: 'page' | 'refetch' | null = query.isFetchNextPageError
+    ? 'page'
+    : query.isRefetchError
+      ? 'refetch'
+      : null;
+  const [failure, setFailure] = useState(kindNow);
+  if (query.fetchStatus === 'idle' && kindNow !== failure) {
+    setFailure(kindNow);
+  }
+  return query.fetchStatus === 'idle' ? kindNow : failure;
 }

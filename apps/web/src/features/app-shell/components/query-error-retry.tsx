@@ -120,7 +120,8 @@ export function QueryErrorRetry({
       pressed.current = false;
       setIsPressed(false);
     }
-    if (hasFailedAgain && text === lastText.current) {
+    // The line of stale data is no live region: a changed text is said as well.
+    if (hasFailedAgain && (isStale || text === lastText.current)) {
       announce(text);
     }
     if (!isReading) {

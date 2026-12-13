@@ -8,7 +8,9 @@ export const FAILED_READ_MESSAGE = 'Something went wrong. Try again later.';
 /**
  * Seeds the pages of an infinite query and fails it, as `seedFailedLaterPage()` and
  * `seedFailedRefetch()` say. The data is kept fresh, so the query is not read again on mount: the
- * optimistic refetch of stale data would read as a read under way, not as the failure.
+ * optimistic refetch of stale data would read as a read under way, not as the failure. A read
+ * that starts after a failure is therefore not covered here: the component tests in jsdom start
+ * one (`infinite-list-state.spec.tsx`).
  */
 function seedFailedPages<Page>(
   client: QueryClient,

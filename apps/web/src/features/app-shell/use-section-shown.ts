@@ -5,19 +5,20 @@ import { useState } from 'react';
  * pending invitations of a project – is shown (#719 step 3b decisions 7672047508). With the data the
  * server prefetched it is there at once with items or not at all. While the browser reads it – the
  * prefetch failed – or a read of it has failed, also a read again of an empty list that may no
- * longer be empty, it is shown, with its loading status or its error, and it stays once shown, an
- * empty result with its empty text: a successful **Try again** moves the focus there, the layout
- * keeps its place, and a screen reader that heard the loading status hears the outcome
- * (WCAG 2.2 4.1.3 "Removal of status text", 2.4.3).
+ * longer be empty, it is shown, with its loading status or its error. Once shown it stays, an
+ * empty result – also after its last item was deleted – with its empty text: the focus of a
+ * successful **Try again** or of a closed confirmation has a place, the layout keeps it, and a
+ * screen reader that heard the loading status hears the outcome (WCAG 2.2 4.1.3 "Removal of status
+ * text", 2.4.3; #719 step 3b decisions 7672270130 and the review of #747).
  */
 export function useSectionShown(
   query: { data: unknown; isError: boolean },
   itemCount: number,
 ): boolean {
-  const isUnsettled = query.data === undefined || query.isError;
-  const [hasBeenUnsettled, setHasBeenUnsettled] = useState(isUnsettled);
-  if (isUnsettled && !hasBeenUnsettled) {
-    setHasBeenUnsettled(true);
+  const isShown = query.data === undefined || query.isError || itemCount > 0;
+  const [hasBeenShown, setHasBeenShown] = useState(isShown);
+  if (isShown && !hasBeenShown) {
+    setHasBeenShown(true);
   }
-  return isUnsettled || hasBeenUnsettled || itemCount > 0;
+  return isShown || hasBeenShown;
 }

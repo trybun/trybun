@@ -306,6 +306,27 @@ describe('TicketAttachments', () => {
     );
   });
 
+  it('keeps the section of the server with its empty text and the focus on its heading when the last file is deleted (#747)', async () => {
+    const events = userEvent.setup();
+    answerAttachments([ATTACHMENTS[0]!]);
+    fake.on('DELETE /api/v1/attachments/{attachmentId}', () => {
+      answerAttachments([]);
+      return { status: 204 };
+    });
+    const client = prefetched([ATTACHMENTS[0]!]);
+    renderInApp(<TicketAttachments ticketId={TICKET_ID} />, { client });
+
+    await events.click(await screen.findByRole('button', { name: 'Delete screenshot.png' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete screenshot.png?' });
+    await events.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('There are no attachments.')).toBeDefined();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Attachments' })),
+    );
+  });
+
   it('keeps the file when the confirmation is cancelled', async () => {
     const events = userEvent.setup();
     answerAttachments(ATTACHMENTS);

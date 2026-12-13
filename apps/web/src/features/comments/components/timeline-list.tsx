@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ActivityEventResponse } from '@trybun/contracts/activity-events';
 import type { CommentResponse } from '@trybun/contracts/comments';
 import type { TicketResponse } from '@trybun/contracts/tickets';
+import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -52,7 +53,7 @@ export function TimelineList({
     <>
       {/* The opening item comes from the ticket: it stands above the state of the list, which is
           its own list until the items are read. */}
-      {timeline.data === undefined && <ol className={TIMELINE}>{opening}</ol>}
+      {timeline.data === undefined && <ol className={TIMELINE_CLASSES}>{opening}</ol>}
       <InfiniteListState
         query={timeline}
         queryKey={options.queryKey}
@@ -63,7 +64,7 @@ export function TimelineList({
         list={list}
       >
         {(items) => (
-          <ol ref={list} className={TIMELINE}>
+          <ol ref={list} className={TIMELINE_CLASSES}>
             {opening}
             {items.map((item) =>
               item.type === 'comment' ? (
@@ -92,7 +93,7 @@ export function TimelineList({
 }
 
 /** The line of the timeline, with its items to its right. */
-const TIMELINE = 'flex flex-col gap-3 border-l border-border pl-4';
+const TIMELINE_CLASSES = cn('flex flex-col gap-3 border-l border-border pl-4');
 
 /**
  * The images the comments of a ticket show inline (§13.3): the available images of the loaded

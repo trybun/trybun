@@ -361,5 +361,34 @@ describe('InfiniteListState', () => {
         `${STALE} You have sent more requests than Trybun allows in a short time. Try again in 45 seconds.`,
       );
     });
+
+    it('keeps the alert of a failed later page while a read again runs, and shows the line only when that read fails (#747)', async () => {
+      const { answers, client } = renderListAndClient();
+      await answers.answer({ items: ['First'], nextCursor: 'next' });
+      await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+      await answers.fail();
+      const alert = await screen.findByRole('alert');
+
+      void client.refetchQueries({ queryKey: ['items'] });
+      await waitFor(() => expect(answers.count).toBe(3));
+
+      expect(screen.getByRole('alert')).toBe(alert);
+      expect(screen.queryByText(STALE, ON_PAGE)).toBeNull();
+
+      await answers.fail();
+      expect(await screen.findByText(STALE, ON_PAGE)).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('says the line again when a press fails with another text, as the line is no live region (#747)', async () => {
+      renderAnnouncer();
+      const { answers } = await failRefetch();
+      const button = await screen.findByRole('button', { name: 'Try again' });
+
+      await userEvent.click(button);
+      await answers.fail(new ApiError(429, 'request.rate_limited', [], 45));
+
+      await waitFor(() => expect(announced()).toContain('Try again in 45 seconds.'));
+    });
   });
 });

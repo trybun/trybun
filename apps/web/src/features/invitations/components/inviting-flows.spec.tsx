@@ -652,7 +652,7 @@ describe('AccountInvitations', () => {
     expect(screen.queryByTestId(`wrap-${active.id}`)).toBeNull();
   });
 
-  it('keeps the invitations shown when a read again fails, with its error below (#471)', async () => {
+  it('keeps the invitations shown when a read again fails and says above them they may be out of date (#471, ADR 0020)', async () => {
     fake.on('GET /api/v1/invitations', { data: { items: [invitation()], nextCursor: null } });
     const { client } = renderInApp(
       <AccountInvitations
@@ -666,8 +666,14 @@ describe('AccountInvitations', () => {
     fake.refuse('GET /api/v1/invitations');
     await act(() => client.refetchQueries());
 
-    expect((await screen.findByRole('alert')).textContent).toContain('Try again in 45 seconds.');
-    expect(screen.getByRole('list', { name: 'Pending invitations of new@acme.com' })).toBeTruthy();
+    const line = await screen.findByText(
+      /^The list could not be refreshed\. It may be out of date\./,
+    );
+    expect(line.textContent).toContain('Try again in 45 seconds.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    const list = screen.getByRole('list', { name: 'Pending invitations of new@acme.com' });
+    expect(line.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
   it('shows the message of a failed read of the invitations, which never just disappear (#471)', async () => {
@@ -940,8 +946,9 @@ describe('PendingInvitationList', () => {
 describe('ProjectInvitations', () => {
   // The invitation is accepted or revoked by someone else while the confirmation is open: the
   // refused action closes it, and the refreshed list no longer shows the invitation – the last of
-  // the project, so the whole list goes and the refusal must still be reported (#368). The project
-  // of the Members tab is read again too; its answer comes only after the list went.
+  // the project, so the whole list goes – the section stays with its empty text – and the refusal
+  // must still be reported (#368). The project of the Members tab is read again too; its answer
+  // comes only after the list went.
   function ProjectRead({ answer }: { answer: Promise<unknown> }) {
     useQuery({ queryKey: ['projects', 'detail', PROJECT_ID], queryFn: () => answer });
     return null;
@@ -961,7 +968,7 @@ describe('ProjectInvitations', () => {
     });
     const project = Promise.withResolvers<unknown>();
     const events = userEvent.setup();
-    // As the server prefetched it: the section of no pending invitation is not shown (#719).
+    // As the server prefetched it (#719).
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(projectInvitationsQueryOptions(fake.client as never, PROJECT_ID).queryKey, {
       pages: [{ items: [invitation()] as never, nextCursor: null }],
@@ -980,8 +987,12 @@ describe('ProjectInvitations', () => {
       within(await screen.findByRole('dialog')).getByRole('button', { name: confirm }),
     );
 
+    // The section stays with its empty text, its heading taking the focus of the confirmation.
+    expect(await screen.findByText('There are no pending invitations.')).toBeDefined();
     await waitFor(() =>
-      expect(screen.queryByRole('heading', { name: 'Pending invitations' })).toBeNull(),
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { name: 'Pending invitations' }),
+      ),
     );
     expect(screen.queryByRole('dialog')).toBeNull();
     project.resolve({});

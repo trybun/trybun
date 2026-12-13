@@ -645,4 +645,24 @@ describe('the states of the lists (#620, #719 step 3b)', () => {
     await waitFor(() => expect(document.activeElement).toBe(dialog.getByRole('checkbox')));
     expect(dialog.getByRole('button', { name: 'Redact' }).hasAttribute('disabled')).toBe(false);
   });
+
+  it('moves the focus to the empty text when Try again of the redaction finds no earlier version (#747)', async () => {
+    const user = userEvent.setup();
+    answer([{ type: 'comment', comment: teamComment() }]);
+    fake.on('GET /api/v1/comments/{commentId}/revisions', { status: 500, error: {} });
+    renderTimeline(ticketResponse());
+
+    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
+    const retry = await dialog.findByRole('button', { name: 'Try again' });
+    fake.on('GET /api/v1/comments/{commentId}/revisions', {
+      data: { items: [], nextCursor: null },
+    });
+    await user.click(retry);
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(dialog.getByText('There are no earlier versions.')),
+    );
+  });
 });
