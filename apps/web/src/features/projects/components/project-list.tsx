@@ -2,9 +2,10 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ProjectState } from '@trybun/contracts/projects';
-import { EmptyText } from '@trybun/ui/components/empty-text';
+import { Empty } from '@trybun/ui/components/empty';
+import { ArchiveIcon, FolderKanbanIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
@@ -25,7 +26,14 @@ import {
  * 44 px targets on every device (Rule 9). Its states – loading, a failed first read with **Try
  * again**, empty – are those of `InfiniteListState` (§18.2).
  */
-export function ProjectList({ state }: { state: ProjectState }) {
+export function ProjectList({
+  state,
+  createAction,
+}: {
+  state: ProjectState;
+  /** **New project** for the empty Active tab, when the person may create projects. */
+  createAction?: ReactNode;
+}) {
   const t = useTranslations('projects');
   const list = useRef<HTMLUListElement>(null);
   const errorMessage = useErrorMessage();
@@ -40,9 +48,20 @@ export function ProjectList({ state }: { state: ProjectState }) {
       errorMessage={errorMessage}
       headingLevel={2}
       empty={
-        <EmptyText>
-          {state === 'active' ? t('list.emptyActive') : t('list.emptyArchived')}
-        </EmptyText>
+        state === 'active' ? (
+          <Empty
+            icon={FolderKanbanIcon}
+            title={t('list.emptyActive.title')}
+            headingLevel={2}
+            action={createAction}
+          >
+            {t('list.emptyActive.description')}
+          </Empty>
+        ) : (
+          <Empty icon={ArchiveIcon} title={t('list.emptyArchived.title')} headingLevel={2}>
+            {t('list.emptyArchived.description')}
+          </Empty>
+        )
       }
       // A list of another state starts the button anew, or a read of the old list would end in
       // the status of the new one (§18.5).

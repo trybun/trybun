@@ -168,6 +168,9 @@ export function parseTicketListSearchParams(
   };
 }
 
+/** The id of the heading of the tickets page, which names the list and takes the focus. */
+export const TICKET_LIST_HEADING_ID = 'tickets-title';
+
 /** The address of a state of the list, the inverse of `parseTicketListSearchParams`. */
 export function ticketListHref(state: TicketListState): string {
   const params = new URLSearchParams();

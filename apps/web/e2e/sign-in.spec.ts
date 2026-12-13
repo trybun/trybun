@@ -27,5 +27,8 @@ test('embeds no texts of a feature in the sign-in page', async ({ request }) => 
   expect(response.ok()).toBe(true);
   // A text of the `projects` namespace (§18.5): only the project views pass it to the browser.
   const html = await response.text();
-  expect(html.includes('No projects yet.'), 'a text of the project views').toBe(false);
+  expect(
+    html.includes('A project groups the tickets of one product'),
+    'a text of the project views',
+  ).toBe(false);
 });

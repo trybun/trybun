@@ -8,7 +8,10 @@ import { pageTitle } from '../../../../features/app-shell/page-title.js';
 import { LazyInviteDialog } from '../../../../features/invitations/components/lazy-invite-dialog.js';
 import { AccountList } from '../../../../features/users/components/account-list.js';
 import { usersQueryOptions } from '../../../../features/users/queries.js';
-import { accountsSearchParamsSchema } from '../../../../features/users/search-params.js';
+import {
+  ACCOUNTS_HEADING_ID,
+  accountsSearchParamsSchema,
+} from '../../../../features/users/search-params.js';
 import {
   getServerApiClient,
   metadataAfterRead,
@@ -53,6 +56,7 @@ export default async function AccountsPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         headingLevel={2}
+        headingId={ACCOUNTS_HEADING_ID}
         title={t('title')}
         description={t('description')}
         actions={<LazyInviteDialog />}

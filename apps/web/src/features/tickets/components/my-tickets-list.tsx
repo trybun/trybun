@@ -2,7 +2,9 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { TicketListItemResponse } from '@trybun/contracts/tickets';
+import { Empty } from '@trybun/ui/components/empty';
 import { EmptyText } from '@trybun/ui/components/empty-text';
+import { TicketIcon } from 'lucide-react';
 import { Heading } from '@trybun/ui/components/heading';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { DATE_TIME } from '@trybun/ui/components/timestamp';
@@ -39,10 +41,18 @@ export function MyTicketsList({
   projectId?: string;
   /** The level of the group headings: 3 inside a section of its own, e.g. on the project home. */
   headingLevel?: 2 | 3;
-  limit?: number;
-  /** What the empty list offers, e.g. **Create ticket** in a project that takes tickets. */
-  emptyAction?: ReactNode;
-}) {
+} & (
+  | {
+      limit?: undefined;
+      /** What the empty page offers, e.g. **Create ticket** in a project that takes tickets. */
+      emptyAction?: ReactNode;
+    }
+  | {
+      /** The first items only, in a small section whose empty text offers nothing. */
+      limit: number;
+      emptyAction?: never;
+    }
+)) {
   const t = useTranslations('portal.myTickets');
   const errorMessage = useErrorMessage();
   const list = useRef<HTMLDivElement>(null);
@@ -56,10 +66,21 @@ export function MyTicketsList({
       errorMessage={errorMessage}
       headingLevel={headingLevel}
       empty={
-        <div className="flex flex-col gap-3">
+        // The whole page: an empty list; a small section of the project home: its text
+        // (#719 step 3 decision 7).
+        limit === undefined ? (
+          <Empty
+            icon={TicketIcon}
+            title={t('emptyTitle')}
+            headingLevel={headingLevel}
+            reading
+            action={emptyAction}
+          >
+            {t('emptyDescription')}
+          </Empty>
+        ) : (
           <EmptyText>{t('empty')}</EmptyText>
-          {emptyAction}
-        </div>
+        )
       }
       canLoadMore={limit === undefined}
       loadMoreLabel={t('loadMore')}

@@ -146,7 +146,8 @@ async function expectListFits(
   await expect(
     view === 'custom'
       ? tickets.first()
-      : tickets.first().or(page.getByText(empty, { exact: true })),
+      : // The heading of the empty state; the status near the filters says the same.
+        tickets.first().or(page.getByRole('heading', { name: empty, exact: true })),
   ).toBeVisible();
   expect(await pageOverflow(page), 'the page scrolls sideways').toBe(0);
   if ((page.viewportSize()?.width ?? 0) >= TABLET_BREAKPOINT_PX) {
@@ -197,7 +198,12 @@ test.describe('the ticket list', () => {
 
       for (const view of [...predefinedViewSchema.options, 'custom'] as const) {
         test(`fits the view "${view}" without horizontal scrolling`, async ({ page }) => {
-          await expectListFits(page, view, list.title, list.empty[view]);
+          await expectListFits(
+            page,
+            view,
+            list.title,
+            list.empty[view === 'custom' ? 'firstUse' : view].title,
+          );
         });
       }
 
@@ -282,7 +288,12 @@ test.describe('the ticket list', () => {
         for (const view of [...predefinedViewSchema.options, 'custom'] as const) {
           test(`fits the view "${view}" without horizontal scrolling`, async ({ page }) => {
             test.skip(test.info().project.name !== 'tablet', 'one tablet width');
-            await expectListFits(page, view, list.title, list.empty[view]);
+            await expectListFits(
+              page,
+              view,
+              list.title,
+              list.empty[view === 'custom' ? 'firstUse' : view].title,
+            );
           });
         }
 
@@ -313,7 +324,12 @@ test.describe('the ticket list', () => {
             for (const view of [...predefinedViewSchema.options, 'custom'] as const) {
               test(`fits the view "${view}" without horizontal scrolling`, async ({ page }) => {
                 test.skip(test.info().project.name !== 'desktop', 'one desktop width');
-                await expectListFits(page, view, list.title, list.empty[view]);
+                await expectListFits(
+                  page,
+                  view,
+                  list.title,
+                  list.empty[view === 'custom' ? 'firstUse' : view].title,
+                );
               });
             }
           }
@@ -375,7 +391,12 @@ test.describe('the ticket list', () => {
         for (const view of [...predefinedViewSchema.options, 'custom'] as const) {
           test(`fits the view "${view}" without horizontal scrolling`, async ({ page }) => {
             test.skip(test.info().project.name !== 'tablet', 'one tablet width');
-            await expectListFits(page, view, list.title, list.empty[view]);
+            await expectListFits(
+              page,
+              view,
+              list.title,
+              list.empty[view === 'custom' ? 'firstUse' : view].title,
+            );
           });
         }
 

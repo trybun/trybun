@@ -1,15 +1,12 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
-import { buttonVariants } from '@trybun/ui/components/button';
 import { Heading } from '@trybun/ui/components/heading';
-import { Notice } from '@trybun/ui/components/notice';
-import { cn } from '@trybun/ui/lib/utils';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation.js';
 import { getTranslations } from 'next-intl/server';
 import { pageTitle } from '../../../features/app-shell/page-title.js';
 import { PortalProjectList } from '../../../features/portal/components/portal-project-list.js';
-import { myTicketsHref, portalProjectHref } from '../../../features/portal/hrefs.js';
+import { EmptyPortalRoot } from '../../../features/portal/components/empty-portal-root.js';
+import { portalProjectHref } from '../../../features/portal/hrefs.js';
 import { projectsQueryOptions } from '../../../features/projects/queries.js';
 import { myTicketsQueryOptions } from '../../../features/tickets/queries.js';
 import { getServerApiClient } from '../../../lib/api-client/server-api-client.js';
@@ -42,25 +39,14 @@ export default async function PortalRootPage() {
   if (firstPage !== undefined && onlyProject === undefined) {
     const ticketsOptions = myTicketsQueryOptions(client, { limit: 1 });
     await queryClient.prefetchInfiniteQuery(ticketsOptions);
-    const hasTickets =
-      (queryClient.getQueryData(ticketsOptions.queryKey)?.pages[0]?.items.length ?? 0) > 0;
+    // The same page as the list of the browser: its heading, the empty state below it.
     return (
-      <Notice
-        title={t('emptyTitle')}
-        className="max-w-prose"
-        action={
-          hasTickets && (
-            <Link
-              href={myTicketsHref()}
-              className={cn(buttonVariants({ variant: 'outline' }), 'w-full md:w-fit')}
-            >
-              {t('myTickets')}
-            </Link>
-          )
-        }
-      >
-        {t('emptyDescription')}
-      </Notice>
+      <div className="flex flex-col gap-6">
+        <Heading level={1}>{t('title')}</Heading>
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <EmptyPortalRoot headingLevel={2} />
+        </HydrationBoundary>
+      </div>
     );
   }
   return (

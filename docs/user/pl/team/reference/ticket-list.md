@@ -102,4 +102,8 @@ Po każdej z tych decyzji zgłoszenie znika z widoku. Jeśli ktoś z zespołu zd
 
 ## Gdy lista jest pusta
 
-Lista podaje powód, na przykład „Nie masz przypisanych otwartych zgłoszeń.” w widoku **Moje otwarte zgłoszenia**, „Żadna prośba o udostępnienie nie czeka na zatwierdzenie.” w widoku **Oczekujące udostępnienia** albo „Żadne zgłoszenie nie pasuje do tych filtrów.” z przyciskiem **Wyczyść filtry** dla Twoich własnych filtrów.
+Lista podaje powód i proponuje następny krok:
+
+- W widoku predefiniowanym mówi, co ten widok zbiera, na przykład „Brak zgłoszeń do triage” w widoku **Triage**, i oferuje **Pokaż wszystkie zgłoszenia**.
+- Gdy Twoje własne filtry nic nie znajdują, mówi „Żadne zgłoszenie nie pasuje do filtrów” i oferuje **Wyczyść filtry**.
+- Gdy nie ma żadnego zgłoszenia, mówi „Brak zgłoszeń” i oferuje **Nowe zgłoszenie**.

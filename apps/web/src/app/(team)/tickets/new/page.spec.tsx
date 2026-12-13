@@ -1,5 +1,6 @@
 import { CATALOGUES } from '@trybun/i18n/catalogues';
-import { EmptyText } from '@trybun/ui/components/empty-text';
+import { createTranslator } from 'next-intl';
+import { Notice } from '@trybun/ui/components/notice';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,10 +12,8 @@ vi.mock('../../../../lib/env/env.js', () => ({ getEnv: () => ({ attachmentMaxSiz
 const getNewTicketPage = vi.fn();
 vi.mock('../../../../features/tickets/new-ticket-page.js', () => ({ getNewTicketPage }));
 vi.mock('next-intl/server', () => ({
-  getTranslations: () =>
-    Promise.resolve(
-      (key: keyof (typeof CATALOGUES)['en']['tickets']['form']) => CATALOGUES.en.tickets.form[key],
-    ),
+  getTranslations: (namespace: never) =>
+    Promise.resolve(createTranslator({ locale: 'en', messages: CATALOGUES.en, namespace })),
 }));
 
 const { default: NewTicketPage } = await import('./page.js');
@@ -82,9 +81,15 @@ describe('NewTicketPage', () => {
 
     const [, empty] = (await render({})).props.children;
 
+    // A whole view without the permission it needs: a notice under the heading of the page.
     expect(empty).toMatchObject({
-      type: EmptyText,
-      props: { children: 'You cannot create tickets in any project yet.' },
+      type: Notice,
+      props: {
+        title: 'You cannot create tickets yet',
+        headingLevel: 2,
+        children:
+          'Tickets are created in the projects you belong to. Ask a project manager to add you to the team.',
+      },
     });
   });
 });

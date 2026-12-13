@@ -5,7 +5,7 @@ views: ['/tickets/new']
 ---
 
 1. Wybierz **Nowe zgłoszenie** w nagłówku. Na telefonie to ikona plusa.
-2. W polu **Projekt** wybierz projekt zgłoszenia. Jeśli możesz tworzyć zgłoszenia tylko w jednym projekcie, jest on już wybrany. Lista zawiera tylko aktywne projekty, w których możesz tworzyć zgłoszenia; gdy nie ma żadnego, formularz wyświetla komunikat „Nie możesz jeszcze tworzyć zgłoszeń w żadnym projekcie”.
+2. W polu **Projekt** wybierz projekt zgłoszenia. Jeśli możesz tworzyć zgłoszenia tylko w jednym projekcie, jest on już wybrany. Lista zawiera tylko aktywne projekty, w których możesz tworzyć zgłoszenia; gdy nie ma żadnego, zamiast formularza strona wyświetla komunikat „Nie możesz jeszcze tworzyć zgłoszeń”.
 3. Wybierz **Typ**: **Błąd**, **Funkcjonalność**, **Zadanie** (domyślnie) albo **Pytanie**.
 4. W polu **Tytuł** opisz zgłoszenie jednym zdaniem.
 5. Uzupełnij **Opis**. Na początku zawiera szablon typu – nagłówki takie jak **Kroki do odtworzenia** dla błędu albo listę kontrolną **Kryteria akceptacji** dla funkcjonalności. Tekst możesz formatować: zobacz [Formatowanie tekstu](../../end-user/reference/formatting-text.md). Opcjonalnie dołącz pliki: przeciągnij je na opis, wklej je albo wybierz **Dołącz pliki** ([dołącz pliki](../../end-user/how-to/attach-files.md)).

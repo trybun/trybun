@@ -7,8 +7,9 @@ import type { ComponentProps, ReactNode } from 'react';
  * The top of a page: its heading, an optional badge beside it (the key of a project), an
  * optional line on what the page is for, and the page's actions – beside the heading from the
  * tablet width on and below it on phones, the layout of the page headers of Primer and Atlassian.
- * `headingLevel` is 2 where a layout above already has the `h1`. On a page of reading text the
- * description is reading text, 16 px.
+ * `headingLevel` is 2 where a layout above already has the `h1`; `headingId` names the heading,
+ * e.g. as the target of the focus. On a page of reading text the description is reading text,
+ * 16 px.
  */
 function PageHeader({
   title,
@@ -16,6 +17,7 @@ function PageHeader({
   description,
   actions,
   headingLevel = 1,
+  headingId,
   reading = false,
   className,
   ...props
@@ -25,10 +27,12 @@ function PageHeader({
   description?: ReactNode;
   actions?: ReactNode;
   headingLevel?: 1 | 2;
+  /** The id of the heading, e.g. for the focus of a list it names. */
+  headingId?: string;
   reading?: boolean;
 } & Omit<ComponentProps<'div'>, 'title' | 'children'>) {
   const heading = (
-    <Heading level={headingLevel} className="break-words">
+    <Heading level={headingLevel} id={headingId} className="break-words">
       {title}
     </Heading>
   );

@@ -1,4 +1,4 @@
-import { EmptyText } from '@trybun/ui/components/empty-text';
+import { Notice } from '@trybun/ui/components/notice';
 import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -41,7 +41,11 @@ export default async function NewTicketPage({
     <div className="flex max-w-3xl flex-col gap-6">
       <Heading level={1}>{t('heading')}</Heading>
       {projects.length === 0 ? (
-        <EmptyText>{t('noProjects')}</EmptyText>
+        // A whole view without the permission it needs: a notice, not an empty list (#719 step 3
+        // decision 7), under the heading of the page.
+        <Notice title={t('noProjects.title')} headingLevel={2}>
+          {t('noProjects.description')}
+        </Notice>
       ) : (
         <TeamTicketForm
           projects={projects}

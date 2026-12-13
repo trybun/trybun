@@ -8,6 +8,7 @@ import { ticketListInfiniteQueryOptions } from '../../../features/tickets/querie
 import {
   filtersOverLimit,
   parseTicketListSearchParams,
+  TICKET_LIST_HEADING_ID,
 } from '../../../features/tickets/ticket-list.js';
 import { currentUserQueryOptions } from '../../../features/users/queries.js';
 import { getServerApiClient } from '../../../lib/api-client/server-api-client.js';
@@ -41,7 +42,9 @@ export default async function TicketsPage({
   const user = queryClient.getQueryData(currentUserQueryOptions(client).queryKey);
   return (
     <div className="flex flex-col gap-4">
-      <Heading level={1}>{t('title')}</Heading>
+      <Heading level={1} id={TICKET_LIST_HEADING_ID}>
+        {t('title')}
+      </Heading>
       <HydrationBoundary state={dehydrate(queryClient)}>
         {/* A new address renders new results, which clears the selection (S1-13 Q17); the filter
             bar stays, so an open picker stays open (#279). */}

@@ -92,8 +92,11 @@ describe('AccountList', () => {
     expect(html).toContain('aria-label="Actions for Anna Nowak"');
   });
 
-  it('says when no account matches the filters', () => {
-    expect(renderList([])).toContain(CATALOGUES.en.users.accounts.empty);
+  it('says when there is no account, with nothing to clear', () => {
+    const html = renderList([]);
+
+    expect(html).toContain(`>${CATALOGUES.en.users.accounts.empty.none}</h3>`);
+    expect(html).not.toContain(CATALOGUES.en.users.accounts.empty.clear);
   });
 
   it('offers the filters by kind and state and the search', () => {

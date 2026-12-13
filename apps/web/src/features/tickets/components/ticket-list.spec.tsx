@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient } from '@tanstack/react-query';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { TicketListItem } from '@trybun/contracts/tickets';
@@ -8,10 +9,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient, laterPagesFail } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
-import { stateOfView, withFilters } from '../ticket-list.js';
+import {
+  stateOfView,
+  TICKET_LIST_HEADING_ID,
+  type TicketListState,
+  withFilters,
+} from '../ticket-list.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
+import { ticketListInfiniteQueryOptions } from '../queries.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
-import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -176,28 +183,134 @@ describe('TicketList', () => {
       />,
     );
 
-    expect((await screen.findByRole('status')).textContent).toBe('Loading tickets…');
-    expect(screen.queryByText('No open tickets are assigned to you.')).toBeNull();
+    expect((await screen.findByText('Loading tickets…')).getAttribute('role')).toBe('status');
+    expect(screen.queryByText('No open tickets assigned to you')).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
 
     answer({ data: { items: [ticket(1)], nextCursor: null } });
     await screen.findAllByRole('link', { name: 'Ticket 1' });
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText('Loading tickets…')).toBeNull();
   });
 
-  it('names the view in its empty state and offers Clear filters for own filters', async () => {
-    answerList([]);
-    renderInApp(
-      <TicketList
-        state={withFilters(stateOfView('triage'), { priority: ['low'] })}
-        currentUserId={ME}
-        organizationsExist={false}
-      />,
+  /** The list under the heading of its page, which takes the focus of its empty state. */
+  function renderListPage(state: TicketListState) {
+    return renderInApp(
+      <>
+        <h1 id={TICKET_LIST_HEADING_ID}>Tickets</h1>
+        <TicketList state={state} currentUserId={ME} organizationsExist={false} />
+      </>,
     );
+  }
 
-    expect(await screen.findByText('No tickets match these filters.')).toBeDefined();
-    await userEvent.setup().click(screen.getAllByRole('button', { name: 'Clear filters' })[0]!);
+  it('offers Clear filters when own filters match nothing, with the focus on the heading after it (#719 step 3c)', async () => {
+    answerList([]);
+    renderListPage(withFilters(stateOfView('triage'), { priority: ['low'] }));
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'No tickets match the filters' }),
+    ).toBeDefined();
+    expect(screen.getByText('Change the filters or clear them.')).toBeDefined();
+    const empty = within(
+      screen.getByRole('heading', { level: 2 }).closest<HTMLElement>('[data-slot="empty"]')!,
+    );
+    expect(empty.queryByRole('link', { name: 'New ticket' })).toBeNull();
+    // The filter bar has its own Clear filters; the empty state offers it again.
+    await userEvent.setup().click(empty.getByRole('button', { name: 'Clear filters' }));
     expect(replace).toHaveBeenCalledWith('/tickets?view=custom', { scroll: false });
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+  });
+
+  it('explains an empty predefined view and offers Show all tickets (#412)', async () => {
+    answerList([]);
+    renderListPage(stateOfView('triage'));
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'No tickets to triage' }),
+    ).toBeDefined();
+    expect(
+      screen.getByText('New tickets come here while they wait to be assessed and assigned.'),
+    ).toBeDefined();
+    const empty = within(
+      screen.getByRole('heading', { level: 2 }).closest<HTMLElement>('[data-slot="empty"]')!,
+    );
+    expect(empty.queryByRole('button', { name: 'Clear filters' })).toBeNull();
+    // A link to the list of every ticket; jsdom does not follow it.
+    const showAll = empty.getByRole('link', { name: 'Show all tickets' });
+    expect(showAll.getAttribute('href')).toBe('/tickets?view=custom');
+    const stay = (event: Event) => event.preventDefault();
+    document.addEventListener('click', stay, { capture: true });
+    try {
+      await userEvent.setup().click(showAll);
+    } finally {
+      document.removeEventListener('click', stay, { capture: true });
+    }
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+  });
+
+  it('offers New ticket when the list has no ticket at all', async () => {
+    answerList([]);
+    renderListPage(stateOfView('custom'));
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'No tickets' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'New ticket' }).getAttribute('href')).toBe(
+      '/tickets/new',
+    );
+  });
+
+  /** The list, which a button moves to another state, as a change of the address does. */
+  function Switching({ from, to }: { from: TicketListState; to: TicketListState }) {
+    const [state, setState] = useState(from);
+    return (
+      <>
+        <button type="button" onClick={() => setState(to)}>
+          Change the filters
+        </button>
+        <TicketList state={state} currentUserId={ME} organizationsExist={false} />
+      </>
+    );
+  }
+
+  const LOW = withFilters(stateOfView('custom'), { priority: ['low'] });
+  const HIGH = withFilters(stateOfView('custom'), { priority: ['high'] });
+
+  /** A client with the empty lists of `states`, as the server renders an address with its data. */
+  function withEmptyLists(...states: TicketListState[]) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    for (const state of states) {
+      client.setQueryData(ticketListInfiniteQueryOptions(fake.client as never, state).queryKey, {
+        pages: [{ items: [], nextCursor: null }],
+        pageParams: [null],
+      });
+    }
+    return client;
+  }
+
+  it('says a change that leaves the list empty, also one empty list after another (WCAG 4.1.3, #748)', async () => {
+    answerList([]);
+    renderAnnouncer();
+    renderInApp(<Switching from={LOW} to={HIGH} />, { client: withEmptyLists(LOW, HIGH) });
+    await screen.findByRole('heading', { name: 'No tickets match the filters' });
+    // The list as the page loads it: nothing changed.
+    expect(announced()).toBe('');
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Change the filters' }));
+
+    await waitFor(() => expect(announced()).toBe('No tickets match the filters'));
+  });
+
+  it('says nothing while the next list loads over the last one, only once it is empty', async () => {
+    answerList([]);
+    renderAnnouncer();
+    const answer = fake.hold('GET /api/v1/tickets');
+    renderInApp(<Switching from={LOW} to={HIGH} />, { client: withEmptyLists(LOW) });
+    await screen.findByRole('heading', { name: 'No tickets match the filters' });
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Change the filters' }));
+    // The empty list of the last filters stands in while the next one loads (`keepPreviousData`).
+    expect(announced()).toBe('');
+
+    answer({ data: { items: [], nextCursor: null } });
+    await waitFor(() => expect(announced()).toBe('No tickets match the filters'));
   });
 
   it('says which filter of the address kept only its first 50 values (#291)', async () => {

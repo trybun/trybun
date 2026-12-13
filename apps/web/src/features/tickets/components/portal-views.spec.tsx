@@ -173,7 +173,20 @@ describe('MyTicketsList', () => {
     });
   });
 
-  it('says when the person has no tickets', async () => {
+  it('shows the empty state of the whole page with its action (#719 step 3c)', async () => {
+    fake.on('GET /api/v1/tickets', { data: { items: [], nextCursor: null } });
+    renderInApp(<MyTicketsList emptyAction={<button type="button">Create ticket</button>} />);
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'No tickets' })).toBeDefined();
+    expect(
+      screen.getByText(
+        'The tickets you create appear here, with their state and the team’s replies.',
+      ),
+    ).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Create ticket' })).toBeDefined();
+  });
+
+  it('says when the person has no tickets, in the small section of the project home', async () => {
     fake.on('GET /api/v1/tickets', { data: { items: [], nextCursor: null } });
     renderInApp(<MyTicketsList projectId={PROJECT.id} limit={10} />);
 
@@ -247,6 +260,16 @@ describe('PortalProjectList', () => {
     ).toBeDefined();
     expect(screen.getByText('Ask the person who invited you to add you to one.')).toBeDefined();
     expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('offers My tickets in the empty state the browser shows, as the page of the server does (#719 step 3c)', async () => {
+    fake.on('GET /api/v1/projects', { data: { items: [], nextCursor: null } });
+    fake.on('GET /api/v1/tickets', { data: { items: [ticket()], nextCursor: null } });
+    renderInApp(<PortalProjectList />);
+
+    expect(
+      (await screen.findByRole('link', { name: 'Go to my tickets' })).getAttribute('href'),
+    ).toBe('/portal/tickets');
   });
 });
 

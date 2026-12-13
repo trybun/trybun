@@ -10,8 +10,8 @@ import {
   type TicketListItem,
   type TicketListItemResponse,
 } from '@trybun/contracts/tickets';
-import { Button } from '@trybun/ui/components/button';
-import { EmptyText } from '@trybun/ui/components/empty-text';
+import { Button, buttonVariants } from '@trybun/ui/components/button';
+import { Empty } from '@trybun/ui/components/empty';
 import {
   Select,
   SelectContent,
@@ -22,18 +22,24 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
 import { Text } from '@trybun/ui/components/text';
 import { toast } from '@trybun/ui/components/toast';
+import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { cn } from '@trybun/ui/lib/utils';
+import { SearchXIcon, TicketIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
+import { useEmptyAnnouncement } from '../../app-shell/use-empty-announcement.js';
 import { type TicketVersion, useBulkChangeTickets } from '../mutations.js';
+import { newTicketHref } from '../hrefs.js';
 import { ticketListInfiniteQueryOptions } from '../queries.js';
 import {
   predefinedViewSchema,
   stateOfView,
+  TICKET_LIST_HEADING_ID,
   type TicketListFilterKey,
   type TicketListSorting,
   type TicketListState,
@@ -218,6 +224,12 @@ export function TicketList({
   const router = useRouter();
   const go = (next: TicketListState) => router.replace(ticketListHref(next), { scroll: false });
   const { tickets, queryKey } = useTicketListQuery(state);
+  const isEmpty =
+    tickets.isSuccess &&
+    !tickets.isPlaceholderData &&
+    !tickets.data.pages.some((page) => page.items.some(isTeamItem));
+  // A change of the view or the filters that leaves the list empty is said (WCAG 4.1.3).
+  useEmptyAnnouncement(isEmpty, ticketListHref(state), useTicketListEmpty(state).title);
   // The chips and the pickers show a change at once, before the server renders the new address.
   const [, startTransition] = useTransition();
   const [filters, setOptimisticFilters] = useOptimistic(state.filters);
@@ -253,6 +265,13 @@ export function TicketList({
         currentUserId={currentUserId}
         organizationsExist={organizationsExist}
         onStateChange={go}
+        onClearFilters={() =>
+          // As the Clear filters of the filter bar: the chips go at once.
+          startTransition(() => {
+            setOptimisticFilters({});
+            go(withFilters(state, {}));
+          })
+        }
       />
     </div>
   );
@@ -271,6 +290,7 @@ function TicketResults({
   currentUserId,
   organizationsExist,
   onStateChange: go,
+  onClearFilters,
 }: {
   state: TicketListState;
   tickets: TicketListQuery;
@@ -278,6 +298,7 @@ function TicketResults({
   currentUserId: string;
   organizationsExist: boolean;
   onStateChange: (state: TicketListState) => void;
+  onClearFilters: () => void;
 }) {
   const t = useTranslations('tickets.list');
   const errorMessage = useErrorMessage();
@@ -406,16 +427,7 @@ function TicketResults({
         errorMessage={() => t('loadFailed')}
         shows={isTeamItem}
         headingLevel={2}
-        empty={
-          <div className="flex flex-col items-start gap-2">
-            <EmptyText>{t(`empty.${state.view}`)}</EmptyText>
-            {state.view === 'custom' && Object.keys(state.filters).length > 0 && (
-              <Button type="button" variant="link" onClick={() => go(withFilters(state, {}))}>
-                {t('filters.clear')}
-              </Button>
-            )}
-          </div>
-        }
+        empty={<TicketListEmpty state={state} onClearFilters={onClearFilters} />}
         list={list}
       >
         {() => (
@@ -448,5 +460,90 @@ function TicketResults({
         />
       )}
     </div>
+  );
+}
+
+/**
+ * What the empty list says for a state (#719 step 3c, ADR 0021): a predefined view, informational
+ * with **Show all tickets** (#412); own filters, no results with **Clear filters**; no filters at
+ * all, first use with **New ticket**, the link of the header – which every team account has (S1-10
+ * Q7), the form saying when no project takes a ticket.
+ */
+function useTicketListEmpty(state: TicketListState) {
+  const t = useTranslations('tickets.list.empty');
+  if (state.view !== 'custom') {
+    return {
+      kind: 'view' as const,
+      title: t(`${state.view}.title`),
+      description: t(`${state.view}.description`),
+    };
+  }
+  return Object.keys(state.filters).length > 0
+    ? { kind: 'noMatch' as const, title: t('noMatch.title'), description: t('noMatch.description') }
+    : {
+        kind: 'firstUse' as const,
+        title: t('firstUse.title'),
+        description: t('firstUse.description'),
+      };
+}
+
+/**
+ * The empty list. **Show all tickets** – a link, as the views are addresses – and **Clear
+ * filters** go away with the list they leave, so the focus moves first to the heading of the
+ * page, which names the list (#719 step 3 decisions).
+ */
+function TicketListEmpty({
+  state,
+  onClearFilters,
+}: {
+  state: TicketListState;
+  onClearFilters: () => void;
+}) {
+  const t = useTranslations('tickets.list.empty');
+  const tf = useTranslations('tickets.list.filters');
+  const empty = useTicketListEmpty(state);
+  const focusHeading = () => {
+    const heading = document.getElementById(TICKET_LIST_HEADING_ID);
+    if (heading !== null) {
+      moveFocusTo(heading);
+    }
+  };
+  return (
+    <Empty
+      icon={empty.kind === 'noMatch' ? SearchXIcon : TicketIcon}
+      title={empty.title}
+      headingLevel={2}
+      action={
+        empty.kind === 'view' ? (
+          // A link to the list of every ticket (#412), replacing the address as the views do.
+          <Link
+            href={ticketListHref(stateOfView('custom'))}
+            replace
+            scroll={false}
+            onClick={focusHeading}
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            {t('showAll')}
+          </Link>
+        ) : empty.kind === 'noMatch' ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              focusHeading();
+              onClearFilters();
+            }}
+          >
+            {tf('clear')}
+          </Button>
+        ) : (
+          <Link href={newTicketHref()} className={buttonVariants()}>
+            {t('newTicket')}
+          </Link>
+        )
+      }
+    >
+      {empty.description}
+    </Empty>
   );
 }

@@ -102,4 +102,8 @@ After either decision the ticket leaves the view. If a colleague decided first, 
 
 ## When the list is empty
 
-The list says why, for example "No open tickets are assigned to you." in **My open tickets**, "No sharing requests are waiting for approval." in **Pending sharing approvals**, or "No tickets match these filters." with **Clear filters** for your own filters.
+The list says why and offers the next step:
+
+- In a predefined view it says what the view gathers, for example "No tickets to triage" in **Triage**, with **Show all tickets**.
+- With your own filters that match nothing it says "No tickets match the filters", with **Clear filters**.
+- When there is no ticket at all it says "No tickets", with **New ticket**.

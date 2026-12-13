@@ -2,9 +2,10 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { OrganizationState } from '@trybun/contracts/organizations';
-import { EmptyText } from '@trybun/ui/components/empty-text';
+import { Empty } from '@trybun/ui/components/empty';
+import { ArchiveIcon, Building2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
@@ -24,7 +25,14 @@ import {
  * targets on every device, as the projects list (Rule 9). Its states – loading, a failed first
  * read with **Try again**, empty – are those of `InfiniteListState` (§18.2).
  */
-export function OrganizationList({ state }: { state: OrganizationState }) {
+export function OrganizationList({
+  state,
+  createAction,
+}: {
+  state: OrganizationState;
+  /** **New organization** for the empty Active tab, when the person may create organizations. */
+  createAction?: ReactNode;
+}) {
   const t = useTranslations('organizations.list');
   const list = useRef<HTMLUListElement>(null);
   const errorMessage = useErrorMessage();
@@ -38,7 +46,22 @@ export function OrganizationList({ state }: { state: OrganizationState }) {
       loadingText={t('loading')}
       errorMessage={errorMessage}
       headingLevel={3}
-      empty={<EmptyText>{state === 'active' ? t('emptyActive') : t('emptyArchived')}</EmptyText>}
+      empty={
+        state === 'active' ? (
+          <Empty
+            icon={Building2Icon}
+            title={t('emptyActive.title')}
+            headingLevel={3}
+            action={createAction}
+          >
+            {t('emptyActive.description')}
+          </Empty>
+        ) : (
+          <Empty icon={ArchiveIcon} title={t('emptyArchived.title')} headingLevel={3}>
+            {t('emptyArchived.description')}
+          </Empty>
+        )
+      }
       // A list of another state starts the button anew, or a read of the old list would end in
       // the status of the new one (§18.5).
       loadMoreKey={state}
