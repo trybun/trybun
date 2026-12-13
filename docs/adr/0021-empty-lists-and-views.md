@@ -1,8 +1,8 @@
 # 0021 – An empty list or view is one `Empty` with three uses
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-13
-- Deciders: the maintainer (`@dtk7c2`), who chose the variants and the place of the create action on 2026-12-11 ([decisions of step 3 of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7614911028)) and the look, the copy and **Clear filters** on 2026-12-13 ([decisions of step 3c](https://github.com/trybun/trybun/issues/719#issuecomment-7675261533), on the [research](https://github.com/trybun/trybun/issues/719#issuecomment-7675159974))
+- Deciders: the maintainer (`@dtk7c2`), who chose the variants and the place of the create action on 2026-12-11 ([decisions of step 3 of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7614911028)) and the look, the copy and **Clear filters** on 2026-12-13 ([decisions of step 3c](https://github.com/trybun/trybun/issues/719#issuecomment-7675261533), on the [research](https://github.com/trybun/trybun/issues/719#issuecomment-7675159974)), and accepted this record after the QA of #748 on 2026-12-13
 - Specification: [§18.2](../spec/18-code-patterns.md#182-quick-reference), [§18.5](../spec/18-code-patterns.md#185-web-application), [§5.7](../spec/05-visibility-and-search.md)
 - Issues: #412, #719 (step 3c)
 

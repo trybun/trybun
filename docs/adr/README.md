@@ -30,4 +30,4 @@ Significant technical decisions of Trybun, in the [MADR](https://adr.github.io/m
 | [0018](0018-dimming-of-buttons-that-take-no-press.md) | Buttons that take no press are dimmed to 80 % | accepted |
 | [0019](0019-feedback-of-try-again.md) | Try again keeps its alert, shows it is under way and moves the focus when it succeeds | accepted |
 | [0020](0020-a-list-that-could-not-be-refreshed.md) | A list whose read again fails keeps its records and says it may be out of date | accepted |
-| [0021](0021-empty-lists-and-views.md) | An empty list or view is one `Empty` with three uses | proposed |
+| [0021](0021-empty-lists-and-views.md) | An empty list or view is one `Empty` with three uses | accepted |
