@@ -1,8 +1,8 @@
 # 0019 – Try again keeps its alert, shows it is under way and moves the focus when it succeeds
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-12
-- Deciders: the maintainer (`@dtk7c2`), who chose the options on 2026-12-12 ([decisions of step 3a of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7660945091), on the [research](https://github.com/trybun/trybun/issues/719#issuecomment-7660839502))
+- Deciders: the maintainer (`@dtk7c2`), who chose the options on 2026-12-12 ([decisions of step 3a of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7660945091), on the [research](https://github.com/trybun/trybun/issues/719#issuecomment-7660839502)), and accepted this record after the QA of #746 on 2026-12-13
 - Specification: [§18.2](../spec/18-code-patterns.md#182-quick-reference), [§18.5](../spec/18-code-patterns.md#185-web-application) ("Errors", "The states of a paged list")
 - Issues: #608, #719 (step 3a)
 
