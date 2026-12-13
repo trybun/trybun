@@ -5,7 +5,7 @@ views: ['/tickets/new']
 ---
 
 1. Select **New ticket** in the header. On a phone it is the plus icon.
-2. In **Project**, choose the project of the ticket. When you can create tickets in only one project, it is already chosen. The list shows only the active projects in which you can create tickets; when there is none, the form says "You cannot create tickets in any project yet."
+2. In **Project**, choose the project of the ticket. When you can create tickets in only one project, it is already chosen. The list shows only the active projects in which you can create tickets; when there is none, the page says "You cannot create tickets yet" instead of the form.
 3. Choose the **Type**: **Bug**, **Feature**, **Task** (the default) or **Question**.
 4. In **Title**, describe the ticket in one sentence.
 5. Fill in the **Description**. It starts with the template of the type – headings such as **Steps to reproduce** for a bug, or a checklist of **Acceptance criteria** for a feature. You can format the text: see [Format text](../../end-user/reference/formatting-text.md). Optionally, attach files: drag them onto the description, paste them, or select **Attach files** ([attach files](../../end-user/how-to/attach-files.md)).

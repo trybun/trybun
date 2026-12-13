@@ -196,7 +196,7 @@ describe('ProjectList', () => {
 
   it.each([
     ['active', '>No projects</h2>', 'A project groups the tickets'],
-    ['archived', '>No archived projects</h2>', 'Archived projects come here.'],
+    ['archived', '>No archived projects</h2>', 'A project appears here once it is archived.'],
   ] as const)('shows the empty state of the %s projects (#719 step 3c)', (state, heading, text) => {
     const html = render(<ProjectList state={state} />, (client) =>
       client.setQueryData(['projects', 'list', state], page([])),

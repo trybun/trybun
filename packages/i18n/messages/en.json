@@ -117,7 +117,7 @@
       },
       "emptyArchived": {
         "title": "No archived projects",
-        "description": "Archived projects come here. Each can be restored from the archive in its settings."
+        "description": "A project appears here once it is archived. Unarchive it in its settings to make it active again."
       }
     },
     "roles": {
@@ -245,7 +245,7 @@
       },
       "emptyArchived": {
         "title": "No archived organizations",
-        "description": "Archived organizations come here. Each can be restored from the archive on its page."
+        "description": "An organization appears here once it is archived. Unarchive it on its page to make it active again."
       }
     },
     "create": {
@@ -600,7 +600,7 @@
       "empty": {
         "my_open_tickets": {
           "title": "No open tickets assigned to you",
-          "description": "Open tickets appear here when someone assigns them to you."
+          "description": "When someone assigns a ticket to you, it stays here while it is open."
         },
         "triage": {
           "title": "No tickets to triage",
@@ -608,7 +608,7 @@
         },
         "critical": {
           "title": "No critical tickets",
-          "description": "Open tickets with the critical priority appear here."
+          "description": "A ticket comes here when its priority is critical, and stays while it is open."
         },
         "unassigned": {
           "title": "No unassigned tickets",

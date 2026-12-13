@@ -16,6 +16,7 @@ import { rateLimitedResult } from '../../../../test/factories/rate-limited.facto
 import { renderInApp } from '../../../../test/dom/render.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
+import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
 import { ACCOUNTS_HEADING_ID } from '../search-params.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
@@ -382,6 +383,7 @@ describe('AccountList', () => {
   it('offers Clear filters when the search and the filters match nothing, which resets them all (#719 step 3c)', async () => {
     fake.on('GET /api/v1/users', page([]));
     const events = userEvent.setup();
+    renderAnnouncer();
     renderInApp(
       <>
         <h2 id={ACCOUNTS_HEADING_ID}>Accounts</h2>
@@ -393,12 +395,8 @@ describe('AccountList', () => {
     expect(
       await screen.findByRole('heading', { level: 3, name: 'No accounts match' }),
     ).toBeTruthy();
-    // A status that stays on the page says so (WCAG 4.1.3).
-    await waitFor(() =>
-      expect(
-        screen.getAllByRole('status').some((status) => status.textContent === 'No accounts match'),
-      ).toBe(true),
-    );
+    // The search that found nothing is said through the announcer of the page (WCAG 4.1.3).
+    await waitFor(() => expect(announced()).toBe('No accounts match'));
     await events.click(screen.getByRole('button', { name: 'Clear filters' }));
 
     expect(replace).toHaveBeenLastCalledWith('/admin/accounts');

@@ -20,7 +20,6 @@ import {
   SelectValue,
 } from '@trybun/ui/components/select';
 import { Tabs, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
-import { StatusText } from '@trybun/ui/components/status-text';
 import { Text } from '@trybun/ui/components/text';
 import { toast } from '@trybun/ui/components/toast';
 import { moveFocusTo } from '@trybun/ui/lib/move-focus';
@@ -33,6 +32,7 @@ import { useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
+import { useEmptyAnnouncement } from '../../app-shell/use-empty-announcement.js';
 import { type TicketVersion, useBulkChangeTickets } from '../mutations.js';
 import { newTicketHref } from '../hrefs.js';
 import { ticketListInfiniteQueryOptions } from '../queries.js';
@@ -221,10 +221,15 @@ export function TicketList({
   filtersOverLimit?: readonly TicketListFilterKey[];
 }) {
   const tf = useTranslations('tickets.list.filters');
-  const emptyTitle = useTicketListEmpty(state).title;
   const router = useRouter();
   const go = (next: TicketListState) => router.replace(ticketListHref(next), { scroll: false });
   const { tickets, queryKey } = useTicketListQuery(state);
+  const isEmpty =
+    tickets.isSuccess &&
+    !tickets.isPlaceholderData &&
+    !tickets.data.pages.some((page) => page.items.some(isTeamItem));
+  // A change of the view or the filters that leaves the list empty is said (WCAG 4.1.3).
+  useEmptyAnnouncement(isEmpty, ticketListHref(state), useTicketListEmpty(state).title);
   // The chips and the pickers show a change at once, before the server renders the new address.
   const [, startTransition] = useTransition();
   const [filters, setOptimisticFilters] = useOptimistic(state.filters);
@@ -246,16 +251,6 @@ export function TicketList({
         />
         <TicketSortSelect sorting={sorting} onSortingChange={(next) => go({ ...state, ...next })} />
       </div>
-      {/* Says that the list became empty after a change of the view or the filters; it stays on
-          the page, so a change of its text is announced (WCAG 4.1.3, ARIA19). The empty state
-          itself is no live region (#719 step 3c). */}
-      <StatusText className="sr-only">
-        {tickets.isSuccess &&
-        !tickets.isPlaceholderData &&
-        !tickets.data.pages.some((page) => page.items.some(isTeamItem))
-          ? emptyTitle
-          : ''}
-      </StatusText>
       {/* Rendered with the page from the address, so a note rather than a live region. */}
       {filtersOverLimit.map((key) => (
         <Text key={key} className="text-muted-foreground">
@@ -270,6 +265,13 @@ export function TicketList({
         currentUserId={currentUserId}
         organizationsExist={organizationsExist}
         onStateChange={go}
+        onClearFilters={() =>
+          // As the Clear filters of the filter bar: the chips go at once.
+          startTransition(() => {
+            setOptimisticFilters({});
+            go(withFilters(state, {}));
+          })
+        }
       />
     </div>
   );
@@ -288,6 +290,7 @@ function TicketResults({
   currentUserId,
   organizationsExist,
   onStateChange: go,
+  onClearFilters,
 }: {
   state: TicketListState;
   tickets: TicketListQuery;
@@ -295,6 +298,7 @@ function TicketResults({
   currentUserId: string;
   organizationsExist: boolean;
   onStateChange: (state: TicketListState) => void;
+  onClearFilters: () => void;
 }) {
   const t = useTranslations('tickets.list');
   const errorMessage = useErrorMessage();
@@ -423,7 +427,7 @@ function TicketResults({
         errorMessage={() => t('loadFailed')}
         shows={isTeamItem}
         headingLevel={2}
-        empty={<TicketListEmpty state={state} onStateChange={go} />}
+        empty={<TicketListEmpty state={state} onClearFilters={onClearFilters} />}
         list={list}
       >
         {() => (
@@ -484,25 +488,25 @@ function useTicketListEmpty(state: TicketListState) {
 }
 
 /**
- * The empty list. **Show all tickets** and **Clear filters** go with the list they lead to, so
- * the focus moves first to the heading of the page, which names the list (#719 step 3 decisions).
+ * The empty list. **Show all tickets** – a link, as the views are addresses – and **Clear
+ * filters** go away with the list they leave, so the focus moves first to the heading of the
+ * page, which names the list (#719 step 3 decisions).
  */
 function TicketListEmpty({
   state,
-  onStateChange: go,
+  onClearFilters,
 }: {
   state: TicketListState;
-  onStateChange: (state: TicketListState) => void;
+  onClearFilters: () => void;
 }) {
   const t = useTranslations('tickets.list.empty');
   const tf = useTranslations('tickets.list.filters');
   const empty = useTicketListEmpty(state);
-  const leaveFor = (next: TicketListState) => {
+  const focusHeading = () => {
     const heading = document.getElementById(TICKET_LIST_HEADING_ID);
     if (heading !== null) {
       moveFocusTo(heading);
     }
-    go(next);
   };
   return (
     <Empty
@@ -511,11 +515,25 @@ function TicketListEmpty({
       headingLevel={2}
       action={
         empty.kind === 'view' ? (
-          <Button type="button" variant="outline" onClick={() => leaveFor(stateOfView('custom'))}>
+          // A link to the list of every ticket (#412), replacing the address as the views do.
+          <Link
+            href={ticketListHref(stateOfView('custom'))}
+            replace
+            scroll={false}
+            onClick={focusHeading}
+            className={buttonVariants({ variant: 'outline' })}
+          >
             {t('showAll')}
-          </Button>
+          </Link>
         ) : empty.kind === 'noMatch' ? (
-          <Button type="button" variant="outline" onClick={() => leaveFor(withFilters(state, {}))}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              focusHeading();
+              onClearFilters();
+            }}
+          >
             {tf('clear')}
           </Button>
         ) : (

@@ -5,7 +5,6 @@ import { type User, userKindSchema, userStateSchema } from '@trybun/contracts/us
 import { Badge } from '@trybun/ui/components/badge';
 import { Button } from '@trybun/ui/components/button';
 import { Empty } from '@trybun/ui/components/empty';
-import { StatusText } from '@trybun/ui/components/status-text';
 import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { SearchXIcon, UsersIcon } from 'lucide-react';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
@@ -35,6 +34,7 @@ import { Fragment, useDeferredValue, useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
+import { useEmptyAnnouncement } from '../../app-shell/use-empty-announcement.js';
 import { AccountInvitations } from '../../invitations/components/account-invitations.js';
 import { usersQueryOptions } from '../queries.js';
 import { ACCOUNTS_HEADING_ID, type AccountsSearchParams, accountsHref } from '../search-params.js';
@@ -103,7 +103,13 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
     setSearch('');
     filter({});
   };
-  const isEmpty = accounts.isSuccess && rows.length === 0;
+  const isEmpty = accounts.isSuccess && !accounts.isPlaceholderData && rows.length === 0;
+  // A search or a filter that finds nothing is said (WCAG 4.1.3).
+  useEmptyAnnouncement(
+    isEmpty && hasFilters,
+    JSON.stringify([kind, state, query]),
+    t('empty.noMatch.title'),
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -166,11 +172,6 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
           </Select>
         </Field>
       </div>
-      {/* Says that a search or a filter found nothing; it stays on the page, so a change of its
-          text is announced (WCAG 4.1.3). The empty state itself is no live region. */}
-      <StatusText className="sr-only">
-        {isEmpty && hasFilters ? t('empty.noMatch.title') : ''}
-      </StatusText>
       {/* A refusal shows the wait of `Retry-After` (#430), `h3` under the `h2` of the page. The rows
           come from `rows`, each with the accounts of its page. */}
       <InfiniteListState

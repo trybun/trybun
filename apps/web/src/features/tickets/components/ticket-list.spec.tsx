@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient } from '@tanstack/react-query';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { TicketListItem } from '@trybun/contracts/tickets';
@@ -15,8 +16,9 @@ import {
   withFilters,
 } from '../ticket-list.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
+import { ticketListInfiniteQueryOptions } from '../queries.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
-import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -232,8 +234,16 @@ describe('TicketList', () => {
       screen.getByRole('heading', { level: 2 }).closest<HTMLElement>('[data-slot="empty"]')!,
     );
     expect(empty.queryByRole('button', { name: 'Clear filters' })).toBeNull();
-    await userEvent.setup().click(empty.getByRole('button', { name: 'Show all tickets' }));
-    expect(replace).toHaveBeenCalledWith('/tickets?view=custom', { scroll: false });
+    // A link to the list of every ticket; jsdom does not follow it.
+    const showAll = empty.getByRole('link', { name: 'Show all tickets' });
+    expect(showAll.getAttribute('href')).toBe('/tickets?view=custom');
+    const stay = (event: Event) => event.preventDefault();
+    document.addEventListener('click', stay, { capture: true });
+    try {
+      await userEvent.setup().click(showAll);
+    } finally {
+      document.removeEventListener('click', stay, { capture: true });
+    }
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
   });
 
@@ -247,18 +257,60 @@ describe('TicketList', () => {
     );
   });
 
-  it('says in a status that stays on the page when the list is empty (WCAG 4.1.3)', async () => {
+  /** The list, which a button moves to another state, as a change of the address does. */
+  function Switching({ from, to }: { from: TicketListState; to: TicketListState }) {
+    const [state, setState] = useState(from);
+    return (
+      <>
+        <button type="button" onClick={() => setState(to)}>
+          Change the filters
+        </button>
+        <TicketList state={state} currentUserId={ME} organizationsExist={false} />
+      </>
+    );
+  }
+
+  const LOW = withFilters(stateOfView('custom'), { priority: ['low'] });
+  const HIGH = withFilters(stateOfView('custom'), { priority: ['high'] });
+
+  /** A client with the empty lists of `states`, as the server renders an address with its data. */
+  function withEmptyLists(...states: TicketListState[]) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    for (const state of states) {
+      client.setQueryData(ticketListInfiniteQueryOptions(fake.client as never, state).queryKey, {
+        pages: [{ items: [], nextCursor: null }],
+        pageParams: [null],
+      });
+    }
+    return client;
+  }
+
+  it('says a change that leaves the list empty, also one empty list after another (WCAG 4.1.3, #748)', async () => {
+    answerList([]);
+    renderAnnouncer();
+    renderInApp(<Switching from={LOW} to={HIGH} />, { client: withEmptyLists(LOW, HIGH) });
+    await screen.findByRole('heading', { name: 'No tickets match the filters' });
+    // The list as the page loads it: nothing changed.
+    expect(announced()).toBe('');
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Change the filters' }));
+
+    await waitFor(() => expect(announced()).toBe('No tickets match the filters'));
+  });
+
+  it('says nothing while the next list loads over the last one, only once it is empty', async () => {
+    answerList([]);
+    renderAnnouncer();
     const answer = fake.hold('GET /api/v1/tickets');
-    renderListPage(withFilters(stateOfView('custom'), { priority: ['low'] }));
-    const status = () =>
-      screen.getAllByRole('status').find((element) => element.classList.contains('sr-only'))!;
-    const region = status();
-    expect(region.textContent).toBe('');
+    renderInApp(<Switching from={LOW} to={HIGH} />, { client: withEmptyLists(LOW) });
+    await screen.findByRole('heading', { name: 'No tickets match the filters' });
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Change the filters' }));
+    // The empty list of the last filters stands in while the next one loads (`keepPreviousData`).
+    expect(announced()).toBe('');
 
     answer({ data: { items: [], nextCursor: null } });
-
-    await waitFor(() => expect(status().textContent).toBe('No tickets match the filters'));
-    expect(status()).toBe(region);
+    await waitFor(() => expect(announced()).toBe('No tickets match the filters'));
   });
 
   it('says which filter of the address kept only its first 50 values (#291)', async () => {

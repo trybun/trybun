@@ -54,10 +54,13 @@ Option 1, with the maintainer's choices:
   **Create**. The query and the filters are not repeated: they stay visible in their controls.
 - **Informational**: the state and where its items come from, no action – an empty Archived
   tab; a predefined ticket view says what it gathers and offers **Show all tickets** (#412).
-- **Show all tickets** and **Clear filters** go with the empty state, so the focus first moves to
-  the heading of the page, which names the list.
-- `Empty` is no live region. A status that stays on the page near the filters says that the list
-  became empty (the ticket list, the accounts).
+- **Show all tickets** – a link, as the views are addresses – and **Clear filters** go with the
+  empty state, so the focus first moves to the heading of the page, which names the list.
+- `Empty` is no live region. A change of the view, the filters or the search that leaves the list
+  empty says the heading of the empty state through the announcer of the page
+  (`useEmptyAnnouncement`; the ticket list, the accounts): a status of its own would stay silent
+  when one empty list follows another with the same text, as the server renders each new address
+  with its data (review of #748). The list as the page loads it is not announced.
 - The empty portal root is one `Empty` for the server and the browser, with **My tickets** when the
   person has tickets. A whole view without the permission it needs stays a `Notice` (a new ticket
   without a project). `EmptyText` stays for a small section inside a page (My tickets on the

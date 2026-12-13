@@ -39,10 +39,14 @@ export default async function PortalRootPage() {
   if (firstPage !== undefined && onlyProject === undefined) {
     const ticketsOptions = myTicketsQueryOptions(client, { limit: 1 });
     await queryClient.prefetchInfiniteQuery(ticketsOptions);
+    // The same page as the list of the browser: its heading, the empty state below it.
     return (
-      <HydrationBoundary state={dehydrate(queryClient)}>
-        <EmptyPortalRoot headingLevel={1} />
-      </HydrationBoundary>
+      <div className="flex flex-col gap-6">
+        <Heading level={1}>{t('title')}</Heading>
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <EmptyPortalRoot headingLevel={2} />
+        </HydrationBoundary>
+      </div>
     );
   }
   return (

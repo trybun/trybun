@@ -117,7 +117,7 @@
       },
       "emptyArchived": {
         "title": "Brak zarchiwizowanych projektów",
-        "description": "Tu trafiają zarchiwizowane projekty. Każdy można przywrócić z archiwum w jego ustawieniach."
+        "description": "Projekt trafia tutaj po zarchiwizowaniu. Przywrócisz go z archiwum w jego ustawieniach."
       }
     },
     "roles": {
@@ -245,7 +245,7 @@
       },
       "emptyArchived": {
         "title": "Brak zarchiwizowanych organizacji",
-        "description": "Tu trafiają zarchiwizowane organizacje. Każdą można przywrócić z archiwum na jej stronie."
+        "description": "Organizacja trafia tutaj po zarchiwizowaniu. Przywrócisz ją z archiwum na jej stronie."
       }
     },
     "create": {
@@ -600,7 +600,7 @@
       "empty": {
         "my_open_tickets": {
           "title": "Brak przypisanych do Ciebie otwartych zgłoszeń",
-          "description": "Tu pojawiają się otwarte zgłoszenia, które ktoś przypisze do Ciebie."
+          "description": "Gdy ktoś przypisze Ci zgłoszenie, zobaczysz je tutaj, dopóki jest otwarte."
         },
         "triage": {
           "title": "Brak zgłoszeń do triage",
@@ -608,7 +608,7 @@
         },
         "critical": {
           "title": "Brak krytycznych zgłoszeń",
-          "description": "Tu pojawiają się otwarte zgłoszenia o priorytecie krytycznym."
+          "description": "Zgłoszenie trafia tutaj, gdy ma priorytet krytyczny, i zostaje, dopóki jest otwarte."
         },
         "unassigned": {
           "title": "Brak nieprzypisanych zgłoszeń",
