@@ -2,13 +2,13 @@ import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { createTranslator } from 'next-intl';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { containsElement } from '../../../../test/dom/element-tree.js';
+import { containsElement } from '../../../../../test/dom/element-tree.js';
 
 vi.mock('server-only', () => ({}));
 const requireSession = vi.fn();
-vi.mock('../../../lib/auth/session.js', () => ({ requireSession, getAccessToken: vi.fn() }));
+vi.mock('../../../../lib/auth/session.js', () => ({ requireSession, getAccessToken: vi.fn() }));
 const GET = vi.fn();
-vi.mock('../../../lib/api-client/server-api-client.js', async (importOriginal) => ({
+vi.mock('../../../../lib/api-client/server-api-client.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getServerApiClient: () => Promise.resolve({ GET }),
 }));
@@ -22,9 +22,9 @@ const notFound = vi.fn(() => {
 vi.mock('next/navigation.js', () => ({ notFound }));
 
 const { default: ProjectsPage } = await import('./page.js');
-const { default: ProjectSettingsPage } = await import('./[projectId]/settings/page.js');
+const { default: ProjectSettingsPage } = await import('../[projectId]/settings/page.js');
 const { LazyNewProjectDialog } =
-  await import('../../../features/projects/components/lazy-new-project-dialog.js');
+  await import('../../../../features/projects/components/lazy-new-project-dialog.js');
 
 const PROJECT_ID = '0199a3f0-0000-7000-8000-000000000010';
 const project = {

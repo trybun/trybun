@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { cache } from 'react';
-import { GettingStartedChecklist } from '../../../features/administration/components/getting-started-checklist.js';
-import { RateLimitedNotice } from '../../../features/app-shell/components/rate-limited-notice.js';
-import { pageTitle } from '../../../features/app-shell/page-title.js';
+import { GettingStartedChecklist } from '../../../../features/administration/components/getting-started-checklist.js';
+import { RateLimitedNotice } from '../../../../features/app-shell/components/rate-limited-notice.js';
+import { pageTitle } from '../../../../features/app-shell/page-title.js';
 import {
   dataOrNotFound,
   getServerApiClient,
   metadataAfterRead,
   readOrRateLimited,
-} from '../../../lib/api-client/server-api-client.js';
-import { requireSession } from '../../../lib/auth/session.js';
+} from '../../../../lib/api-client/server-api-client.js';
+import { requireSession } from '../../../../lib/auth/session.js';
 
 /**
  * The read of the page, shared with its metadata in one request; the API answers a person who is

@@ -3,13 +3,13 @@ import { createFormatter, createTranslator } from 'next-intl';
 import type { ComponentProps, ReactElement } from 'react';
 import { prerender } from 'react-dom/static';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TestIntlProvider } from '../../../../test/dom/intl.js';
+import { TestIntlProvider } from '../../../../../test/dom/intl.js';
 
 vi.mock('server-only', () => ({}));
 const requireSession = vi.fn();
-vi.mock('../../../lib/auth/session.js', () => ({ requireSession, getAccessToken: vi.fn() }));
+vi.mock('../../../../lib/auth/session.js', () => ({ requireSession, getAccessToken: vi.fn() }));
 const GET = vi.fn();
-vi.mock('../../../lib/api-client/server-api-client.js', async (importOriginal) => ({
+vi.mock('../../../../lib/api-client/server-api-client.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getServerApiClient: () => Promise.resolve({ GET }),
 }));
@@ -33,7 +33,7 @@ vi.mock('next/link', () => ({ default: (props: ComponentProps<'a'>) => <a {...pr
 
 const { default: GettingStartedPage, generateMetadata: gettingStartedMetadata } =
   await import('./page.js');
-const { default: AboutPage, generateMetadata: aboutMetadata } = await import('./about/page.js');
+const { default: AboutPage, generateMetadata: aboutMetadata } = await import('../about/page.js');
 
 /** The HTML of a Server Component tree with async children. */
 async function render(element: ReactElement): Promise<string> {

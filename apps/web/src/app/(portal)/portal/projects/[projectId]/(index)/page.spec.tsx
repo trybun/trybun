@@ -1,8 +1,8 @@
 import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { createTranslator } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { notFoundResult } from '../../../../../../test/factories/not-found.factory.js';
-import { rateLimitedResult } from '../../../../../../test/factories/rate-limited.factory.js';
+import { notFoundResult } from '../../../../../../../test/factories/not-found.factory.js';
+import { rateLimitedResult } from '../../../../../../../test/factories/rate-limited.factory.js';
 
 vi.mock('server-only', () => ({}));
 const notFound = vi.fn((): never => {
@@ -14,16 +14,16 @@ vi.mock('next-intl/server', () => ({
     Promise.resolve(createTranslator({ locale: 'en', messages: CATALOGUES.en, namespace })),
 }));
 const requireSession = vi.fn();
-vi.mock('../../../../../lib/auth/session.js', () => ({ requireSession }));
+vi.mock('../../../../../../lib/auth/session.js', () => ({ requireSession }));
 const GET = vi.fn();
-vi.mock('../../../../../lib/api-client/server-api-client.js', async (importOriginal) => ({
+vi.mock('../../../../../../lib/api-client/server-api-client.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getServerApiClient: () => Promise.resolve({ GET }),
 }));
 
 const { default: PortalProjectPage, generateMetadata } = await import('./page.js');
 const { RateLimitedNotice } =
-  await import('../../../../../features/app-shell/components/rate-limited-notice.js');
+  await import('../../../../../../features/app-shell/components/rate-limited-notice.js');
 
 const PROJECT_ID = '0199a3f0-0000-7000-8000-000000000010';
 

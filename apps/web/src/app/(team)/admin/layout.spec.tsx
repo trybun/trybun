@@ -10,6 +10,7 @@ vi.mock('next-intl/server', () => ({
   getMessages: () => Promise.resolve(CATALOGUES.pl),
   getTranslations: () => Promise.resolve((key: string) => `administration.${key}`),
 }));
+vi.mock('../../../lib/auth/session.js', () => ({ requireSession: vi.fn() }));
 const GET = vi.fn();
 vi.mock('../../../lib/api-client/server-api-client.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),

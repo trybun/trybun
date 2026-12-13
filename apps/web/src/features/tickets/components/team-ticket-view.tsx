@@ -23,6 +23,7 @@ import { TicketFieldPanel } from './ticket-field-panel.js';
 import { TicketIdentifierLine } from './ticket-identifier-line.js';
 import { TicketTitle } from './ticket-title.js';
 import { usePersonName } from '../../users/components/person-name.js';
+import { TEAM_TICKET_VIEW_LAYOUT } from '../ticket-view-layout.js';
 
 /** The team's shape of a ticket response (§3.2); the API sends it to every team account. */
 function isTeamTicket(ticket: TicketResponse): ticket is Ticket {
@@ -72,12 +73,12 @@ export function TeamTicketView({
   }
   const data = ticket.data;
   return (
-    <article className="flex max-w-3xl flex-col gap-6 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,48rem)_18rem] lg:items-start lg:gap-x-8">
+    <article className={TEAM_TICKET_VIEW_LAYOUT.grid}>
       <TicketHeader ticket={data} />
-      <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+      <div className={TEAM_TICKET_VIEW_LAYOUT.aside}>
         <TicketFieldPanel ticket={data} />
       </div>
-      <div className="flex flex-col gap-6 lg:col-start-1">
+      <div className={TEAM_TICKET_VIEW_LAYOUT.content}>
         {project.data?.state === 'archived' && (
           <Alert variant="warning">
             <ArchiveIcon aria-hidden />
@@ -116,7 +117,7 @@ function TicketHeader({ ticket }: { ticket: Ticket }) {
       () => toast.add({ title: t('view.copyFailed'), type: 'error' }),
     );
   return (
-    <header className="flex flex-col gap-2 lg:col-start-1">
+    <header className={TEAM_TICKET_VIEW_LAYOUT.header}>
       <div className="flex items-center gap-1">
         <TicketIdentifierLine identifier={ticket.identifier} />
         <Button
