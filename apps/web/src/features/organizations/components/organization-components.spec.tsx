@@ -224,7 +224,11 @@ describe('OrganizationList', () => {
 
   it.each([
     ['active', '>No organizations</h3>', 'Organizations are optional.'],
-    ['archived', '>No archived organizations</h3>', 'An organization appears here once it is archived.'],
+    [
+      'archived',
+      '>No archived organizations</h3>',
+      'An organization appears here once it is archived.',
+    ],
   ] as const)(
     'explains an empty list of %s organizations (#719 step 3c)',
     (state, heading, text) => {
