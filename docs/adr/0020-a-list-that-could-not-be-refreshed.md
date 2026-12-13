@@ -1,8 +1,8 @@
 # 0020 – A list whose read again fails keeps its records and says it may be out of date
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-13
-- Deciders: the maintainer (`@dtk7c2`), who chose the option on 2026-12-13 ([decisions of step 3b of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7672047508), on the [inventory and research](https://github.com/trybun/trybun/issues/719#issuecomment-7671882927))
+- Deciders: the maintainer (`@dtk7c2`), who chose the option on 2026-12-13 ([decisions of step 3b of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7672047508), on the [inventory and research](https://github.com/trybun/trybun/issues/719#issuecomment-7671882927)), and accepted this record after the QA of #747 on 2026-12-13
 - Specification: [§18.2](../spec/18-code-patterns.md#182-quick-reference), [§18.5](../spec/18-code-patterns.md#185-web-application) ("Errors", "The end of a paged list")
 - Issues: #620, #719 (step 3b)
 - Builds on: [ADR 0019](0019-feedback-of-try-again.md)
