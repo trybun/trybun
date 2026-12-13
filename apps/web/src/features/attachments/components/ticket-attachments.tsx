@@ -3,6 +3,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { Attachment } from '@trybun/contracts/attachments';
 import { AttachmentItem, AttachmentList } from '@trybun/ui/components/attachment-list';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Heading } from '@trybun/ui/components/heading';
 import { toast } from '@trybun/ui/components/toast';
 import { attachmentContentPath } from '@trybun/ui/lib/attachment-path';
@@ -10,9 +11,9 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
-import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
+import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
+import { useSectionShown } from '../../app-shell/use-section-shown.js';
 import { attachmentStateOf } from '../attachment-state.js';
 import { useDeleteAttachment } from '../mutations.js';
 import { ticketAttachmentsQueryOptions } from '../queries.js';
@@ -20,19 +21,23 @@ import { ticketAttachmentsQueryOptions } from '../queries.js';
 /**
  * The attachments of a ticket (§3.2, §13.3): name, size, type icon or thumbnail and state, polled
  * while one is being checked (Q7). **Delete** only when the attachment's `allowedActions` contain
- * `delete`, after a confirmation (Q19), because a deleted file cannot be restored. Nothing is
- * shown for a ticket without attachments. The list is prefetched on the server.
+ * `delete`, after a confirmation (Q19), because a deleted file cannot be restored. The list is
+ * prefetched on the server, so nothing is shown for a ticket without attachments; when the browser
+ * reads it – the prefetch failed – the section shows its loading status, its error with
+ * **Try again** or, once shown, its empty text (`useSectionShown`, #719 step 3b).
  */
 export function TicketAttachments({ ticketId }: { ticketId: string }) {
   const t = useTranslations('attachments');
   const list = useRef<HTMLUListElement>(null);
   const errorMessage = useErrorMessage();
-  const attachments = useInfiniteQuery(ticketAttachmentsQueryOptions(browserApiClient, ticketId));
+  const options = ticketAttachmentsQueryOptions(browserApiClient, ticketId);
+  const attachments = useInfiniteQuery(options);
   const deleteAttachment = useDeleteAttachment();
   const [pending, setPending] = useState<Attachment | null>(null);
   // The Delete button of a deleted file is gone when the dialog closes: the list keeps the focus.
   const heading = useRef<HTMLHeadingElement>(null);
-  const items = attachments.data?.pages.flatMap((page) => page.items) ?? [];
+  const itemCount = attachments.data?.pages.reduce((count, page) => count + page.items.length, 0);
+  const isShown = useSectionShown(attachments, itemCount ?? 0);
 
   function confirmDelete(attachment: Attachment) {
     deleteAttachment.mutate(attachment, {
@@ -43,18 +48,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
     });
   }
 
-  // A failure replaces the list only when there is nothing to keep – the first read, or a refetch of
-  // a ticket without attachments; a failed **Show more** keeps the files loaded (#434).
-  if (attachments.isError && items.length === 0) {
-    return (
-      <QueryErrorAlert
-        error={attachments.error}
-        message={errorMessage(attachments.error)}
-        headingLevel={2}
-      />
-    );
-  }
-  if (items.length === 0) {
+  if (!isShown) {
     return null;
   }
 
@@ -69,38 +63,40 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
       >
         {t('heading')}
       </Heading>
-      <AttachmentList ref={list}>
-        {items.map((attachment) => {
-          const href = attachmentContentPath(attachment.id);
-          return (
-            <AttachmentItem
-              key={attachment.id}
-              fileName={attachment.fileName}
-              size={attachment.size}
-              contentType={attachment.contentType}
-              href={href}
-              state={attachmentStateOf(attachment.status)}
-              loadMoreId={attachment.id}
-              {...(attachment.isImage ? { thumbnailUrl: href } : {})}
-              {...(attachment.allowedActions.includes('delete')
-                ? { onDelete: () => setPending(attachment) }
-                : {})}
-            />
-          );
-        })}
-      </AttachmentList>
-      <QueryLoadMore
-        error={attachments.isError ? attachments.error : null}
-        errorMessage={errorMessage(attachments.error)}
+      <InfiniteListState
+        query={attachments}
+        queryKey={options.queryKey}
+        loadingText={t('loading')}
+        errorMessage={errorMessage}
+        // Under the `h2` of the section.
         headingLevel={3}
-        isFetching={attachments.isFetching}
-        isFetchingNextPage={attachments.isFetchingNextPage}
-        isPaused={attachments.isPaused}
-        hasNextPage={attachments.hasNextPage}
-        onLoadMore={() => attachments.fetchNextPage()}
-        label={t('loadMore')}
+        empty={<EmptyText>{t('empty')}</EmptyText>}
+        loadMoreLabel={t('loadMore')}
         list={list}
-      />
+      >
+        {(items) => (
+          <AttachmentList ref={list}>
+            {items.map((attachment) => {
+              const href = attachmentContentPath(attachment.id);
+              return (
+                <AttachmentItem
+                  key={attachment.id}
+                  fileName={attachment.fileName}
+                  size={attachment.size}
+                  contentType={attachment.contentType}
+                  href={href}
+                  state={attachmentStateOf(attachment.status)}
+                  loadMoreId={attachment.id}
+                  {...(attachment.isImage ? { thumbnailUrl: href } : {})}
+                  {...(attachment.allowedActions.includes('delete')
+                    ? { onDelete: () => setPending(attachment) }
+                    : {})}
+                />
+              );
+            })}
+          </AttachmentList>
+        )}
+      </InfiniteListState>
       {pending !== null && (
         <LazyConfirmDialog
           title={t('deleteTitle', { name: pending.fileName })}

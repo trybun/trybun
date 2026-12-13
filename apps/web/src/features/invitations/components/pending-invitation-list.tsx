@@ -6,11 +6,9 @@ import { DATE } from '@trybun/ui/components/timestamp';
 import { toast } from '@trybun/ui/components/toast';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useFormatter, useTranslations } from 'next-intl';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useState, type Ref } from 'react';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
-import type { RateLimitedHeadingLevel } from '../../app-shell/components/rate-limited-message.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useResendInvitation, useRevokeInvitation } from '../mutations.js';
 import type { IssuedInvitation } from './invitation-form.js';
@@ -56,7 +54,7 @@ export function PendingInvitationList({
   titleOf,
   detailOf,
   nameOf,
-  paging,
+  listRef,
   'aria-label': ariaLabel,
 }: {
   invitations: Invitation[];
@@ -67,27 +65,15 @@ export function PendingInvitationList({
   /** The invitation in the names of its buttons, unique in the list; its address by default. */
   nameOf?: (invitation: Invitation) => string;
   /**
-   * The next page of a list read page by page, e.g. a project's; none when all are shown. `error`
-   * is the failure of a later page, shown above **Show more** while the loaded invitations stay
-   * (#434); `headingLevel` is the level of the heading of its refusal with `429`, continuing the
-   * page around the list (#433).
+   * The element of the rows, for a list read page by page – a project's, in `InfiniteListState`,
+   * whose **Show more** takes the focus to its first new row; each title is then marked with
+   * `loadMoreItem`. None for the invitations of an account, which are read at once.
    */
-  paging?: {
-    hasNextPage: boolean;
-    /** Whether the list is being read at all, also again in the background. */
-    isFetching: boolean;
-    isFetchingNextPage: boolean;
-    /** Whether a read of the list waits for the network. */
-    isPaused: boolean;
-    error: Error | null;
-    headingLevel: RateLimitedHeadingLevel;
-    onLoadMore: () => Promise<unknown>;
-  };
+  listRef?: Ref<HTMLUListElement>;
   'aria-label'?: string;
 }) {
   const t = useTranslations('invitations.pending');
   const personName = usePersonName();
-  const list = useRef<HTMLUListElement>(null);
   const format = useFormatter();
   const errorMessage = useErrorMessage();
   const resend = useResendInvitation();
@@ -139,13 +125,13 @@ export function PendingInvitationList({
 
   return (
     <>
-      <RowList ref={list} aria-label={ariaLabel}>
+      <RowList ref={listRef} aria-label={ariaLabel}>
         {invitations.map((invitation) => (
           <ListRow key={invitation.id}>
             <RowContent>
               {/* Marked only as a paged list of its own: inside an account of the paged
                   accounts its rows would count as accounts. */}
-              <RowTitle {...(paging === undefined ? {} : loadMoreItem(invitation.id))}>
+              <RowTitle {...(listRef === undefined ? {} : loadMoreItem(invitation.id))}>
                 {titleOf(invitation)}
               </RowTitle>
               <RowDescription>
@@ -184,19 +170,6 @@ export function PendingInvitationList({
           </ListRow>
         ))}
       </RowList>
-      {paging !== undefined && (
-        <QueryLoadMore
-          error={paging.error}
-          errorMessage={errorMessage(paging.error)}
-          headingLevel={paging.headingLevel}
-          isFetching={paging.isFetching}
-          isFetchingNextPage={paging.isFetchingNextPage}
-          isPaused={paging.isPaused}
-          hasNextPage={paging.hasNextPage}
-          onLoadMore={paging.onLoadMore}
-          list={list}
-        />
-      )}
       {pending !== null && (
         <LazyConfirmDialog
           title={

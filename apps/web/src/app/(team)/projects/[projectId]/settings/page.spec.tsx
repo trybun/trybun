@@ -56,6 +56,36 @@ describe('ProjectSettingsPage', () => {
     });
   });
 
+  it.each([
+    [['read', 'read_members', 'manage_members'], 1],
+    [['read', 'read_members'], 0],
+  ])(
+    'prefetches the pending invitations for whoever manages the members, %j (#719 step 3b)',
+    async (allowedActions, reads) => {
+      GET.mockImplementation((path: string) =>
+        Promise.resolve({
+          data:
+            path === '/api/v1/projects/{projectId}'
+              ? { id: PROJECT_ID, name: 'Website', allowedActions }
+              : path === '/api/v1/users/me'
+                ? { allowedActions: [] }
+                : { items: [], nextCursor: null },
+          response: new Response(),
+        }),
+      );
+
+      await render();
+
+      const invitationReads = GET.mock.calls.filter(([path]) => path === '/api/v1/invitations');
+      expect(invitationReads).toHaveLength(reads);
+      if (reads > 0) {
+        expect(invitationReads[0]?.[1]).toMatchObject({
+          params: { query: { projectId: PROJECT_ID } },
+        });
+      }
+    },
+  );
+
   it('shows the not-found page for a project the person cannot see', async () => {
     GET.mockResolvedValue({
       error: { type: 'about:blank', title: 'Not Found', status: 404, code: 'project.not_found' },

@@ -23,7 +23,7 @@ Dodanie ani usunięcie domeny nigdy nie dodaje ani nie usuwa członków.
 
 ## Projekty
 
-W sekcji **Projekty** dodaj projekty, do których organizacja ma dostęp, albo je usuń. Dodawać i usuwać można tylko aktywne projekty. Ustawienia projektu pokazują organizacje, które mają do niego dostęp.
+W sekcji **Projekty** dodaj projekty, do których organizacja ma dostęp, albo je usuń. Dodawać i usuwać można tylko aktywne projekty. Ustawienia projektu pokazują organizacje, które mają do niego dostęp – osobno aktywne i zarchiwizowane.
 
 ## Członkowie
 

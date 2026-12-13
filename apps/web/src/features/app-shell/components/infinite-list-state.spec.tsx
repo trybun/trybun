@@ -5,7 +5,12 @@ import { userEvent } from '@testing-library/user-event';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useRef, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import {
+  announced,
+  expectNotPending,
+  expectPending,
+  renderAnnouncer,
+} from '../../../../test/dom/pending.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 
@@ -130,10 +135,27 @@ function List({
 }
 
 function renderList(props: Omit<Parameters<typeof List>[0], 'answers'> = {}) {
+  return renderListAndClient(props).answers;
+}
+
+function renderListAndClient(props: Omit<Parameters<typeof List>[0], 'answers'> = {}) {
   const answers = reads();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   renderInApp(<List answers={answers} {...props} />, { client });
-  return answers;
+  return { answers, client };
+}
+
+const STALE = 'The list could not be refreshed. It may be out of date.';
+/** The text of the page, not the copy the announcer of the page says. */
+const ON_PAGE = { ignore: '[data-slot="announcer"], script, style' };
+
+/** Renders the list with its records, then fails a read again in the background. */
+async function failRefetch(props: Omit<Parameters<typeof List>[0], 'answers'> = {}, error?: Error) {
+  const { answers, client } = renderListAndClient(props);
+  await answers.answer({ items: ['First', 'Second'], nextCursor: null });
+  void client.refetchQueries({ queryKey: ['items'] });
+  await answers.fail(error);
+  return { answers, client };
 }
 
 /** Renders the list, fails its first read and presses Try again. */
@@ -263,5 +285,81 @@ describe('InfiniteListState', () => {
     expect(screen.getByRole('button', { name: 'Show more' }).closest('.gap-4')).toBe(
       records.parentElement,
     );
+  });
+
+  describe('when a read again of the loaded pages fails (#620, #719 step 3b, ADR 0020)', () => {
+    it('keeps the records, says they may be out of date with Try again, and says it once, never as an alert', async () => {
+      renderAnnouncer();
+      // The first page only: no **Show more** that would read the list again (#620).
+      await failRefetch({ canLoadMore: false });
+
+      const line = await screen.findByText(STALE, ON_PAGE);
+      expect(screen.getByRole('link', { name: 'First' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(line.closest('[role="status"], [aria-live]')).toBeNull();
+      expect(announced()).toBe(STALE);
+      // Above the records.
+      expect(
+        line.compareDocumentPosition(screen.getByRole('list')) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('says nothing again when a read in the background fails again', async () => {
+      renderAnnouncer();
+      const { answers, client } = await failRefetch();
+      await screen.findByText(STALE, ON_PAGE);
+      const region = document.querySelector<HTMLElement>('[data-slot="announcer"]')!;
+      region.textContent = '';
+
+      void client.refetchQueries({ queryKey: ['items'] });
+      // Nobody pressed: the read in the background shows no pending button.
+      await waitFor(() => expect(answers.count).toBe(3));
+      expectNotPending(screen.getByRole('button', { name: 'Try again' }));
+      await answers.fail();
+
+      expect(screen.getByText(STALE, ON_PAGE)).toBeTruthy();
+      expect(announced()).toBe('');
+    });
+
+    it('says the line again when a press of Try again fails again', async () => {
+      renderAnnouncer();
+      const { answers } = await failRefetch();
+      const button = await screen.findByRole('button', { name: 'Try again' });
+      const region = document.querySelector<HTMLElement>('[data-slot="announcer"]')!;
+
+      await userEvent.click(button);
+      await expectPending(button, 'Try again', 'Trying again…');
+      region.textContent = '';
+      await answers.fail();
+
+      await waitFor(() => expect(announced()).toBe(STALE));
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('moves the focus to the first record when Try again succeeds', async () => {
+      // jsdom has no layout: every marked record counts as shown.
+      vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([
+        new DOMRect(),
+      ] as unknown as DOMRectList);
+      const { answers } = await failRefetch();
+      await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+      await answers.answer({ items: ['First', 'Second'], nextCursor: null });
+
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole('link', { name: 'First' })),
+      );
+      expect(screen.queryByText(STALE, ON_PAGE)).toBeNull();
+    });
+
+    it('says when to try again after a refused read', async () => {
+      await failRefetch({}, new ApiError(429, 'request.rate_limited', [], 45));
+
+      const line = await screen.findByText(/^The list could not be refreshed/);
+      expect(line.textContent).toBe(
+        `${STALE} You have sent more requests than Trybun allows in a short time. Try again in 45 seconds.`,
+      );
+    });
   });
 });

@@ -12,6 +12,7 @@ import {
   FAILED_READ_MESSAGE as FAILED,
   loadMoreItems,
   seedFailedLaterPage,
+  seedFailedRefetch,
 } from '../../../../test/query-state.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
@@ -558,7 +559,7 @@ describe('ProjectOrganizations', () => {
     allowedActions: ['read'],
   };
 
-  it('links each organization with access, the archived ones marked', () => {
+  it('links each organization with access in two lists, the active and the archived ones (#626)', () => {
     const html = render(<ProjectOrganizations projectId={PROJECT_ID} />, (client) => {
       client.setQueryData(
         ['organizations', 'list', 'active', PROJECT_ID],
@@ -571,12 +572,11 @@ describe('ProjectOrganizations', () => {
     });
 
     expect(html).toContain(`href="/admin/organizations/${organization.id}"`);
-    expect(html).toContain('Acme');
-    expect(html).toContain('Old Co');
-    expect(html.match(/>Archived</g)).toHaveLength(1);
+    // `h3` under the `h2` of the section, each list under its own.
+    expectInOrder(html, '>Active</h3>', 'Acme', '>Archived</h3>', 'Old Co');
   });
 
-  it('keeps the loaded organizations when a later page fails, with the error above Show more (#434)', () => {
+  it('keeps the loaded organizations when a later page fails, with the error above the Show more of their list (#434)', () => {
     const html = render(<ProjectOrganizations projectId={PROJECT_ID} />, (client) => {
       seedFailedLaterPage(
         client,
@@ -586,22 +586,32 @@ describe('ProjectOrganizations', () => {
       client.setQueryData(['organizations', 'list', 'archived', PROJECT_ID], organizationPage([]));
     });
 
-    expectInOrder(html, 'Acme', 'role="alert"', FAILED, 'Show more');
+    expectInOrder(
+      html,
+      'Acme',
+      'role="alert"',
+      FAILED,
+      'Show more active organizations',
+      '>Archived</h3>',
+      'No archived organization may access the project.',
+    );
     expect(loadMoreItems(html)).toEqual(['a[list-row]']);
-    // Not in place of the rows or their empty state.
     expect(html.match(/role="alert"/g)).toHaveLength(1);
   });
 
-  it('shows the wait and Reload page in place of the organizations when their read is refused (#433)', () => {
+  it('shows the wait and Try again in place of the organizations of the refused list, never Reload page (#433, #719)', () => {
     const html = render(<ProjectOrganizations projectId={PROJECT_ID} />, (client) => {
       seedRefusedFirstRead(client, ['organizations', 'list', 'active', PROJECT_ID]);
-      client.setQueryData(['organizations', 'list', 'archived', PROJECT_ID], organizationPage([]));
+      client.setQueryData(
+        ['organizations', 'list', 'archived', PROJECT_ID],
+        organizationPage([{ ...organization, id: 'old', name: 'Old Co', state: 'archived' }]),
+      );
     });
 
-    // `h3` under the `h2` of the section.
-    expect(html).toContain('>Too many requests</h3>');
+    // `h4` under the `h3` of the list.
+    expectInOrder(html, '>Active</h3>', '>Too many requests</h4>', 'Try again</button>', 'Old Co');
     expect(html).toContain('Try again in 45 seconds.');
-    expect(html).toContain('Reload page</a>');
+    expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });
 
@@ -609,26 +619,63 @@ describe('ProjectOrganizations', () => {
     const html = render(<ProjectOrganizations projectId={PROJECT_ID} />, (client) => {
       seedFailedLaterPage(
         client,
-        ['organizations', 'list', 'active', PROJECT_ID],
-        [{ items: [organization], nextCursor: 'next' }],
+        ['organizations', 'list', 'archived', PROJECT_ID],
+        [{ items: [{ ...organization, state: 'archived' }], nextCursor: 'next' }],
         REFUSED,
       );
-      client.setQueryData(['organizations', 'list', 'archived', PROJECT_ID], organizationPage([]));
+      client.setQueryData(['organizations', 'list', 'active', PROJECT_ID], organizationPage([]));
     });
 
-    expectInOrder(html, 'Acme', 'Too many requests', 'Try again in 45 seconds.', 'Show more');
-    expect(html).toContain('>Too many requests</h3>');
+    expectInOrder(
+      html,
+      '>Archived</h3>',
+      'Acme',
+      '>Too many requests</h4>',
+      'Try again in 45 seconds.',
+      'Show more archived organizations',
+    );
     expect(html).not.toContain('Reload page');
     expect(html).not.toContain(GENERIC);
   });
 
-  it('says when no organization may access the project', () => {
+  it('says of each list when none of its organizations may access the project', () => {
     const html = render(<ProjectOrganizations projectId={PROJECT_ID} />, (client) => {
       client.setQueryData(['organizations', 'list', 'active', PROJECT_ID], organizationPage([]));
       client.setQueryData(['organizations', 'list', 'archived', PROJECT_ID], organizationPage([]));
     });
 
-    expect(html).toContain('No organization may access the project.');
+    expectInOrder(
+      html,
+      'No active organization may access the project.',
+      'No archived organization may access the project.',
+    );
+  });
+
+  it('keeps the organizations of a list whose read again failed and says it may be out of date, with Try again (#719 step 3b)', () => {
+    const html = render(<ProjectOrganizations projectId={PROJECT_ID} />, (client) => {
+      seedFailedRefetch(
+        client,
+        ['organizations', 'list', 'active', PROJECT_ID],
+        [{ items: [organization], nextCursor: null }],
+      );
+      client.setQueryData(['organizations', 'list', 'archived', PROJECT_ID], organizationPage([]));
+    });
+
+    expectInOrder(
+      html,
+      '>Active</h3>',
+      'The list could not be refreshed. It may be out of date.',
+      'Try again</button>',
+      'Acme',
+      '>Archived</h3>',
+    );
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it('says each list is loading while the browser reads it (#620)', () => {
+    const html = render(<ProjectOrganizations projectId={PROJECT_ID} />);
+
+    expectInOrder(html, 'Loading active organizations…', 'Loading archived organizations…');
   });
 });
 

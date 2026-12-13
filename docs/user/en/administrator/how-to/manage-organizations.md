@@ -23,7 +23,7 @@ Adding or removing a domain never adds or removes members.
 
 ## Projects
 
-Under **Projects**, add the projects the organization may access, or remove them. Only active projects can be added or removed. The settings of a project list the organizations with access to it.
+Under **Projects**, add the projects the organization may access, or remove them. Only active projects can be added or removed. The settings of a project list the organizations with access to it, the active and the archived ones separately.
 
 ## Members
 

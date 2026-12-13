@@ -4,10 +4,11 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ActivityEventResponse } from '@trybun/contracts/activity-events';
 import type { CommentResponse } from '@trybun/contracts/comments';
 import type { TicketResponse } from '@trybun/contracts/tickets';
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
+import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { useTicketImageIds } from '../../attachments/use-ticket-image-ids.js';
 import { timelineQueryOptions } from '../queries.js';
 import { CommentForm } from './comment-form.js';
@@ -18,7 +19,9 @@ import { CommentItem } from './comment-item.js';
  * first, 50 per page with **Show more**, and the comment field at its end. The shells render the
  * opening item and the events their way; the comments look the same in both. An image shows
  * inline when its attachment belongs to the ticket or to one of the comments the reader sees
- * (§13.3).
+ * (§13.3). The list is prefetched on the server; when the browser reads it, its loading status or
+ * its error with **Try again** stands below the opening item, and the comment field stays usable
+ * (#620, #719 step 3b).
  */
 export function TimelineList({
   ticket,
@@ -37,43 +40,47 @@ export function TimelineList({
   /** Another text for **Show more**, e.g. "Show more history" in the portal. */
   showMoreLabel?: string;
 }) {
+  const t = useTranslations('comments');
   const errorMessage = useErrorMessage();
   const list = useRef<HTMLOListElement>(null);
-  const timeline = useInfiniteQuery(timelineQueryOptions(browserApiClient, ticket.id));
+  const options = timelineQueryOptions(browserApiClient, ticket.id);
+  const timeline = useInfiniteQuery(options);
   const items = timeline.data?.pages.flatMap((page) => page.items) ?? [];
   const comments = items.flatMap((item) => (item.type === 'comment' ? [item.comment] : []));
   const imageIds = useTimelineImageIds(ticket, comments);
   return (
     <>
-      <ol ref={list} className="flex flex-col gap-3 border-l border-border pl-4">
-        {opening}
-        {items.map((item) =>
-          item.type === 'comment' ? (
-            <CommentItem
-              key={item.comment.id}
-              comment={item.comment}
-              isTeam={isTeam}
-              imageIds={imageIds}
-              attachmentMaxSizeMb={attachmentMaxSizeMb}
-            />
-          ) : (
-            renderEvent(item.event)
-          ),
-        )}
-      </ol>
-      <QueryLoadMore
-        error={timeline.isError ? timeline.error : null}
-        errorMessage={errorMessage(timeline.error)}
+      {/* The opening item comes from the ticket: it stands above the state of the list, which is
+          its own list until the items are read. */}
+      {timeline.data === undefined && <ol className={TIMELINE}>{opening}</ol>}
+      <InfiniteListState
+        query={timeline}
+        queryKey={options.queryKey}
+        loadingText={t('loadingTimeline')}
+        errorMessage={errorMessage}
         headingLevel={3}
-        offersReload={timeline.isLoadingError}
-        isFetching={timeline.isFetching}
-        isFetchingNextPage={timeline.isFetchingNextPage}
-        isPaused={timeline.isPaused}
-        hasNextPage={timeline.hasNextPage}
-        onLoadMore={() => timeline.fetchNextPage()}
+        loadMoreLabel={showMoreLabel}
         list={list}
-        label={showMoreLabel}
-      />
+      >
+        {(items) => (
+          <ol ref={list} className={TIMELINE}>
+            {opening}
+            {items.map((item) =>
+              item.type === 'comment' ? (
+                <CommentItem
+                  key={item.comment.id}
+                  comment={item.comment}
+                  isTeam={isTeam}
+                  imageIds={imageIds}
+                  attachmentMaxSizeMb={attachmentMaxSizeMb}
+                />
+              ) : (
+                renderEvent(item.event)
+              ),
+            )}
+          </ol>
+        )}
+      </InfiniteListState>
       <CommentForm
         ticket={ticket}
         isTeam={isTeam}
@@ -83,6 +90,9 @@ export function TimelineList({
     </>
   );
 }
+
+/** The line of the timeline, with its items to its right. */
+const TIMELINE = 'flex flex-col gap-3 border-l border-border pl-4';
 
 /**
  * The images the comments of a ticket show inline (§13.3): the available images of the loaded

@@ -69,14 +69,18 @@ function expectLaterPageAlert(alert: HTMLElement, level: number) {
   expect(within(alert).queryByRole('link')).toBeNull();
 }
 
-/** The notice of a refused read (#433): its heading level, the wait and **Reload page**. */
-function expectRateLimitedAlert(alert: HTMLElement, level: number) {
+/**
+ * The notice of a refused first read (#433): its heading level and the wait, with **Try again**
+ * below it and no **Reload page**, which would drop the page around the list (#719).
+ */
+function expectRetriedAlert(alert: HTMLElement, level: number) {
   expect(within(alert).getByRole('heading', { level }).textContent).toBe('Too many requests');
   expect(alert.textContent).toContain('Try again in 45 seconds.');
   // Never only the generic message of the error code.
   expect(alert.textContent).not.toContain('Too many requests. Wait a moment and try again.');
-  expect(within(alert).getByRole('link', { name: 'Reload page' }).getAttribute('href')).toBe(
-    '/tickets/ERP-12',
+  expect(within(alert).queryByRole('link')).toBeNull();
+  expect(alert.parentElement?.parentElement?.querySelector('button')?.textContent).toBe(
+    'Try again',
   );
 }
 
@@ -412,16 +416,16 @@ describe('a comment', () => {
 });
 
 describe('when a read is refused with 429 (#433)', () => {
-  it('shows the wait and Reload page in place of the timeline', async () => {
+  it('shows the wait and Try again in place of the timeline, never Reload page (#719)', async () => {
     answer([]);
     refuse('/api/v1/tickets/{ticketId}/timeline');
     renderTimeline(ticketResponse());
 
     // `h3` under the `h2` of the history of the ticket.
-    expectRateLimitedAlert(await screen.findByRole('alert'), 3);
+    expectRetriedAlert(await screen.findByRole('alert'), 3);
   });
 
-  it('shows the wait and Reload page in the edit history', async () => {
+  it('shows the wait and Try again in the edit history, never Reload page, which would close it', async () => {
     const user = userEvent.setup();
     answer([{ type: 'comment', comment: teamComment({ editedAt: '2026-11-09T11:00:00.000Z' }) }]);
     refuse('/api/v1/comments/{commentId}/revisions');
@@ -432,10 +436,10 @@ describe('when a read is refused with 429 (#433)', () => {
 
     // `h3` under the `h2` title of the dialog.
     const dialog = within(await screen.findByRole('dialog', { name: 'Edit history' }));
-    expectRateLimitedAlert(await dialog.findByRole('alert'), 3);
+    expectRetriedAlert(await dialog.findByRole('alert'), 3);
   });
 
-  it('shows the wait and Reload page in the versions of the redaction', async () => {
+  it('shows the wait and Try again in the versions of the redaction, never Reload page', async () => {
     const user = userEvent.setup();
     answer([{ type: 'comment', comment: teamComment() }]);
     refuse('/api/v1/comments/{commentId}/revisions');
@@ -445,7 +449,8 @@ describe('when a read is refused with 429 (#433)', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
 
     const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
-    expectRateLimitedAlert(await dialog.findByRole('alert'), 3);
+    expectRetriedAlert(await dialog.findByRole('alert'), 3);
+    expect(dialog.getByRole('button', { name: 'Redact' }).hasAttribute('disabled')).toBe(true);
   });
 
   describe('of a later page', () => {
@@ -510,5 +515,134 @@ describe('when a read is refused with 429 (#433)', () => {
       expectLaterPageAlert(await dialog.findByRole('alert'), 3);
       expect(dialog.getByText(/Anna/)).toBeDefined();
     });
+  });
+});
+
+describe('the states of the lists (#620, #719 step 3b)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** jsdom has no layout: every marked item counts as shown. */
+  function everyItemShown() {
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([
+      new DOMRect(),
+    ] as unknown as DOMRectList);
+  }
+
+  it('says the timeline is loading below the opening item, with the comment field usable', async () => {
+    answer([]);
+    fake.client.GET.mockImplementation((route: string, init?: unknown) =>
+      route === '/api/v1/tickets/{ticketId}/timeline'
+        ? new Promise<never>(() => {})
+        : answerRoute(route, init),
+    );
+    renderTimeline(
+      ticketResponse({ allowedActions: ['read', 'add_comment', 'add_internal_note'] }),
+    );
+
+    // The comment field has a status of its own.
+    const status = screen.getByText('Loading comments and changes…');
+    expect(status.getAttribute('role')).toBe('status');
+    const opening = screen.getByText('Opened');
+    expect(opening.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.type(await screen.findByRole('textbox'), 'While it loads');
+    expect(screen.getByRole('button', { name: 'Add internal note' })).toBeDefined();
+  });
+
+  it('moves the focus to the first item of the timeline when Try again succeeds', async () => {
+    everyItemShown();
+    const user = userEvent.setup();
+    answer([]);
+    fake.on('GET /api/v1/tickets/{ticketId}/timeline', { status: 500, error: {} });
+    renderTimeline(ticketResponse());
+
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    answer([{ type: 'comment', comment: teamComment() }]);
+    await user.click(retry);
+
+    await waitFor(() => expect(document.activeElement?.textContent).toBe(AUTHOR.displayName));
+    expect(screen.getByText('Opened')).toBeDefined();
+  });
+
+  it('keeps the timeline of a failed read again and says it may be out of date', async () => {
+    answer([{ type: 'comment', comment: teamComment() }]);
+    const { client } = renderTimeline(ticketResponse());
+    await screen.findByText('Checked the logs');
+
+    fake.on('GET /api/v1/tickets/{ticketId}/timeline', { status: 500, error: {} });
+    await client.invalidateQueries({ queryKey: ['comments', 'timeline'] });
+
+    expect(
+      await screen.findByText('The list could not be refreshed. It may be out of date.'),
+    ).toBeDefined();
+    expect(screen.getByText('Checked the logs')).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says the edit history is loading in the dialog, then moves the focus to the first version after Try again', async () => {
+    everyItemShown();
+    const user = userEvent.setup();
+    answer([{ type: 'comment', comment: teamComment({ editedAt: '2026-11-09T11:00:00.000Z' }) }]);
+    fake.on('GET /api/v1/comments/{commentId}/revisions', { status: 500, error: {} });
+    renderTimeline(ticketResponse());
+
+    const item = within((await screen.findByText('Checked the logs')).closest('li')!);
+    await user.click(item.getByRole('button', { name: 'edited – show the edit history' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit history' }));
+    const retry = await dialog.findByRole('button', { name: 'Try again' });
+    fake.on('GET /api/v1/comments/{commentId}/revisions', {
+      data: {
+        items: [
+          {
+            id: '0199a3f0-0000-7000-8000-000000000601',
+            body: 'Version 1',
+            mentions: [],
+            author: AUTHOR,
+            writtenAt: '2026-11-09T10:00:00.000Z',
+          },
+        ],
+        nextCursor: null,
+      },
+    });
+    await user.click(retry);
+
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute('data-load-more-item')).toBe(
+        '0199a3f0-0000-7000-8000-000000000601',
+      ),
+    );
+    expect(dialog.getByText('Version 1')).toBeDefined();
+  });
+
+  it('moves the focus to the checkbox of the first version when Try again of the redaction succeeds', async () => {
+    everyItemShown();
+    const user = userEvent.setup();
+    answer([{ type: 'comment', comment: teamComment() }]);
+    fake.on('GET /api/v1/comments/{commentId}/revisions', { status: 500, error: {} });
+    renderTimeline(ticketResponse());
+
+    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
+    const retry = await dialog.findByRole('button', { name: 'Try again' });
+    fake.on('GET /api/v1/comments/{commentId}/revisions', {
+      data: {
+        items: [
+          {
+            id: '0199a3f0-0000-7000-8000-000000000601',
+            body: 'Version 1',
+            mentions: [],
+            author: AUTHOR,
+            writtenAt: '2026-11-09T10:00:00.000Z',
+          },
+        ],
+        nextCursor: null,
+      },
+    });
+    await user.click(retry);
+
+    await waitFor(() => expect(document.activeElement).toBe(dialog.getByRole('checkbox')));
+    expect(dialog.getByRole('button', { name: 'Redact' }).hasAttribute('disabled')).toBe(false);
   });
 });

@@ -37,7 +37,8 @@
   },
   "queryError": {
     "tryAgain": "Spróbuj ponownie",
-    "retrying": "Ponawianie próby…"
+    "retrying": "Ponawianie próby…",
+    "refreshFailed": "Nie udało się odświeżyć listy. Może być nieaktualna."
   },
   "errorPage": {
     "title": "Coś poszło nie tak",
@@ -203,8 +204,18 @@
     "organizations": {
       "title": "Organizacje z dostępem",
       "description": "Członkowie tych organizacji mają dostęp do projektu. Dostęp zmienisz w organizacji.",
-      "empty": "Żadna organizacja nie ma dostępu do projektu.",
-      "archived": "Zarchiwizowana"
+      "archived": {
+        "title": "Zarchiwizowane",
+        "loading": "Wczytywanie zarchiwizowanych organizacji…",
+        "empty": "Żadna zarchiwizowana organizacja nie ma dostępu do projektu.",
+        "loadMore": "Pokaż więcej zarchiwizowanych organizacji"
+      },
+      "active": {
+        "title": "Aktywne",
+        "loading": "Wczytywanie aktywnych organizacji…",
+        "empty": "Żadna aktywna organizacja nie ma dostępu do projektu.",
+        "loadMore": "Pokaż więcej aktywnych organizacji"
+      }
     }
   },
   "organizations": {
@@ -717,7 +728,9 @@
     "deleting": "Usuwanie…",
     "cancel": "Anuluj",
     "deleted": "Usunięto plik {name}",
-    "unavailable": "Plik {name} nie jest już dostępny"
+    "unavailable": "Plik {name} nie jest już dostępny",
+    "loading": "Wczytywanie załączników…",
+    "empty": "Brak załączników."
   },
   "comments": {
     "kindLabel": "Rodzaj komentarza",
@@ -765,7 +778,8 @@
       "title": "Historia edycji",
       "description": "Wcześniejsze wersje, od najnowszej.",
       "writtenBy": "{person}, {time}",
-      "empty": "Brak wcześniejszych wersji."
+      "empty": "Brak wcześniejszych wersji.",
+      "loading": "Wczytywanie wcześniejszych wersji…"
     },
     "redaction": {
       "commentTitle": "Zredaguj komentarz",
@@ -779,7 +793,8 @@
       "loadAll": "Wyświetl wszystkie wcześniejsze wersje przed redakcją, aby żadna nie została przez pomyłkę."
     },
     "descriptionHistory": "Historia opisu",
-    "redactDescription": "Zredaguj opis"
+    "redactDescription": "Zredaguj opis",
+    "loadingTimeline": "Wczytywanie komentarzy i zmian…"
   },
   "users": {
     "accounts": {
@@ -935,7 +950,9 @@
       "close": "Zamknij",
       "cancel": "Anuluj",
       "listOf": "Oczekujące zaproszenia: {name}",
-      "loadFailed": "Nie udało się wczytać zaproszeń."
+      "loadFailed": "Nie udało się wczytać zaproszeń.",
+      "loading": "Wczytywanie oczekujących zaproszeń…",
+      "empty": "Brak oczekujących zaproszeń."
     },
     "acceptance": {
       "title": "Przyjmij zaproszenie",

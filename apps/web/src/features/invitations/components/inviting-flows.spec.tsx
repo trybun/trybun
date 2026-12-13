@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { useQuery } from '@tanstack/react-query';
+import { QueryClient, useQuery } from '@tanstack/react-query';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { User } from '@trybun/contracts/users';
 import { Announcer } from '@trybun/ui/components/announcer';
 import { toast } from '@trybun/ui/components/toast';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { createRef } from 'react';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
@@ -37,6 +38,7 @@ const { InvitationOffer } = await import('./invitation-offer.js');
 const { AccountInvitations } = await import('./account-invitations.js');
 const { PendingInvitationList } = await import('./pending-invitation-list.js');
 const { ProjectInvitations } = await import('../../projects/components/project-invitations.js');
+const { projectInvitationsQueryOptions } = await import('../queries.js');
 const { PasswordAcceptanceForm } = await import('./password-acceptance-form.js');
 const { writePendingAcceptance, readPendingAcceptance } = await import('../acceptance-state.js');
 
@@ -681,7 +683,7 @@ describe('AccountInvitations', () => {
 });
 
 describe('PendingInvitationList', () => {
-  function renderList(onLoadMore = vi.fn(), hasNextPage = false) {
+  function renderList() {
     return renderInApp(
       <>
         <PendingInvitationList
@@ -689,15 +691,7 @@ describe('PendingInvitationList', () => {
           invitations={[invitation()] as never}
           titleOf={(item) => item.user.email ?? ''}
           detailOf={() => 'Developer'}
-          paging={{
-            hasNextPage,
-            isFetching: false,
-            isFetchingNextPage: false,
-            isPaused: false,
-            error: null,
-            headingLevel: 4,
-            onLoadMore,
-          }}
+          listRef={createRef()}
         />
         <Announcer />
       </>,
@@ -837,15 +831,7 @@ describe('PendingInvitationList', () => {
         invitations={[invitation(), other] as never}
         titleOf={(item) => item.user.email ?? ''}
         detailOf={() => 'Developer'}
-        paging={{
-          hasNextPage: false,
-          isFetching: false,
-          isFetchingNextPage: false,
-          isPaused: false,
-          error: null,
-          headingLevel: 4,
-          onLoadMore: vi.fn(),
-        }}
+        listRef={createRef()}
       />,
     );
 
@@ -942,14 +928,12 @@ describe('PendingInvitationList', () => {
     expect(screen.getByRole('dialog', { name: /b@acme\.com/ })).toBeTruthy();
   });
 
-  it('loads more invitations on request', async () => {
-    const onLoadMore = vi.fn();
-    const events = userEvent.setup();
-    renderList(onLoadMore, true);
+  it('marks each title for the focus of Show more when it is a paged list of its own', () => {
+    renderList();
 
-    await events.click(screen.getByRole('button', { name: 'Show more' }));
-
-    expect(onLoadMore).toHaveBeenCalled();
+    expect(screen.getByText('new@acme.com').getAttribute('data-load-more-item')).toBe(
+      invitation().id,
+    );
   });
 });
 
@@ -977,11 +961,18 @@ describe('ProjectInvitations', () => {
     });
     const project = Promise.withResolvers<unknown>();
     const events = userEvent.setup();
+    // As the server prefetched it: the section of no pending invitation is not shown (#719).
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(projectInvitationsQueryOptions(fake.client as never, PROJECT_ID).queryKey, {
+      pages: [{ items: [invitation()] as never, nextCursor: null }],
+      pageParams: [null],
+    });
     renderInApp(
       <>
         <ProjectInvitations projectId={PROJECT_ID} />
         <ProjectRead answer={project.promise} />
       </>,
+      { client },
     );
 
     await events.click(await screen.findByRole('button', { name: open }));

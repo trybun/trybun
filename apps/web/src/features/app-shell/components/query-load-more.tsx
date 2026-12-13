@@ -59,12 +59,9 @@ export function QueryLoadMore({
   error,
   errorMessage,
   headingLevel,
-  offersReload = false,
   isFetching,
   isFetchingNextPage,
   isPaused,
-  isErrorOfAnotherRead = false,
-  errorSource,
   hasErrorElsewhere = false,
   children,
   ...loadMore
@@ -73,23 +70,11 @@ export function QueryLoadMore({
   /** The text of a failure other than a refusal. */
   errorMessage: string;
   headingLevel: RateLimitedHeadingLevel;
-  offersReload?: boolean;
   isFetching: boolean;
   isFetchingNextPage: boolean;
   /** A read of the list waits for the network (`isPaused` of the query). */
   isPaused: boolean;
-  /**
-   * `error` is of a query that **Show more** does not read now (a list of two queries): it stays
-   * while a page is read, as nothing reads its query again – taken away and put back, it would be
-   * announced with every page.
-   */
-  isErrorOfAnotherRead?: boolean;
-  /**
-   * Which query `error` is of, where the place shows the error of one of several: an error of
-   * another query is another alert, so it is announced although its text may be the same.
-   */
-  errorSource?: string;
-  /** The place shows another error of a read of the list itself, e.g. that of a first read. */
+  /** The place shows another error of a read of the list itself, e.g. that it could not be refreshed. */
   hasErrorElsewhere?: boolean;
   children?: ReactNode;
 } & LoadMoreOwnProps) {
@@ -98,16 +83,15 @@ export function QueryLoadMore({
   // page is being fetched. The report comes a render late, so it counts only together with the
   // wait: a page that has just come must not take the error away for that render.
   const [isReading, setIsReading] = useState(false);
-  const isReadAgain = !isErrorOfAnotherRead && (isFetchingNextPage || (isReading && isPaused));
+  const isReadAgain = isFetchingNextPage || (isReading && isPaused);
   return (
     <>
       {error !== null && !isReadAgain && (
         <QueryErrorAlert
-          key={errorSource}
           error={error}
           message={errorMessage}
           headingLevel={headingLevel}
-          offersReload={offersReload}
+          offersReload={false}
         />
       )}
       {/* One element in both cases, so `LoadMore` keeps its state when the last page comes: it
