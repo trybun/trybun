@@ -1,5 +1,5 @@
 import { type APIRequestContext, devices, expect, request } from '@playwright/test';
-import { failedResponse, test } from './test.js';
+import { test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { navigateInApp } from './client-navigation.js';
 import { AppShellPage } from './pages/app-shell.page.js';
@@ -58,14 +58,12 @@ test.describe('the team ticket view', () => {
     ]);
   });
 
-  test('shows the not-found page for a ticket that does not exist', async ({
-    page,
-    expectBrowserErrors,
-  }) => {
-    expectBrowserErrors(failedResponse(404, '/tickets/CP-999999'));
+  test('shows the not-found page for a ticket that does not exist', async ({ page }) => {
     const response = await new TicketPage(page).goto('CP-999999');
 
-    expect(response?.status()).toBe(404);
+    // The page has started its skeleton, so a page load answers `200` with `noindex` (ADR 0022).
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('meta[name="robots"][content="noindex"]').first()).toBeAttached();
     // The translated not-found page inside the shell, never the English page of Next.js (#401).
     await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
     await expect(page).toHaveTitle('Page not found – Trybun');
@@ -283,7 +281,14 @@ test.describe('assignment in the team ticket view', () => {
       const ticket = new TicketPage(page);
       try {
         await ticket.goto(identifier);
-        await expect(ticket.details).toContainText('Unassigned');
+        // As after the assignment below: the sheet's button names the assignee, the combobox shows
+        // it as its value. The server renders the sheet's button at every width until the
+        // hydration, so the wide check waits for the combobox itself.
+        await ((page.viewportSize()?.width ?? 0) < TABLET_BREAKPOINT_PX
+          ? expect(ticket.assigneePicker).toHaveAccessibleName('Assignee: Unassigned')
+          : expect(ticket.details.getByRole('combobox', { name: 'Assignee' })).toHaveValue(
+              'Unassigned',
+            ));
 
         await ticket.assign('Dorota Developer');
 
