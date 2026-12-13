@@ -420,6 +420,44 @@
   --ease-spring: cubic-bezier(0.45, 1.005, 0, 1.005);
   --default-transition-duration: var(--transition-duration-default);
   --default-transition-timing-function: var(--ease-default);
+  /*
+   * A skeleton (`SkeletonGroup`, `Skeleton`, #719 step 3d): nothing shows for about 1 s, as a
+   * faster load needs no sign (NN/g); then the group fades in, and its shapes pulse twice – only
+   * without reduced motion (`motion-safe:`) – so they are still before 5 s (WCAG 2.2.2). `both`
+   * holds the group transparent during the delay. The pulse changes only the opacity, which is no
+   * motion in the sense of WCAG 2.3.3.
+   */
+  --animation-delay-skeleton: 1s;
+  --animation-duration-skeleton-pulse: 2s;
+  --animate-skeleton-reveal: skeleton-reveal var(--transition-duration-default) var(--ease-default)
+    var(--animation-delay-skeleton) both;
+  --animate-skeleton-pulse: skeleton-pulse var(--animation-duration-skeleton-pulse)
+    var(--ease-default) var(--animation-delay-skeleton) 2;
+
+  @keyframes skeleton-reveal {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes skeleton-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+}
+
+/*
+ * A line of text still loading (`SkeletonText`): as high as the font of the text style beside it
+ * (`type-*`), with half of the leading above and below, so it takes the height of the real line
+ * (Primer's `SkeletonText`) and nothing moves when the text arrives.
+ */
+@utility skeleton-line {
+  height: 1em;
+  margin-block: calc((1lh - 1em) / 2);
 }
 
 /*
@@ -704,5 +742,15 @@
    */
   [data-slot='switch'][data-checked] {
     background-color: Highlight;
+  }
+
+  /*
+   * The shapes of a skeleton: forced colours remove their background, and the page would show
+   * nothing while it loads. A transparent outline inside the box takes the colour of the text
+   * there (Primer's skeletons), so each shape stays as a frame in the person's own colours.
+   */
+  [data-slot='skeleton'] {
+    outline: 1px solid transparent;
+    outline-offset: -1px;
   }
 }
