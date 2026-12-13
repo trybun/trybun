@@ -75,7 +75,8 @@ export class ProjectsPage {
     const dialog = this.page.getByRole('dialog', { name: 'Add member' });
     await expect(async () => {
       if (!(await dialog.isVisible())) {
-        await this.page.getByRole('button', { name: 'Add member' }).click();
+        // The button of the section; a project without members offers it in its empty state too.
+        await this.page.getByRole('button', { name: 'Add member' }).first().click();
       }
       await expect(dialog).toBeVisible({ timeout: 1000 });
     }).toPass();
