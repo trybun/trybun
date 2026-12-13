@@ -8,7 +8,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient, laterPagesFail } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
-import { stateOfView, withFilters } from '../ticket-list.js';
+import {
+  stateOfView,
+  TICKET_LIST_HEADING_ID,
+  type TicketListState,
+  withFilters,
+} from '../ticket-list.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
 import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
@@ -176,28 +181,84 @@ describe('TicketList', () => {
       />,
     );
 
-    expect((await screen.findByRole('status')).textContent).toBe('Loading tickets…');
-    expect(screen.queryByText('No open tickets are assigned to you.')).toBeNull();
+    expect((await screen.findByText('Loading tickets…')).getAttribute('role')).toBe('status');
+    expect(screen.queryByText('No open tickets assigned to you')).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
 
     answer({ data: { items: [ticket(1)], nextCursor: null } });
     await screen.findAllByRole('link', { name: 'Ticket 1' });
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText('Loading tickets…')).toBeNull();
   });
 
-  it('names the view in its empty state and offers Clear filters for own filters', async () => {
-    answerList([]);
-    renderInApp(
-      <TicketList
-        state={withFilters(stateOfView('triage'), { priority: ['low'] })}
-        currentUserId={ME}
-        organizationsExist={false}
-      />,
+  /** The list under the heading of its page, which takes the focus of its empty state. */
+  function renderListPage(state: TicketListState) {
+    return renderInApp(
+      <>
+        <h1 id={TICKET_LIST_HEADING_ID}>Tickets</h1>
+        <TicketList state={state} currentUserId={ME} organizationsExist={false} />
+      </>,
     );
+  }
 
-    expect(await screen.findByText('No tickets match these filters.')).toBeDefined();
-    await userEvent.setup().click(screen.getAllByRole('button', { name: 'Clear filters' })[0]!);
+  it('offers Clear filters when own filters match nothing, with the focus on the heading after it (#719 step 3c)', async () => {
+    answerList([]);
+    renderListPage(withFilters(stateOfView('triage'), { priority: ['low'] }));
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'No tickets match the filters' }),
+    ).toBeDefined();
+    expect(screen.getByText('Change the filters or clear them.')).toBeDefined();
+    const empty = within(
+      screen.getByRole('heading', { level: 2 }).closest<HTMLElement>('[data-slot="empty"]')!,
+    );
+    expect(empty.queryByRole('link', { name: 'New ticket' })).toBeNull();
+    // The filter bar has its own Clear filters; the empty state offers it again.
+    await userEvent.setup().click(empty.getByRole('button', { name: 'Clear filters' }));
     expect(replace).toHaveBeenCalledWith('/tickets?view=custom', { scroll: false });
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+  });
+
+  it('explains an empty predefined view and offers Show all tickets (#412)', async () => {
+    answerList([]);
+    renderListPage(stateOfView('triage'));
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'No tickets to triage' }),
+    ).toBeDefined();
+    expect(
+      screen.getByText('New tickets come here while they wait to be assessed and assigned.'),
+    ).toBeDefined();
+    const empty = within(
+      screen.getByRole('heading', { level: 2 }).closest<HTMLElement>('[data-slot="empty"]')!,
+    );
+    expect(empty.queryByRole('button', { name: 'Clear filters' })).toBeNull();
+    await userEvent.setup().click(empty.getByRole('button', { name: 'Show all tickets' }));
+    expect(replace).toHaveBeenCalledWith('/tickets?view=custom', { scroll: false });
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+  });
+
+  it('offers New ticket when the list has no ticket at all', async () => {
+    answerList([]);
+    renderListPage(stateOfView('custom'));
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'No tickets' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'New ticket' }).getAttribute('href')).toBe(
+      '/tickets/new',
+    );
+  });
+
+  it('says in a status that stays on the page when the list is empty (WCAG 4.1.3)', async () => {
+    const answer = fake.hold('GET /api/v1/tickets');
+    renderListPage(withFilters(stateOfView('custom'), { priority: ['low'] }));
+    const status = () =>
+      screen.getAllByRole('status').find((element) => element.classList.contains('sr-only'))!;
+    const region = status();
+    expect(region.textContent).toBe('');
+
+    answer({ data: { items: [], nextCursor: null } });
+
+    await waitFor(() => expect(status().textContent).toBe('No tickets match the filters'));
+    expect(status()).toBe(region);
   });
 
   it('says which filter of the address kept only its first 50 values (#291)', async () => {

@@ -47,18 +47,20 @@ export default async function OrganizationsPage({
   }
   const queryClient = getServerQueryClient();
   await queryClient.prefetchInfiniteQuery(organizationsQueryOptions(client, state));
+  // The same action in the header and in the empty Active tab (#719 step 3 decision 4).
+  const createAction = user.allowedActions.includes('create_organization') && (
+    <LazyNewOrganizationDialog />
+  );
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         headingLevel={2}
         title={t('title')}
         description={t('description')}
-        actions={
-          user.allowedActions.includes('create_organization') && <LazyNewOrganizationDialog />
-        }
+        actions={createAction}
       />
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <OrganizationStateTabs state={state} />
+        <OrganizationStateTabs state={state} createAction={createAction} />
       </HydrationBoundary>
     </div>
   );

@@ -1,7 +1,6 @@
 'use client';
 
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Notice } from '@trybun/ui/components/notice';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -9,6 +8,7 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { projectsQueryOptions } from '../../projects/queries.js';
 import { portalProjectHref } from '../hrefs.js';
+import { EmptyPortalRoot } from './empty-portal-root.js';
 import { ListRow, RowContent, RowList, RowTitle } from '../../app-shell/components/list-row.js';
 
 /**
@@ -32,11 +32,7 @@ export function PortalProjectList() {
       headingLevel={2}
       // The page shows the empty state itself when its prefetch read the projects; this one follows
       // a read of the browser, after a failed prefetch (#428).
-      empty={
-        <Notice title={t('emptyTitle')} headingLevel={2} className="max-w-prose">
-          {t('emptyDescription')}
-        </Notice>
-      }
+      empty={<EmptyPortalRoot headingLevel={2} />}
       loadMoreLabel={t('loadMore')}
       list={list}
       className="flex flex-col gap-4"

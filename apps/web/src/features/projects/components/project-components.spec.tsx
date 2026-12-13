@@ -195,14 +195,29 @@ describe('ProjectList', () => {
   });
 
   it.each([
-    ['active', 'No projects yet.'],
-    ['archived', 'No archived projects.'],
-  ] as const)('says when there are no %s projects', (state, text) => {
+    ['active', '>No projects</h2>', 'A project groups the tickets'],
+    ['archived', '>No archived projects</h2>', 'Archived projects come here.'],
+  ] as const)('shows the empty state of the %s projects (#719 step 3c)', (state, heading, text) => {
     const html = render(<ProjectList state={state} />, (client) =>
       client.setQueryData(['projects', 'list', state], page([])),
     );
 
-    expect(html).toContain(text);
+    expectInOrder(html, 'data-slot="empty"', heading, text);
+    // No action without one given: the page passes New project only when the person may create.
+    expect(html).not.toContain('<button');
+  });
+
+  it('offers the create action of the page in the empty Active tab only', () => {
+    const action = <button type="button">New project</button>;
+    const active = render(<ProjectList state="active" createAction={action} />, (client) =>
+      client.setQueryData(['projects', 'list', 'active'], page([])),
+    );
+    const archived = render(<ProjectList state="archived" createAction={action} />, (client) =>
+      client.setQueryData(['projects', 'list', 'archived'], page([])),
+    );
+
+    expect(active).toContain('New project</button>');
+    expect(archived).not.toContain('New project');
   });
 });
 
@@ -323,9 +338,35 @@ describe('ProjectMembers', () => {
     const html = render(<ProjectMembers project={project()} />);
 
     expect(html).toMatch(/<p [^>]*role="status"[^>]*>Loading members…<\/p>/);
-    expect(html).not.toContain('The project has no members yet.');
+    expect(html).not.toContain('No members');
     expect(html).toContain('Members');
   });
+
+  it.each([
+    [['read', 'read_members', 'manage_members'], true],
+    [['read', 'read_members'], false],
+  ] as const)(
+    'shows the empty state of the members, with Add member for whoever manages them (%j, #719 step 3c)',
+    (allowedActions, canManage) => {
+      const html = render(
+        <ProjectMembers project={project({ allowedActions: [...allowedActions] })} />,
+        (client) =>
+          client.setQueryData(['projects', 'members', PROJECT_ID], {
+            pages: [{ items: [], nextCursor: null }],
+            pageParams: [null],
+          }),
+      );
+
+      expectInOrder(
+        html,
+        'data-slot="empty"',
+        '>No members</h3>',
+        'The members of the project team',
+      );
+      // Add member of the section, and again in the empty state.
+      expect(html.split('Add member').length - 1).toBe(canManage ? 2 : 0);
+    },
+  );
 
   it('lets a Project manager change roles and remove members', () => {
     const html = renderMembers(project());

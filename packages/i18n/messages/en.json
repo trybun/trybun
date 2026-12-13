@@ -109,10 +109,16 @@
       "archived": "Archived"
     },
     "list": {
-      "emptyActive": "No projects yet.",
-      "emptyArchived": "No archived projects.",
       "noRole": "Administrator",
-      "loading": "Loading projects…"
+      "loading": "Loading projects…",
+      "emptyActive": {
+        "title": "No projects",
+        "description": "A project groups the tickets of one product or service and the team that works on them."
+      },
+      "emptyArchived": {
+        "title": "No archived projects",
+        "description": "Archived projects come here. Each can be restored from the archive in its settings."
+      }
     },
     "roles": {
       "developer": "Developer",
@@ -153,7 +159,10 @@
     },
     "members": {
       "title": "Members",
-      "empty": "The project has no members yet.",
+      "empty": {
+        "title": "No members",
+        "description": "The members of the project team see its tickets and work on them."
+      },
       "loading": "Loading members…",
       "roleOf": "Role of {name}",
       "add": "Add member",
@@ -227,11 +236,17 @@
       "archived": "Archived"
     },
     "list": {
-      "emptyActive": "No organizations yet. An organization groups the end users of a customer company, so they can see the company’s tickets. Organizations are optional.",
-      "emptyArchived": "No archived organizations.",
       "noDomains": "No e-mail domains",
       "memberCount": "{count, plural, one {# member} other {# members}}",
-      "loading": "Loading organizations…"
+      "loading": "Loading organizations…",
+      "emptyActive": {
+        "title": "No organizations",
+        "description": "An organization groups the end users of a customer company, so they can see the company’s tickets. Organizations are optional."
+      },
+      "emptyArchived": {
+        "title": "No archived organizations",
+        "description": "Archived organizations come here. Each can be restored from the archive on its page."
+      }
     },
     "create": {
       "open": "New organization",
@@ -494,7 +509,10 @@
       "project": "Project",
       "projectPlaceholder": "Choose a project",
       "projectRequired": "Choose a project.",
-      "noProjects": "You cannot create tickets in any project yet.",
+      "noProjects": {
+        "title": "You cannot create tickets yet",
+        "description": "Tickets are created in the projects you belong to. Ask a project manager to add you to the team."
+      },
       "type": "Type",
       "title": "Title",
       "titleRequired": "Enter a title.",
@@ -580,12 +598,36 @@
         "custom": "Custom filter"
       },
       "empty": {
-        "my_open_tickets": "No open tickets are assigned to you.",
-        "triage": "No tickets are waiting for triage.",
-        "critical": "No open tickets are critical.",
-        "unassigned": "No open tickets are unassigned.",
-        "pending_sharing_approvals": "No sharing requests are waiting for approval.",
-        "custom": "No tickets match these filters."
+        "my_open_tickets": {
+          "title": "No open tickets assigned to you",
+          "description": "Open tickets appear here when someone assigns them to you."
+        },
+        "triage": {
+          "title": "No tickets to triage",
+          "description": "New tickets come here while they wait to be assessed and assigned."
+        },
+        "critical": {
+          "title": "No critical tickets",
+          "description": "Open tickets with the critical priority appear here."
+        },
+        "unassigned": {
+          "title": "No unassigned tickets",
+          "description": "Open tickets that nobody has taken yet appear here."
+        },
+        "pending_sharing_approvals": {
+          "title": "No sharing requests",
+          "description": "Requests to share a ticket appear here while they wait for approval."
+        },
+        "showAll": "Show all tickets",
+        "noMatch": {
+          "title": "No tickets match the filters",
+          "description": "Change the filters or clear them."
+        },
+        "firstUse": {
+          "title": "No tickets",
+          "description": "The tickets of your projects appear here – from customers and from the team."
+        },
+        "newTicket": "New ticket"
       },
       "loadFailed": "The tickets could not be loaded.",
       "loading": "Loading tickets…",
@@ -817,7 +859,14 @@
       "actions": "Actions",
       "noEmail": "No e-mail address",
       "actionsOf": "Actions for {name}",
-      "empty": "No accounts match these filters.",
+      "empty": {
+        "noMatch": {
+          "title": "No accounts match",
+          "description": "Change the search or the filters, or clear them."
+        },
+        "none": "No accounts",
+        "clear": "Clear filters"
+      },
       "loading": "Loading accounts…",
       "deactivate": "Deactivate",
       "reactivate": "Reactivate",
@@ -1070,7 +1119,9 @@
       "empty": "You haven't created any tickets yet.",
       "updated": "Updated {time}",
       "loadMore": "Show more tickets",
-      "loading": "Loading your tickets…"
+      "loading": "Loading your tickets…",
+      "emptyTitle": "No tickets",
+      "emptyDescription": "The tickets you create appear here, with their state and the team’s replies."
     },
     "ticket": {
       "back": "My tickets",

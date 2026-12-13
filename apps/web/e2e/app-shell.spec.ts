@@ -26,7 +26,10 @@ test.describe('application shell', () => {
 
     expect(html).toContain('Home');
     // A text of the `projects` namespace (§18.5): only the project views pass it to the browser.
-    expect(html.includes('No projects yet.'), 'a text of the project views').toBe(false);
+    expect(
+      html.includes('A project groups the tickets of one product'),
+      'a text of the project views',
+    ).toBe(false);
   });
 
   // Forced colours (Windows contrast themes) remove the focus ring, a box shadow: an outline in

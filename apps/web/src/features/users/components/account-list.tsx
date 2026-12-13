@@ -3,7 +3,11 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { type User, userKindSchema, userStateSchema } from '@trybun/contracts/users';
 import { Badge } from '@trybun/ui/components/badge';
-import { EmptyText } from '@trybun/ui/components/empty-text';
+import { Button } from '@trybun/ui/components/button';
+import { Empty } from '@trybun/ui/components/empty';
+import { StatusText } from '@trybun/ui/components/status-text';
+import { moveFocusTo } from '@trybun/ui/lib/move-focus';
+import { SearchXIcon, UsersIcon } from 'lucide-react';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
@@ -33,7 +37,7 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { AccountInvitations } from '../../invitations/components/account-invitations.js';
 import { usersQueryOptions } from '../queries.js';
-import { type AccountsSearchParams, accountsHref } from '../search-params.js';
+import { ACCOUNTS_HEADING_ID, type AccountsSearchParams, accountsHref } from '../search-params.js';
 import { AccountActions } from './account-actions.js';
 import {
   ListRow,
@@ -88,6 +92,18 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
   // The name of the actions of a row: the address tells apart accounts without a name.
   const nameOf = (user: User) => personName(user);
   const filter = (next: AccountsSearchParams) => router.replace(accountsHref(next));
+  const hasFilters = kind !== undefined || state !== undefined || query !== '';
+  // **Clear filters** resets the whole view, the search too, and goes with the empty state: the
+  // focus moves first to the heading of the page, which names the list (#719 step 3c).
+  const clearFilters = () => {
+    const heading = document.getElementById(ACCOUNTS_HEADING_ID);
+    if (heading !== null) {
+      moveFocusTo(heading);
+    }
+    setSearch('');
+    filter({});
+  };
+  const isEmpty = accounts.isSuccess && rows.length === 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -150,6 +166,11 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
           </Select>
         </Field>
       </div>
+      {/* Says that a search or a filter found nothing; it stays on the page, so a change of its
+          text is announced (WCAG 4.1.3). The empty state itself is no live region. */}
+      <StatusText className="sr-only">
+        {isEmpty && hasFilters ? t('empty.noMatch.title') : ''}
+      </StatusText>
       {/* A refusal shows the wait of `Retry-After` (#430), `h3` under the `h2` of the page. The rows
           come from `rows`, each with the accounts of its page. */}
       <InfiniteListState
@@ -158,7 +179,24 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
         loadingText={t('loading')}
         errorMessage={errorMessage}
         headingLevel={3}
-        empty={<EmptyText>{t('empty')}</EmptyText>}
+        empty={
+          hasFilters ? (
+            <Empty
+              icon={SearchXIcon}
+              title={t('empty.noMatch.title')}
+              headingLevel={3}
+              action={
+                <Button type="button" variant="outline" onClick={clearFilters}>
+                  {t('empty.clear')}
+                </Button>
+              }
+            >
+              {t('empty.noMatch.description')}
+            </Empty>
+          ) : (
+            <Empty icon={UsersIcon} title={t('empty.none')} headingLevel={3} />
+          )
+        }
         // A list of another query starts the button anew, or a read of the old list would end in
         // the status of the new one (§18.5).
         loadMoreKey={JSON.stringify([kind, state, query])}

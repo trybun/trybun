@@ -8,7 +8,7 @@ import {
   projectRoleSchema,
 } from '@trybun/contracts/projects';
 import { Button } from '@trybun/ui/components/button';
-import { EmptyText } from '@trybun/ui/components/empty-text';
+import { Empty } from '@trybun/ui/components/empty';
 import { Section } from '@trybun/ui/components/section';
 import {
   Select,
@@ -19,6 +19,7 @@ import {
 } from '@trybun/ui/components/select';
 import { toast } from '@trybun/ui/components/toast';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
+import { UsersIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -117,7 +118,16 @@ export function ProjectMembers({ project }: { project: Project }) {
         loadingText={t('members.loading')}
         errorMessage={errorMessage}
         headingLevel={3}
-        empty={<EmptyText>{t('members.empty')}</EmptyText>}
+        empty={
+          <Empty
+            icon={UsersIcon}
+            title={t('members.empty.title')}
+            headingLevel={3}
+            action={canManage && <LazyAddMemberDialog projectId={project.id} />}
+          >
+            {t('members.empty.description')}
+          </Empty>
+        }
         list={list}
       >
         {(items) => (

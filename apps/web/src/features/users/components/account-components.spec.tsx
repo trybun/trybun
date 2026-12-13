@@ -16,6 +16,7 @@ import { rateLimitedResult } from '../../../../test/factories/rate-limited.facto
 import { renderInApp } from '../../../../test/dom/render.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
+import { ACCOUNTS_HEADING_ID } from '../search-params.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 const replace = vi.hoisted(() => vi.fn());
@@ -378,11 +379,31 @@ describe('AccountList', () => {
     ]);
   });
 
-  it('says so when no account matches', async () => {
+  it('offers Clear filters when the search and the filters match nothing, which resets them all (#719 step 3c)', async () => {
     fake.on('GET /api/v1/users', page([]));
-    renderInApp(<AccountList />);
+    const events = userEvent.setup();
+    renderInApp(
+      <>
+        <h2 id={ACCOUNTS_HEADING_ID}>Accounts</h2>
+        <AccountList kind="team" />
+      </>,
+    );
+    await events.type(screen.getByRole('searchbox', { name: 'Search' }), 'nobody');
 
-    expect(await screen.findByText('No accounts match these filters.')).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { level: 3, name: 'No accounts match' }),
+    ).toBeTruthy();
+    // A status that stays on the page says so (WCAG 4.1.3).
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('status').some((status) => status.textContent === 'No accounts match'),
+      ).toBe(true),
+    );
+    await events.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+    expect(replace).toHaveBeenLastCalledWith('/admin/accounts');
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search' }).value).toBe('');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
   });
 
   it('says the accounts are loading until a refused read settles, then shows its message (#427)', async () => {
@@ -398,7 +419,7 @@ describe('AccountList', () => {
     renderInApp(<AccountList />, { client: new QueryClient(BROWSER_QUERY_CLIENT_CONFIG) });
 
     // Never the empty table, which looks like "no accounts".
-    expect(screen.getByRole('status').textContent).toBe('Loading accounts…');
+    expect(screen.getByText('Loading accounts…').getAttribute('role')).toBe('status');
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByRole('list', { name: 'Accounts' })).toBeNull();
 
@@ -407,7 +428,7 @@ describe('AccountList', () => {
     expect(alert.textContent).toContain('Too many requests');
     // The notice with the wait, never only the generic message of the error code (#430).
     expect(alert.textContent).not.toContain('Too many requests. Wait a moment and try again.');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText('Loading accounts…')).toBeNull();
     // Read once: a refusal is not retried.
     expect(fake.client.GET.mock.calls.length - callsBefore).toBe(1);
   });

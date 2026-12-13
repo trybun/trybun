@@ -1,6 +1,9 @@
 import { userKindSchema, userStateSchema } from '@trybun/contracts/users';
 import { z } from 'zod';
 
+/** The id of the heading of the Accounts page, which names the list and takes the focus. */
+export const ACCOUNTS_HEADING_ID = 'accounts-title';
+
 /**
  * The URL state of the Accounts page (§18.5): the kind and state filters; an unknown value means
  * no filter. The search text is never part of the URL (§17.2).

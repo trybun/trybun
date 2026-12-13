@@ -2,7 +2,9 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { TicketListItemResponse } from '@trybun/contracts/tickets';
+import { Empty } from '@trybun/ui/components/empty';
 import { EmptyText } from '@trybun/ui/components/empty-text';
+import { TicketIcon } from 'lucide-react';
 import { Heading } from '@trybun/ui/components/heading';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { DATE_TIME } from '@trybun/ui/components/timestamp';
@@ -56,10 +58,21 @@ export function MyTicketsList({
       errorMessage={errorMessage}
       headingLevel={headingLevel}
       empty={
-        <div className="flex flex-col gap-3">
+        // The whole page: an empty list; a small section of the project home: its text
+        // (#719 step 3 decision 7).
+        limit === undefined ? (
+          <Empty
+            icon={TicketIcon}
+            title={t('emptyTitle')}
+            headingLevel={headingLevel}
+            reading
+            action={emptyAction}
+          >
+            {t('emptyDescription')}
+          </Empty>
+        ) : (
           <EmptyText>{t('empty')}</EmptyText>
-          {emptyAction}
-        </div>
+        )
       }
       canLoadMore={limit === undefined}
       loadMoreLabel={t('loadMore')}

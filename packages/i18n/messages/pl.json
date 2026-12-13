@@ -109,10 +109,16 @@
       "archived": "Zarchiwizowane"
     },
     "list": {
-      "emptyActive": "Nie ma jeszcze projektów.",
-      "emptyArchived": "Nie ma zarchiwizowanych projektów.",
       "noRole": "Administrator",
-      "loading": "Wczytywanie projektów…"
+      "loading": "Wczytywanie projektów…",
+      "emptyActive": {
+        "title": "Brak projektów",
+        "description": "Projekt grupuje zgłoszenia jednego produktu lub usługi i zespół, który się nimi zajmuje."
+      },
+      "emptyArchived": {
+        "title": "Brak zarchiwizowanych projektów",
+        "description": "Tu trafiają zarchiwizowane projekty. Każdy można przywrócić z archiwum w jego ustawieniach."
+      }
     },
     "roles": {
       "developer": "Developer",
@@ -153,7 +159,10 @@
     },
     "members": {
       "title": "Członkowie",
-      "empty": "Projekt nie ma jeszcze członków.",
+      "empty": {
+        "title": "Brak członków",
+        "description": "Członkowie zespołu projektu widzą jego zgłoszenia i nad nimi pracują."
+      },
       "loading": "Wczytywanie członków…",
       "roleOf": "Rola: {name}",
       "add": "Dodaj członka",
@@ -227,11 +236,17 @@
       "archived": "Zarchiwizowane"
     },
     "list": {
-      "emptyActive": "Nie ma jeszcze organizacji. Organizacja grupuje użytkowników końcowych firmy klienta, aby widzieli zgłoszenia swojej firmy. Organizacje są opcjonalne.",
-      "emptyArchived": "Brak zarchiwizowanych organizacji.",
       "noDomains": "Brak domen e-mail",
       "memberCount": "Członkowie: {count}",
-      "loading": "Wczytywanie organizacji…"
+      "loading": "Wczytywanie organizacji…",
+      "emptyActive": {
+        "title": "Brak organizacji",
+        "description": "Organizacja grupuje użytkowników końcowych firmy klienta, aby widzieli zgłoszenia swojej firmy. Organizacje są opcjonalne."
+      },
+      "emptyArchived": {
+        "title": "Brak zarchiwizowanych organizacji",
+        "description": "Tu trafiają zarchiwizowane organizacje. Każdą można przywrócić z archiwum na jej stronie."
+      }
     },
     "create": {
       "open": "Nowa organizacja",
@@ -494,7 +509,10 @@
       "project": "Projekt",
       "projectPlaceholder": "Wybierz projekt",
       "projectRequired": "Wybierz projekt.",
-      "noProjects": "Nie możesz jeszcze tworzyć zgłoszeń w żadnym projekcie.",
+      "noProjects": {
+        "title": "Nie możesz jeszcze tworzyć zgłoszeń",
+        "description": "Zgłoszenia tworzy się w projektach, do których należysz. Poproś menedżera projektu o dodanie Cię do zespołu."
+      },
       "type": "Typ",
       "title": "Tytuł",
       "titleRequired": "Wpisz tytuł.",
@@ -580,12 +598,36 @@
         "custom": "Filtr niestandardowy"
       },
       "empty": {
-        "my_open_tickets": "Nie masz przypisanych otwartych zgłoszeń.",
-        "triage": "Żadne zgłoszenie nie czeka na triage.",
-        "critical": "Żadne otwarte zgłoszenie nie jest krytyczne.",
-        "unassigned": "Wszystkie otwarte zgłoszenia są przypisane.",
-        "pending_sharing_approvals": "Żadna prośba o udostępnienie nie czeka na zatwierdzenie.",
-        "custom": "Żadne zgłoszenie nie pasuje do tych filtrów."
+        "my_open_tickets": {
+          "title": "Brak przypisanych do Ciebie otwartych zgłoszeń",
+          "description": "Tu pojawiają się otwarte zgłoszenia, które ktoś przypisze do Ciebie."
+        },
+        "triage": {
+          "title": "Brak zgłoszeń do triage",
+          "description": "Tu trafiają nowe zgłoszenia, które czekają na ocenę i przypisanie."
+        },
+        "critical": {
+          "title": "Brak krytycznych zgłoszeń",
+          "description": "Tu pojawiają się otwarte zgłoszenia o priorytecie krytycznym."
+        },
+        "unassigned": {
+          "title": "Brak nieprzypisanych zgłoszeń",
+          "description": "Tu pojawiają się otwarte zgłoszenia, których nikt jeszcze nie przejął."
+        },
+        "pending_sharing_approvals": {
+          "title": "Brak próśb o udostępnienie",
+          "description": "Tu pojawiają się prośby o udostępnienie zgłoszenia, które czekają na zatwierdzenie."
+        },
+        "showAll": "Pokaż wszystkie zgłoszenia",
+        "noMatch": {
+          "title": "Żadne zgłoszenie nie pasuje do filtrów",
+          "description": "Zmień filtry albo je wyczyść."
+        },
+        "firstUse": {
+          "title": "Brak zgłoszeń",
+          "description": "Tu pojawią się zgłoszenia z Twoich projektów – od klientów i od zespołu."
+        },
+        "newTicket": "Nowe zgłoszenie"
       },
       "loadFailed": "Nie udało się wczytać zgłoszeń.",
       "loading": "Wczytywanie zgłoszeń…",
@@ -817,7 +859,14 @@
       "actions": "Działania",
       "noEmail": "Bez adresu e-mail",
       "actionsOf": "Działania dla: {name}",
-      "empty": "Żadne konto nie pasuje do tych filtrów.",
+      "empty": {
+        "noMatch": {
+          "title": "Żadne konto nie pasuje",
+          "description": "Zmień wyszukiwanie lub filtry albo je wyczyść."
+        },
+        "none": "Brak kont",
+        "clear": "Wyczyść filtry"
+      },
       "loading": "Wczytywanie kont…",
       "deactivate": "Dezaktywuj",
       "reactivate": "Aktywuj ponownie",
@@ -1070,7 +1119,9 @@
       "empty": "Nie masz jeszcze żadnych zgłoszeń.",
       "updated": "Zmienione {time}",
       "loadMore": "Pokaż więcej zgłoszeń",
-      "loading": "Wczytywanie Twoich zgłoszeń…"
+      "loading": "Wczytywanie Twoich zgłoszeń…",
+      "emptyTitle": "Brak zgłoszeń",
+      "emptyDescription": "Tu pojawią się zgłoszenia, które utworzysz, z ich stanem i odpowiedziami zespołu."
     },
     "ticket": {
       "back": "Moje zgłoszenia",

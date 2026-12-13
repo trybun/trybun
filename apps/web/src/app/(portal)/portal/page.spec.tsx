@@ -99,7 +99,9 @@ describe('PortalRootPage', () => {
 
       const html = render(await PortalRootPage());
 
-      expect(html).toContain('You don&#x27;t have access to any project yet');
+      // The one empty state of the portal root, the heading of the page (#719 step 3c).
+      expect(html).toContain('data-slot="empty"');
+      expect(html).toContain('You don&#x27;t have access to any project yet</h1>');
       expect(html.includes('href="/portal/tickets"')).toBe(hasLink);
     },
   );

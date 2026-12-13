@@ -36,16 +36,15 @@ export default async function ProjectsPage({
     queryClient.prefetchQuery(currentUserQueryOptions(client)),
   ]);
   const user = queryClient.getQueryData(currentUserQueryOptions(client).queryKey);
+  // The same action in the header and in the empty Active tab (#719 step 3 decision 4).
+  const createAction = user?.allowedActions.includes('create_project') === true && (
+    <LazyNewProjectDialog />
+  );
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t('title')}
-        actions={
-          user?.allowedActions.includes('create_project') === true && <LazyNewProjectDialog />
-        }
-      />
+      <PageHeader title={t('title')} actions={createAction} />
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <ProjectStateTabs state={state} />
+        <ProjectStateTabs state={state} createAction={createAction} />
       </HydrationBoundary>
     </div>
   );

@@ -223,14 +223,30 @@ describe('OrganizationList', () => {
   });
 
   it.each([
-    ['active', 'Organizations are optional.'],
-    ['archived', 'No archived organizations.'],
-  ] as const)('explains an empty list of %s organizations', (state, text) => {
-    const html = render(<OrganizationList state={state} />, (client) =>
-      client.setQueryData(['organizations', 'list', state], page([])),
+    ['active', '>No organizations</h3>', 'Organizations are optional.'],
+    ['archived', '>No archived organizations</h3>', 'Archived organizations come here.'],
+  ] as const)(
+    'explains an empty list of %s organizations (#719 step 3c)',
+    (state, heading, text) => {
+      const html = render(<OrganizationList state={state} />, (client) =>
+        client.setQueryData(['organizations', 'list', state], page([])),
+      );
+
+      expectInOrder(html, 'data-slot="empty"', heading, text);
+    },
+  );
+
+  it('offers the create action of the page in the empty Active tab only', () => {
+    const action = <button type="button">New organization</button>;
+    const active = render(<OrganizationList state="active" createAction={action} />, (client) =>
+      client.setQueryData(['organizations', 'list', 'active'], page([])),
+    );
+    const archived = render(<OrganizationList state="archived" createAction={action} />, (client) =>
+      client.setQueryData(['organizations', 'list', 'archived'], page([])),
     );
 
-    expect(html).toContain(text);
+    expect(active).toContain('New organization</button>');
+    expect(archived).not.toContain('New organization');
   });
 });
 

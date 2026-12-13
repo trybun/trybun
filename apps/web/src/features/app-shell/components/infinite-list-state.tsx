@@ -42,7 +42,8 @@ type Place =
  *   the focus goes from the button to the first record (as after **Show more**), else to the list,
  *   else to the empty state – or, for a list not on the page, to `fallbackFocus`. What stands
  *   around the list – a heading, its actions, its filters – stays (#719 decisions 7660945091).
- * - **No item** – of those the place shows (`shows`) –: `empty`, e.g. `EmptyText` (`Empty` in step 3c), in place of `children`.
+ * - **No item** – of those the place shows (`shows`) –: `empty`, an `Empty` for a list or view,
+ *   `EmptyText` for a small section (ADR 0021), in place of `children`.
  * - **Records**: `children`. Below them, or below `empty`, `QueryLoadMore` with the error of a later
  *   page, which keeps the records (#434). `loadMoreKey` names what the list shows – a state, a
  *   filter – so a read of the old list never ends in the status of the new one; `loadMoreText`
