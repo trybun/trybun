@@ -486,6 +486,12 @@ describe('TicketList', () => {
       fake.answer('GET /api/v1/projects/{projectId}/members');
       await events.click(within(bar).getByRole('button', { name: 'Try again' }));
       await waitFor(() => expect(within(bar).queryByRole('alert')).toBeNull());
+      // The button is gone with the error: the picker of Assignee takes the focus (#608).
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(bar).getByRole('combobox', { name: 'Assignee' }),
+        ),
+      );
       await events.click(within(bar).getByRole('combobox', { name: 'Assignee' }));
       expect(await screen.findByRole('option', { name: 'Jan' })).toBeDefined();
     });
@@ -498,11 +504,10 @@ describe('TicketList', () => {
         expect(fake.callsTo('GET /api/v1/projects/{projectId}/members').length).toBeGreaterThan(0),
       );
 
-      // The bar keeps its height over the end of the list: its error is hidden below the tablet
-      // breakpoint (jsdom applies no CSS, so the class says it).
-      const inBar = within(bar).getByRole('button', { name: 'Try again' }).parentElement!;
-      expect(inBar.className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'md:flex']));
-      expect(inBar.className.split(' ')).not.toContain('flex');
+      // The bar keeps its height over the end of the list: below the tablet breakpoint it renders
+      // no error – hidden, its pending button would still speak through the announcer.
+      expect(within(bar).queryByRole('button', { name: 'Try again' })).toBeNull();
+      expect(within(bar).queryByRole('alert')).toBeNull();
       await events.click(within(bar).getByRole('button', { name: /^Assignee/ }));
       const sheet = await screen.findByRole('dialog', { name: 'Assignee' });
       const alert = await within(sheet).findByRole('alert');
@@ -617,16 +622,67 @@ describe('TicketList', () => {
     ).toBe(true);
   });
 
-  it('shows the wait and Reload page with the filters of the address for a refused read (#433)', async () => {
-    answerList([]);
+  it('shows the wait and Try again for a refused read, never Reload page (#433, #719)', async () => {
+    answerList([ticket(1)]);
     refuseTickets();
+    const events = userEvent.setup();
     renderInApp(
       <TicketList state={stateOfView('triage')} currentUserId={ME} organizationsExist={false} />,
     );
 
-    // The query string keeps the view and the filters.
-    await expectRateLimitedAlert('/tickets?view=triage');
+    await expectRateLimitedAlert(null);
     expect(screen.queryByRole('table')).toBeNull();
+    // Reload page would drop the filters typed into the page; Try again reads the tickets again,
+    // and the first ticket takes the focus from the button that goes (#608).
+    // jsdom has no layout: the table is what a tablet shows, the cards are hidden.
+    const layout = vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return (this.closest('table') === null ? [] : [new DOMRect()]) as unknown as DOMRectList;
+    });
+    fake.client.GET.mockImplementation(answerRoute);
+    await events.click(screen.getByRole('button', { name: 'Try again' }));
+    const table = await screen.findByRole('table');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(table).getByRole('link', { name: 'Ticket 1' })),
+    );
+    layout.mockRestore();
+  });
+
+  it('keeps the error of new filters over the tickets of the old ones while Try again reads them (#608)', async () => {
+    renderAnnouncer();
+    answerList([ticket(1)]);
+    const events = userEvent.setup();
+    /** The list whose state changes while it stays, as the view picker changes it. */
+    function Views() {
+      const [view, setView] = useState<'my_open_tickets' | 'triage'>('my_open_tickets');
+      return (
+        <>
+          <button type="button" onClick={() => setView('triage')}>
+            Triage
+          </button>
+          <TicketList state={stateOfView(view)} currentUserId={ME} organizationsExist={false} />
+        </>
+      );
+    }
+    renderInApp(<Views />);
+    await screen.findAllByRole('link', { name: 'Ticket 1' });
+
+    refuseTickets();
+    await events.click(screen.getByRole('button', { name: 'Triage' }));
+    const alert = await screen.findByRole('alert');
+    const reply = fake.hold('GET /api/v1/tickets');
+    fake.client.GET.mockImplementation(answerRoute);
+    const tryAgain = screen.getByRole('button', { name: 'Try again' });
+    await events.click(tryAgain);
+
+    // `keepPreviousData` holds the tickets of the old view meanwhile: never shown under the new one.
+    await expectPending(tryAgain, 'Try again', 'Trying again…');
+    expect(screen.getByRole('alert')).toBe(alert);
+    expect(screen.queryByRole('link', { name: 'Ticket 1' })).toBeNull();
+    reply({ data: { items: [ticket(2)], nextCursor: null } });
+    expect(await screen.findAllByRole('link', { name: 'Ticket 2' })).not.toHaveLength(0);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('shows the wait above Show more for a refused later page, without Reload page (#433)', async () => {

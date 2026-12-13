@@ -21,8 +21,7 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { LoadingStatus } from '../../app-shell/components/loading-status.js';
-import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
+import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { ProjectKeyBadge } from '../../projects/components/project-key-badge.js';
 import { projectsQueryOptions } from '../../projects/queries.js';
 import { useUpdateOrganization } from '../mutations.js';
@@ -30,9 +29,10 @@ import { ListRow, RowContent, RowList, RowTitle } from '../../app-shell/componen
 
 /**
  * The projects an organization may access (§7.3): each with Remove, and a picker of the active
- * projects not yet added, both with `manage_projects`. The whole set is sent. While the browser
- * reads the active projects, a status says so in place of the picker; a failed first read shows only
- * its error, never the picker without projects (§18.5, #428).
+ * projects not yet added, both with `manage_projects`. The whole set is sent. The states of the
+ * read of the active projects are those of `InfiniteListState` (§18.2): a status in place of the
+ * picker while it loads, a failed first read with **Try again**, never the picker without projects
+ * (#428).
  */
 export function OrganizationProjects({ organization }: { organization: Organization }) {
   const t = useTranslations('organizations.projects');
@@ -45,10 +45,8 @@ export function OrganizationProjects({ organization }: { organization: Organizat
   // The project whose Remove was pressed: the set that is sent does not name it.
   const [removing, setRemoving] = useState<string | null>(null);
   const canManage = organization.allowedActions.includes('manage_projects');
-  const activeProjects = useInfiniteQuery({
-    ...projectsQueryOptions(browserApiClient, 'active'),
-    enabled: canManage,
-  });
+  const activeProjectsOptions = projectsQueryOptions(browserApiClient, 'active');
+  const activeProjects = useInfiniteQuery({ ...activeProjectsOptions, enabled: canManage });
   const [projectId, setProjectId] = useState<string | null>(null);
   const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
 
@@ -126,75 +124,70 @@ export function OrganizationProjects({ organization }: { organization: Organizat
       )}
       {canManage && projectIds.length < ORGANIZATION_MAX_PROJECTS && (
         <div className="flex flex-col gap-3">
-          {activeProjects.isPending ? (
-            // Never the picker without projects, which looks like "no projects to add" (#428).
-            <LoadingStatus fetchStatus={activeProjects.fetchStatus}>{t('loading')}</LoadingStatus>
-          ) : activeProjects.isLoadingError ? null : activeProjects.isSuccess &&
-            candidates.length === 0 &&
-            !activeProjects.hasNextPage ? (
-            <EmptyText ref={setPicker}>{t('noCandidates')}</EmptyText>
-          ) : (
-            <div className="flex flex-col gap-3 md:flex-row md:items-end">
-              <Field className="md:flex-1">
-                <FieldLabel>{t('project')}</FieldLabel>
-                <Select
-                  items={candidates.map((project) => ({
-                    value: project.id,
-                    label: `${project.name} (${project.key})`,
-                  }))}
-                  value={chosen === undefined ? null : chosen.id}
-                  onValueChange={(value) => setProjectId(value)}
-                >
-                  <SelectTrigger ref={setPicker} className="w-full">
-                    <SelectValue placeholder={t('choose')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {candidates.map((project) => (
-                      <SelectItem key={project.id} value={project.id}>
-                        {project.name} (<Identifier>{project.key}</Identifier>)
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Button
-                className="w-full md:w-fit"
-                disabled={chosen === undefined || removeProject.isPending}
-                pending={addProject.isPending}
-                pendingMessage={t('adding')}
-                onClick={() => {
-                  if (chosen !== undefined) {
-                    change(
-                      addProject,
-                      [...projectIds, chosen.id],
-                      t('added', { name: chosen.name }),
-                      () => setProjectId(null),
-                    );
-                  }
-                }}
-              >
-                <PlusIcon aria-hidden />
-                {t('add')}
-              </Button>
-            </div>
-          )}
-          {/* No `list`: the pages fill the options of the picker above, which is closed. The focus
-              stays on the button and the status says how many projects the picker gained; the
-              last page leaves the focus on the picker. */}
-          <QueryLoadMore
-            error={activeProjects.isError ? activeProjects.error : null}
-            errorMessage={errorMessage(activeProjects.error)}
+          {/* No `list`: the pages fill the options of the picker, which is closed. The focus stays
+              on **Show more** and the status says how many projects the picker gained; the last
+              page – or a first read that succeeds after **Try again** – leaves the focus on the
+              picker, or the text that stands in for it. */}
+          <InfiniteListState
+            query={activeProjects}
+            queryKey={activeProjectsOptions.queryKey}
+            loadingText={t('loading')}
+            errorMessage={errorMessage}
             headingLevel={4}
-            offersReload={activeProjects.isLoadingError}
-            isFetching={activeProjects.isFetching}
-            isFetchingNextPage={activeProjects.isFetchingNextPage}
-            isPaused={activeProjects.isPaused}
-            hasNextPage={activeProjects.hasNextPage}
-            onLoadMore={() => activeProjects.fetchNextPage()}
+            loadMoreLabel={t('loadMore')}
             itemCount={candidates.length}
             fallbackFocus={picker}
-            label={t('loadMore')}
-          />
+          >
+            {() =>
+              candidates.length === 0 && !activeProjects.hasNextPage ? (
+                <EmptyText ref={setPicker}>{t('noCandidates')}</EmptyText>
+              ) : (
+                <div className="flex flex-col gap-3 md:flex-row md:items-end">
+                  <Field className="md:flex-1">
+                    <FieldLabel>{t('project')}</FieldLabel>
+                    <Select
+                      items={candidates.map((project) => ({
+                        value: project.id,
+                        label: `${project.name} (${project.key})`,
+                      }))}
+                      value={chosen === undefined ? null : chosen.id}
+                      onValueChange={(value) => setProjectId(value)}
+                    >
+                      <SelectTrigger ref={setPicker} className="w-full">
+                        <SelectValue placeholder={t('choose')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {candidates.map((project) => (
+                          <SelectItem key={project.id} value={project.id}>
+                            {project.name} (<Identifier>{project.key}</Identifier>)
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Button
+                    className="w-full md:w-fit"
+                    disabled={chosen === undefined || removeProject.isPending}
+                    pending={addProject.isPending}
+                    pendingMessage={t('adding')}
+                    onClick={() => {
+                      if (chosen !== undefined) {
+                        change(
+                          addProject,
+                          [...projectIds, chosen.id],
+                          t('added', { name: chosen.name }),
+                          () => setProjectId(null),
+                        );
+                      }
+                    }}
+                  >
+                    <PlusIcon aria-hidden />
+                    {t('add')}
+                  </Button>
+                </div>
+              )
+            }
+          </InfiniteListState>
         </div>
       )}
     </Section>

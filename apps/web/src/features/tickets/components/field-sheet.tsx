@@ -11,7 +11,7 @@ import { Field, FieldLabel, FieldTitle } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { RadioGroup, RadioGroupItem } from '@trybun/ui/components/radio-group';
 import { Text } from '@trybun/ui/components/text';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type ReactNode, type Ref } from 'react';
 
 /** A choice of a field picker: the value it sets and its label. */
 export interface PickerOption {
@@ -45,8 +45,10 @@ export function FieldSheet({
   value,
   groups,
   search,
+  searchRef,
   empty,
   alert,
+  bodyRef,
   onValueChange,
   onClose,
 }: {
@@ -55,10 +57,14 @@ export function FieldSheet({
   value: string | null;
   groups: PickerGroup[];
   search?: PickerSearch;
+  /** The input of the search, e.g. what takes the focus when the choices have been read again. */
+  searchRef?: Ref<HTMLInputElement>;
   /** Shown when no group has a choice, e.g. no person matches the search. */
   empty?: ReactNode;
   /** Shown below the choices, e.g. the error of the read of the people with **Try again**. */
   alert?: ReactNode;
+  /** The body of the sheet, where the choices are, e.g. for the focus once they have been read. */
+  bodyRef?: Ref<HTMLDivElement>;
   onValueChange: (value: string) => void;
   onClose: () => void;
 }) {
@@ -77,11 +83,12 @@ export function FieldSheet({
           <DrawerTitle>{title}</DrawerTitle>
           {description !== undefined && <DrawerDescription>{description}</DrawerDescription>}
         </DrawerHeader>
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pb-4">
+        <div ref={bodyRef} className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pb-4">
           {search !== undefined && (
             <Field>
               <FieldLabel>{search.label}</FieldLabel>
               <Input
+                ref={searchRef}
                 type="search"
                 value={search.value}
                 maxLength={search.maxLength}

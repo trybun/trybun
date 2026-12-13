@@ -36,7 +36,8 @@
     "reload": "Odśwież stronę"
   },
   "queryError": {
-    "tryAgain": "Spróbuj ponownie"
+    "tryAgain": "Spróbuj ponownie",
+    "retrying": "Ponawianie próby…"
   },
   "errorPage": {
     "title": "Coś poszło nie tak",

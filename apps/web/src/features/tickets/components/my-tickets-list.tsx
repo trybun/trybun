@@ -11,9 +11,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useRef, type ReactNode } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { LoadingStatus } from '../../app-shell/components/loading-status.js';
-import { QueryErrorAlert } from '../../app-shell/components/query-error-alert.js';
-import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
+import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { portalTicketHref } from '../../portal/hrefs.js';
 import { myTicketsQueryOptions } from '../queries.js';
 import { StatusBadge } from './status-badge.js';
@@ -29,8 +27,8 @@ import {
  * "My tickets" (§5.7, Q10): the tickets the person requested, those awaiting their reply first
  * under their own heading, then the others, the most recently updated first. Across projects each
  * item names its project. `limit` shows only the first items, e.g. on the project home, which links
- * to the whole list instead of loading more. While the browser reads them, a status says so in
- * their place (§18.5, #428).
+ * to the whole list instead of loading more. Its states – loading, a failed first read with **Try
+ * again**, empty – are those of `InfiniteListState` (§18.2).
  */
 export function MyTicketsList({
   projectId,
@@ -48,65 +46,53 @@ export function MyTicketsList({
   const t = useTranslations('portal.myTickets');
   const errorMessage = useErrorMessage();
   const list = useRef<HTMLDivElement>(null);
-  const tickets = useInfiniteQuery(myTicketsQueryOptions(browserApiClient, { projectId, limit }));
-  // Only a failure of the first read replaces the rows; a failed **Show more** keeps them (#434).
-  if (tickets.isLoadingError) {
-    return (
-      <QueryErrorAlert
-        error={tickets.error}
-        message={errorMessage(tickets.error)}
-        headingLevel={headingLevel}
-      />
-    );
-  }
-  if (tickets.isPending) {
-    // Never the empty list or the empty state, which look like "no tickets" (#428).
-    return <LoadingStatus fetchStatus={tickets.fetchStatus}>{t('loading')}</LoadingStatus>;
-  }
-  const items = tickets.data.pages.flatMap((page) => page.items);
-  if (items.length === 0) {
-    return (
-      <div className="flex flex-col gap-3">
-        <EmptyText>{t('empty')}</EmptyText>
-        {emptyAction}
-      </div>
-    );
-  }
-  const awaiting = items.filter((ticket) => ticket.publicStatus === 'awaiting_reply');
-  const others = items.filter((ticket) => ticket.publicStatus !== 'awaiting_reply');
+  const options = myTicketsQueryOptions(browserApiClient, { projectId, limit });
+  const tickets = useInfiniteQuery(options);
   return (
-    <div ref={list} className="flex flex-col gap-6">
-      {awaiting.length > 0 && (
-        <TicketGroup
-          heading={t('awaitingHeading')}
-          tickets={awaiting}
-          showsProject={projectId === undefined}
-          headingLevel={headingLevel}
-          isHighlighted
-        />
-      )}
-      {others.length > 0 && (
-        <TicketGroup
-          heading={awaiting.length > 0 ? t('otherHeading') : undefined}
-          tickets={others}
-          showsProject={projectId === undefined}
-          headingLevel={headingLevel}
-        />
-      )}
-      {/* A new page can fill both groups: the focus goes to its first ticket on the page. */}
-      <QueryLoadMore
-        error={tickets.isError ? tickets.error : null}
-        errorMessage={errorMessage(tickets.error)}
-        headingLevel={headingLevel}
-        isFetching={tickets.isFetching}
-        isFetchingNextPage={tickets.isFetchingNextPage}
-        isPaused={tickets.isPaused}
-        hasNextPage={limit === undefined && tickets.hasNextPage}
-        onLoadMore={() => tickets.fetchNextPage()}
-        label={t('loadMore')}
-        list={list}
-      />
-    </div>
+    <InfiniteListState
+      query={tickets}
+      queryKey={options.queryKey}
+      loadingText={t('loading')}
+      errorMessage={errorMessage}
+      headingLevel={headingLevel}
+      empty={
+        <div className="flex flex-col gap-3">
+          <EmptyText>{t('empty')}</EmptyText>
+          {emptyAction}
+        </div>
+      }
+      canLoadMore={limit === undefined}
+      loadMoreLabel={t('loadMore')}
+      list={list}
+      className="flex flex-col gap-6"
+    >
+      {(items) => {
+        const awaiting = items.filter((ticket) => ticket.publicStatus === 'awaiting_reply');
+        const others = items.filter((ticket) => ticket.publicStatus !== 'awaiting_reply');
+        // A new page can fill both groups: the focus goes to its first ticket on the page.
+        return (
+          <div ref={list} className="flex flex-col gap-6">
+            {awaiting.length > 0 && (
+              <TicketGroup
+                heading={t('awaitingHeading')}
+                tickets={awaiting}
+                showsProject={projectId === undefined}
+                headingLevel={headingLevel}
+                isHighlighted
+              />
+            )}
+            {others.length > 0 && (
+              <TicketGroup
+                heading={awaiting.length > 0 ? t('otherHeading') : undefined}
+                tickets={others}
+                showsProject={projectId === undefined}
+                headingLevel={headingLevel}
+              />
+            )}
+          </div>
+        );
+      }}
+    </InfiniteListState>
   );
 }
 

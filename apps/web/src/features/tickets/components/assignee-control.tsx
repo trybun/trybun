@@ -18,10 +18,11 @@ import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-qu
 import { cn } from '@trybun/ui/lib/utils';
 import { ChevronDownIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useDeferredValue, useState, type Ref } from 'react';
+import { useDeferredValue, useRef, useState, type Ref } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
+import { useQueryRetry } from '../../app-shell/use-query-retry.js';
 import { currentUserQueryOptions } from '../../users/queries.js';
 import { useIsTicketChanging } from '../mutations.js';
 import { assignableMembersQueryOptions } from '../queries.js';
@@ -151,13 +152,22 @@ export function AssigneePicker({
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search.trim());
+  const membersOptions = assignableMembersQueryOptions(browserApiClient, projectId, deferredSearch);
   const members = useQuery({
-    ...assignableMembersQueryOptions(browserApiClient, projectId, deferredSearch),
+    ...membersOptions,
     // Only once the deferred search has caught up: on opening, the first render still holds the
     // search of the last opening, whose failed read would be sent again (#471).
     enabled: isOpen && deferredSearch === search.trim(),
   });
   const people = members.data?.items.map(({ user }) => user) ?? [];
+  const peopleRead = useQueryRetry(members, membersOptions.queryKey);
+  // What takes the focus when the people have been read again (`readError`).
+  const picker = useRef<HTMLDivElement>(null);
+  const sheetSearch = useRef<HTMLInputElement>(null);
+  const peopleFocus = () =>
+    isSheet
+      ? sheetSearch.current
+      : picker.current?.querySelector<HTMLElement>('[data-slot="combobox-input"]');
   const isAssignable = people.some((person) => person.id === me);
   const choices: PickerOption[] = [
     ...(isAssignable && me !== undefined ? [{ value: me, label: t('view.assignToMe') }] : []),
@@ -184,15 +194,17 @@ export function AssigneePicker({
   };
   const label = t('view.fields.assignee');
   // A refusal says when to try again; **Try again** reads the people again, so it offers no
-  // **Reload page**, which would close the picker (§18.5). The alert is gone while they are read
-  // again, so a second failure is announced again; the button stays, keeping the focus.
+  // **Reload page**, which would close the picker (§18.5). People who are read take the button
+  // away: the input of the picker – the search of the bottom sheet – takes the focus.
   const readError = (level: 2 | 3, className?: string) =>
-    members.isError && (
+    peopleRead.error !== null && (
       <QueryErrorRetry
-        error={members.error}
+        error={peopleRead.error}
         isFetching={members.isFetching}
-        onRetry={() => void members.refetch()}
-        message={errorMessage(members.error)}
+        isPaused={members.isPaused}
+        onRetry={peopleRead.retry}
+        successFocus={peopleFocus}
+        message={errorMessage(peopleRead.error)}
         headingLevel={level}
         size="sm"
         className={className}
@@ -224,6 +236,7 @@ export function AssigneePicker({
             title={label}
             value={selected.value}
             groups={[{ label: '', options: members.isPending ? [] : choices }]}
+            searchRef={sheetSearch}
             search={{
               label: t('view.searchPeople'),
               value: search,
@@ -246,7 +259,7 @@ export function AssigneePicker({
   // The list of a combobox is no stop of Tab, which closes it (WAI-ARIA APG), so the error and
   // **Try again** follow the input outside it, and the list only says that the people are missing.
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={picker} className="flex flex-col gap-2">
       <Combobox
         items={choices}
         value={selected}
@@ -284,8 +297,9 @@ export function AssigneePicker({
           maxLength={LIST_SEARCH_QUERY_MAX_LENGTH}
         />
         <ComboboxContent>
-          {/* Mounted in every state, so its text is announced; empty after an error (#303). */}
-          <ComboboxEmpty>{members.isError ? '' : t('view.noPeople')}</ComboboxEmpty>
+          {/* Mounted in every state, so its text is announced; empty after an error and while
+           **Try again** reads the people again (#303, #608). */}
+          <ComboboxEmpty>{peopleRead.error !== null ? '' : t('view.noPeople')}</ComboboxEmpty>
           <ComboboxList aria-label={t('view.people')}>
             {(choice: PickerOption) => (
               <ComboboxItem key={choice.value} value={choice}>
@@ -295,7 +309,9 @@ export function AssigneePicker({
           </ComboboxList>
           {/* A polite live region, filled while the read failed: the rest of the page may be
               hidden from assistive technologies while the list is open. */}
-          <ComboboxStatus>{members.isError ? t('view.peopleLoadFailed') : ''}</ComboboxStatus>
+          <ComboboxStatus>
+            {peopleRead.error !== null ? t('view.peopleLoadFailed') : ''}
+          </ComboboxStatus>
         </ComboboxContent>
       </Combobox>
       {readError(headingLevel)}

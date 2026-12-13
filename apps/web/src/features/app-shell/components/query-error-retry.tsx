@@ -1,25 +1,63 @@
 'use client';
 
 import { Button } from '@trybun/ui/components/button';
+import { announce } from '@trybun/ui/lib/announce';
+import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { QueryErrorAlert } from './query-error-alert.js';
 import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
 
 /**
  * A failed read that its own place reads again (§18.5): the error as `QueryErrorAlert` and a
- * button that tries again. It is for a read inside something a reload of the page would close or
- * drop – a dialog, a picker, a selection – so the alert offers no **Reload page**. The alert is
- * gone while the read runs again (`isFetching`), so a second failure is announced again; the
- * button stays, keeping the focus. The column starts at the left; `className` changes the
- * alignment and the spacing of the place. The feature passes `message`, as the texts of `errors`
- * are provided by the layouts of the features; **Try again** is the component's own text, provided
- * on every route that provides the texts of `QueryErrorAlert` (`lib/i18n/messages.ts`).
+ * **Try again** button. It is for a read inside something a reload of the page would close or drop
+ * – a dialog, a picker, a selection, the first page of a list (`InfiniteListState`) – so the alert
+ * offers no **Reload page**. The place renders it only while the read has failed.
+ *
+ * - While the read runs again (`isFetching`, or `isPaused` while it waits for the network) the
+ *   alert stays and the button is a pending `Button`: it keeps its label and the focus, takes no
+ *   press – so a second click never cancels and restarts the read (`refetch()` cancels the read
+ *   under way by default) – and the announcer of the page says "Trying again…", or that loading
+ *   resumes with the connection (#608). A read in the background makes it pending too, as a press
+ *   would cancel that read.
+ * - A read that fails again with the same text leaves the alert as it was, which assistive
+ *   technologies do not announce again (MDN, alert role; w3c/aria#671), so its text – heading and
+ *   paragraphs as sentences – is said through the announcer of the page, which repeats an identical
+ *   message (`announce()`, #719 decisions 7660945091). An alert whose text changed announces
+ *   itself, so nothing is said twice.
+ * - A read that succeeds removes the place, the button with it: when the button had the focus,
+ *   `successFocus` names what takes it – the first record of a list, the input of a picker, the
+ *   field a dialog has read –, so the focus never drops to the document (GitLab Pajamas, Primer
+ *   Loading).
+ *
+ * The column starts at the left; `className` changes the alignment and the spacing of the place.
+ * The feature passes `message`, as the texts of `errors` are provided by the layouts of the
+ * features; **Try again** and its pending message are the component's own texts, provided on every
+ * route that provides the texts of `QueryErrorAlert` (`lib/i18n/messages.ts`).
  */
+/**
+ * The text of the alert as a screen reader says it: its heading and paragraphs as sentences, so a
+ * refusal is never "Too many requestsYou have sent…".
+ */
+function spokenText(alert: HTMLElement | null): string | undefined {
+  if (alert === null) {
+    return undefined;
+  }
+  const blocks = [...alert.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6, p')]
+    .map((block) => block.textContent?.trim() ?? '')
+    .filter((text) => text !== '');
+  return blocks.length === 0
+    ? (alert.textContent ?? undefined)
+    : blocks.map((text) => (/[.!?…]$/.test(text) ? text : `${text}.`)).join(' ');
+}
+
 export function QueryErrorRetry({
   error,
   isFetching,
+  isPaused = false,
   onRetry,
+  successFocus,
   message,
   headingLevel,
   size,
@@ -27,7 +65,11 @@ export function QueryErrorRetry({
 }: {
   error: Error;
   isFetching: boolean;
+  /** The read waits for the network (`isPaused` of the query). */
+  isPaused?: boolean;
   onRetry: () => void;
+  /** What takes the focus from the button when the read succeeds and the place goes. */
+  successFocus: () => HTMLElement | null | undefined;
   /** The text of a failure other than a refusal. */
   message: string;
   headingLevel: RateLimitedHeadingLevel;
@@ -35,17 +77,84 @@ export function QueryErrorRetry({
   className?: string;
 }) {
   const t = useTranslations('queryError');
+  const tShell = useTranslations('appShell');
+  const isReading = isFetching || isPaused;
+  const alert = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  // A press counts until its read has ended: a fast read can start and end within one update of
+  // the query, with no render that shows it under way (as for **Show more**, #677).
+  const pressed = useRef(false);
+
+  // A read that ended while the place stays has failed again – one under way in a render, or a
+  // pressed one that brought another error. An alert whose text stays is not announced again, so it
+  // is said once more; one whose text changed – another error, another wait – announces itself.
+  const wasReading = useRef(isReading);
+  const lastError = useRef(error);
+  const lastText = useRef<string | null>(null);
+  useEffect(() => {
+    const text = spokenText(alert.current) ?? message;
+    const hasFailedAgain =
+      !isReading && (wasReading.current || (pressed.current && error !== lastError.current));
+    if (hasFailedAgain) {
+      pressed.current = false;
+      if (text === lastText.current) {
+        announce(text);
+      }
+    }
+    if (!isReading) {
+      lastText.current = text;
+    }
+    wasReading.current = isReading;
+    lastError.current = error;
+  }, [isReading, error, message]);
+
+  // The place goes when its read succeeds. The cleanup of a layout effect runs before React
+  // removes the button, so it still tells whether the button has the focus; the target is
+  // rendered by the same commit, so the focus moves once the commit has ended.
+  const isReadingNow = useRef(isReading);
+  const target = useRef(successFocus);
+  useLayoutEffect(() => {
+    isReadingNow.current = isReading;
+    target.current = successFocus;
+  });
+  useLayoutEffect(() => {
+    const element = button.current;
+    return () => {
+      const isRead = isReadingNow.current || pressed.current;
+      if (isRead && element !== null && document.activeElement === element) {
+        queueMicrotask(() => {
+          const next = target.current();
+          if (next !== null && next !== undefined && next.isConnected) {
+            moveFocusTo(next);
+          }
+        });
+      }
+    };
+  }, []);
+
   return (
     <div className={cn('flex flex-col items-start gap-2', className)}>
-      {!isFetching && (
+      <div ref={alert} className="contents">
         <QueryErrorAlert
           error={error}
           message={message}
           headingLevel={headingLevel}
           offersReload={false}
         />
-      )}
-      <Button type="button" variant="outline" size={size} onClick={onRetry}>
+      </div>
+      <Button
+        ref={button}
+        type="button"
+        variant="outline"
+        size={size}
+        pending={isReading}
+        pendingMessage={isPaused ? tShell('waitingForConnection') : t('retrying')}
+        onClick={() => {
+          pressed.current = true;
+          onRetry();
+        }}
+      >
         {t('tryAgain')}
       </Button>
     </div>

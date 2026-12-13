@@ -26,6 +26,7 @@ import { browserApiClient } from '../../../lib/api-client/browser-api-client.js'
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
+import { useQueryRetry } from '../../app-shell/use-query-retry.js';
 import { useChangeTicketStatus } from '../mutations.js';
 import { projectTicketQueryOptions } from '../queries.js';
 
@@ -68,10 +69,9 @@ export function DuplicateDialog({
   const input = useRef<HTMLInputElement>(null);
   const identifier = useDeferredValue(identifierOf(text, ticket.project.key));
   const isIdentifier = ticketIdentifierSchema.safeParse(identifier).success;
-  const original = useQuery({
-    ...projectTicketQueryOptions(browserApiClient, ticket.projectId, identifier),
-    enabled: isIdentifier,
-  });
+  const originalOptions = projectTicketQueryOptions(browserApiClient, ticket.projectId, identifier);
+  const original = useQuery({ ...originalOptions, enabled: isIdentifier });
+  const originalRead = useQueryRetry(original, originalOptions.queryKey);
   const found = isIdentifier ? original.data : undefined;
   const isNotFound = isIdentifier && original.isSuccess && original.data === null;
   const fieldError =
@@ -149,16 +149,18 @@ export function DuplicateDialog({
             )}
             <FieldError errors={[fieldError === undefined ? undefined : { message: fieldError }]} />
           </Field>
-          {isIdentifier && original.isError && (
+          {isIdentifier && originalRead.error !== null && (
             // A refusal says when to try again, `h3` under the `h2` title of the dialog; **Try
             // again** looks the original up again, so it offers no **Reload page**, which would
-            // close the dialog (§18.5). The alert is gone while it is read again, so a second
-            // failure is announced again.
+            // close the dialog (§18.5). An original that is found takes the button away: the
+            // input, which it describes, takes the focus.
             <QueryErrorRetry
-              error={original.error}
+              error={originalRead.error}
               isFetching={original.isFetching}
-              onRetry={() => void original.refetch()}
-              message={errorMessage(original.error)}
+              isPaused={original.isPaused}
+              onRetry={originalRead.retry}
+              successFocus={() => input.current}
+              message={errorMessage(originalRead.error)}
               headingLevel={3}
             />
           )}

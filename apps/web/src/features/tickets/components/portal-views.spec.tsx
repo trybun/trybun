@@ -187,13 +187,14 @@ describe('MyTicketsList', () => {
     [undefined, 2],
     [3, 3],
   ] as const)(
-    'shows the wait and Reload page for a refused read at heading level %s (#433)',
+    'shows the wait and Try again for a refused read at heading level %s, never Reload page (#433, #719)',
     async (headingLevel, level) => {
       refuse('/api/v1/tickets');
       renderInApp(<MyTicketsList {...(headingLevel === undefined ? {} : { headingLevel })} />);
 
       // At the level of the headings of its groups, in their place.
-      await expectRateLimitedAlert(level, '/portal');
+      await expectRateLimitedAlert(level, null);
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
     },
   );
 });
@@ -285,12 +286,13 @@ describe('when a read is refused with 429 (#433)', () => {
     expect(screen.getByText('Wrong VAT rate')).toBeDefined();
   });
 
-  it('shows the wait and Reload page in place of the projects of the portal', async () => {
+  it('shows the wait and Try again in place of the projects of the portal, never Reload page (#719)', async () => {
     refuse('/api/v1/projects');
     renderInApp(<PortalProjectList />);
 
     // `h2` under the `h1` of the portal.
-    await expectRateLimitedAlert(2, '/portal');
+    await expectRateLimitedAlert(2, null);
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
   it('shows the wait above Show more of the projects, without Reload page', async () => {

@@ -414,6 +414,29 @@ describe('the duplicate dialog', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('keeps the alert and a pending Try again while it looks the original up again (#608)', async () => {
+    renderAnnouncer();
+    answer(ticketResponse());
+    renderView();
+
+    const user = await chooseStatus('Duplicate');
+    const dialog = await screen.findByRole('dialog', { name: 'Mark ERP-12 as a duplicate' });
+    fake.refuse('GET /api/v1/tickets');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Original ticket' }), '7');
+    const alert = await within(dialog).findByRole('alert');
+    const reply = fake.hold('GET /api/v1/tickets');
+    fake.answer('GET /api/v1/tickets');
+    const tryAgain = within(dialog).getByRole('button', { name: 'Try again' });
+    await user.click(tryAgain);
+
+    // TanStack Query clears the error as it reads again: the alert and the button stay anyway.
+    await expectPending(tryAgain, 'Try again', 'Trying again…');
+    expect(within(dialog).getByRole('alert')).toBe(alert);
+    reply({ data: { items: [ORIGINAL], nextCursor: null } });
+    expect(await within(dialog).findByText('ERP-7 · Totals are rounded twice')).toBeDefined();
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+  });
+
   it('says when to try again a refused lookup of the original, and looks it up again (#471)', async () => {
     answer(ticketResponse());
     renderView();
@@ -436,6 +459,13 @@ describe('the duplicate dialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Mark as duplicate' })).toHaveProperty(
       'disabled',
       false,
+    );
+    // The button is gone with the error: the input, which the original now describes, takes the
+    // focus (#608).
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(dialog).getByRole('textbox', { name: 'Original ticket' }),
+      ),
     );
   });
 
