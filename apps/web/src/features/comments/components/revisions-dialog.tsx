@@ -18,7 +18,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
+import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
 import { useMentionedPeople } from '../use-mentioned-people.js';
 import { usePersonName } from '../../users/components/person-name.js';
@@ -28,7 +28,9 @@ export type RevisedText = { commentId: string } | { ticketId: string };
 
 /**
  * The edit history of a text (§6.1, S1-12 Q3): its earlier versions, newest first, each with the
- * person who wrote it and when, rendered as Markdown. A bottom sheet on phones (§18.6).
+ * person who wrote it and when, rendered as Markdown. A bottom sheet on phones (§18.6). Its loading
+ * status and its error with **Try again** stand in the dialog, which a reload would close (#620,
+ * #719 step 3b); a successful **Try again** takes the focus to the first version.
  */
 export function RevisionsDialog({
   text,
@@ -47,12 +49,11 @@ export function RevisionsDialog({
   const list = useRef<HTMLOListElement>(null);
   const format = useFormatter();
   const errorMessage = useErrorMessage();
-  const revisions = useInfiniteQuery(
+  const options =
     'commentId' in text
       ? commentRevisionsQueryOptions(browserApiClient, text.commentId)
-      : descriptionRevisionsQueryOptions(browserApiClient, text.ticketId),
-  );
-  const items = revisions.data?.pages.flatMap((page) => page.items) ?? [];
+      : descriptionRevisionsQueryOptions(browserApiClient, text.ticketId);
+  const revisions = useInfiniteQuery(options);
   return (
     <Dialog
       defaultOpen
@@ -67,42 +68,41 @@ export function RevisionsDialog({
           <DialogTitle>{t('history.title')}</DialogTitle>
           <DialogDescription>{t('history.description')}</DialogDescription>
         </DialogHeader>
-        {/* The padding keeps the focus indicator of a version inside the scrolling list. */}
-        <ol ref={list} className="-m-1 flex max-h-96 flex-col gap-4 overflow-y-auto p-1">
-          {items.map((revision) => (
-            <li key={revision.id} className="flex flex-col gap-1 border-b border-border pb-3">
-              <Text
-                render={<span />}
-                className="self-start text-muted-foreground"
-                {...loadMoreItem(revision.id)}
-              >
-                {t('history.writtenBy', {
-                  person: personName(revision.author),
-                  time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
-                })}
-              </Text>
-              <RevisionBody
-                body={revision.body}
-                size={size}
-                mentions={revision.mentions}
-                imageIds={imageIds}
-              />
-            </li>
-          ))}
-        </ol>
-        {revisions.isSuccess && items.length === 0 && <EmptyText>{t('history.empty')}</EmptyText>}
-        <QueryLoadMore
-          error={revisions.isError ? revisions.error : null}
-          errorMessage={errorMessage(revisions.error)}
+        <InfiniteListState
+          query={revisions}
+          queryKey={options.queryKey}
+          loadingText={t('history.loading')}
+          errorMessage={errorMessage}
           headingLevel={3}
-          offersReload={revisions.isLoadingError}
-          isFetching={revisions.isFetching}
-          isFetchingNextPage={revisions.isFetchingNextPage}
-          isPaused={revisions.isPaused}
-          hasNextPage={revisions.hasNextPage}
-          onLoadMore={() => revisions.fetchNextPage()}
+          empty={<EmptyText>{t('history.empty')}</EmptyText>}
           list={list}
-        />
+        >
+          {(items) => (
+            // The padding keeps the focus indicator of a version inside the scrolling list.
+            <ol ref={list} className="-m-1 flex max-h-96 flex-col gap-4 overflow-y-auto p-1">
+              {items.map((revision) => (
+                <li key={revision.id} className="flex flex-col gap-1 border-b border-border pb-3">
+                  <Text
+                    render={<span />}
+                    className="self-start text-muted-foreground"
+                    {...loadMoreItem(revision.id)}
+                  >
+                    {t('history.writtenBy', {
+                      person: personName(revision.author),
+                      time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
+                    })}
+                  </Text>
+                  <RevisionBody
+                    body={revision.body}
+                    size={size}
+                    mentions={revision.mentions}
+                    imageIds={imageIds}
+                  />
+                </li>
+              ))}
+            </ol>
+          )}
+        </InfiniteListState>
       </DialogContent>
     </Dialog>
   );

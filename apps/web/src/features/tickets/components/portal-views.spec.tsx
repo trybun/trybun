@@ -183,6 +183,23 @@ describe('MyTicketsList', () => {
     });
   });
 
+  it('offers Try again with the first tickets when their read again fails, though it offers no Show more (#620)', async () => {
+    fake.on('GET /api/v1/tickets', { data: { items: [ticket()], nextCursor: 'next' } });
+    const { client } = renderInApp(<MyTicketsList projectId={PROJECT.id} limit={10} />);
+    await screen.findByText('Wrong VAT rate');
+
+    fake.on('GET /api/v1/tickets', { status: 500, error: {} });
+    await client.invalidateQueries({ queryKey: ['tickets'] });
+
+    expect(
+      await screen.findByText('The list could not be refreshed. It may be out of date.'),
+    ).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('Wrong VAT rate')).toBeDefined();
+  });
+
   it.each([
     [undefined, 2],
     [3, 3],

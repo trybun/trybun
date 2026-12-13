@@ -2,7 +2,7 @@
 
 import type { InfiniteData, QueryKey, UseInfiniteQueryResult } from '@tanstack/react-query';
 import { shownItems } from '@trybun/ui/lib/load-more-item';
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useQueryRetry } from '../use-query-retry.js';
 import { LoadingStatus } from './loading-status.js';
 import { QueryErrorRetry } from './query-error-retry.js';
@@ -44,11 +44,16 @@ type Place =
  *   around the list – a heading, its actions, its filters – stays (#719 decisions 7660945091).
  * - **No item** – of those the place shows (`shows`) –: `empty`, e.g. `EmptyText` (`Empty` in step 3c), in place of `children`.
  * - **Records**: `children`. Below them, or below `empty`, `QueryLoadMore` with the error of a later
- *   page or of a read again of the loaded pages, which keeps the records (#434) – a refused read
- *   again of an empty list shows its error there too. `loadMoreKey` names what the list
- *   shows – a state, a filter – so a read of the old list never ends in the status of the new one.
- *   `canLoadMore={false}` shows the first page only, e.g. on the project home, which links to the
- *   whole list instead.
+ *   page, which keeps the records (#434). `loadMoreKey` names what the list shows – a state, a
+ *   filter – so a read of the old list never ends in the status of the new one; `loadMoreText`
+ *   stands above **Show more**, e.g. why every page is needed. `canLoadMore={false}` shows the
+ *   first page only, e.g. on the project home, which links to the whole list instead.
+ * - **A read again of the loaded pages failed** (`isRefetchError` – in the background, on focus,
+ *   after a change): the records stay, and above them `QueryErrorRetry` with `isStale` says that
+ *   the list could not be refreshed and may be out of date, with **Try again** – also where
+ *   **Show more** is not offered, a list read to its end or one with `canLoadMore={false}` (#620,
+ *   #719 step 3b decisions 7672047508, ADR 0020). A successful **Try again** moves the focus to the
+ *   first record, else to the empty state.
  *
  * It renders no element of its own around a state, so the place keeps its layout; `className`
  * puts the records (or `empty`) and **Show more** in a column of their own, e.g.
@@ -65,6 +70,7 @@ export function InfiniteListState<Item>({
   canLoadMore = true,
   loadMoreKey,
   loadMoreLabel,
+  loadMoreText,
   className,
   list,
   itemCount,
@@ -86,12 +92,23 @@ export function InfiniteListState<Item>({
   loadMoreKey?: string;
   /** Replaces "Show more", e.g. with a noun. */
   loadMoreLabel?: ReactNode;
+  /** Stands above **Show more** while it is offered, e.g. why every page is needed. */
+  loadMoreText?: ReactNode;
   /** The classes of an element around the records and **Show more**; none without it. */
   className?: string;
   children: (items: Item[]) => ReactNode;
 } & Place) {
   const emptyState = useRef<HTMLDivElement>(null);
   const firstRead = useQueryRetry(query, queryKey);
+  const failure = useSettledFailure(query);
+  // After **Try again**: the first record, else the list, else the text of the empty state, which
+  // says why there is nothing, never its wrapper – or, for a list not on the page, `fallbackFocus`.
+  const successFocus = () =>
+    fallbackFocus !== undefined
+      ? fallbackFocus.current
+      : (shownItems(list.current)[0] ??
+        list.current ??
+        emptyState.current?.querySelector<HTMLElement>('h1, h2, h3, h4, h5, h6, p'));
 
   // The first read failed (`isLoadingError`), or **Try again** reads it again – meanwhile a list
   // with `placeholderData: keepPreviousData` has the records of its query before, never shown.
@@ -102,14 +119,7 @@ export function InfiniteListState<Item>({
         isFetching={query.isFetching}
         isPaused={query.isPaused}
         onRetry={firstRead.retry}
-        successFocus={() =>
-          fallbackFocus !== undefined
-            ? fallbackFocus.current
-            : (shownItems(list.current)[0] ??
-              list.current ??
-              // The text of the empty state, which says why there is nothing, never its wrapper.
-              emptyState.current?.querySelector<HTMLElement>('h1, h2, h3, h4, h5, h6, p'))
-        }
+        successFocus={successFocus}
         message={errorMessage(firstRead.error)}
         headingLevel={headingLevel}
       />
@@ -124,6 +134,18 @@ export function InfiniteListState<Item>({
   const place = list === undefined ? { itemCount, fallbackFocus } : { list };
   const records = (
     <>
+      {failure === 'refetch' && query.error !== null && (
+        <QueryErrorRetry
+          isStale
+          error={query.error}
+          isFetching={query.isFetching}
+          isPaused={query.isPaused}
+          onRetry={() => void query.refetch()}
+          successFocus={successFocus}
+          message={errorMessage(query.error)}
+          headingLevel={headingLevel}
+        />
+      )}
       {items.length === 0 && empty !== undefined ? (
         <div ref={emptyState} className="contents">
           {empty}
@@ -133,8 +155,9 @@ export function InfiniteListState<Item>({
       )}
       <QueryLoadMore
         key={loadMoreKey}
-        error={query.isError ? query.error : null}
+        error={failure === 'page' ? query.error : null}
         errorMessage={query.error === null ? '' : errorMessage(query.error)}
+        hasErrorElsewhere={failure === 'refetch'}
         headingLevel={headingLevel}
         isFetching={query.isFetching}
         isFetchingNextPage={query.isFetchingNextPage}
@@ -143,8 +166,30 @@ export function InfiniteListState<Item>({
         onLoadMore={() => query.fetchNextPage()}
         label={loadMoreLabel}
         {...place}
-      />
+      >
+        {loadMoreText}
+      </QueryLoadMore>
     </>
   );
   return className === undefined ? records : <div className={className}>{records}</div>;
+}
+
+/**
+ * Which read of the loaded pages failed last: a later page (`'page'`, above **Show more**) or a
+ * read again of them (`'refetch'`, the line of a list that could not be refreshed). TanStack Query
+ * tells the two apart by the read under way (`fetchMeta`), so a read that starts – a return to
+ * the tab after a failed **Show more** – would turn the one into the other before it ends; the
+ * kind is taken only while no read runs, and kept during one.
+ */
+function useSettledFailure(query: PagedQuery<unknown>): 'page' | 'refetch' | null {
+  const kindNow: 'page' | 'refetch' | null = query.isFetchNextPageError
+    ? 'page'
+    : query.isRefetchError
+      ? 'refetch'
+      : null;
+  const [failure, setFailure] = useState(kindNow);
+  if (query.fetchStatus === 'idle' && kindNow !== failure) {
+    setFailure(kindNow);
+  }
+  return query.fetchStatus === 'idle' ? kindNow : failure;
 }

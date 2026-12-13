@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { QueryClient } from '@tanstack/react-query';
 import type { Invitation } from '@trybun/contracts/invitations';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
@@ -28,13 +29,25 @@ const { ProjectInvitations } = await import('./project-invitations.js');
 
 const fake = createFakeApiClient();
 api.current = fake.client;
+const answerRoute = fake.client.GET.getMockImplementation()!;
 const INVITATIONS = 'GET /api/v1/invitations';
 const QUERY_KEY = ['invitations', 'list', { projectId: PROJECT_ID }];
 
 afterEach(() => {
   cleanup();
   fake.reset();
+  fake.client.GET.mockImplementation(answerRoute);
+  vi.restoreAllMocks();
 });
+
+const STALE = 'The list could not be refreshed. It may be out of date.';
+
+/** A client with the pending invitations of the project as the server prefetched them. */
+function prefetched(items: Invitation[]) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(QUERY_KEY, { pages: [{ items, nextCursor: null }], pageParams: [null] });
+  return client;
+}
 
 const invitation: Invitation = {
   id: '0199a3f0-0000-7000-8000-000000000020',
@@ -71,21 +84,23 @@ describe('ProjectInvitations', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Pending invitations' })).toBeDefined();
   });
 
-  it('shows the error of a failed refetch of a project without pending invitations', async () => {
+  it('shows the section of a project without pending invitations when their read again fails', async () => {
     fake.on(INVITATIONS, { data: { items: [], nextCursor: null } });
-    const { client } = renderInApp(<ProjectInvitations projectId={PROJECT_ID} />);
-    // The first read has answered, so the refetch below does not cancel it into a failed first read.
-    await waitFor(() => expect(client.getQueryState(QUERY_KEY)?.status).toBe('success'));
+    const client = prefetched([]);
+    const { container } = renderInApp(<ProjectInvitations projectId={PROJECT_ID} />, { client });
+    await waitFor(() => expect(fake.callsTo(INVITATIONS)).toHaveLength(1));
+    expect(container.innerHTML).toBe('');
 
     fake.on(INVITATIONS, { status: 500, error: {} });
     await client.invalidateQueries({ queryKey: ['invitations'] });
 
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Something went wrong. Try again later.',
-    );
+    const section = await screen.findByRole('region', { name: 'Pending invitations' });
+    expect(within(section).getByText(STALE)).toBeDefined();
+    expect(within(section).getByText('There are no pending invitations.')).toBeDefined();
+    expect(within(section).getByRole('button', { name: 'Try again' })).toBeDefined();
   });
 
-  it('keeps the loaded invitations when a refetch fails', async () => {
+  it('keeps the loaded invitations when a refetch fails, says they may be out of date and offers Try again', async () => {
     fake.on(INVITATIONS, { data: { items: [invitation], nextCursor: null } });
     const { client } = renderInApp(<ProjectInvitations projectId={PROJECT_ID} />);
     await screen.findByText('ewa@customer.example.com');
@@ -93,11 +108,12 @@ describe('ProjectInvitations', () => {
     fake.on(INVITATIONS, { status: 500, error: {} });
     await client.invalidateQueries({ queryKey: ['invitations'] });
 
-    await screen.findByRole('alert');
+    expect(await screen.findByText(STALE)).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('ewa@customer.example.com')).toBeDefined();
   });
 
-  it('shows the wait and Reload page under the heading when the first read is refused (#433)', async () => {
+  it('shows the wait and Try again under the heading when the first read is refused, never Reload page (#433, #719)', async () => {
     fake.client.GET.mockImplementationOnce(() => rateLimitedResult());
     renderInApp(<ProjectInvitations projectId={PROJECT_ID} />);
 
@@ -106,9 +122,56 @@ describe('ProjectInvitations', () => {
     expect(within(alert).getByRole('heading', { level: 4 }).textContent).toBe('Too many requests');
     expect(alert.textContent).toContain('Try again in 45 seconds.');
     expect(alert.textContent).not.toContain(GENERIC);
-    // A document request of the same address, with its tab.
-    expect(within(alert).getByRole('link', { name: 'Reload page' }).getAttribute('href')).toBe(
-      `/projects/${PROJECT_ID}/settings?tab=members`,
+    expect(within(alert).queryByRole('link')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined();
+  });
+
+  it('shows nothing for a project without pending invitations that the server read', async () => {
+    fake.on(INVITATIONS, { data: { items: [], nextCursor: null } });
+    const { container } = renderInApp(<ProjectInvitations projectId={PROJECT_ID} />, {
+      client: prefetched([]),
+    });
+
+    await waitFor(() => expect(fake.callsTo(INVITATIONS)).toHaveLength(1));
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('says the invitations are loading under the heading while the browser reads them (#620)', () => {
+    fake.client.GET.mockImplementation(() => new Promise<never>(() => {}));
+    renderInApp(<ProjectInvitations projectId={PROJECT_ID} />);
+
+    const section = screen.getByRole('region', { name: 'Pending invitations' });
+    expect(within(section).getByRole('status').textContent).toBe('Loading pending invitations…');
+  });
+
+  it('keeps the section with its empty text, and the focus there, when Try again finds no invitation', async () => {
+    fake.on(INVITATIONS, { status: 500, error: {} });
+    renderInApp(<ProjectInvitations projectId={PROJECT_ID} />);
+
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    fake.on(INVITATIONS, { data: { items: [], nextCursor: null } });
+    await userEvent.click(retry);
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByText('There are no pending invitations.')),
+    );
+    expect(screen.getByRole('heading', { level: 3, name: 'Pending invitations' })).toBeDefined();
+  });
+
+  it('moves the focus to the first invitation when Try again succeeds', async () => {
+    // jsdom has no layout: every marked invitation counts as shown.
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([
+      new DOMRect(),
+    ] as unknown as DOMRectList);
+    fake.on(INVITATIONS, { status: 500, error: {} });
+    renderInApp(<ProjectInvitations projectId={PROJECT_ID} />);
+
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    fake.on(INVITATIONS, { data: { items: [invitation], nextCursor: null } });
+    await userEvent.click(retry);
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByText('ewa@customer.example.com')),
     );
   });
 

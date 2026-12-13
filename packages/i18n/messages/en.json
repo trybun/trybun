@@ -37,7 +37,8 @@
   },
   "queryError": {
     "tryAgain": "Try again",
-    "retrying": "Trying again…"
+    "retrying": "Trying again…",
+    "refreshFailed": "The list could not be refreshed. It may be out of date."
   },
   "errorPage": {
     "title": "Something went wrong",
@@ -203,8 +204,18 @@
     "organizations": {
       "title": "Organizations with access",
       "description": "The members of these organizations may access the project. Change the access in the organization.",
-      "empty": "No organization may access the project.",
-      "archived": "Archived"
+      "archived": {
+        "title": "Archived",
+        "loading": "Loading archived organizations…",
+        "empty": "No archived organization may access the project.",
+        "loadMore": "Show more archived organizations"
+      },
+      "active": {
+        "title": "Active",
+        "loading": "Loading active organizations…",
+        "empty": "No active organization may access the project.",
+        "loadMore": "Show more active organizations"
+      }
     }
   },
   "organizations": {
@@ -717,7 +728,9 @@
     "deleting": "Deleting…",
     "cancel": "Cancel",
     "deleted": "File {name} deleted",
-    "unavailable": "File {name} is no longer available"
+    "unavailable": "File {name} is no longer available",
+    "loading": "Loading attachments…",
+    "empty": "There are no attachments."
   },
   "comments": {
     "kindLabel": "Kind of the comment",
@@ -765,7 +778,8 @@
       "title": "Edit history",
       "description": "The earlier versions, newest first.",
       "writtenBy": "{person}, {time}",
-      "empty": "There are no earlier versions."
+      "empty": "There are no earlier versions.",
+      "loading": "Loading earlier versions…"
     },
     "redaction": {
       "commentTitle": "Redact the comment",
@@ -779,7 +793,8 @@
       "loadAll": "List every earlier version before redacting, so none is kept by mistake."
     },
     "descriptionHistory": "Description history",
-    "redactDescription": "Redact the description"
+    "redactDescription": "Redact the description",
+    "loadingTimeline": "Loading comments and changes…"
   },
   "users": {
     "accounts": {
@@ -935,7 +950,9 @@
       "close": "Close",
       "cancel": "Cancel",
       "listOf": "Pending invitations of {name}",
-      "loadFailed": "The invitations could not be loaded."
+      "loadFailed": "The invitations could not be loaded.",
+      "loading": "Loading pending invitations…",
+      "empty": "There are no pending invitations."
     },
     "acceptance": {
       "title": "Accept the invitation",

@@ -125,7 +125,11 @@ test.describe('the portal of an end user with one project', () => {
     await portal.deleteAttachment('screenshot.png');
 
     await expect(page.getByText('File screenshot.png deleted')).toBeVisible();
-    await expect(portal.attachments).toHaveCount(0);
+    // The section stays with its empty text, its heading taking the focus of the confirmation
+    // (#747).
+    await expect(portal.attachments.getByText('There are no attachments.')).toBeVisible();
+    await expect(portal.attachments.getByRole('link')).toHaveCount(0);
+    await expect(portal.attachments.getByRole('heading', { name: 'Attachments' })).toBeFocused();
     await expect(portal.history.last()).toContainText(
       'Celina Customer deleted the file screenshot.png',
     );

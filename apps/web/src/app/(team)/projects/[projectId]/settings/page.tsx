@@ -6,6 +6,7 @@ import { cache } from 'react';
 import { z } from 'zod';
 import { RateLimitedNotice } from '../../../../../features/app-shell/components/rate-limited-notice.js';
 import { pageTitle } from '../../../../../features/app-shell/page-title.js';
+import { projectInvitationsQueryOptions } from '../../../../../features/invitations/queries.js';
 import { organizationsQueryOptions } from '../../../../../features/organizations/queries.js';
 import { ProjectSettings } from '../../../../../features/projects/components/project-settings.js';
 import {
@@ -80,6 +81,11 @@ export default async function ProjectSettingsPage({
   await Promise.all([
     project.allowedActions.includes('read_members')
       ? queryClient.prefetchInfiniteQuery(projectMembersQueryOptions(client, projectId))
+      : undefined,
+    // The pending invitations show only when there are any, so the browser must not read them
+    // first: a section that appears or goes after the page has loaded (#719 step 3b).
+    project.allowedActions.includes('manage_members')
+      ? queryClient.prefetchInfiniteQuery(projectInvitationsQueryOptions(client, projectId))
       : undefined,
     queryClient.prefetchQuery(currentUserQueryOptions(client)),
   ]);

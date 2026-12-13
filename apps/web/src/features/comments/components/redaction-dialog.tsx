@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@trybun/ui/components/dialog';
+import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Field, FieldLabel, FieldLegend, FieldSet, FormError } from '@trybun/ui/components/field';
 import { Text } from '@trybun/ui/components/text';
 import { DATE_TIME } from '@trybun/ui/components/timestamp';
@@ -25,7 +26,7 @@ import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { QueryLoadMore } from '../../app-shell/components/query-load-more.js';
+import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { useRedactComment, useRedactDescription } from '../mutations.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
@@ -38,7 +39,10 @@ export type RedactedText = { comment: CommentResponse } | { ticket: TicketRespon
  * Redaction (§6.1, §13.2, S1-12 Q9): the editor prefilled with the current text, which is replaced
  * and never kept, and the earlier versions as checkboxes – all checked, so with the default no
  * copy of the earlier text remains. The dialog warns that this cannot be undone, and that e-mails
- * already sent and backups keep the earlier text. A stale version is refused with `412`.
+ * already sent and backups keep the earlier text. A stale version is refused with `412`. The
+ * loading status of the versions and their error with **Try again** stand in the dialog, which a
+ * reload would close with the text typed (#620, #719 step 3b); a successful **Try again** takes
+ * the focus to the checkbox of the first version.
  */
 export function RedactionDialog({
   text,
@@ -56,11 +60,11 @@ export function RedactionDialog({
   const redactComment = useRedactComment();
   const redactDescription = useRedactDescription();
   const [body, setBody] = useState('comment' in text ? text.comment.body : text.ticket.description);
-  const revisions = useInfiniteQuery(
+  const options =
     'comment' in text
       ? commentRevisionsQueryOptions(browserApiClient, text.comment.id)
-      : descriptionRevisionsQueryOptions(browserApiClient, text.ticket.id),
-  );
+      : descriptionRevisionsQueryOptions(browserApiClient, text.ticket.id);
+  const revisions = useInfiniteQuery(options);
   const items = revisions.data?.pages.flatMap((page) => page.items) ?? [];
   const list = useRef<HTMLFieldSetElement>(null);
   // Every earlier version is preselected (Q9); the person may keep some.
@@ -132,54 +136,51 @@ export function RedactionDialog({
               previewSize={'comment' in text ? 'compact' : 'reading'}
             />
           </Field>
-          {items.length > 0 && (
-            <FieldSet ref={list} className="gap-2">
-              <FieldLegend variant="label" className="mb-2">
-                {t('redaction.versions')}
-              </FieldLegend>
-              {items.map((revision) => (
-                <Field key={revision.id} orientation="horizontal">
-                  <Checkbox
-                    {...loadMoreItem(revision.id)}
-                    checked={!kept.has(revision.id)}
-                    onCheckedChange={(checked) =>
-                      setKept((current) => {
-                        const next = new Set(current);
-                        if (checked) {
-                          next.delete(revision.id);
-                        } else {
-                          next.add(revision.id);
-                        }
-                        return next;
-                      })
-                    }
-                  />
-                  <FieldLabel className="font-normal">
-                    {t('history.writtenBy', {
-                      person: personName(revision.author),
-                      time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
-                    })}
-                  </FieldLabel>
-                </Field>
-              ))}
-            </FieldSet>
-          )}
           {/* Every earlier version must be listed before a redaction, so the default selection
               leaves no copy (Q9). */}
-          <QueryLoadMore
-            error={revisions.isError ? revisions.error : null}
-            errorMessage={errorMessage(revisions.error)}
+          <InfiniteListState
+            query={revisions}
+            queryKey={options.queryKey}
+            loadingText={t('history.loading')}
+            errorMessage={errorMessage}
             headingLevel={3}
-            offersReload={revisions.isLoadingError}
-            isFetching={revisions.isFetching}
-            isFetchingNextPage={revisions.isFetchingNextPage}
-            isPaused={revisions.isPaused}
-            hasNextPage={revisions.hasNextPage}
-            onLoadMore={() => revisions.fetchNextPage()}
+            empty={<EmptyText>{t('history.empty')}</EmptyText>}
+            loadMoreText={<Text className="text-muted-foreground">{t('redaction.loadAll')}</Text>}
             list={list}
           >
-            <Text className="text-muted-foreground">{t('redaction.loadAll')}</Text>
-          </QueryLoadMore>
+            {(versions) => (
+              <FieldSet ref={list} className="gap-2">
+                <FieldLegend variant="label" className="mb-2">
+                  {t('redaction.versions')}
+                </FieldLegend>
+                {versions.map((revision) => (
+                  <Field key={revision.id} orientation="horizontal">
+                    <Checkbox
+                      {...loadMoreItem(revision.id)}
+                      checked={!kept.has(revision.id)}
+                      onCheckedChange={(checked) =>
+                        setKept((current) => {
+                          const next = new Set(current);
+                          if (checked) {
+                            next.delete(revision.id);
+                          } else {
+                            next.add(revision.id);
+                          }
+                          return next;
+                        })
+                      }
+                    />
+                    <FieldLabel className="font-normal">
+                      {t('history.writtenBy', {
+                        person: personName(revision.author),
+                        time: format.dateTime(new Date(revision.writtenAt), DATE_TIME),
+                      })}
+                    </FieldLabel>
+                  </Field>
+                ))}
+              </FieldSet>
+            )}
+          </InfiniteListState>
           {error !== null && <FormError>{errorMessage(error.code)}</FormError>}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { QueryClient } from '@tanstack/react-query';
 import type { Attachment } from '@trybun/contracts/attachments';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachmentResponse } from '../../../../test/factories/attachment.factory.js';
@@ -23,6 +24,7 @@ const toastAdd = vi.hoisted(() => vi.fn());
 vi.mock('@trybun/ui/components/toast', () => ({ toast: { add: toastAdd } }));
 
 const { TicketAttachments } = await import('./ticket-attachments.js');
+const { ticketAttachmentsQueryOptions } = await import('../queries.js');
 
 const fake = createFakeApiClient();
 api.current = fake.client;
@@ -32,6 +34,7 @@ const OWN_ID = '0199a3f0-0000-7000-8000-0000000000a1';
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   fake.reset();
   fake.client.GET.mockImplementation(answerRoute);
   toastAdd.mockClear();
@@ -60,6 +63,16 @@ async function expectRateLimitedAlert(level: number, reloadHref: string | null) 
   expect(alert.textContent).not.toContain('Too many requests. Wait a moment and try again.');
   const reload = within(alert).queryByRole('link', { name: 'Reload page' });
   expect(reload?.getAttribute('href') ?? null).toBe(reloadHref);
+}
+
+/** A client with the attachments of the ticket as the server prefetched them. */
+function prefetched(items: Attachment[]) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(ticketAttachmentsQueryOptions(fake.client as never, TICKET_ID).queryKey, {
+    pages: [{ items, nextCursor: null }],
+    pageParams: [null],
+  });
+  return client;
 }
 
 function answerAttachments(items: Attachment[]) {
@@ -133,12 +146,14 @@ describe('TicketAttachments', () => {
     ).toBe(true);
   });
 
-  it('shows the wait and Reload page in place of the list when its read is refused (#433)', async () => {
+  it('shows the wait and Try again under the heading when its read is refused, never Reload page (#433, #719)', async () => {
     refuseAttachments();
     renderInApp(<TicketAttachments ticketId={TICKET_ID} />);
 
-    // `h2`, in place of the section and its heading among the sections of the ticket.
-    await expectRateLimitedAlert(2, '/tickets/ERP-12');
+    // `h3` under the `h2` of the section, which the browser's read shows (#719 step 3b).
+    await expectRateLimitedAlert(3, null);
+    const section = screen.getByRole('region', { name: 'Attachments' });
+    expect(within(section).getByRole('button', { name: 'Try again' })).toBeDefined();
   });
 
   it('shows the wait above Show more when a later page is refused, without Reload page (#433)', async () => {
@@ -156,29 +171,101 @@ describe('TicketAttachments', () => {
     expect(screen.getByText('screenshot.png')).toBeDefined();
   });
 
-  it('shows the error of a failed refetch of a ticket without attachments (#434)', async () => {
+  it('shows nothing for a ticket without attachments that the server read', async () => {
     answerAttachments([]);
-    const { client } = renderInApp(<TicketAttachments ticketId={TICKET_ID} />);
-    await waitFor(() =>
-      expect(fake.callsTo('GET /api/v1/tickets/{ticketId}/attachments')).toHaveLength(1),
-    );
-
-    fake.on('GET /api/v1/tickets/{ticketId}/attachments', { status: 500, error: {} });
-    await client.invalidateQueries({ queryKey: ['attachments'] });
-
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Something went wrong. Try again later.',
-    );
-  });
-
-  it('shows nothing for a ticket without attachments', async () => {
-    answerAttachments([]);
-    const { container } = renderInApp(<TicketAttachments ticketId={TICKET_ID} />);
+    const client = prefetched([]);
+    const { container } = renderInApp(<TicketAttachments ticketId={TICKET_ID} />, { client });
 
     await waitFor(() =>
       expect(fake.callsTo('GET /api/v1/tickets/{ticketId}/attachments')).toHaveLength(1),
     );
     expect(container.innerHTML).toBe('');
+  });
+
+  it('says the files are loading under the heading while the browser reads them (#620)', () => {
+    fake.client.GET.mockImplementation(() => new Promise<never>(() => {}));
+    renderInApp(<TicketAttachments ticketId={TICKET_ID} />);
+
+    const section = screen.getByRole('region', { name: 'Attachments' });
+    expect(within(section).getByRole('status').textContent).toBe('Loading attachments…');
+  });
+
+  it('keeps the section with its empty text when the browser has read no file (#719 step 3b)', async () => {
+    answerAttachments([]);
+    renderInApp(<TicketAttachments ticketId={TICKET_ID} />);
+
+    const section = screen.getByRole('region', { name: 'Attachments' });
+    expect(await within(section).findByText('There are no attachments.')).toBeDefined();
+  });
+
+  it('moves the focus to the first file when Try again succeeds', async () => {
+    // jsdom has no layout: every marked file counts as shown.
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([
+      new DOMRect(),
+    ] as unknown as DOMRectList);
+    fake.on('GET /api/v1/tickets/{ticketId}/attachments', { status: 500, error: {} });
+    const events = userEvent.setup();
+    renderInApp(<TicketAttachments ticketId={TICKET_ID} />);
+
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    answerAttachments(ATTACHMENTS);
+    await events.click(retry);
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('link', { name: 'screenshot.png (opens in a new tab)' }),
+      ),
+    );
+  });
+
+  it('moves the focus to the empty text when Try again finds no file', async () => {
+    fake.on('GET /api/v1/tickets/{ticketId}/attachments', { status: 500, error: {} });
+    const events = userEvent.setup();
+    renderInApp(<TicketAttachments ticketId={TICKET_ID} />);
+
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    answerAttachments([]);
+    await events.click(retry);
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByText('There are no attachments.')),
+    );
+  });
+
+  it('keeps the files of a failed read again, says they may be out of date and offers Try again (#719 step 3b)', async () => {
+    answerAttachments([ATTACHMENTS[0]!]);
+    const client = prefetched([ATTACHMENTS[0]!]);
+    renderInApp(<TicketAttachments ticketId={TICKET_ID} />, { client });
+
+    fake.on('GET /api/v1/tickets/{ticketId}/attachments', { status: 500, error: {} });
+    await client.invalidateQueries({ queryKey: ['attachments'] });
+
+    const section = screen.getByRole('region', { name: 'Attachments' });
+    expect(
+      await within(section).findByText('The list could not be refreshed. It may be out of date.'),
+    ).toBeDefined();
+    expect(within(section).getByRole('button', { name: 'Try again' })).toBeDefined();
+    expect(within(section).getByText('screenshot.png')).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows the section of a ticket without attachments when their read again fails', async () => {
+    answerAttachments([]);
+    const client = prefetched([]);
+    const { container } = renderInApp(<TicketAttachments ticketId={TICKET_ID} />, { client });
+    await waitFor(() =>
+      expect(fake.callsTo('GET /api/v1/tickets/{ticketId}/attachments')).toHaveLength(1),
+    );
+    expect(container.innerHTML).toBe('');
+
+    fake.on('GET /api/v1/tickets/{ticketId}/attachments', { status: 500, error: {} });
+    await client.invalidateQueries({ queryKey: ['attachments'] });
+
+    const section = await screen.findByRole('region', { name: 'Attachments' });
+    expect(
+      within(section).getByText('The list could not be refreshed. It may be out of date.'),
+    ).toBeDefined();
+    expect(within(section).getByText('There are no attachments.')).toBeDefined();
   });
 
   it('deletes a file after the confirmation (Q19)', async () => {
@@ -214,6 +301,27 @@ describe('TicketAttachments', () => {
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     // The Delete button is gone with the file: the focus stays in the list, not at the page top.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Attachments' })),
+    );
+  });
+
+  it('keeps the section of the server with its empty text and the focus on its heading when the last file is deleted (#747)', async () => {
+    const events = userEvent.setup();
+    answerAttachments([ATTACHMENTS[0]!]);
+    fake.on('DELETE /api/v1/attachments/{attachmentId}', () => {
+      answerAttachments([]);
+      return { status: 204 };
+    });
+    const client = prefetched([ATTACHMENTS[0]!]);
+    renderInApp(<TicketAttachments ticketId={TICKET_ID} />, { client });
+
+    await events.click(await screen.findByRole('button', { name: 'Delete screenshot.png' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete screenshot.png?' });
+    await events.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('There are no attachments.')).toBeDefined();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Attachments' })),
     );

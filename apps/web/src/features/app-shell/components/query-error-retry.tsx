@@ -1,13 +1,15 @@
 'use client';
 
 import { Button } from '@trybun/ui/components/button';
+import { Text } from '@trybun/ui/components/text';
 import { announce } from '@trybun/ui/lib/announce';
 import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { isRateLimited } from '../../../lib/errors/api-error.js';
 import { QueryErrorAlert } from './query-error-alert.js';
-import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
+import { type RateLimitedHeadingLevel, useRateLimitedText } from './rate-limited-message.js';
 
 /**
  * A failed read that its own place reads again (§18.5): the error as `QueryErrorAlert` and a
@@ -30,6 +32,15 @@ import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
  *   `successFocus` names what takes it – the first record of a list, the input of a picker, the
  *   field a dialog has read –, so the focus never drops to the document (GitLab Pajamas, Primer
  *   Loading).
+ *
+ * - `isStale`: the read that failed was a read again of data the place still shows – a list read
+ *   again in the background, on focus or after a change (`isRefetchError`). The data stays, and in
+ *   place of the alert a line says that it could not be refreshed and may be out of date, with the
+ *   wait of a refusal; it is no alert, as a read the person did not start must not interrupt
+ *   them (WAI-ARIA APG, alert): the announcer of the page says it once, when it appears, and a
+ *   read in the background says nothing – the button is pending only for a press, which may
+ *   restart such a read, and only the failure of a press is said again (#719 step 3b decisions
+ *   7672047508, ADR 0020).
  *
  * The column starts at the left; `className` changes the alignment and the spacing of the place.
  * The feature passes `message`, as the texts of `errors` are provided by the layouts of the
@@ -62,6 +73,7 @@ export function QueryErrorRetry({
   headingLevel,
   size,
   className,
+  isStale = false,
 }: {
   error: Error;
   isFetching: boolean;
@@ -75,9 +87,12 @@ export function QueryErrorRetry({
   headingLevel: RateLimitedHeadingLevel;
   size?: 'default' | 'sm';
   className?: string;
+  /** The read again of data still shown failed (`isRefetchError`): a line, not an alert. */
+  isStale?: boolean;
 }) {
   const t = useTranslations('queryError');
   const tShell = useTranslations('appShell');
+  const refusal = useRateLimitedText(isRateLimited(error) ? error.retryAfterSeconds : undefined);
   const isReading = isFetching || isPaused;
   const alert = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -85,6 +100,9 @@ export function QueryErrorRetry({
   // A press counts until its read has ended: a fast read can start and end within one update of
   // the query, with no render that shows it under way (as for **Show more**, #677).
   const pressed = useRef(false);
+  // The same for the render: stale data shows a read under way only when it was pressed.
+  const [isPressed, setIsPressed] = useState(false);
+  const isPending = isStale ? isPressed && isReading : isReading;
 
   // A read that ended while the place stays has failed again – one under way in a render, or a
   // pressed one that brought another error. An alert whose text stays is not announced again, so it
@@ -94,20 +112,31 @@ export function QueryErrorRetry({
   const lastText = useRef<string | null>(null);
   useEffect(() => {
     const text = spokenText(alert.current) ?? message;
-    const hasFailedAgain =
+    const hasEnded =
       !isReading && (wasReading.current || (pressed.current && error !== lastError.current));
-    if (hasFailedAgain) {
+    // Stale data: a read in the background that fails again is not said again, a press is.
+    const hasFailedAgain = hasEnded && (!isStale || pressed.current);
+    if (hasEnded) {
       pressed.current = false;
-      if (text === lastText.current) {
-        announce(text);
-      }
+      setIsPressed(false);
+    }
+    // The line of stale data is no live region: a changed text is said as well.
+    if (hasFailedAgain && (isStale || text === lastText.current)) {
+      announce(text);
     }
     if (!isReading) {
       lastText.current = text;
     }
     wasReading.current = isReading;
     lastError.current = error;
-  }, [isReading, error, message]);
+  }, [isReading, error, message, isStale]);
+
+  // The line of stale data is no live region: it is said once, when it appears.
+  useEffect(() => {
+    if (isStale) {
+      announce(spokenText(alert.current) ?? '');
+    }
+  }, [isStale]);
 
   // The place goes when its read succeeds. The cleanup of a layout effect runs before React
   // removes the button, so it still tells whether the button has the focus; the target is
@@ -136,22 +165,30 @@ export function QueryErrorRetry({
   return (
     <div className={cn('flex flex-col items-start gap-2', className)}>
       <div ref={alert} className="contents">
-        <QueryErrorAlert
-          error={error}
-          message={message}
-          headingLevel={headingLevel}
-          offersReload={false}
-        />
+        {isStale ? (
+          <Text>
+            {t('refreshFailed')}
+            {isRateLimited(error) && ` ${refusal}`}
+          </Text>
+        ) : (
+          <QueryErrorAlert
+            error={error}
+            message={message}
+            headingLevel={headingLevel}
+            offersReload={false}
+          />
+        )}
       </div>
       <Button
         ref={button}
         type="button"
         variant="outline"
         size={size}
-        pending={isReading}
+        pending={isPending}
         pendingMessage={isPaused ? tShell('waitingForConnection') : t('retrying')}
         onClick={() => {
           pressed.current = true;
+          setIsPressed(true);
           onRetry();
         }}
       >

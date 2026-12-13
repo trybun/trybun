@@ -31,8 +31,7 @@ export function RateLimitedMessage({
   | { reloadHref?: never; onReload?: never }
 )) {
   const t = useTranslations('rateLimited');
-  const format = useFormatter();
-  const now = useNow();
+  const text = useRateLimitedText(retryAfterSeconds);
   return (
     <Notice
       title={t('title')}
@@ -52,11 +51,23 @@ export function RateLimitedMessage({
         )
       }
     >
-      {retryAfterSeconds === undefined || retryAfterSeconds === 0
-        ? t('text')
-        : t('textWithWait', {
-            wait: format.relativeTime(new Date(now.getTime() + retryAfterSeconds * 1000), now),
-          })}
+      {text}
     </Notice>
   );
+}
+
+/**
+ * The sentence of a refusal with `429`: that the person sent too many requests and when to try
+ * again from `Retry-After` – one wording for `RateLimitedMessage` and the line of a list that could
+ * not be refreshed (`QueryErrorRetry` with `isStale`).
+ */
+export function useRateLimitedText(retryAfterSeconds: number | undefined): string {
+  const t = useTranslations('rateLimited');
+  const format = useFormatter();
+  const now = useNow();
+  return retryAfterSeconds === undefined || retryAfterSeconds === 0
+    ? t('text')
+    : t('textWithWait', {
+        wait: format.relativeTime(new Date(now.getTime() + retryAfterSeconds * 1000), now),
+      });
 }

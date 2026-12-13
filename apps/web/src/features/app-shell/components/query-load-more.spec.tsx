@@ -71,13 +71,6 @@ describe('QueryLoadMore', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('offers Reload page where the same alert also shows the failure of the first page', () => {
-    renderInApp(<QueryLoadMore {...PAGE} error={REFUSAL} offersReload hasNextPage={false} />);
-
-    expect(screen.getByRole('link', { name: 'Reload page' })).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
-  });
-
   it('takes the error away while the page is read again, so a second failure is announced again', () => {
     renderInApp(<QueryLoadMore {...PAGE} error={FAILURE} isFetching isFetchingNextPage />);
 
@@ -179,30 +172,6 @@ describe('QueryLoadMore', () => {
 
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Show more' })).toBeTruthy();
-  });
-
-  it('keeps the error of another read while the read of the press waits for the network', async () => {
-    // The read waits for the network, so it does not end.
-    const place = {
-      ...PAGE,
-      error: FAILURE,
-      isErrorOfAnotherRead: true,
-      onLoadMore: () => new Promise<never>(() => {}),
-    };
-    const { rerender } = renderInApp(<QueryLoadMore {...place} />);
-    const alert = screen.getByRole('alert');
-    await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
-
-    rerender(
-      <TestIntlProvider locale="en">
-        <QueryClientProvider client={new QueryClient()}>
-          <QueryLoadMore {...place} isPaused />
-        </QueryClientProvider>
-      </TestIntlProvider>,
-    );
-
-    await screen.findByRole('button', { name: 'Loading…' });
-    expect(screen.getByRole('alert')).toBe(alert);
   });
 
   describe('with a query (TanStack Query)', () => {
