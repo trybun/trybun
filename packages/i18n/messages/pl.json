@@ -14,6 +14,7 @@
   },
   "appShell": {
     "skipToContent": "Przejdź do treści",
+    "loadingPage": "Wczytywanie strony…",
     "waitingForConnection": "Brak połączenia z siecią – wczytywanie wznowi się po jego powrocie.",
     "mainNavigation": "Nawigacja główna",
     "expandNavigation": "Rozwiń nawigację",
