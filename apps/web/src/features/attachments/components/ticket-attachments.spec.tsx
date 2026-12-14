@@ -142,8 +142,8 @@ describe('TicketAttachments', () => {
     expect(within(section).getByText('screenshot.png')).toBeDefined();
     expect(loadMoreItems(document.body.innerHTML)).toEqual(['a']);
     expect(
-      alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more files' })),
-    ).toBe(true);
+      alert.compareDocumentPosition(screen.getByRole('button', { name: 'Show more files' })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('shows the wait and Try again under the heading when its read is refused, never Reload page (#433, #719)', async () => {

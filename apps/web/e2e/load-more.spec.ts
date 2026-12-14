@@ -91,7 +91,7 @@ async function showMoreWithTheKeyboard(
   scope: Page | Locator,
   pages = Number.POSITIVE_INFINITY,
 ): Promise<Locator> {
-  // By its slot: its name is "Loading…" while a page is read.
+  // By its slot, whatever noun its label has ("Show more files").
   const showMore = scope.locator('[data-slot="load-more"]');
   const status = scope.locator('[data-slot="load-more-status"]');
   await expect(showMore).toBeVisible();

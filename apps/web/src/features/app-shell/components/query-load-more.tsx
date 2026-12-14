@@ -1,8 +1,10 @@
 'use client';
 
 import { LoadMore } from '@trybun/ui/components/load-more';
+import { announce } from '@trybun/ui/lib/announce';
 import { notifyManager } from '@tanstack/react-query';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { spokenText } from '../spoken-text.js';
 import { QueryErrorAlert } from './query-error-alert.js';
 import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
 
@@ -17,8 +19,11 @@ type LoadMoreOwnProps =
 /**
  * The end of a list that a query reads page by page (§18.5): the error of a later page and, below
  * it, `LoadMore` of `@trybun/ui`, which reads the page again – so the error offers no **Reload
- * page**, which would drop the pages already read (#434). The error is gone while the page is
- * read again, so a second failure is announced again.
+ * page**, which would drop the pages already read (#434). The error stays while the page is read
+ * again, and the button is pending; a read that fails again with the same text leaves the alert as
+ * it was, which assistive technologies do not announce again, so its text is said through the
+ * announcer of the page – as **Try again** of `QueryErrorRetry` does (ADR 0019, ADR 0023). An alert
+ * whose text changed announces itself, so nothing is said twice.
  *
  * It takes plain values, not the query: `error` is the error to show here or `null` – a list that
  * shows the failure of its first page elsewhere passes `null` for it – and `isFetching` keeps the
@@ -30,8 +35,8 @@ type LoadMoreOwnProps =
  * `LoadMore` is told that an error is shown, whichever read it is of – also one the place shows
  * itself (`hasErrorElsewhere`), or an old one that the query keeps until a read succeeds: beside
  * it the status says nothing about a read that brought nothing new, and a page that came is
- * announced as usual. The error is gone for as long as the read of a press is under way, a wait
- * for the network included, which `LoadMore` reports.
+ * announced as usual. The read of a press is under way – a wait for the network included, which
+ * `LoadMore` reports – until it has ended; only then is a failure said again.
  *
  * A list whose query changes while the button stays – a filter, a search – gives it a `key` of
  * what changes, so a read of the old list never ends in the status of the new one.
@@ -81,18 +86,36 @@ export function QueryLoadMore({
   const hasText = loadMore.hasNextPage && children !== undefined;
   // `LoadMore` reports the read of a press, which goes on while it waits for the network, when no
   // page is being fetched. The report comes a render late, so it counts only together with the
-  // wait: a page that has just come must not take the error away for that render.
+  // wait: a page that has just come must not count as a read still under way.
   const [isReading, setIsReading] = useState(false);
   const isReadAgain = isFetchingNextPage || (isReading && isPaused);
+  const alert = useRef<HTMLDivElement>(null);
+  const wasReadAgain = useRef(isReadAgain);
+  const lastText = useRef<string | null>(null);
+  // A read of the next page that ended with the alert unchanged has failed again: it is said once
+  // more. The text is remembered while no page is read, so a read that changed it – another
+  // error, another wait – leaves the alert to announce itself.
+  useEffect(() => {
+    const text = error === null ? null : (spokenText(alert.current) ?? errorMessage);
+    if (!isReadAgain && wasReadAgain.current && text !== null && text === lastText.current) {
+      announce(text);
+    }
+    if (!isReadAgain) {
+      lastText.current = text;
+    }
+    wasReadAgain.current = isReadAgain;
+  }, [isReadAgain, error, errorMessage]);
   return (
     <>
-      {error !== null && !isReadAgain && (
-        <QueryErrorAlert
-          error={error}
-          message={errorMessage}
-          headingLevel={headingLevel}
-          offersReload={false}
-        />
+      {error !== null && (
+        <div ref={alert} className="contents">
+          <QueryErrorAlert
+            error={error}
+            message={errorMessage}
+            headingLevel={headingLevel}
+            offersReload={false}
+          />
+        </div>
       )}
       {/* One element in both cases, so `LoadMore` keeps its state when the last page comes: it
           groups the children with the button, and is no box of its own without them. */}
