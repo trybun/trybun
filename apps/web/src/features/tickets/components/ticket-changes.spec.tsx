@@ -23,8 +23,9 @@ const toastAdd = vi.hoisted(() => vi.fn());
 // behaviour are tested with the real toaster (`undo-toast.spec.tsx`, the stories of the toast).
 vi.mock('@trybun/ui/components/toast', () => ({
   toast: { add: toastAdd },
-  undoToast: (options: { title: string; onUndo: () => void }) =>
-    toastAdd({ ...options, type: 'success' }),
+  undoToast: (options: { title: string; onUndo: () => void }) => {
+    toastAdd({ ...options, type: 'success' });
+  },
 }));
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation.js', () => ({

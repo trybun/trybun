@@ -118,7 +118,7 @@ describe('the Undo toast', () => {
     expect(toast.hasAttribute('data-ending-style')).toBe(false);
     // The live region reads the text of the toast, never that it holds a button.
     expect(
-      within(toast).getByText('The Undo button is in the notifications (F6 key).'),
+      within(toast).getByText('The Undo button is in the notifications (from the keyboard: F6).'),
     ).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Notifications' })).toBeTruthy();
   });
