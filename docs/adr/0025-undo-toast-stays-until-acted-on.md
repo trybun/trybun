@@ -1,8 +1,8 @@
 # 0025 – The Undo toast stays until the person acts on it
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-14
-- Deciders: the maintainer (`@dtk7c2`), who chose the options on 2026-12-14 ([decisions of step 4b of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7714229232), on the [inventory](https://github.com/trybun/trybun/issues/719#issuecomment-7697517372) and the research summed up in that comment)
+- Deciders: the maintainer (`@dtk7c2`), who chose the options on 2026-12-14 ([decisions of step 4b of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7714229232), on the [inventory](https://github.com/trybun/trybun/issues/719#issuecomment-7697517372) and the research summed up in that comment; every new toast closes the Undo toast, [decision 7715199761](https://github.com/trybun/trybun/issues/719#issuecomment-7715199761)), and accepted this record after the QA of #769 on 2026-12-14
 - Specification: [§8.6](../spec/08-team-views.md), [§18.5](../spec/18-code-patterns.md#185-web-application)
 - Issues: #719 (step 4b)
 - Changes: the 10 s Undo toast proposed by the [design system patterns specification](../../.ai/specs/2026-12-09-design-system-patterns.md) (question 11)
