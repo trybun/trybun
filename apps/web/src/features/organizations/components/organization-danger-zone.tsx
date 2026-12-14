@@ -4,7 +4,7 @@ import type { Organization } from '@trybun/contracts/organizations';
 import { Button } from '@trybun/ui/components/button';
 import { DangerAction } from '@trybun/ui/components/danger-action';
 import { Section } from '@trybun/ui/components/section';
-import { toast } from '@trybun/ui/components/toast';
+import { toast, undoToast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -38,11 +38,7 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
   const archiveOrganization = () =>
     archive.mutate(organization, {
       onSuccess: (archived) =>
-        toast.add({
-          title: t('archived'),
-          type: 'success',
-          actionProps: { children: t('undo'), onClick: () => unarchive(archived) },
-        }),
+        undoToast({ title: t('archived'), onUndo: () => unarchive(archived) }),
       onError: showError,
     });
 

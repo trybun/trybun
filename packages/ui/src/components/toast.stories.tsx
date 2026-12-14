@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from './dialog.js';
-import { createToastManager, Toaster } from './toast.js';
+import { createToastManager, toast, Toaster, undoToast } from './toast.js';
 
 const TYPES = [
   { type: 'success', title: 'Ticket closed', description: 'TRY-42 was closed.' },
@@ -259,5 +259,111 @@ export const ActionClosesTheToast: Story = {
       expect(screen.queryByText('Priority changed to Critical')).not.toBeInTheDocument(),
     );
     await expect(canvas.getByText('Undone 1 times')).toBeInTheDocument();
+  },
+};
+
+/** `undoToast` on the toast manager of the app, as the five reversible changes add it. */
+function UndoToastDemo() {
+  const [undone, setUndone] = useState(0);
+  // The manager of the app is shared by the stories: the toasts of one never reach the next.
+  useEffect(() => () => toast.close(), []);
+  return (
+    <Toaster>
+      <div className="flex flex-col items-start gap-2">
+        <Button
+          variant="outline"
+          onClick={() =>
+            undoToast({ title: 'Project archived', onUndo: () => setUndone((n) => n + 1) })
+          }
+        >
+          Archive project
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => toast.add({ type: 'success', title: 'Project unarchived' })}
+        >
+          Unarchive project
+        </Button>
+        <p>Undone: {undone}</p>
+      </div>
+    </Toaster>
+  );
+}
+
+// The undo toast stays until the person acts (ADR 0025); focus stays where it was, F6 reaches the
+// region, and after Undo – with no other toast open – focus returns to where it was (Base UI).
+export const Undo: Story = {
+  render: () => <UndoToastDemo />,
+  play: async ({ canvas, userEvent }) => {
+    const archive = canvas.getByRole('button', { name: 'Archive project' });
+    await userEvent.click(archive);
+    const toastElement = (await screen.findByText('Project archived')).closest<HTMLElement>(
+      '[data-slot="toast"]',
+    )!;
+    await expect(archive).toHaveFocus();
+    await expect(
+      within(toastElement).getByText(
+        'The Undo button is in the notifications (from the keyboard: F6).',
+      ),
+    ).toHaveClass('sr-only');
+
+    await userEvent.keyboard('{F6}');
+    await expect(screen.getByRole('region', { name: 'Notifications' })).toHaveFocus();
+    await userEvent.tab();
+    await expect(toastElement).toHaveFocus();
+    await userEvent.tab();
+    const undo = within(toastElement).getByRole('button', { name: 'Undo' });
+    await expect(undo).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+
+    await expect(canvas.getByText('Undone: 1')).toBeVisible();
+    await waitFor(() => expect(screen.queryByText('Project archived')).not.toBeInTheDocument());
+    await expect(archive).toHaveFocus();
+  },
+};
+
+export const UndoClosedWithEscape: Story = {
+  render: () => <UndoToastDemo />,
+  play: async ({ canvas, userEvent }) => {
+    const archive = canvas.getByRole('button', { name: 'Archive project' });
+    await userEvent.click(archive);
+    const toastElement = (await screen.findByText('Project archived')).closest<HTMLElement>(
+      '[data-slot="toast"]',
+    )!;
+    await userEvent.keyboard('{F6}');
+    await userEvent.tab();
+    await expect(toastElement).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByText('Project archived')).not.toBeInTheDocument());
+    await expect(canvas.getByText('Undone: 0')).toBeVisible();
+    await expect(archive).toHaveFocus();
+  },
+};
+
+export const UndoPolish: Story = {
+  render: () => <UndoToastDemo />,
+  globals: { locale: 'pl' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Archive project' }));
+    const region = await screen.findByRole('region', { name: 'Powiadomienia' });
+    await expect(await within(region).findByRole('button', { name: 'Cofnij' })).toBeVisible();
+    await expect(
+      within(region).getByText('Przycisk Cofnij jest w powiadomieniach (z klawiatury: F6).'),
+    ).toBeInTheDocument();
+  },
+};
+
+// Any later toast closes the undo toast: Unarchive is another way back, after which Undo would be
+// stale (ADR 0025).
+export const UndoClosedByTheNextToast: Story = {
+  render: () => <UndoToastDemo />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Archive project' }));
+    await screen.findByText('Project archived');
+    await userEvent.click(canvas.getByRole('button', { name: 'Unarchive project' }));
+    await screen.findByText('Project unarchived');
+    await waitFor(() => expect(screen.queryByText('Project archived')).not.toBeInTheDocument());
+    await expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   },
 };

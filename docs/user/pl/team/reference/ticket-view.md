@@ -36,7 +36,7 @@ Aby zmienić wiele zgłoszeń w jednym kroku, użyj listy: zobacz [Zmień wiele 
 
 ## Zapisywanie i cofanie
 
-Typ, priorytet i osoba przypisana zapisują się od razu po wybraniu wartości. Komunikat potwierdza zmianę i oferuje **Cofnij**, które przywraca poprzednią wartość – to osobna zmiana, która także pojawia się w aktywności. Po ustawieniu typu zgłoszenia, które miało typ **Nie ustawiono**, nie ma opcji **Cofnij**.
+Typ, priorytet i osoba przypisana zapisują się od razu po wybraniu wartości. Komunikat potwierdza zmianę i oferuje **Cofnij**, dopóki go nie zamkniesz albo nie pojawi się kolejny komunikat. **Cofnij** przywraca poprzednią wartość – to osobna zmiana, która także pojawia się w aktywności. Z klawiatury do komunikatu przejdziesz klawiszem **F6**. Po ustawieniu typu zgłoszenia, które miało typ **Nie ustawiono**, nie ma opcji **Cofnij**.
 
 Tytuł i opis zapisują się dopiero po wybraniu **Zapisz**.
 

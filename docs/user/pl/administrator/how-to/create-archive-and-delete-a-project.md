@@ -20,7 +20,7 @@ Ustawienia nowego projektu otwierają się na zakładce **Członkowie**, gdzie [
 1. Wybierz **Projekty** i otwórz projekt – wiersz otwiera jego ustawienia.
 2. Otwórz **Strefę zagrożenia** i wybierz **Zarchiwizuj projekt**.
 
-Przez chwilę komunikat oferuje **Cofnij**. Zarchiwizowany projekt jest tylko do odczytu dla wszystkich, także dla Administratora: każda jego strona pokazuje „Ten projekt jest zarchiwizowany i tylko do odczytu.”. Znika z nawigacji i z zakładki **Aktywne** listy, a zostaje na zakładce **Zarchiwizowane**.
+Komunikat oferuje **Cofnij**, dopóki go nie zamkniesz albo nie pojawi się kolejny komunikat. Zarchiwizowany projekt jest tylko do odczytu dla wszystkich, także dla Administratora: każda jego strona pokazuje „Ten projekt jest zarchiwizowany i tylko do odczytu.”. Znika z nawigacji i z zakładki **Aktywne** listy, a zostaje na zakładce **Zarchiwizowane**.
 
 ## Przywróć projekt z archiwum
 

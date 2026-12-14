@@ -2,6 +2,7 @@
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Organization, OrganizationMember } from '@trybun/contracts/organizations';
+import { toast, Toaster } from '@trybun/ui/components/toast';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
@@ -14,6 +15,14 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
   },
 }));
 
+// The toaster reads the breakpoint of its stack; jsdom has no `matchMedia`.
+vi.stubGlobal('matchMedia', (query: string) => ({
+  matches: false,
+  media: query,
+  addEventListener: () => undefined,
+  removeEventListener: () => undefined,
+}));
+
 const { OrganizationMembers } = await import('./organization-members.js');
 
 const fake = createFakeApiClient();
@@ -22,6 +31,7 @@ api.current = fake.client;
 afterEach(() => {
   cleanup();
   fake.reset();
+  toast.close();
 });
 
 const ORGANIZATION: Organization = {
@@ -68,5 +78,51 @@ describe('OrganizationMembers', () => {
     expect(other.hasAttribute('data-pending')).toBe(false);
     reply({ data: undefined });
     await waitFor(() => expect(other.hasAttribute('disabled')).toBe(false));
+  });
+
+  it.each([
+    [
+      'offers Undo, which adds the person again, when their e-mail address is known',
+      'ada@acme.com',
+    ],
+    ['confirms without Undo when their e-mail address is unknown', null],
+  ])('%s', async (_, email) => {
+    fake.on('GET /api/v1/organizations/{organizationId}/members', {
+      data: {
+        items: [
+          {
+            ...member('0199a3f0-0000-7000-8000-000000000001', 'Ada'),
+            user: { ...member('0199a3f0-0000-7000-8000-000000000001', 'Ada').user, email },
+          },
+        ],
+        nextCursor: null,
+      },
+    });
+    fake.on('DELETE /api/v1/organizations/{organizationId}/members/{userId}', { data: undefined });
+    fake.on('POST /api/v1/organizations/{organizationId}/members', { data: undefined });
+    const events = userEvent.setup();
+    renderInApp(
+      <Toaster>
+        <OrganizationMembers organization={ORGANIZATION} />
+      </Toaster>,
+    );
+
+    await events.click(await screen.findByRole('button', { name: 'Remove Ada' }));
+    const title = await screen.findByText('Ada removed from the organization');
+    const toastElement = title.closest<HTMLElement>('[data-slot="toast"]')!;
+
+    if (email === null) {
+      expect(toastElement.querySelector('[data-slot="toast-action"]')).toBeNull();
+      return;
+    }
+    await events.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() =>
+      expect(fake.callsTo('POST /api/v1/organizations/{organizationId}/members')).toHaveLength(1),
+    );
+    expect(
+      fake.callsTo('POST /api/v1/organizations/{organizationId}/members')[0]?.init,
+    ).toMatchObject({
+      body: { email },
+    });
   });
 });

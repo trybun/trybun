@@ -13,7 +13,7 @@ import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/
 import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
 import { DATE } from '@trybun/ui/components/timestamp';
-import { toast } from '@trybun/ui/components/toast';
+import { toast, undoToast } from '@trybun/ui/components/toast';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { UserPlusIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -108,20 +108,17 @@ export function OrganizationMembers({ organization }: { organization: Organizati
     removeMember.mutate(member.user.id, {
       onSuccess: () => {
         const { email } = member.user;
-        toast.add({
-          title: t('removed', { name: nameOf(member) }),
-          type: 'success',
-          // Undo adds the person again, without a move: if another Administrator has added them
-          // to a different organization meanwhile, the error is shown instead (§7.3).
-          ...(email === null
-            ? {}
-            : {
-                actionProps: {
-                  children: t('undo'),
-                  onClick: () => addMember.mutate({ email }, { onError: showError }),
-                },
-              }),
-        });
+        const title = t('removed', { name: nameOf(member) });
+        // Undo adds the person again, without a move: if another Administrator has added them to a
+        // different organization meanwhile, the error is shown instead (§7.3).
+        if (email === null) {
+          toast.add({ title, type: 'success' });
+        } else {
+          undoToast({
+            title,
+            onUndo: () => addMember.mutate({ email }, { onError: showError }),
+          });
+        }
       },
       onError: showError,
     });

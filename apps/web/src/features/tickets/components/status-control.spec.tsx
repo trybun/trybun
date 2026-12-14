@@ -17,7 +17,14 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
   },
 }));
 const toastAdd = vi.hoisted(() => vi.fn());
-vi.mock('@trybun/ui/components/toast', () => ({ toast: { add: toastAdd } }));
+// An undo toast is recorded with the same calls, with its `onUndo`: its label and the rest of its
+// behaviour are tested with the real toaster (`undo-toast.spec.tsx`, the stories of the toast).
+vi.mock('@trybun/ui/components/toast', () => ({
+  toast: { add: toastAdd },
+  undoToast: (options: { title: string; onUndo: () => void }) => {
+    toastAdd({ ...options, type: 'success' });
+  },
+}));
 vi.mock('next/navigation.js', () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => '/tickets/ERP-12',
@@ -89,7 +96,7 @@ function lastToast() {
   return toastAdd.mock.calls.at(-1)?.[0] as {
     title: string;
     type: string;
-    actionProps?: { children: string; onClick: () => void };
+    onUndo?: () => void;
   };
 }
 
@@ -171,7 +178,7 @@ describe('StatusControl', () => {
       headers: { 'If-Match': 'W/"3"' },
       body: { status: 'in_verification' },
     });
-    lastToast().actionProps?.onClick();
+    lastToast().onUndo?.();
     await waitFor(() =>
       expect(statusCalls()[1]?.init).toMatchObject({
         headers: { 'If-Match': 'W/"4"' },

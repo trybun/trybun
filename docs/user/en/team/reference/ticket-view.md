@@ -36,7 +36,7 @@ To change many tickets in one step, use the list: see [Change many tickets at on
 
 ## Saving and Undo
 
-Type, priority and assignee are saved as soon as you choose a value. A message confirms the change and offers **Undo**, which changes the field back – this is a change of its own and appears in the activity too. There is no **Undo** after setting the type of a ticket whose type was **Not set**.
+Type, priority and assignee are saved as soon as you choose a value. A message confirms the change and offers **Undo** until you close it or another message appears. **Undo** changes the field back – this is a change of its own and appears in the activity too. With the keyboard, **F6** moves to the message. There is no **Undo** after setting the type of a ticket whose type was **Not set**.
 
 Title and description are saved only when you select **Save**.
 

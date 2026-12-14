@@ -28,10 +28,21 @@ interface ToastQueue {
   manager: ToastManager;
   toasters: number;
   pending: { options: ToastOptions & { id: string }; queuedAt: number }[];
+  /** The undo toast on the screen or waiting for it, which the next toast closes. */
+  undoToastId: string | undefined;
 }
 
 /** A toast still waiting for a toaster after this long belongs to a page that has none; dropped. */
 const PENDING_TOAST_MAX_AGE_MS = 10_000;
+
+/** The data of a toast added by `undoToast`, by which `ToastList` gives it its label and hint. */
+interface UndoToastData {
+  undo: true;
+}
+
+function isUndoToast(data: unknown): data is UndoToastData {
+  return typeof data === 'object' && data !== null && 'undo' in data && data.undo === true;
+}
 
 /** By manager; keyed by `object`, as the `Toaster` receives a manager of any data type. */
 const queues = new WeakMap<object, ToastQueue>();
@@ -46,20 +57,35 @@ let pendingIds = 0;
  */
 function createToastManager(): ToastManager {
   const manager = ToastPrimitive.createToastManager<object>();
-  const queue: ToastQueue = { manager, toasters: 0, pending: [] };
+  const queue: ToastQueue = { manager, toasters: 0, pending: [], undoToastId: undefined };
+  const addToToaster = (options: ToastOptions): string => {
+    if (queue.toasters > 0) {
+      return manager.add(options);
+    }
+    pendingIds += 1;
+    const id = options.id ?? `toast-pending-${pendingIds}`;
+    queue.pending.push({ options: { ...options, id }, queuedAt: Date.now() });
+    notifyToastQueued();
+    return id;
+  };
   const queued: ToastManager = {
     ...manager,
+    // Every new toast closes the undo toast: a later change – also the other way back, such as
+    // Unarchive – would leave its Undo stale (ADR 0025; Material's snackbar: "show until it's
+    // either dismissed or another snackbar is shown").
     add: (options) => {
-      if (queue.toasters > 0) {
-        return manager.add(options);
+      // An `add` with the id of the undo toast updates it (Base UI): it stays.
+      if (queue.undoToastId !== undefined && options.id !== queue.undoToastId) {
+        queued.close(queue.undoToastId);
       }
-      pendingIds += 1;
-      const id = options.id ?? `toast-pending-${pendingIds}`;
-      queue.pending.push({ options: { ...options, id }, queuedAt: Date.now() });
-      notifyToastQueued();
+      const id = addToToaster(options);
+      queue.undoToastId = isUndoToast(options.data) ? id : undefined;
       return id;
     },
     close: (id) => {
+      if (id === undefined || id === queue.undoToastId) {
+        queue.undoToastId = undefined;
+      }
       queue.pending =
         id === undefined ? [] : queue.pending.filter((item) => item.options.id !== id);
       manager.close(id);
@@ -80,12 +106,46 @@ function createToastManager(): ToastManager {
       );
       manager.update(id, updates);
     },
+    // A promise's toast is a new toast too.
+    promise: (promise, options) => {
+      if (queue.undoToastId !== undefined) {
+        queued.close(queue.undoToastId);
+      }
+      return manager.promise(promise, options);
+    },
   };
   queues.set(queued, queue);
   return queued;
 }
 
 const toast = createToastManager();
+
+interface UndoToastOptions {
+  /** What was changed, e.g. "Project archived". */
+  title: string;
+  description?: string;
+  /** Performs the inverse change; the toast closes at once and never runs it twice. */
+  onUndo: () => void;
+}
+
+/**
+ * The confirmation of a reversible change with **Undo** (Rule 2, §18.5, ADR 0025). It stays until
+ * Undo, Close or Escape, or until the next toast replaces it – never on a timer: a pause on
+ * hover or focus never happens for a screen reader's browse mode, and Material 3, Carbon and React
+ * Spectrum keep a toast with an action until the person acts (#719). Every change it undoes has a
+ * way back without a timer too (WCAG 2.2.1). The label and a hint for screen readers come from the
+ * toaster, so every Undo says the same.
+ */
+function undoToast({ title, description, onUndo }: UndoToastOptions): string {
+  return toast.add({
+    title,
+    description,
+    type: 'success',
+    timeout: 0,
+    data: { undo: true } satisfies UndoToastData,
+    actionProps: { onClick: onUndo },
+  });
+}
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
   return <ToastPrimitive.Provider {...props} />;
@@ -100,9 +160,11 @@ function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
 // breakpoint, where overlays are bottom sheets, the toasts sit at the top below the header, so they
 // never cover the actions of a sheet (#207); from the tablet breakpoint up, at the bottom right.
 function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
+  const t = useTranslations('ui');
   return (
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
+      aria-label={t('toast.region')}
       className={cn(
         'pointer-events-none fixed inset-x-4 top-app-header z-60 mx-auto mt-4 w-auto max-w-sm focus-unmarked md:top-auto md:right-4 md:bottom-4 md:left-auto md:mx-0 md:w-full',
         className,
@@ -260,29 +322,38 @@ function ToastIcon({ type }: { type: string | undefined }) {
   );
 }
 
-// Pressing the action – Undo, as a rule – closes its toast at once (the snackbar convention, like
-// Sonner's default): the action is done, and a second press must not repeat it. Base UI leaves the
+// An undo toast gets its label, and a hint that its action is in the region of the notifications:
+// a live region reads the text of a toast, never that it holds a button (O'Hara), and its region is
+// reached with F6. Pressing the action – Undo, as a rule – closes its toast at once (the snackbar
+// convention, like Sonner's default): the action is done, and a second press must not repeat it. Base UI leaves the
 // toast open; while it closes, its button stays in place until the exit motion ends, so it is
 // disabled for that time.
 function ToastList() {
   const { toasts, close } = ToastPrimitive.useToastManager();
+  const t = useTranslations('ui');
 
-  return toasts.map((toastItem) => (
-    <Toast key={toastItem.id} toast={toastItem}>
-      <ToastContent>
-        <ToastIcon type={toastItem.type} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <ToastTitle />
-          <ToastDescription />
-        </div>
-        <ToastAction
-          disabled={toastItem.transitionStatus === 'ending'}
-          onClick={() => close(toastItem.id)}
-        />
-        <ToastClose />
-      </ToastContent>
-    </Toast>
-  ));
+  return toasts.map((toastItem) => {
+    const isUndo = isUndoToast(toastItem.data);
+    return (
+      <Toast key={toastItem.id} toast={toastItem}>
+        <ToastContent>
+          <ToastIcon type={toastItem.type} />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <ToastTitle />
+            <ToastDescription />
+            {isUndo && <span className="sr-only">{t('toast.undoHint')}</span>}
+          </div>
+          <ToastAction
+            disabled={toastItem.transitionStatus === 'ending'}
+            onClick={() => close(toastItem.id)}
+          >
+            {isUndo ? t('toast.undo') : undefined}
+          </ToastAction>
+          <ToastClose />
+        </ToastContent>
+      </Toast>
+    );
+  });
 }
 
 function Toaster({ children, toastManager = toast, ...props }: ToastPrimitive.Provider.Props) {
@@ -333,5 +404,7 @@ export {
   ToastViewport,
   createToastManager,
   toast,
+  undoToast,
   useToastManager,
 };
+export type { UndoToastOptions };

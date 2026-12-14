@@ -1,8 +1,7 @@
 'use client';
 
 import type { Ticket, UpdateTicketDto } from '@trybun/contracts/tickets';
-import { toast } from '@trybun/ui/components/toast';
-import { useTranslations } from 'next-intl';
+import { toast, undoToast } from '@trybun/ui/components/toast';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { useUpdateTicket } from '../mutations.js';
 
@@ -13,7 +12,6 @@ import { useUpdateTicket } from '../mutations.js';
  * again (`useUpdateTicket`), and it is never retried.
  */
 export function useFieldChange(ticket: Ticket) {
-  const t = useTranslations('tickets');
   const errorMessage = useErrorMessage();
   const updateTicket = useUpdateTicket();
   const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
@@ -22,21 +20,15 @@ export function useFieldChange(ticket: Ticket) {
       { ticket, input },
       {
         onSuccess: (updated) =>
-          toast.add({
-            title,
-            type: 'success',
-            ...(inverse === undefined
-              ? {}
-              : {
-                  actionProps: {
-                    children: t('view.undo'),
-                    onClick: () =>
-                      void updateTicket
-                        .mutateAsync({ ticket: updated, input: inverse })
-                        .catch(showError),
-                  },
-                }),
-          }),
+          inverse === undefined
+            ? toast.add({ title, type: 'success' })
+            : undoToast({
+                title,
+                onUndo: () =>
+                  void updateTicket
+                    .mutateAsync({ ticket: updated, input: inverse })
+                    .catch(showError),
+              }),
         onError: showError,
       },
     );
