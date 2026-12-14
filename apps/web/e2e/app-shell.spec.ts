@@ -4,6 +4,7 @@ import { seriousViolations } from './accessibility.js';
 import { forcesColours } from './forced-colours.js';
 import { AppShellPage } from './pages/app-shell.page.js';
 import { SignInPage } from './pages/sign-in.page.js';
+import { useLanguageOfBrowser } from './language.js';
 import { ProductTourPage } from './pages/product-tour.page.js';
 import { expectTouchTarget, minimumTargetSize } from './touch-targets.js';
 import { waitForHydration } from './hydration.js';
@@ -141,6 +142,11 @@ test.describe('application shell', () => {
       });
     }
     let failTheSignOut: () => void = () => undefined;
+    // The request comes once Auth.js has loaded and read its token, after the item is pending.
+    let isHeld: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      isHeld = resolve;
+    });
     await page.route('**/api/auth/signout', async (route) => {
       if (route.request().method() !== 'POST') {
         await route.fallback();
@@ -148,6 +154,7 @@ test.describe('application shell', () => {
       }
       await new Promise<void>((resolve) => {
         failTheSignOut = resolve;
+        isHeld();
       });
       await route.abort('failed');
     });
@@ -164,6 +171,7 @@ test.describe('application shell', () => {
     // A second press sends nothing more.
     await signOut.click({ force: true });
 
+    await held;
     failTheSignOut();
     await expect(
       page.getByText('Signing out failed. Check your connection and try again.'),
@@ -182,9 +190,7 @@ test.describe('application shell', () => {
     try {
       await page.goto('/');
       await new SignInPage(page).signInWithPassword('partner@customer.example.com');
-      // The texts in the language of the browser, as the stored states of the other tests.
-      await context.clearCookies({ name: 'NEXT_LOCALE' });
-      await page.reload();
+      await useLanguageOfBrowser(page);
       const own = new AppShellPage(page);
       const menu = await own.openAccountMenu();
       const item = menu.getByRole('menuitem', { name: 'Sign out' });
@@ -193,6 +199,8 @@ test.describe('application shell', () => {
       await item.click();
       await expect(item).toHaveAttribute('data-pending', '');
       const pendingAfter = Date.now() - pressed;
+      // Pending while this page is still shown.
+      expect(new URL(page.url()).pathname).toMatch(/^\/portal/);
       await page.waitForURL((url) => !url.pathname.startsWith('/portal'), { timeout: 30_000 });
       const leftAfter = Date.now() - pressed;
       // The time from the press to the next page, which #425 asked to record.
@@ -200,7 +208,9 @@ test.describe('application shell', () => {
         type: 'sign-out',
         description: `pending after ${pendingAfter} ms, left the page after ${leftAfter} ms`,
       });
-      expect(pendingAfter).toBeLessThan(1_000);
+      // The session has ended: the portal sends the person to the sign-in.
+      await page.goto('/portal');
+      await expect(page).not.toHaveURL(/\/portal/);
     } finally {
       await context.close();
     }

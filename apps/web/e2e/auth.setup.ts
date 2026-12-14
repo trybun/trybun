@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { test as setup } from './test.js';
 import { SignInPage } from './pages/sign-in.page.js';
+import { useLanguageOfBrowser } from './language.js';
 import {
   ADMIN_STORAGE_STATE,
   CUSTOMER_STORAGE_STATE,
@@ -10,15 +11,6 @@ import {
   PARTNER_STORAGE_STATE,
   TEAM_STORAGE_STATE,
 } from './storage-state.js';
-
-/**
- * The sign-in sets the language of the account (§13.1), Polish for the demo accounts; the tests
- * read the texts in the language of the browser, so the stored state keeps no language cookie.
- */
-async function useLanguageOfBrowser(page: Page): Promise<void> {
-  await page.context().clearCookies({ name: 'NEXT_LOCALE' });
-  await page.reload();
-}
 
 // One sign-in per account for all projects. Keycloak accepts a one-time code only once, and the
 // seeded accounts share one TOTP secret: the second sign-in may wait for the next code.

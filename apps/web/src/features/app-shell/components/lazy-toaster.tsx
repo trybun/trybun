@@ -3,9 +3,9 @@
 import { subscribeToToastQueued, wasToastQueued } from '@trybun/ui/lib/toast-queued';
 import { lazy, Suspense, useSyncExternalStore } from 'react';
 
-// The toast region and its code load only for the first toast of the page (§18.5): the `toast`
-// manager of `@trybun/ui` keeps a toast added before the region listens, and shows it once the
-// region has mounted.
+// The toast region mounts only for the first toast of the page (§18.5); its code is loaded lazily,
+// often already by the part that adds the toast (the account menu). The `toast` manager of
+// `@trybun/ui` keeps a toast added before the region listens, and shows it once it has mounted.
 const Toaster = lazy(() =>
   import('@trybun/ui/components/toast').then((module) => ({ default: module.Toaster })),
 );

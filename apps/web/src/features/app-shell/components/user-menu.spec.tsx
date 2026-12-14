@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { toast } from '@trybun/ui/components/toast';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 
 // The Server Action of the language switch reads the server environment.
@@ -31,15 +32,25 @@ async function openMenu() {
     allowedActions: [],
   });
   renderAnnouncer();
-  renderInApp(<UserMenu />, { client });
+  const { rerender } = renderInApp(<UserMenu />, { client });
   await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
-  return screen.findByRole('menuitem', { name: 'Sign out' });
+  const item = await screen.findByRole('menuitem', { name: 'Sign out' });
+  /** Renders the menu again in `locale`, as a switch of the language does. */
+  const inLanguage = (locale: 'en' | 'pl') =>
+    rerender(
+      <TestIntlProvider locale={locale}>
+        <QueryClientProvider client={client}>
+          <UserMenu />
+        </QueryClientProvider>
+      </TestIntlProvider>,
+    );
+  return { item, inLanguage };
 }
 
 describe('UserMenu', () => {
   it('keeps the menu open with Sign out pending until the page has left, and signs out once (#425)', async () => {
     signOut.mockResolvedValue(undefined);
-    const item = await openMenu();
+    const { item } = await openMenu();
 
     await userEvent.dblClick(item);
 
@@ -57,7 +68,7 @@ describe('UserMenu', () => {
   it('says a failed sign-out in an error toast, and the item takes a press again', async () => {
     const add = vi.spyOn(toast, 'add');
     signOut.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    const item = await openMenu();
+    const { item, inLanguage } = await openMenu();
 
     await userEvent.click(item);
 
@@ -67,6 +78,10 @@ describe('UserMenu', () => {
         type: 'error',
       }),
     );
+    // Once per failed press: new texts – another language – add no second toast (review of #765).
+    inLanguage('pl');
+    inLanguage('en');
+    expect(add).toHaveBeenCalledTimes(1);
     expect(item.hasAttribute('data-pending')).toBe(false);
     signOut.mockResolvedValue(undefined);
     await userEvent.click(item);

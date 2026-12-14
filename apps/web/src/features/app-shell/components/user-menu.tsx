@@ -18,7 +18,7 @@ import { LogOutIcon, SettingsIcon, UserCogIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from '@trybun/ui/components/toast';
-import { useEffect, useTransition } from 'react';
+import { useTransition } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { changeLanguage } from '../../../lib/i18n/change-language.js';
 import { useUpdateCurrentUser } from '../../users/mutations.js';
@@ -47,12 +47,11 @@ export function UserMenu() {
   const { data: user } = useQuery(currentUserQueryOptions(browserApiClient));
   const updateCurrentUser = useUpdateCurrentUser();
   const name = accountNameOf(user);
-  const signOut = useSignOut();
-  useEffect(() => {
-    if (signOut.state === 'failed') {
-      toast.add({ title: t('signOutFailed'), type: 'error' });
-    }
-  }, [signOut.state, t]);
+  // Once per failed press, from the press itself: an effect on the state would add the toast again
+  // whenever the texts change, e.g. with the language (review of #765).
+  const signOut = useSignOut({
+    onFailed: () => toast.add({ title: t('signOutFailed'), type: 'error' }),
+  });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<UserMenuButton name={name} />} />

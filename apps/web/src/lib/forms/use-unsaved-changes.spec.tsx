@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation.js', () => ({ useRouter: () => ({ push }) }));
 
-const { useUnsavedChanges } = await import('./use-unsaved-changes.js');
+const { confirmLeaving, stopLeaving, useUnsavedChanges } = await import('./use-unsaved-changes.js');
 
 /** What the router of Next.js keeps in the state of every entry it writes. */
 const NEXT_STATE = { __NA: true, __PRIVATE_NEXTJS_INTERNALS_TREE: { tree: ['page'] } };
@@ -162,6 +162,48 @@ describe('useUnsavedChanges', () => {
     window.dispatchEvent(afterLeave);
     expect(afterLeave.defaultPrevented).toBe(false);
     await waitFor(() => expect(window.location.pathname).toBe('/tickets'));
+  });
+
+  it('runs an action that leaves the page at once when no text is unsaved (#425)', () => {
+    const action = vi.fn();
+    renderGuard(false);
+
+    confirmLeaving(action);
+
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before an action that leaves the page, runs it on leave without the browser asking, and guards again when it stays', () => {
+    const action = vi.fn();
+    const { result } = renderGuard(true);
+
+    act(() => confirmLeaving(action));
+    expect(result.current.isAsking).toBe(true);
+    expect(action).not.toHaveBeenCalled();
+
+    act(() => result.current.leave());
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(result.current.isAsking).toBe(false);
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(false);
+
+    // The action failed and the page stays: the text is guarded again.
+    stopLeaving();
+    const later = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(later);
+    expect(later.defaultPrevented).toBe(true);
+  });
+
+  it('keeps the text and runs nothing when the person stays', () => {
+    const action = vi.fn();
+    const { result } = renderGuard(true);
+
+    act(() => confirmLeaving(action));
+    act(() => result.current.stay());
+
+    expect(action).not.toHaveBeenCalled();
+    expect(result.current.isAsking).toBe(false);
   });
 
   it('keeps one entry for two components with typed text, the latest asking', async () => {

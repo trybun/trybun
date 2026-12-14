@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@trybun/ui/components/button';
-import { Text } from '@trybun/ui/components/text';
+import { ErrorText } from '@trybun/ui/components/error-text';
 import type { ComponentProps } from 'react';
 import { useSignOut } from '../use-sign-out.js';
 
@@ -36,11 +36,7 @@ export function SignOutButton({
       >
         {label}
       </Button>
-      {state === 'failed' && (
-        <Text role="alert" className="text-destructive">
-          {failedMessage}
-        </Text>
-      )}
+      {state === 'failed' && <ErrorText>{failedMessage}</ErrorText>}
     </div>
   );
 }

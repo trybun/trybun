@@ -3,10 +3,22 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { useUnsavedChanges } from '../../../lib/forms/use-unsaved-changes.js';
 import { SignOutButton } from './sign-out-button.js';
 
 const signOut = vi.hoisted(() => vi.fn());
 vi.mock('next-auth/react', () => ({ signOut }));
+vi.mock('next/navigation.js', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+/** A form with typed text and its question before leaving. */
+function TypedText() {
+  const leaving = useUnsavedChanges(true);
+  return leaving.isAsking ? (
+    <button type="button" onClick={leaving.leave}>
+      Leave
+    </button>
+  ) : null;
+}
 
 const TEXTS = {
   label: 'Sign out',
@@ -73,6 +85,25 @@ describe('SignOutButton', () => {
     signOut.mockResolvedValue(undefined);
     await userEvent.click(button);
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(2));
+  });
+
+  it('asks about typed text first, and signs out only when the person leaves (review of #765)', async () => {
+    signOut.mockResolvedValue(undefined);
+    render(
+      <>
+        <TypedText />
+        <SignOutButton {...TEXTS} />
+      </>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(signOut).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Sign out' }).hasAttribute('data-pending')).toBe(
+      false,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
   });
 
   it('takes a press again when the browser shows the page again from its back-forward cache', async () => {
