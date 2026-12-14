@@ -33,7 +33,7 @@ design systems do it differently, and that the pause does not do what it seems t
 
 ## Considered options
 
-1. **The toast stays until Undo, Close or Escape**, or until the next undo toast replaces it.
+1. **The toast stays until Undo, Close or Escape**, or until the next toast replaces it.
    Material 3 ("Snackbars with actions should remain on the screen until the user takes an
    action… or dismisses it", quoted in Flutter PR #173084), Jetpack Compose (`SnackbarHost`: an
    action label makes the duration `Indefinite`, read in source), Flutter 3.38, Carbon
@@ -56,8 +56,14 @@ messages. This supports keeping every undo reachable without a timer, which Tryb
 Option 1, chosen by the maintainer:
 
 - `undoToast({ title, description?, onUndo })` of `@trybun/ui` adds a success toast with
-  `timeout: 0`. It stays until Undo, Close (or Escape while it has focus), or until the next undo
-  toast closes it, so there is never more than one at a time (as with Material 3's `SnackbarHost`).
+  `timeout: 0`. It stays until Undo, Close (or Escape while it has focus), or until the next toast
+  of any kind closes it. A later change – also another way back, such as **Unarchive** in a banner –
+  would otherwise leave a stale Undo on the screen, which the E2E of the organizations found. This is
+  Material's rule for a snackbar without a timer: it shows "until it's either dismissed or another
+  snackbar is shown" (MDC Android `Snackbar.md`; `SnackbarManager` dismisses the current one,
+  `DISMISS_EVENT_CONSECUTIVE`), and GNOME Nautilus dismisses a previous undo toast for the same
+  reason (MR 1182). Queuing new toasts behind it (Compose, Flutter) would hold every later message
+  back, and stacking (Radix, Sonner, Carbon) would keep the stale Undo.
   Toasts without an action keep closing after 5 s.
 - The toaster gives an undo toast its label, `ui.toast.undo` ("Cofnij" / "Undo"), and a visually
   hidden hint that the button is in the notifications, reached with F6. The region of the toasts is
@@ -76,7 +82,9 @@ Option 1, chosen by the maintainer:
 
 - An undo toast stays on the screen until the person closes it. On phones it sits at the top below
   the header, over the page, and is dismissed by Close or a swipe.
-- Undo no longer disappears while a person reads, types or uses a screen reader's browse mode.
+- Undo no longer disappears while a person reads, types or uses a screen reader's browse mode;
+  it goes with the next message, so a stale Undo never stays. An Undo refused because someone else
+  changed the record meanwhile still shows its message (`412`).
 - The user documentation says that the message offers **Undo** until it is closed.
 - How a screen reader reads the hint is checked by hand in the QA of the step, when one is
   available.
