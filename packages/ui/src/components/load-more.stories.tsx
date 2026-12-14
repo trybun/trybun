@@ -3,6 +3,7 @@ import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { expect, screen, spyOn, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
+import { Announcer } from './announcer.js';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog.js';
 import { LoadMore } from './load-more.js';
 import {
@@ -388,7 +389,9 @@ async function press() {
   const button = showMore();
   button.focus();
   button.click();
-  await waitFor(() => expect(button).toHaveTextContent('Loading…'));
+  // The button stays pending with its label; its status says what is read (ADR 0023).
+  await waitFor(() => expect(button).toHaveAttribute('data-pending'));
+  await expect(button).toHaveTextContent('Show more');
 }
 
 function arrive() {
@@ -463,7 +466,7 @@ export const PressedWithoutFocus: Story = {
   play: async () => {
     await expect(document.body).toHaveFocus();
     showMore().click();
-    await waitFor(() => expect(showMore()).toHaveTextContent('Loading…'));
+    await waitFor(() => expect(showMore()).toHaveAttribute('data-pending'));
     arrive();
     await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
   },
@@ -585,14 +588,14 @@ export const ListOutOfThePage: Story = {
     const button = screen.getByRole('button', { name: 'Show more projects' });
     button.focus();
     button.click();
-    await waitFor(() => expect(button).toHaveTextContent('Loading…'));
+    await waitFor(() => expect(button).toHaveAttribute('data-pending'));
     arrive();
     await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
     await expect(button).toHaveFocus();
     button.click();
     // A press replaces the status, so the same text is announced again.
     await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
-    await waitFor(() => expect(button).toHaveTextContent('Loading…'));
+    await waitFor(() => expect(button).toHaveAttribute('data-pending'));
     arrive();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Choose a project (9)' })).toHaveFocus(),
@@ -628,7 +631,7 @@ export const ReadThatEndsBeforeItsOutcomeShows: Story = {
     await press();
     demo('The read ends before its outcome shows');
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    await expect(showMore()).toHaveTextContent('Loading…');
+    await expect(showMore()).toHaveAttribute('data-pending');
     await expect(showMore()).toHaveFocus();
     await expect(status()).toHaveTextContent('Loading…');
     arrive();
@@ -820,7 +823,7 @@ export const ReadThatWaitsForTheConnection: Story = {
         "You're offline – loading resumes when the connection returns.",
       ),
     );
-    await expect(button).toHaveTextContent('Loading…');
+    await expect(button).toHaveAttribute('data-pending');
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).toHaveFocus();
     await expect(promiseOfThePress()).toHaveTextContent('pending');
@@ -851,7 +854,7 @@ export const PressWithoutAConnection: Story = {
         "You're offline – loading resumes when the connection returns.",
       ),
     );
-    await expect(button).toHaveTextContent('Loading…');
+    await expect(button).toHaveAttribute('data-pending');
     await waitFor(() =>
       expect(screen.getByRole('status', { name: 'Read of the press' })).toHaveTextContent(
         'under way',
@@ -1092,7 +1095,7 @@ export const ConnectionLostWhileTheLastPageIsRead: Story = {
     demo('The list ends');
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await expect(showMore()).toHaveFocus();
-    await expect(showMore()).toHaveTextContent('Loading…');
+    await expect(showMore()).toHaveAttribute('data-pending');
     await expect(promiseOfThePress()).toHaveTextContent('pending');
   },
 };
@@ -1148,7 +1151,7 @@ export const ListThatEndsDuringARead: Story = {
   play: async () => {
     showMore().focus();
     demo('The read starts');
-    await waitFor(() => expect(showMore()).toHaveTextContent('Loading…'));
+    await waitFor(() => expect(showMore()).toHaveAttribute('data-pending'));
     demo('The list ends');
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await expect(showMore()).toHaveFocus();
@@ -1251,7 +1254,8 @@ export const ChangeAfterThePage: Story = {
   },
 };
 
-// While the list is read again in the background the button cannot be pressed, and keeps its text.
+// While the list is read again in the background the button cannot be pressed, and keeps its text;
+// no read of its own is under way, so it shows no spinner (ADR 0023).
 export const BusyInTheBackground: Story = {
   play: async () => {
     screen.getByRole('button', { name: 'Read again in the background' }).click();
@@ -1259,7 +1263,34 @@ export const BusyInTheBackground: Story = {
     await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
     button.click();
     await expect(button).toHaveTextContent('Show more');
+    await expect(button).not.toHaveAttribute('data-pending');
+    await expect(button.querySelector('[data-slot="button-spinner"]')).toBeNull();
     await expect(reads()).toHaveTextContent('0');
+  },
+};
+
+// While its page is read the button keeps its label and shows the spinner in place of an icon; the
+// announcer of the page says nothing, as the status of the list says what is read (ADR 0023).
+export const PendingWhileItsPageIsRead: Story = {
+  render: () => (
+    <>
+      <Tickets />
+      <Announcer />
+    </>
+  ),
+  play: async () => {
+    await press();
+    const button = showMore();
+    await expect(button.querySelector('[data-slot="button-spinner"]')).not.toBeNull();
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    await expect(button).not.toHaveAttribute('disabled');
+    await expect(button).toHaveFocus();
+    await expect(status()).toHaveTextContent('Loading…');
+    const announcer = document.querySelector('[data-slot="announcer"]');
+    await expect(announcer).not.toBeNull();
+    await expect(announcer?.textContent).toBe('');
+    arrive();
+    await waitFor(() => expect(showMore()).not.toHaveAttribute('data-pending'));
   },
 };
 

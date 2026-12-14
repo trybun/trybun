@@ -32,10 +32,13 @@ type Place =
  * pattern of GitLab Pajamas and Primer over the button of the library). No list is numbered, as
  * the API pages by a cursor without a total.
  *
- * - While a page is read the button says so and is `aria-disabled`, not `disabled`: a disabled
+ * - While a page is read, and until its press is decided, the button is a pending `Button`: it keeps
+ *   its label, a spinner stands before it, and it is `aria-disabled`, not `disabled` – a disabled
  *   button would lose the focus to the document (HTML Standard), and with it the person's place.
- *   `isBusy` does the same without the text, while the list is read again in the background, when
- *   a click would cancel that read (TanStack Query, "Infinite Queries").
+ *   The announcer of the page says nothing (`pendingMessage={null}`): the status below says what is
+ *   read (ADR 0023). `isBusy` only makes it take no press, without the spinner, while the list is
+ *   read again in the background, when a click would cancel that read (TanStack Query, "Infinite
+ *   Queries"): no read of this button is under way.
  * - When the page has come, the focus goes to its first record (`loadMoreItem`) – the new records
  *   stand above the button, so from the button a keyboard would walk back through all of them
  *   (Primer "Focus management", GitLab Pajamas "Loading more"). Nothing is announced then: the
@@ -66,7 +69,7 @@ type Place =
  *   its text keeps a contrast of 4.5:1, as it stays focusable and WCAG has not decided whether
  *   such a control is "inactive" (w3c/wcag#5053; ADR 0018).
  * - `isPaused`: a read of the list waits for the network (the browser is offline). The read of a
- *   press is then still under way – the button keeps saying so and takes no press – and the
+ *   press is then still under way – the button stays pending and takes no press – and the
  *   status says that loading resumes with the connection, as a list says in place of its first
  *   page. A read that brought nothing is not decided before it has continued; a page that has
  *   come is, as the wait may be that of another query of the list.
@@ -233,7 +236,9 @@ function LoadMore({
           type="button"
           variant="outline"
           className={cn('w-full md:w-fit', className)}
-          disabled={isReading || isUndecided || isBusy || !hasNextPage}
+          pending={isReading || isUndecided}
+          pendingMessage={null}
+          disabled={isBusy || !hasNextPage}
           focusableWhenDisabled
           onFocus={() => setHasFocus(true)}
           // A window that loses the focus blurs the button, which stays the active element.
@@ -266,7 +271,7 @@ function LoadMore({
             }
           }}
         >
-          {isReading ? t('loading') : (label ?? t('show'))}
+          {label ?? t('show')}
         </Button>
       )}
     </>
