@@ -1,8 +1,8 @@
 # 0024 – The skip link focuses the main content for a moment, and no container keeps a tabindex
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-14
-- Deciders: the maintainer (`@dtk7c2`), who chose the option on 2026-12-14 in the session after the QA of #757 (issue #762)
+- Deciders: the maintainer (`@dtk7c2`), who chose the option on 2026-12-14 in the session after the QA of #757 (issue #762), and accepted this record after the QA of #763 on 2026-12-14
 - Specification: [§13.4](../spec/13-non-functional.md#134-accessibility), [§18.2](../spec/18-code-patterns.md#182-quick-reference), [§18.5](../spec/18-code-patterns.md#185-web-application)
 - Issues: #762, #66 (S0-08, where the permanent tabindex came from)
 
