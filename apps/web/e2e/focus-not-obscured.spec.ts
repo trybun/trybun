@@ -1,14 +1,29 @@
 import { expect, type Page } from '@playwright/test';
+import { waitForHydration } from './hydration.js';
 import { test } from './test.js';
 
 /** Where the links of the tickets are, in rows or in cards. */
 const TICKET_LINKS = 'main a[href^="/tickets/"]';
 
 /**
+ * Waits until the scroll that follows a move of the focus has happened and been painted. WebKit
+ * does not scroll to a newly focused element in the key event: `Element::updateFocusAppearance`
+ * schedules it on a timer of 0 s (`LocalFrameView::scheduleScrollToFocusedElement`), so a read
+ * right after the key press can come before it (the tablet run of the CI of #765). Two animation
+ * frames are after that timer and after a paint; Chromium scrolls at once.
+ */
+async function afterFocusScroll(page: Page): Promise<void> {
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+}
+
+/**
  * The box of the focused element and of a bar, read in one go, as the page may scroll between two
- * reads.
+ * reads, once the scroll of the focus has been painted.
  */
 async function focusedAnd(page: Page, bar: string) {
+  await afterFocusScroll(page);
   return page.evaluate((selector) => {
     const focused = document.activeElement;
     const barElement = document.querySelector(selector);
@@ -49,6 +64,9 @@ async function openLongList(page: Page): Promise<number> {
   await page.goto('/tickets?view=custom');
   const tickets = page.locator(TICKET_LINKS).filter({ visible: true });
   await expect(tickets.first()).toBeVisible();
+  // Hydrated, as the page a person's keyboard meets: the handlers of React are attached, as in the
+  // other keyboard checks of the shell (#763).
+  await waitForHydration(tickets.last());
   const count = await tickets.count();
   expect(count, 'a list longer than the window').toBeGreaterThan(10);
   return count;
@@ -102,10 +120,13 @@ test.describe('focus not obscured by the bars of the shell', () => {
 
     for (let press = 0; press < 2; press += 1) {
       await page.keyboard.press('Tab');
-      expect(
-        await page.evaluate(() => document.activeElement?.closest('[data-slot="app-header"]')),
-      ).not.toBeNull();
-      expect(await page.evaluate(() => window.scrollY), 'the page did not scroll').toBe(scrolled);
+      await afterFocusScroll(page);
+      const after = await page.evaluate(() => ({
+        isInHeader: document.activeElement?.closest('[data-slot="app-header"]') !== null,
+        scrollY: window.scrollY,
+      }));
+      expect(after.isInHeader).toBe(true);
+      expect(after.scrollY, 'the page did not scroll').toBe(scrolled);
     }
   });
 
