@@ -7,7 +7,7 @@ import {
   type TicketStatus,
   ticketStatusSchema,
 } from '@trybun/contracts/tickets';
-import { toast } from '@trybun/ui/components/toast';
+import { toast, undoToast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -97,21 +97,18 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
       hasStatusUndo(ticket, updated, requested) &&
       previous !== 'rejected' &&
       previous !== 'duplicate';
-    toast.add({
-      title: t('status.changed', { status: t(`statuses.${updated.status}`) }),
-      type: 'success',
-      ...(canUndo
-        ? {
-            actionProps: {
-              children: t('view.undo'),
-              onClick: () =>
-                void changeStatus
-                  .mutateAsync({ ticket: updated, input: { status: previous } })
-                  .catch(showError),
-            },
-          }
-        : {}),
-    });
+    const title = t('status.changed', { status: t(`statuses.${updated.status}`) });
+    if (canUndo) {
+      undoToast({
+        title,
+        onUndo: () =>
+          void changeStatus
+            .mutateAsync({ ticket: updated, input: { status: previous } })
+            .catch(showError),
+      });
+    } else {
+      toast.add({ title, type: 'success' });
+    }
   };
 
   const choose = (value: string) => {

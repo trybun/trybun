@@ -55,22 +55,28 @@ function answer(ticket: Ticket) {
 afterEach(() => {
   cleanup();
   fake.reset();
+  vi.useRealTimers();
 });
+
+/** The ticket view with the real toaster, whose PATCH answers the change with a new version. */
+function renderWithToaster() {
+  answer(ticketResponse());
+  fake.on('PATCH /api/v1/tickets/{ticketId}', (init) => {
+    const { body } = init as { body: Partial<Ticket> };
+    const version = fake.callsTo('PATCH /api/v1/tickets/{ticketId}').length + 3;
+    return { data: ticketResponse({ ...body, version }) };
+  });
+  renderInApp(
+    <Toaster>
+      <TeamTicketView identifier="ERP-12" attachmentMaxSizeMb={25} />
+    </Toaster>,
+  );
+}
 
 describe('the Undo toast', () => {
   it('closes at once when Undo is pressed and sends one inverse change on a double click', async () => {
     const user = userEvent.setup();
-    answer(ticketResponse());
-    fake.on('PATCH /api/v1/tickets/{ticketId}', (init) => {
-      const { body } = init as { body: Partial<Ticket> };
-      const version = fake.callsTo('PATCH /api/v1/tickets/{ticketId}').length + 3;
-      return { data: ticketResponse({ ...body, version }) };
-    });
-    renderInApp(
-      <Toaster>
-        <TeamTicketView identifier="ERP-12" attachmentMaxSizeMb={25} />
-      </Toaster>,
-    );
+    renderWithToaster();
 
     await user.click(await screen.findByRole('combobox', { name: 'Priority' }));
     await user.click(await screen.findByRole('option', { name: 'Critical' }));
@@ -94,5 +100,47 @@ describe('the Undo toast', () => {
       headers: { 'If-Match': 'W/"4"' },
       body: { priority: 'high' },
     });
+  });
+
+  it('stays until the person acts, never on a timer (ADR 0025)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    renderWithToaster();
+
+    await user.click(await screen.findByRole('combobox', { name: 'Priority' }));
+    await user.click(await screen.findByRole('option', { name: 'Critical' }));
+    const title = await screen.findByText('Priority changed to Critical');
+    const toast = title.closest<HTMLElement>('[data-slot="toast"]')!;
+
+    // Well past the 5 s of a toast without an action.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(toast.isConnected).toBe(true);
+    expect(toast.hasAttribute('data-ending-style')).toBe(false);
+    // The live region reads the text of the toast, never that it holds a button.
+    expect(
+      within(toast).getByText('The Undo button is in the notifications (F6 key).'),
+    ).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Notifications' })).toBeTruthy();
+  });
+
+  it('is replaced by the next undo toast: one at a time', async () => {
+    const user = userEvent.setup();
+    renderWithToaster();
+
+    await user.click(await screen.findByRole('combobox', { name: 'Priority' }));
+    await user.click(await screen.findByRole('option', { name: 'Critical' }));
+    const first = (await screen.findByText('Priority changed to Critical')).closest<HTMLElement>(
+      '[data-slot="toast"]',
+    )!;
+    await waitFor(() => expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(1));
+
+    await user.click(await screen.findByRole('combobox', { name: 'Type' }));
+    await user.click(await screen.findByRole('option', { name: 'Feature' }));
+    const second = (await screen.findByText('Type changed to Feature')).closest<HTMLElement>(
+      '[data-slot="toast"]',
+    )!;
+
+    await waitFor(() => expect(first.hasAttribute('data-ending-style')).toBe(true));
+    expect(second.hasAttribute('data-ending-style')).toBe(false);
   });
 });

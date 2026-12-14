@@ -6,7 +6,7 @@ import { DangerAction } from '@trybun/ui/components/danger-action';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
-import { toast } from '@trybun/ui/components/toast';
+import { toast, undoToast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -43,13 +43,9 @@ export function ProjectDangerZone({ project }: { project: Project }) {
   const archiveProject = () =>
     archive.mutate(project, {
       onSuccess: (archived) =>
-        toast.add({
+        undoToast({
           title: t('archived'),
-          type: 'success',
-          actionProps: {
-            children: t('undo'),
-            onClick: () => unarchive.mutate(archived, { onError: showError }),
-          },
+          onUndo: () => unarchive.mutate(archived, { onError: showError }),
         }),
       onError: showError,
     });

@@ -19,7 +19,13 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
   },
 }));
 const toastAdd = vi.hoisted(() => vi.fn());
-vi.mock('@trybun/ui/components/toast', () => ({ toast: { add: toastAdd } }));
+// An undo toast is recorded with the same calls, with its `onUndo`: its label and the rest of its
+// behaviour are tested with the real toaster (`undo-toast.spec.tsx`, the stories of the toast).
+vi.mock('@trybun/ui/components/toast', () => ({
+  toast: { add: toastAdd },
+  undoToast: (options: { title: string; onUndo: () => void }) =>
+    toastAdd({ ...options, type: 'success' }),
+}));
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation.js', () => ({
   useRouter: () => ({ push }),
@@ -80,7 +86,7 @@ function lastToast() {
   return toastAdd.mock.calls.at(-1)?.[0] as {
     title: string;
     type: string;
-    actionProps?: { children: string; onClick: () => void };
+    onUndo?: () => void;
   };
 }
 
@@ -112,9 +118,9 @@ describe('type and priority', () => {
       headers: { 'If-Match': 'W/"3"' },
       body: { priority: 'critical' },
     });
-    expect(lastToast().actionProps?.children).toBe('Undo');
+    expect(lastToast().onUndo).toBeTypeOf('function');
 
-    lastToast().actionProps?.onClick();
+    lastToast().onUndo?.();
 
     await waitFor(() => expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(2));
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[1]?.init).toMatchObject({
@@ -142,7 +148,7 @@ describe('type and priority', () => {
       await waitFor(() => expect(lastToast()?.title).toBe('Type changed to Feature'));
       const reads = fake.callsTo('GET /api/v1/tickets').length;
 
-      lastToast().actionProps?.onClick();
+      lastToast().onUndo?.();
 
       await waitFor(() => expect(lastToast()).toEqual({ title: message, type: 'error' }));
       await waitFor(() =>
@@ -420,7 +426,7 @@ describe('assignee', () => {
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[0]?.init).toMatchObject({
       body: { assigneeId: JAN.id },
     });
-    lastToast().actionProps?.onClick();
+    lastToast().onUndo?.();
     await waitFor(() =>
       expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[1]?.init).toMatchObject({
         headers: { 'If-Match': 'W/"4"' },
@@ -442,7 +448,7 @@ describe('assignee', () => {
     await user.click(await within(sheet).findByRole('radio', { name: 'Jan' }));
 
     await waitFor(() => expect(lastToast()?.title).toBe('Assigned to Jan'));
-    expect(lastToast().actionProps?.children).toBe('Undo');
+    expect(lastToast().onUndo).toBeTypeOf('function');
   });
 
   it('says when to try again a refused read of the people, and reads them again (#471)', async () => {
@@ -604,7 +610,7 @@ describe('assignee', () => {
     await waitFor(() => expect(lastToast()?.title).toBe('Assignee removed'));
     const reads = fake.callsTo('GET /api/v1/tickets').length;
 
-    lastToast().actionProps?.onClick();
+    lastToast().onUndo?.();
 
     await waitFor(() =>
       expect(lastToast()).toEqual({
@@ -671,7 +677,7 @@ describe('assignee', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Unassign me' }));
 
-    await waitFor(() => expect(lastToast()?.actionProps?.children).toBe('Undo'));
+    await waitFor(() => expect(lastToast()?.onUndo).toBeTypeOf('function'));
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[0]?.init).toMatchObject({
       body: { assigneeId: null },
     });
