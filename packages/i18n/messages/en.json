@@ -200,7 +200,6 @@
       "archiving": "Archiving…",
       "archiveDescription": "The project becomes read-only for everyone, the Administrator included, until it is unarchived.",
       "archived": "Project archived",
-      "undo": "Undo",
       "unarchive": "Unarchive project",
       "unarchiving": "Unarchiving…",
       "unarchiveDescription": "The project can be changed again.",
@@ -326,7 +325,6 @@
       "removing": "Removing…",
       "removeOf": "Remove {name}",
       "removed": "{name} removed from the organization",
-      "undo": "Undo",
       "joined": "Joined {date}",
       "moveTitle": "Move {email} to this organization?",
       "moveDescription": "This person already belongs to another organization. Moving them changes which tickets they can see.",
@@ -340,7 +338,6 @@
       "archiving": "Archiving…",
       "archiveDescription": "The organization becomes read-only until it is unarchived. Its e-mail domains stay reserved.",
       "archived": "Organization archived",
-      "undo": "Undo",
       "unarchive": "Unarchive organization",
       "unarchiving": "Unarchiving…",
       "unarchiveDescription": "The organization can be changed again.",
@@ -486,7 +483,6 @@
       "save": "Save",
       "saving": "Saving…",
       "cancel": "Cancel",
-      "undo": "Undo",
       "changed": {
         "type": "Type changed to {type}",
         "priority": "Priority changed to {priority}",
@@ -1204,7 +1200,10 @@
       "show": "Show password"
     },
     "toast": {
-      "close": "Close notification"
+      "close": "Close notification",
+      "region": "Notifications",
+      "undo": "Undo",
+      "undoHint": "The Undo button is in the notifications (F6 key)."
     },
     "tourTip": {
       "progress": "Step {step} of {count}",

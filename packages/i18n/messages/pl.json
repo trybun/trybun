@@ -200,7 +200,6 @@
       "archiving": "Archiwizowanie…",
       "archiveDescription": "Projekt stanie się tylko do odczytu dla wszystkich, także dla Administratora, dopóki nie zostanie przywrócony z archiwum.",
       "archived": "Projekt zarchiwizowany",
-      "undo": "Cofnij",
       "unarchive": "Przywróć projekt z archiwum",
       "unarchiving": "Przywracanie…",
       "unarchiveDescription": "Projekt będzie można znów zmieniać.",
@@ -326,7 +325,6 @@
       "removing": "Usuwanie…",
       "removeOf": "Usuń: {name}",
       "removed": "Usunięto z organizacji: {name}",
-      "undo": "Cofnij",
       "joined": "Data dołączenia: {date}",
       "moveTitle": "Przenieść {email} do tej organizacji?",
       "moveDescription": "Ta osoba należy już do innej organizacji. Przeniesienie zmienia zgłoszenia, które widzi.",
@@ -340,7 +338,6 @@
       "archiving": "Archiwizowanie…",
       "archiveDescription": "Organizacja stanie się tylko do odczytu, dopóki nie zostanie przywrócona z archiwum. Jej domeny e-mail pozostają zarezerwowane.",
       "archived": "Organizacja zarchiwizowana",
-      "undo": "Cofnij",
       "unarchive": "Przywróć organizację z archiwum",
       "unarchiving": "Przywracanie…",
       "unarchiveDescription": "Organizację będzie można znów zmieniać.",
@@ -486,7 +483,6 @@
       "save": "Zapisz",
       "saving": "Zapisywanie…",
       "cancel": "Anuluj",
-      "undo": "Cofnij",
       "changed": {
         "type": "Zmieniono typ: {type}",
         "priority": "Zmieniono priorytet: {priority}",
@@ -1204,7 +1200,10 @@
       "show": "Pokaż hasło"
     },
     "toast": {
-      "close": "Zamknij powiadomienie"
+      "close": "Zamknij powiadomienie",
+      "region": "Powiadomienia",
+      "undo": "Cofnij",
+      "undoHint": "Przycisk Cofnij jest w powiadomieniach (klawisz F6)."
     },
     "tourTip": {
       "progress": "Krok {step} z {count}",
