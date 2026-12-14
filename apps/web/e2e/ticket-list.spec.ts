@@ -61,6 +61,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** A question of the demo dataset. */
 const QUESTION_TITLE = 'How do I change the e-mail address of my account?';
 
+/**
+ * The container of the ticket table that is shown. Until React reveals a page streamed after its
+ * skeleton – up to about 300 ms after a page load – its HTML is also in a hidden element, so a
+ * second container may exist for that moment (ADR 0022, "Consequences").
+ */
+function tableContainer(page: Page): Locator {
+  return page.locator('[data-slot=table-container]').filter({ visible: true });
+}
+
 /** Text matched literally inside a regular expression. */
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -151,7 +160,7 @@ async function expectListFits(
   ).toBeVisible();
   expect(await pageOverflow(page), 'the page scrolls sideways').toBe(0);
   if ((page.viewportSize()?.width ?? 0) >= TABLET_BREAKPOINT_PX) {
-    const container = page.locator('[data-slot=table-container]');
+    const container = tableContainer(page);
     if ((await container.count()) > 0) {
       expect(await horizontalOverflow(container), 'the table scrolls sideways').toBe(0);
     }
@@ -178,9 +187,9 @@ test.describe('the ticket list', () => {
     if (!isCards) {
       // The table fits the content area: no column – above all no action – hides behind
       // horizontal scrolling (S1-13 QA).
-      const overflow = await page
-        .locator('[data-slot=table-container]')
-        .evaluate((container) => container.scrollWidth - container.clientWidth);
+      const overflow = await tableContainer(page).evaluate(
+        (container) => container.scrollWidth - container.clientWidth,
+      );
       expect(overflow).toBeLessThanOrEqual(0);
     }
     expect(await seriousViolations(page), testInfo.project.name).toEqual([]);
@@ -273,7 +282,7 @@ test.describe('the ticket list', () => {
               if (ONE_LINE_TYPE_LOCALES.has(locale)) {
                 await expect.poll(heightOf(typeLine), { message: 'one line' }).toBeLessThan(20);
               }
-              expect(await horizontalOverflow(page.locator('[data-slot=table-container]'))).toBe(0);
+              expect(await horizontalOverflow(tableContainer(page))).toBe(0);
             }
           }
           expect(await seriousViolations(page), testInfo.project.name).toEqual([]);
@@ -380,7 +389,7 @@ test.describe('the ticket list', () => {
               }
             }
             expect(checked, 'demo rows checked').toBeGreaterThan(0);
-            expect(await horizontalOverflow(page.locator('[data-slot=table-container]'))).toBe(0);
+            expect(await horizontalOverflow(tableContainer(page))).toBe(0);
           });
         });
       }
@@ -412,7 +421,7 @@ test.describe('the ticket list', () => {
           }) => {
             test.skip(test.info().project.name !== 'tablet', 'one tablet width');
             await page.goto('/tickets?view=custom');
-            const container = page.locator('[data-slot=table-container]');
+            const container = tableContainer(page);
             const identifier = container.locator('tbody [data-slot=identifier]').first();
             await expect(identifier).toBeVisible();
             // Rewritten before React hydrated it, the text would not match the server's HTML.
@@ -456,7 +465,7 @@ test.describe('the ticket list', () => {
             if (ONE_LINE_TYPE_LOCALES.has(locale)) {
               await expect.poll(heightOf(typeLine), { message: 'one line' }).toBeLessThan(20);
             }
-            expect(await horizontalOverflow(page.locator('[data-slot=table-container]'))).toBe(0);
+            expect(await horizontalOverflow(tableContainer(page))).toBe(0);
           });
         }
 
@@ -492,7 +501,7 @@ test.describe('the ticket list', () => {
               );
             }
           }).toPass();
-          expect(await horizontalOverflow(page.locator('[data-slot=table-container]'))).toBe(0);
+          expect(await horizontalOverflow(tableContainer(page))).toBe(0);
 
           // A wrapped action still opens its confirmation dialog. A click on the server-rendered
           // button before the hydration does nothing, so it is repeated.
@@ -658,10 +667,9 @@ test.describe('the ticket list', () => {
           await createTicket(api, projectId, `Order ${word} missing`);
           await page.goto(`/tickets?projectId=${projectId}&sort=createdAt&order=desc`);
           await expect(page.getByRole('link', { name: new RegExp(word) })).toBeVisible();
-          expect(
-            await horizontalOverflow(page.locator('[data-slot=table-container]')),
-            'the table scrolls sideways',
-          ).toBe(0);
+          expect(await horizontalOverflow(tableContainer(page)), 'the table scrolls sideways').toBe(
+            0,
+          );
         } finally {
           await api.dispose();
         }
