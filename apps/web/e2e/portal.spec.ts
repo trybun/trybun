@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { failedResponse, test } from './test.js';
+import { test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { navigateInApp } from './client-navigation.js';
 import { AppShellPage } from './pages/app-shell.page.js';
@@ -286,12 +286,12 @@ test.describe('the portal of an end user with one project', () => {
 
   test('shows the not-found page of the portal for a ticket that does not exist', async ({
     page,
-    expectBrowserErrors,
   }) => {
-    expectBrowserErrors(failedResponse(404, '/portal/tickets/CP-999999'));
     const response = await page.goto('/portal/tickets/CP-999999');
 
-    expect(response?.status()).toBe(404);
+    // The page has started its skeleton, so a page load answers `200` with `noindex` (ADR 0022).
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('meta[name="robots"][content="noindex"]').first()).toBeAttached();
     // Inside the shell of the portal, with the way back to its home (#401).
     await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
     await expect(page).toHaveTitle('Page not found – Trybun');
@@ -413,7 +413,11 @@ test.describe('sharing a ticket with all customers', () => {
     try {
       const developer = await team.newPage();
       await developer.goto(`/tickets/${identifier}`);
-      await expect(developer.getByText('Sharing requested')).toBeVisible();
+      // Until React reveals the streamed page in place of its skeleton (up to about 300 ms after
+      // the load), its HTML is also in a hidden element, which `getByText` finds too (ADR 0022).
+      await expect(
+        developer.getByText('Sharing requested').filter({ visible: true }),
+      ).toBeVisible();
       const dialog = developer.getByRole('dialog', {
         name: `Share ${identifier} with all customers?`,
       });
@@ -435,7 +439,9 @@ test.describe('sharing a ticket with all customers', () => {
     }
 
     await page.reload();
-    await expect(page.getByText('Visible to: All customers')).toBeVisible();
-    await expect(page.getByText('Shared with everyone')).toBeVisible();
+    await expect(
+      page.getByText('Visible to: All customers').filter({ visible: true }),
+    ).toBeVisible();
+    await expect(page.getByText('Shared with everyone').filter({ visible: true })).toBeVisible();
   });
 });

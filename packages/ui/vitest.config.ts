@@ -32,6 +32,14 @@ const RUNS = {
     tags: { include: ['touch'] },
     contextOptions: { hasTouch: true },
   },
+  // Reduced motion (`prefers-reduced-motion: reduce`): only the stories tagged `reduced-motion`,
+  // which check that their animation stops there (the pulse of a skeleton, #719 step 3d); the plain
+  // runs check the animation without it.
+  reducedMotion: {
+    name: 'ui-stories-reduced-motion',
+    tags: { include: ['reduced-motion'] },
+    contextOptions: { reducedMotion: 'reduce' },
+  },
   // A display at 150 % (Windows), where a CSS pixel is 1.5 device pixels and browsers round a
   // 1 px border down to 0.67 px (CSS Values 4): only the stories tagged `hit-area`, which check
   // that the hit area of a checkbox, a radio button or a switch keeps its size, its position and its
@@ -85,6 +93,7 @@ export default defineConfig({
       storyTests('dark'),
       storyTests('light', 'forcedColours'),
       storyTests('light', 'touch'),
+      storyTests('light', 'reducedMotion'),
       storyTests('light', 'fractionalPixelRatio'),
     ],
   },

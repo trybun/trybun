@@ -2,19 +2,19 @@ import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { PageHeader } from '@trybun/ui/components/page-header';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { getAdministrator } from '../../../../features/administration/administrator.js';
-import { RateLimitedNotice } from '../../../../features/app-shell/components/rate-limited-notice.js';
-import { pageTitle } from '../../../../features/app-shell/page-title.js';
-import { LazyNewOrganizationDialog } from '../../../../features/organizations/components/lazy-new-organization-dialog.js';
-import { OrganizationStateTabs } from '../../../../features/organizations/components/organization-state-tabs.js';
-import { organizationsQueryOptions } from '../../../../features/organizations/queries.js';
-import { organizationsSearchParamsSchema } from '../../../../features/organizations/search-params.js';
+import { getAdministrator } from '../../../../../features/administration/administrator.js';
+import { RateLimitedNotice } from '../../../../../features/app-shell/components/rate-limited-notice.js';
+import { pageTitle } from '../../../../../features/app-shell/page-title.js';
+import { LazyNewOrganizationDialog } from '../../../../../features/organizations/components/lazy-new-organization-dialog.js';
+import { OrganizationStateTabs } from '../../../../../features/organizations/components/organization-state-tabs.js';
+import { organizationsQueryOptions } from '../../../../../features/organizations/queries.js';
+import { organizationsSearchParamsSchema } from '../../../../../features/organizations/search-params.js';
 import {
   getServerApiClient,
   metadataAfterRead,
   readOrRateLimited,
-} from '../../../../lib/api-client/server-api-client.js';
-import { getServerQueryClient } from '../../../../lib/query-client/server-query-client.js';
+} from '../../../../../lib/api-client/server-api-client.js';
+import { getServerQueryClient } from '../../../../../lib/query-client/server-query-client.js';
 
 /** A person who is not the Administrator gets the translated not-found title of the tab (#404). */
 export async function generateMetadata(): Promise<Metadata> {

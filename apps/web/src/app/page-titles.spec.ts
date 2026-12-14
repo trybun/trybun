@@ -68,8 +68,8 @@ const STATIC_PAGES: [
 ][] = [
   ['(team)/page.tsx', () => import('./(team)/page.js'), 'Home – Trybun', 'Strona główna – Trybun'],
   [
-    '(team)/tickets/page.tsx',
-    () => import('./(team)/tickets/page.js'),
+    '(team)/tickets/(index)/page.tsx',
+    () => import('./(team)/tickets/(index)/page.js'),
     'Tickets – Trybun',
     'Zgłoszenia – Trybun',
   ],
@@ -80,8 +80,8 @@ const STATIC_PAGES: [
     'Nowe zgłoszenie – Trybun',
   ],
   [
-    '(team)/projects/page.tsx',
-    () => import('./(team)/projects/page.js'),
+    '(team)/projects/(index)/page.tsx',
+    () => import('./(team)/projects/(index)/page.js'),
     'Projects – Trybun',
     'Projekty – Trybun',
   ],
@@ -104,8 +104,8 @@ const STATIC_PAGES: [
     'Twoje projekty – Trybun',
   ],
   [
-    '(portal)/portal/tickets/page.tsx',
-    () => import('./(portal)/portal/tickets/page.js'),
+    '(portal)/portal/tickets/(index)/page.tsx',
+    () => import('./(portal)/portal/tickets/(index)/page.js'),
     'My tickets – Trybun',
     'Moje zgłoszenia – Trybun',
   ],

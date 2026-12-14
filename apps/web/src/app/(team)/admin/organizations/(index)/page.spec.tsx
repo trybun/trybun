@@ -3,14 +3,14 @@ import { createFormatter, createTranslator } from 'next-intl';
 import { prerender } from 'react-dom/static';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { containsElement } from '../../../../../test/dom/element-tree.js';
-import { TestIntlProvider } from '../../../../../test/dom/intl.js';
+import { containsElement } from '../../../../../../test/dom/element-tree.js';
+import { TestIntlProvider } from '../../../../../../test/dom/intl.js';
 
 vi.mock('server-only', () => ({}));
 const requireSession = vi.fn();
-vi.mock('../../../../lib/auth/session.js', () => ({ requireSession, getAccessToken: vi.fn() }));
+vi.mock('../../../../../lib/auth/session.js', () => ({ requireSession, getAccessToken: vi.fn() }));
 const GET = vi.fn();
-vi.mock('../../../../lib/api-client/server-api-client.js', async (importOriginal) => ({
+vi.mock('../../../../../lib/api-client/server-api-client.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getServerApiClient: () => Promise.resolve({ GET }),
 }));
@@ -36,9 +36,9 @@ vi.mock('next/navigation.js', () => ({ notFound }));
 const { default: OrganizationsPage, generateMetadata: organizationsMetadata } =
   await import('./page.js');
 const { default: OrganizationPage, generateMetadata: organizationMetadata } =
-  await import('./[organizationId]/page.js');
+  await import('../[organizationId]/page.js');
 const { LazyNewOrganizationDialog } =
-  await import('../../../../features/organizations/components/lazy-new-organization-dialog.js');
+  await import('../../../../../features/organizations/components/lazy-new-organization-dialog.js');
 
 const ORGANIZATION_ID = '0199a3f0-0000-7000-8000-000000000020';
 const ADMIN_ACTIONS = ['open_administration', 'create_project', 'create_organization'];

@@ -14,6 +14,7 @@
   },
   "appShell": {
     "skipToContent": "Skip to main content",
+    "loadingPage": "Loading the page…",
     "waitingForConnection": "You're offline – loading resumes when the connection returns.",
     "mainNavigation": "Main navigation",
     "expandNavigation": "Expand navigation",

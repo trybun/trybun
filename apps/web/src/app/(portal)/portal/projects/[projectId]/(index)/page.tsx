@@ -8,19 +8,19 @@ import { ArchiveIcon, PlusIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { RateLimitedNotice } from '../../../../../features/app-shell/components/rate-limited-notice.js';
-import { pageTitle } from '../../../../../features/app-shell/page-title.js';
-import { myTicketsHref, newTicketHref } from '../../../../../features/portal/hrefs.js';
-import { loadPortalProject } from '../../../../../features/portal/project-page.js';
-import { MyTicketsList } from '../../../../../features/tickets/components/my-tickets-list.js';
-import { myTicketsQueryOptions } from '../../../../../features/tickets/queries.js';
+import { RateLimitedNotice } from '../../../../../../features/app-shell/components/rate-limited-notice.js';
+import { pageTitle } from '../../../../../../features/app-shell/page-title.js';
+import { myTicketsHref, newTicketHref } from '../../../../../../features/portal/hrefs.js';
+import { loadPortalProject } from '../../../../../../features/portal/project-page.js';
+import { MyTicketsList } from '../../../../../../features/tickets/components/my-tickets-list.js';
+import { myTicketsQueryOptions } from '../../../../../../features/tickets/queries.js';
 import {
   getServerApiClient,
   metadataAfterRead,
   readOrRateLimited,
-} from '../../../../../lib/api-client/server-api-client.js';
-import { getServerQueryClient } from '../../../../../lib/query-client/server-query-client.js';
-import { TextLink } from '../../../../../features/app-shell/components/text-link.js';
+} from '../../../../../../lib/api-client/server-api-client.js';
+import { getServerQueryClient } from '../../../../../../lib/query-client/server-query-client.js';
+import { TextLink } from '../../../../../../features/app-shell/components/text-link.js';
 
 /** The number of the project's tickets the project home shows; **Show all** opens the rest. */
 const PROJECT_HOME_TICKETS = 10;

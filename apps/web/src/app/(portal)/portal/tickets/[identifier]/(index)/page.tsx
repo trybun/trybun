@@ -1,17 +1,17 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
 import { cache } from 'react';
-import { RateLimitedNotice } from '../../../../../features/app-shell/components/rate-limited-notice.js';
-import { pageTitle } from '../../../../../features/app-shell/page-title.js';
-import { TicketView } from '../../../../../features/tickets/components/ticket-view.js';
-import { getTicketPage, ticketTitlePart } from '../../../../../features/tickets/ticket-page.js';
+import { RateLimitedNotice } from '../../../../../../features/app-shell/components/rate-limited-notice.js';
+import { pageTitle } from '../../../../../../features/app-shell/page-title.js';
+import { TicketView } from '../../../../../../features/tickets/components/ticket-view.js';
+import { getTicketPage, ticketTitlePart } from '../../../../../../features/tickets/ticket-page.js';
 import {
   metadataAfterRead,
   readOrRateLimited,
-} from '../../../../../lib/api-client/server-api-client.js';
-import { requireSession } from '../../../../../lib/auth/session.js';
-import { getEnv } from '../../../../../lib/env/env.js';
-import { getServerQueryClient } from '../../../../../lib/query-client/server-query-client.js';
+} from '../../../../../../lib/api-client/server-api-client.js';
+import { requireSession } from '../../../../../../lib/auth/session.js';
+import { getEnv } from '../../../../../../lib/env/env.js';
+import { getServerQueryClient } from '../../../../../../lib/query-client/server-query-client.js';
 
 /** The read of the page, shared with its metadata in one request. */
 const loadTicket = cache(async (identifier: string) => {

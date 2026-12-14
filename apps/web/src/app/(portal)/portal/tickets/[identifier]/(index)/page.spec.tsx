@@ -1,9 +1,9 @@
 import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { createTranslator } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { notFoundResult } from '../../../../../../test/factories/not-found.factory.js';
-import { rateLimitedResult } from '../../../../../../test/factories/rate-limited.factory.js';
-import { ticketResponse } from '../../../../../../test/factories/ticket.factory.js';
+import { notFoundResult } from '../../../../../../../test/factories/not-found.factory.js';
+import { rateLimitedResult } from '../../../../../../../test/factories/rate-limited.factory.js';
+import { ticketResponse } from '../../../../../../../test/factories/ticket.factory.js';
 
 // The route with the shared loader of the ticket pages and the API client it reads with.
 vi.mock('server-only', () => ({}));
@@ -12,9 +12,9 @@ vi.mock('next-intl/server', () => ({
     Promise.resolve(createTranslator({ locale: 'en', messages: CATALOGUES.en, namespace })),
 }));
 // The real loader of the ticket pages, replaceable per test for a ticket that is found.
-vi.mock('../../../../../features/tickets/ticket-page.js', async (importOriginal) => {
+vi.mock('../../../../../../features/tickets/ticket-page.js', async (importOriginal) => {
   const original =
-    await importOriginal<typeof import('../../../../../features/tickets/ticket-page.js')>();
+    await importOriginal<typeof import('../../../../../../features/tickets/ticket-page.js')>();
   return { ...original, getTicketPage: vi.fn(original.getTicketPage) };
 });
 const redirect = vi.fn((): never => {
@@ -27,17 +27,17 @@ vi.mock('next/navigation.js', () => ({
   }),
 }));
 const requireSession = vi.fn();
-vi.mock('../../../../../lib/auth/session.js', () => ({ requireSession }));
+vi.mock('../../../../../../lib/auth/session.js', () => ({ requireSession }));
 const getServerApiClient = vi.fn();
-vi.mock('../../../../../lib/api-client/server-api-client.js', async (importOriginal) => ({
+vi.mock('../../../../../../lib/api-client/server-api-client.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getServerApiClient,
 }));
 
-const { getTicketPage } = await import('../../../../../features/tickets/ticket-page.js');
+const { getTicketPage } = await import('../../../../../../features/tickets/ticket-page.js');
 const { default: PortalTicketPage, generateMetadata } = await import('./page.js');
 const { RateLimitedNotice } =
-  await import('../../../../../features/app-shell/components/rate-limited-notice.js');
+  await import('../../../../../../features/app-shell/components/rate-limited-notice.js');
 
 afterEach(() => {
   vi.clearAllMocks();

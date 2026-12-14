@@ -31,3 +31,4 @@ Significant technical decisions of Trybun, in the [MADR](https://adr.github.io/m
 | [0019](0019-feedback-of-try-again.md) | Try again keeps its alert, shows it is under way and moves the focus when it succeeds | accepted |
 | [0020](0020-a-list-that-could-not-be-refreshed.md) | A list whose read again fails keeps its records and says it may be out of date | accepted |
 | [0021](0021-empty-lists-and-views.md) | An empty list or view is one `Empty` with three uses | accepted |
+| [0022](0022-skeletons-of-route-loads.md) | A page that reads data shows a skeleton while its route loads | accepted |

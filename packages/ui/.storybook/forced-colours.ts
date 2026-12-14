@@ -12,9 +12,10 @@ export const IS_FORCED_COLOURS = Boolean(import.meta.env.STORYBOOK_FORCED_COLOUR
 
 /**
  * Parts that have an outline at rest on purpose: `[data-tour-highlighted]` carries the ring of
- * the product tour, which is an outline in every mode.
+ * the product tour, which is an outline in every mode; `[data-slot="skeleton"]` is a shape of a
+ * loading page, drawn as an outline where forced colours remove its background.
  */
-const OUTLINED_AT_REST = '[data-tour-highlighted]';
+const OUTLINED_AT_REST = '[data-tour-highlighted], [data-slot="skeleton"]';
 
 /** What can be a stop of the Tab key; whether it is one is read from `tabIndex`. */
 const FOCUSABLE =

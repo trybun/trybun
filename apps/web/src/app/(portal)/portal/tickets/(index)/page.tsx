@@ -5,15 +5,15 @@ import { cn } from '@trybun/ui/lib/utils';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { pageTitle } from '../../../../features/app-shell/page-title.js';
-import { newTicketHref } from '../../../../features/portal/hrefs.js';
-import { projectQueryOptions } from '../../../../features/projects/queries.js';
-import { MyTicketsList } from '../../../../features/tickets/components/my-tickets-list.js';
-import { myTicketsQueryOptions } from '../../../../features/tickets/queries.js';
-import { myTicketsSearchParamsSchema } from '../../../../features/tickets/search-params.js';
-import { getServerApiClient } from '../../../../lib/api-client/server-api-client.js';
-import { requireSession } from '../../../../lib/auth/session.js';
-import { getServerQueryClient } from '../../../../lib/query-client/server-query-client.js';
+import { pageTitle } from '../../../../../features/app-shell/page-title.js';
+import { newTicketHref } from '../../../../../features/portal/hrefs.js';
+import { projectQueryOptions } from '../../../../../features/projects/queries.js';
+import { MyTicketsList } from '../../../../../features/tickets/components/my-tickets-list.js';
+import { myTicketsQueryOptions } from '../../../../../features/tickets/queries.js';
+import { myTicketsSearchParamsSchema } from '../../../../../features/tickets/search-params.js';
+import { getServerApiClient } from '../../../../../lib/api-client/server-api-client.js';
+import { requireSession } from '../../../../../lib/auth/session.js';
+import { getServerQueryClient } from '../../../../../lib/query-client/server-query-client.js';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('portal.myTickets');

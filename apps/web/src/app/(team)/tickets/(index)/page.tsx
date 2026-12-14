@@ -2,18 +2,18 @@ import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { Heading } from '@trybun/ui/components/heading';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { pageTitle } from '../../../features/app-shell/page-title.js';
-import { TicketList } from '../../../features/tickets/components/ticket-list.js';
-import { ticketListInfiniteQueryOptions } from '../../../features/tickets/queries.js';
+import { pageTitle } from '../../../../features/app-shell/page-title.js';
+import { TicketList } from '../../../../features/tickets/components/ticket-list.js';
+import { ticketListInfiniteQueryOptions } from '../../../../features/tickets/queries.js';
 import {
   filtersOverLimit,
   parseTicketListSearchParams,
   TICKET_LIST_HEADING_ID,
-} from '../../../features/tickets/ticket-list.js';
-import { currentUserQueryOptions } from '../../../features/users/queries.js';
-import { getServerApiClient } from '../../../lib/api-client/server-api-client.js';
-import { requireSession } from '../../../lib/auth/session.js';
-import { getServerQueryClient } from '../../../lib/query-client/server-query-client.js';
+} from '../../../../features/tickets/ticket-list.js';
+import { currentUserQueryOptions } from '../../../../features/users/queries.js';
+import { getServerApiClient } from '../../../../lib/api-client/server-api-client.js';
+import { requireSession } from '../../../../lib/auth/session.js';
+import { getServerQueryClient } from '../../../../lib/query-client/server-query-client.js';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('tickets.list');
