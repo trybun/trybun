@@ -1038,6 +1038,7 @@
       "signInToAccept": "Zaloguj się, aby przyjąć",
       "accepting": "Przyjmowanie zaproszenia…",
       "redirecting": "Przekierowanie do logowania…",
+      "redirectFailed": "Nie udało się otworzyć logowania. Sprawdź połączenie i spróbuj ponownie.",
       "secondFactor": "Zaloguj się jeszcze raz jednorazowym kodem z aplikacji uwierzytelniającej, aby zakończyć.",
       "mismatchTitle": "To zaproszenie jest dla innego konta",
       "signOut": "Wyloguj się",

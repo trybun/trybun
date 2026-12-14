@@ -1038,6 +1038,7 @@
       "signInToAccept": "Sign in to accept",
       "accepting": "Accepting the invitation…",
       "redirecting": "Redirecting to the sign-in…",
+      "redirectFailed": "Opening the sign-in failed. Check your connection and try again.",
       "secondFactor": "Sign in once more with a one-time code from your authenticator app to finish.",
       "mismatchTitle": "This invitation is for another account",
       "signOut": "Sign out",
