@@ -1,8 +1,8 @@
 # 0022 – A page that reads data shows a skeleton while its route loads
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-13
-- Deciders: the maintainer (`@dtk7c2`), who decided skeletons for route loads and the delay of about 1 s on 2026-12-11 ([decisions of step 3 of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7614911028), decision 6) and the placement, the status codes, the shapes, the animation and the accessibility on 2026-12-13 ([decisions of step 3d](https://github.com/trybun/trybun/issues/719#issuecomment-7680735265), on the [research](https://github.com/trybun/trybun/issues/719#issuecomment-7680729407))
+- Deciders: the maintainer (`@dtk7c2`), who decided skeletons for route loads and the delay of about 1 s on 2026-12-11 ([decisions of step 3 of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7614911028), decision 6) and the placement, the status codes, the shapes, the animation and the accessibility on 2026-12-13 ([decisions of step 3d](https://github.com/trybun/trybun/issues/719#issuecomment-7680735265), on the [research](https://github.com/trybun/trybun/issues/719#issuecomment-7680729407)), and accepted this record after the QA of #750 on 2026-12-14
 - Specification: [§18.2](../spec/18-code-patterns.md#182-quick-reference), [§18.5](../spec/18-code-patterns.md#185-web-application)
 - Issues: #719 (step 3d), #749 (found on the way)
 
