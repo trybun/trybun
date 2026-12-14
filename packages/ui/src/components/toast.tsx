@@ -17,6 +17,7 @@ import {
   Loader2Icon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { notifyToastQueued } from '@trybun/ui/lib/toast-queued';
 import { useEffect, type ReactNode } from 'react';
 
 type ToastManager = BaseToastManager<object>;
@@ -40,7 +41,8 @@ let pendingIds = 0;
  * A toast manager that keeps the toasts added before a `Toaster` listens and shows them when it
  * does. Base UI's manager only passes a toast to the toasters listening at that moment, and the
  * toaster of the app mounts after the first paint (`LazyToaster`): an action right after the page
- * appeared – on a slow phone, its confirmation with **Undo** – would otherwise lose its toast.
+ * appeared – on a slow phone, its confirmation with **Undo** – would otherwise lose its toast. A
+ * toast kept for a toaster tells `toast-queued`, on which the region of the app mounts (#425).
  */
 function createToastManager(): ToastManager {
   const manager = ToastPrimitive.createToastManager<object>();
@@ -54,6 +56,7 @@ function createToastManager(): ToastManager {
       pendingIds += 1;
       const id = options.id ?? `toast-pending-${pendingIds}`;
       queue.pending.push({ options: { ...options, id }, queuedAt: Date.now() });
+      notifyToastQueued();
       return id;
     },
     close: (id) => {

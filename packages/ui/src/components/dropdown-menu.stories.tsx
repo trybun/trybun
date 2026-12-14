@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { PencilIcon, TrashIcon } from 'lucide-react';
-import type { ComponentProps } from 'react';
+import { LogOutIcon, PencilIcon, TrashIcon } from 'lucide-react';
+import { type ComponentProps, useState } from 'react';
 import { checkForcedColoursNow } from '../../.storybook/forced-colours.js';
 import { desktopSize, expectItemSize } from '../../.storybook/touch.js';
 import { expect, fn, screen, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
+import { Announcer } from './announcer.js';
 import { Button } from './button.js';
 import {
   DropdownMenu,
@@ -109,6 +110,64 @@ export const Keyboard: Story = {
       checkForcedColoursNow();
       await userEvent.keyboard('{ArrowDown}');
     }
+  },
+};
+
+/** An account menu whose **Sign out** stays pending once pressed, as while the page leaves. */
+function PendingSignOut() {
+  const [isPending, setIsPending] = useState(false);
+  return (
+    <>
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger render={<Button variant="outline" />}>Account</DropdownMenuTrigger>
+        <DropdownMenuContent className="w-56">
+          <DropdownMenuItem>Account settings</DropdownMenuItem>
+          <DropdownMenuItem
+            closeOnClick={false}
+            pending={isPending}
+            pendingMessage="Signing out…"
+            onClick={() => setIsPending(true)}
+          >
+            <LogOutIcon aria-hidden="true" />
+            Sign out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Announcer />
+    </>
+  );
+}
+
+// An item whose action leaves the page is pending in the open menu (§18.5, #425): the label stays,
+// a spinner takes the place of its icon, it takes no press and keeps the focus, dimmed to the 80 %
+// of every `aria-disabled` control (ADR 0018), and the announcer says what is under way. The
+// keyboard still reaches it, and the run in forced colours checks its highlight.
+export const PendingItem: Story = {
+  render: () => <PendingSignOut />,
+  play: async ({ userEvent }) => {
+    const item = await screen.findByRole('menuitem', { name: 'Sign out' });
+    item.focus();
+    await userEvent.keyboard('{Enter}');
+
+    await waitFor(() => expect(item).toHaveAttribute('aria-disabled', 'true'));
+    await expect(item).toHaveAttribute('data-pending');
+    await expect(item).toHaveTextContent('Sign out');
+    await expect(item.querySelector('[data-slot="dropdown-menu-item-spinner"]')).not.toBeNull();
+    await expect(item.querySelector('svg.lucide-log-out')).not.toBeVisible();
+    await expect(getComputedStyle(item).opacity).toBe('0.8');
+    await expect(getComputedStyle(item).pointerEvents).not.toBe('none');
+    await expect(screen.getByRole('menu')).toBeVisible();
+    await expect(document.querySelector('[data-slot="announcer"]')).toHaveTextContent(
+      'Signing out…',
+    );
+    // A second press changes nothing, and the keyboard still moves through the menu.
+    await userEvent.keyboard('{Enter}');
+    await expect(screen.getByRole('menu')).toBeVisible();
+    await userEvent.keyboard('{ArrowUp}');
+    await waitFor(() =>
+      expect(screen.getByRole('menuitem', { name: 'Account settings' })).toHaveFocus(),
+    );
+    checkForcedColoursNow();
   },
 };
 
