@@ -2,9 +2,10 @@
 
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { cn } from '@trybun/ui/lib/utils';
-import { ChevronRightIcon, CheckIcon, LoaderCircleIcon } from 'lucide-react';
+import { ChevronRightIcon, CheckIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { PendingAnnouncement } from './pending-announcement.js';
+import { PendingSpinner, type PendingProps } from './pending-spinner.js';
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
@@ -85,10 +86,8 @@ const ITEM_CLASS_NAME = cn(
  * its icon and turns only without reduced motion, and it takes no press – Base UI's disabled item
  * stays focusable and `aria-disabled` – dimmed to the 80 % of every `aria-disabled` control
  * (ADR 0018), not the 50 % of a disabled item. `pendingMessage` is said by the announcer of the
- * page, as for a pending `Button`.
+ * page, as for a pending `Button` (`PendingProps`).
  */
-type PendingItemProps =
-  { pending?: undefined; pendingMessage?: never } | { pending: boolean; pendingMessage: string };
 
 function DropdownMenuItem({
   className,
@@ -102,7 +101,7 @@ function DropdownMenuItem({
 }: MenuPrimitive.Item.Props & {
   inset?: boolean;
   variant?: 'default' | 'destructive';
-} & PendingItemProps) {
+} & PendingProps) {
   const isPending = pending === true;
   return (
     <MenuPrimitive.Item
@@ -118,15 +117,9 @@ function DropdownMenuItem({
       disabled={isPending ? true : disabled}
       {...props}
     >
-      {isPending && (
-        <LoaderCircleIcon
-          data-slot="dropdown-menu-item-spinner"
-          aria-hidden="true"
-          className="motion-safe:animate-spin"
-        />
-      )}
+      {isPending && <PendingSpinner slot="dropdown-menu-item-spinner" />}
       {children}
-      {isPending && pendingMessage !== undefined && (
+      {isPending && typeof pendingMessage === 'string' && (
         <PendingAnnouncement message={pendingMessage} />
       )}
     </MenuPrimitive.Item>

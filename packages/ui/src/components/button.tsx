@@ -1,8 +1,8 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@trybun/ui/lib/utils';
-import { LoaderCircleIcon } from 'lucide-react';
 import { PendingAnnouncement } from './pending-announcement.js';
+import { PendingSpinner, type PendingProps } from './pending-spinner.js';
 
 // Touch targets are 44 px (§2.9); the compact sizes apply only on desktop with a precise pointer.
 // A button that keeps the focus but takes no press (`aria-disabled`: pending, or Show more while
@@ -48,13 +48,8 @@ const buttonVariants = cva(
  * The pending state of a button whose action is under way (Primer's loading Button, §18.5).
  * `pendingMessage` is what the announcer of the page says when the button becomes pending, e.g.
  * "Saving…": the label stays as it is, as the changed name of a focused button is not announced
- * reliably (Primer, Base UI). `null` says that the place announces the action itself – **Show
- * more**, whose polite status says what it reads (ADR 0023) –, so the announcer says nothing; it is
- * never left out, so no pending button is silent by mistake.
+ * reliably (Primer, Base UI); `null` where the place announces itself (`PendingProps`).
  */
-type PendingProps =
-  | { pending?: undefined; pendingMessage?: never }
-  | { pending: boolean; pendingMessage: string | null };
 
 /**
  * A pending button keeps its label; a spinner takes the place of its icon, or stands before the
@@ -92,13 +87,7 @@ function Button({
       focusableWhenDisabled={isPending ? true : focusableWhenDisabled}
       {...props}
     >
-      {isPending && (
-        <LoaderCircleIcon
-          data-slot="button-spinner"
-          aria-hidden="true"
-          className="motion-safe:animate-spin"
-        />
-      )}
+      {isPending && <PendingSpinner slot="button-spinner" />}
       {children}
       {isPending && typeof pendingMessage === 'string' && (
         <PendingAnnouncement message={pendingMessage} />

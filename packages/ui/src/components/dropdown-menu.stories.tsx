@@ -156,13 +156,14 @@ export const PendingItem: Story = {
     await expect(item.querySelector('svg.lucide-log-out')).not.toBeVisible();
     await expect(getComputedStyle(item).opacity).toBe('0.8');
     await expect(getComputedStyle(item).pointerEvents).not.toBe('none');
-    await expect(screen.getByRole('menu')).toBeVisible();
+    // The menu fades in: its visibility is read once the animation has ended.
+    await waitFor(() => expect(screen.getByRole('menu')).toBeVisible());
     await expect(document.querySelector('[data-slot="announcer"]')).toHaveTextContent(
       'Signing out…',
     );
     // A second press changes nothing, and the keyboard still moves through the menu.
     await userEvent.keyboard('{Enter}');
-    await expect(screen.getByRole('menu')).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('menu')).toBeVisible());
     await userEvent.keyboard('{ArrowUp}');
     await waitFor(() =>
       expect(screen.getByRole('menuitem', { name: 'Account settings' })).toHaveFocus(),
