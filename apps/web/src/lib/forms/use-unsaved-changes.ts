@@ -12,6 +12,8 @@ const GUARD_ENTRY_KEY = '__trybunUnsavedChanges';
 /** A component with typed text that would be lost; the latest one asks when Back is pressed. */
 interface Guard {
   ask: () => void;
+  /** Asks before an action that leaves the page, e.g. a sign-out, and runs it on Leave. */
+  askBefore: (action: () => void) => void;
 }
 
 /**
@@ -36,7 +38,29 @@ const guarded = {
   /** Removes the entry after the last guard is gone, unless one comes back (Strict Mode). */
   removalTimer: undefined as ReturnType<typeof setTimeout> | undefined,
   isListening: false,
+  /** An action the person confirmed leaves the page: the browser's own question is not asked. */
+  isLeavingOnPurpose: false,
 };
+
+/**
+ * Runs `action`, which leaves the page by itself – a sign-out (#425) – after the latest guard with
+ * unsaved text has asked, and at once when no text is unsaved. Confirmed, the page leaves without
+ * the browser's question as well: after a sign-out has ended the session, a Stay there would keep
+ * the page without it. `stopLeaving()` asks again, for an action that failed and stays.
+ */
+export function confirmLeaving(action: () => void): void {
+  const asker = guarded.guards.at(-1);
+  if (asker === undefined) {
+    action();
+    return;
+  }
+  asker.askBefore(action);
+}
+
+/** The action of `confirmLeaving` did not leave the page: typed text is guarded again. */
+export function stopLeaving(): void {
+  guarded.isLeavingOnPurpose = false;
+}
 
 /** The address of the current entry without its fragment: the same page for every fragment. */
 function currentPage(): string {
@@ -198,7 +222,8 @@ function isOutsideOfPage(event: MouseEvent, anchor: HTMLAnchorElement): boolean 
   );
 }
 
-type Question = { kind: 'link'; href: string } | { kind: 'back' };
+type Question =
+  { kind: 'link'; href: string } | { kind: 'back' } | { kind: 'action'; action: () => void };
 
 /**
  * Asks before typed text is lost (S1-10 Q10, §18.5): while `isDirty`, closing or reloading the tab
@@ -207,7 +232,8 @@ type Question = { kind: 'link'; href: string } | { kind: 'back' };
  * component's confirmation: `leave()` leaves, `stay()` keeps the text. A link is caught before
  * Next.js handles its press; Back leaves an entry the guard adds to the history above the page's
  * own, so the page never changes first. A component that leaves after saving calls
- * `navigate(href)`, which takes that entry back without asking.
+ * `navigate(href)`, which takes that entry back without asking. An action that leaves the page by
+ * itself – a sign-out – asks through `confirmLeaving()` and runs on `leave()`.
  */
 export function useUnsavedChanges(isDirty: boolean) {
   const router = useRouter();
@@ -220,11 +246,14 @@ export function useUnsavedChanges(isDirty: boolean) {
       return;
     }
     isReleased.current = false;
-    const current: Guard = { ask: () => setQuestion({ kind: 'back' }) };
+    const current: Guard = {
+      ask: () => setQuestion({ kind: 'back' }),
+      askBefore: (action) => setQuestion({ kind: 'action', action }),
+    };
     guard.current = current;
     addGuard(current);
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (isReleased.current) {
+      if (isReleased.current || guarded.isLeavingOnPurpose) {
         return;
       }
       event.preventDefault();
@@ -280,6 +309,9 @@ export function useUnsavedChanges(isDirty: boolean) {
       setQuestion(null);
       if (question?.kind === 'link') {
         navigate(question.href);
+      } else if (question?.kind === 'action') {
+        guarded.isLeavingOnPurpose = true;
+        question.action();
       } else if (question?.kind === 'back') {
         release();
         // Back again, past the page's own entry – and past the guard's entries, when Forward

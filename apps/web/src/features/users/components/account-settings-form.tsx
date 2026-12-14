@@ -72,11 +72,13 @@ function useDeviceTimeZone(): string | null {
 
 /**
  * The title of the toast after saving, translated when it renders: a new language replaces the
- * messages of the page while the toast is shown, so the toast says it in the new language too.
+ * messages of the page while the toast is shown, so the toast says it in the new language too. It
+ * renders in the toast region of the shell (`AccountShell`, #425), under the texts of the shell,
+ * so its text is in `appShell`.
  */
 function SettingsSavedTitle() {
-  const t = useTranslations('users.settings');
-  return t('saved');
+  const t = useTranslations('appShell');
+  return t('accountSettingsSaved');
 }
 
 /**

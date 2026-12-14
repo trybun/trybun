@@ -4,6 +4,8 @@ import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { cn } from '@trybun/ui/lib/utils';
 import { ChevronRightIcon, CheckIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
+import { PendingAnnouncement } from './pending-announcement.js';
+import { PendingSpinner, type PendingProps } from './pending-spinner.js';
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
@@ -75,26 +77,52 @@ function DropdownMenuLabel({
 // Items have the height of the token `menu-item`: 44 px for touch, 32 px compact (§2.9).
 // The look of every item, also of a link item.
 const ITEM_CLASS_NAME = cn(
-  "group/dropdown-menu-item relative flex min-h-menu-item cursor-default items-center gap-1.5 rounded-inner px-1.5 py-1.5 text-sm select-none focus:bg-accent focus:text-accent-foreground focus:outline-hidden focus:-outline-offset-2 not-data-[variant=destructive]:focus:**:text-accent-foreground data-highlighted:outline-hidden data-highlighted:-outline-offset-2 data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive-subtle data-[variant=destructive]:focus:text-destructive data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-icon data-[variant=destructive]:*:[svg]:text-destructive",
+  "group/dropdown-menu-item relative flex min-h-menu-item cursor-default items-center gap-1.5 rounded-inner px-1.5 py-1.5 text-sm select-none focus:bg-accent focus:text-accent-foreground focus:outline-hidden focus:-outline-offset-2 not-data-[variant=destructive]:focus:**:text-accent-foreground data-highlighted:outline-hidden data-highlighted:-outline-offset-2 data-inset:pl-7 data-pending:opacity-80 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive-subtle data-[variant=destructive]:focus:text-destructive data-disabled:not-data-pending:pointer-events-none data-disabled:not-data-pending:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-icon data-[variant=destructive]:*:[svg]:text-destructive",
 );
+
+/**
+ * The pending state of an item whose action leaves the page, e.g. **Sign out** (§18.5, #425): the
+ * menu stays open (`closeOnClick={false}`), the item keeps its label, a spinner takes the place of
+ * its icon and turns only without reduced motion, and it takes no press – Base UI's disabled item
+ * stays focusable and `aria-disabled` – dimmed to the 80 % of every `aria-disabled` control
+ * (ADR 0018), not the 50 % of a disabled item. `pendingMessage` is said by the announcer of the
+ * page, as for a pending `Button` (`PendingProps`).
+ */
 
 function DropdownMenuItem({
   className,
   inset,
   variant = 'default',
+  pending,
+  pendingMessage,
+  disabled,
+  children,
   ...props
 }: MenuPrimitive.Item.Props & {
   inset?: boolean;
   variant?: 'default' | 'destructive';
-}) {
+} & PendingProps) {
+  const isPending = pending === true;
   return (
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
       data-inset={inset}
       data-variant={variant}
-      className={cn(ITEM_CLASS_NAME, className)}
+      data-pending={isPending ? '' : undefined}
+      className={cn(
+        ITEM_CLASS_NAME,
+        'data-pending:[&>svg:not([data-slot=dropdown-menu-item-spinner])]:hidden',
+        className,
+      )}
+      disabled={isPending ? true : disabled}
       {...props}
-    />
+    >
+      {isPending && <PendingSpinner slot="dropdown-menu-item-spinner" />}
+      {children}
+      {isPending && typeof pendingMessage === 'string' && (
+        <PendingAnnouncement message={pendingMessage} />
+      )}
+    </MenuPrimitive.Item>
   );
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Text } from '@trybun/ui/components/text';
+import { ErrorText } from '@trybun/ui/components/error-text';
 import { isRateLimited } from '../../../lib/errors/api-error.js';
 import { RateLimitedAlert } from './rate-limited-alert.js';
 import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
@@ -31,9 +31,5 @@ export function QueryErrorAlert({
       <RateLimitedAlert error={error} headingLevel={headingLevel} offersReload={offersReload} />
     );
   }
-  return (
-    <Text role="alert" className="text-destructive">
-      {message}
-    </Text>
-  );
+  return <ErrorText>{message}</ErrorText>;
 }

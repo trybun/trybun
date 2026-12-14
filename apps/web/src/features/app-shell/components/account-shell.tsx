@@ -14,6 +14,7 @@ import { pickClientMessages } from '../../../lib/i18n/messages.js';
 import { getServerQueryClient } from '../../../lib/query-client/server-query-client.js';
 import { LazyHelpMenu } from '../../help/components/lazy-help-menu.js';
 import { getHelpViews } from '../../help/help-content.js';
+import { LazyToaster } from './lazy-toaster.js';
 import { LazyProductTourMenuItems } from '../../product-tours/components/lazy-product-tour-menu-items.js';
 import { ProductTourProvider } from '../../product-tours/components/product-tour-provider.js';
 import { productTourProgressQueryOptions } from '../../product-tours/queries.js';
@@ -75,7 +76,12 @@ export async function AccountShell({
     return (
       <main className="mx-auto flex max-w-lg flex-col items-start gap-3 p-4 pt-12">
         <RateLimitedNotice error={userError} />
-        <SignOutButton label={t('signOut')} variant="outline" />
+        <SignOutButton
+          label={t('signOut')}
+          pendingMessage={t('signingOut')}
+          failedMessage={t('signOutFailed')}
+          variant="outline"
+        />
       </main>
     );
   }
@@ -115,6 +121,9 @@ export async function AccountShell({
           >
             {children}
           </AppShell>
+          {/* One region of the toasts for every page of the shell, `/` and the help included, so a
+              failed sign-out from the account menu has a place to be said (#425). */}
+          <LazyToaster />
         </ProductTourProvider>
       </NextIntlClientProvider>
     </HydrationBoundary>
