@@ -10,7 +10,9 @@
     "notSetUpText": "Open the setup link printed by <command>./trybun install</command>, or run <command>./trybun setup-token</command> on the server for a new link.",
     "accountDeactivatedTitle": "Your account is deactivated",
     "accountDeactivatedText": "You signed in, but your account has no access. Ask your Administrator to reactivate it.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "signOutFailed": "Signing out failed. Check your connection and try again."
   },
   "appShell": {
     "skipToContent": "Skip to main content",
@@ -23,9 +25,12 @@
     "accountMenu": "Account menu",
     "language": "Language",
     "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "signOutFailed": "Signing out failed. Check your connection and try again.",
     "administration": "Administration",
     "projects": "Projects",
     "accountSettings": "Account settings",
+    "accountSettingsSaved": "Settings saved.",
     "myTickets": "My tickets",
     "newTicket": "New ticket",
     "tickets": "Tickets"
@@ -900,8 +905,7 @@
       "timeZones": "Time zones",
       "useDeviceTimeZone": "Use this device's time zone ({timeZone})",
       "save": "Save",
-      "saving": "Saving…",
-      "saved": "Settings saved."
+      "saving": "Saving…"
     }
   },
   "userStates": {

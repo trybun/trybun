@@ -10,7 +10,9 @@
     "notSetUpText": "Otwórz link konfiguracyjny wypisany przez <command>./trybun install</command> albo uruchom na serwerze <command>./trybun setup-token</command>, aby otrzymać nowy link.",
     "accountDeactivatedTitle": "Twoje konto jest dezaktywowane",
     "accountDeactivatedText": "Logowanie się udało, ale Twoje konto nie ma dostępu. Poproś Administratora o ponowne aktywowanie konta.",
-    "signOut": "Wyloguj się"
+    "signOut": "Wyloguj się",
+    "signingOut": "Wylogowywanie…",
+    "signOutFailed": "Nie udało się wylogować. Sprawdź połączenie i spróbuj ponownie."
   },
   "appShell": {
     "skipToContent": "Przejdź do treści",
@@ -23,9 +25,12 @@
     "accountMenu": "Menu konta",
     "language": "Język",
     "signOut": "Wyloguj się",
+    "signingOut": "Wylogowywanie…",
+    "signOutFailed": "Nie udało się wylogować. Sprawdź połączenie i spróbuj ponownie.",
     "administration": "Administracja",
     "projects": "Projekty",
     "accountSettings": "Ustawienia konta",
+    "accountSettingsSaved": "Ustawienia zapisane.",
     "myTickets": "Moje zgłoszenia",
     "newTicket": "Nowe zgłoszenie",
     "tickets": "Zgłoszenia"
@@ -900,8 +905,7 @@
       "timeZones": "Strefy czasowe",
       "useDeviceTimeZone": "Użyj strefy czasowej tego urządzenia ({timeZone})",
       "save": "Zapisz",
-      "saving": "Zapisywanie…",
-      "saved": "Ustawienia zapisane."
+      "saving": "Zapisywanie…"
     }
   },
   "userStates": {
