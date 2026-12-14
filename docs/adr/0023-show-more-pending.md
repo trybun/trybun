@@ -61,8 +61,15 @@ Option 1 for both, chosen by the maintainer:
   (`isBusy`), without the spinner: no read of the button is under way.
 - The alert of a later page stays while the page is read again. A read that fails again with the
   same text leaves the alert as it was, which assistive technologies do not announce again, so its
-  text – heading and paragraphs as sentences (`spokenText` of `features/app-shell`, shared with
-  `QueryErrorRetry`) – is said through `announce()`; an alert whose text changed announces itself.
+  text – heading and paragraphs as sentences – is said through `announce()`; an alert whose text
+  changed announces itself. The rule is one module of `features/app-shell` (`alertText`,
+  `sayAgainIfUnchanged`), shared with `QueryErrorRetry`.
+- A press has failed again when its read has ended – the promise of the press, which also waits for
+  the network and for the render of its outcome – with another error than the one shown at the
+  press. A read that another read of the list cancelled ends with the same error, which TanStack
+  Query puts back, and says nothing; a read so fast that no render showed it under way is said all
+  the same (#677); a read in the background is never said again (review of #753).
+- `LoadMore` no longer reports the read of a press (`onReadingChange`): no place needs it.
 - The §18.2 exception for **Show more** is gone: no pending button changes its label.
 
 ### Consequences

@@ -92,7 +92,6 @@ function LoadMore({
   isPaused = false,
   hasFailed = false,
   onLoadMore,
-  onReadingChange,
   label,
   list,
   itemCount = 0,
@@ -110,11 +109,6 @@ function LoadMore({
    * place renders that outcome; it is never awaited for its value.
    */
   onLoadMore: () => Promise<unknown>;
-  /**
-   * Told whether the read of a press is under way, a wait for the network included: the place
-   * that shows the error of the last read above the button takes it away for that time.
-   */
-  onReadingChange?: (isReading: boolean) => void;
   label?: ReactNode;
   className?: string;
 } & Place) {
@@ -135,10 +129,6 @@ function LoadMore({
   // The read of a press waits for the network: it is still being read, and continues by itself.
   const isWaiting = isPaused && isUndecided;
   const isReading = isLoading || isWaiting;
-
-  useEffect(() => {
-    onReadingChange?.(isReading);
-  }, [isReading, onReadingChange]);
 
   useEffect(() => {
     const isStillHere = button.current !== null && document.activeElement === button.current;

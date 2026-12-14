@@ -8,7 +8,7 @@ import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isRateLimited } from '../../../lib/errors/api-error.js';
-import { spokenText } from '../spoken-text.js';
+import { alertText, sayAgainIfUnchanged } from '../alert-said-again.js';
 import { QueryErrorAlert } from './query-error-alert.js';
 import { type RateLimitedHeadingLevel, useRateLimitedText } from './rate-limited-message.js';
 
@@ -96,7 +96,7 @@ export function QueryErrorRetry({
   const lastError = useRef(error);
   const lastText = useRef<string | null>(null);
   useEffect(() => {
-    const text = spokenText(alert.current) ?? message;
+    const text = alertText(alert.current, message);
     const hasEnded =
       !isReading && (wasReading.current || (pressed.current && error !== lastError.current));
     // Stale data: a read in the background that fails again is not said again, a press is.
@@ -106,8 +106,10 @@ export function QueryErrorRetry({
       setIsPressed(false);
     }
     // The line of stale data is no live region: a changed text is said as well.
-    if (hasFailedAgain && (isStale || text === lastText.current)) {
+    if (hasFailedAgain && isStale) {
       announce(text);
+    } else if (hasFailedAgain) {
+      sayAgainIfUnchanged(text, lastText.current);
     }
     if (!isReading) {
       lastText.current = text;
@@ -119,7 +121,7 @@ export function QueryErrorRetry({
   // The line of stale data is no live region: it is said once, when it appears.
   useEffect(() => {
     if (isStale) {
-      announce(spokenText(alert.current) ?? '');
+      announce(alertText(alert.current, ''));
     }
   }, [isStale]);
 

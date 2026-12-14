@@ -88,64 +88,112 @@ describe('QueryLoadMore', () => {
     expect(announced()).toBe('');
   });
 
-  describe('when a read of the next page fails again', () => {
+  describe('when a press of the button fails again', () => {
     /** What a read changes in the place. */
     type Read = { error?: Error | null; isFetching?: boolean; isFetchingNextPage?: boolean };
 
-    /** Renders the place with `props`, and returns how to render it again inside its providers. */
+    /**
+     * Renders the place with `props` and a read that ends when the test says: `show` renders it
+     * again as a query would during and after the read, `press` presses the button, `end` ends the
+     * read of the press.
+     */
     function place(props: Read) {
-      const { rerender } = renderInApp(<QueryLoadMore {...PAGE} {...props} />);
-      return (next: Read) => {
-        rerender(
-          <TestIntlProvider locale="en">
-            <QueryClientProvider client={new QueryClient()}>
-              <QueryLoadMore {...PAGE} {...next} />
-            </QueryClientProvider>
-          </TestIntlProvider>,
-        );
+      let end: () => void = () => undefined;
+      const onLoadMore = () =>
+        new Promise<void>((resolve) => {
+          end = resolve;
+        });
+      const { rerender } = renderInApp(
+        <QueryLoadMore {...PAGE} {...props} onLoadMore={onLoadMore} />,
+      );
+      return {
+        show: (next: Read) => {
+          rerender(
+            <TestIntlProvider locale="en">
+              <QueryClientProvider client={new QueryClient()}>
+                <QueryLoadMore {...PAGE} {...next} onLoadMore={onLoadMore} />
+              </QueryClientProvider>
+            </TestIntlProvider>,
+          );
+        },
+        press: () => userEvent.click(screen.getByRole('button', { name: 'Show more' })),
+        end: () =>
+          act(async () => {
+            end();
+            await Promise.resolve();
+          }),
       };
     }
 
-    it('says the error again, as the alert that stays is not announced (ADR 0019, ADR 0023)', () => {
+    it('says the error again, as the alert that stays is not announced (ADR 0019, ADR 0023)', async () => {
       renderAnnouncer();
-      const show = place({ error: FAILURE });
+      const { show, press, end } = place({ error: FAILURE });
       const alert = screen.getByRole('alert');
 
+      await press();
       show({ error: FAILURE, isFetching: true, isFetchingNextPage: true });
       expect(announced()).toBe('');
       show({ error: new ApiError(500, 'server.internal_error') });
+      await end();
       expect(screen.getByRole('alert')).toBe(alert);
-      expect(announced()).toBe('The tickets could not be loaded.');
+      await waitFor(() => expect(announced()).toBe('The tickets could not be loaded.'));
     });
 
-    it('says a repeated refusal with its heading and its wait as sentences', () => {
+    it('says a repeated refusal with its heading and its wait as sentences', async () => {
       renderAnnouncer();
-      const show = place({ error: REFUSAL });
+      const { show, press, end } = place({ error: REFUSAL });
 
+      await press();
       show({ error: REFUSAL, isFetching: true, isFetchingNextPage: true });
       show({ error: new ApiError(429, 'request.rate_limited', [], 45) });
+      await end();
       // Never "Too many requestsYou have sent…".
-      expect(announced()).toMatch(/^Too many requests\. \S/);
+      await waitFor(() => expect(announced()).toMatch(/^Too many requests\. \S/));
       expect(announced()).toContain('Try again in 45 seconds.');
     });
 
-    it('says nothing more when the read fails with another text, which the alert announces itself', () => {
+    it('says nothing more when the read fails with another text, which the alert announces itself', async () => {
       renderAnnouncer();
-      const show = place({ error: FAILURE });
+      const { show, press, end } = place({ error: FAILURE });
 
+      await press();
       show({ error: FAILURE, isFetching: true, isFetchingNextPage: true });
       show({ error: REFUSAL });
+      await end();
       expect(screen.getByRole('alert').textContent).toContain('Too many requests');
       expect(announced()).toBe('');
     });
 
-    it('says nothing for the first failure, which its alert announces as it appears', () => {
+    it('says nothing for the first failure, which its alert announces as it appears', async () => {
       renderAnnouncer();
-      const show = place({});
+      const { show, press, end } = place({});
 
+      await press();
       show({ isFetching: true, isFetchingNextPage: true });
       show({ error: FAILURE });
+      await end();
       expect(screen.getByRole('alert').textContent).toBe('The tickets could not be loaded.');
+      expect(announced()).toBe('');
+    });
+
+    it('says nothing for a read that ended with the error it started with: nothing failed again', async () => {
+      renderAnnouncer();
+      const { show, press, end } = place({ error: FAILURE });
+
+      await press();
+      show({ error: FAILURE, isFetching: true, isFetchingNextPage: true });
+      // A read of the list cancelled it: TanStack Query puts the same error back.
+      show({ error: FAILURE, isFetching: true });
+      await end();
+      expect(announced()).toBe('');
+    });
+
+    it('says nothing when a read in the background fails again: nobody pressed', () => {
+      renderAnnouncer();
+      const { show } = place({ error: FAILURE });
+
+      show({ error: FAILURE, isFetching: true });
+      show({ error: new ApiError(500, 'server.internal_error') });
       expect(announced()).toBe('');
     });
   });
@@ -419,6 +467,44 @@ describe('QueryLoadMore', () => {
       },
     );
 
+    it('says nothing for a retry that another read of the list cancelled: it did not fail again', async () => {
+      let nextPageReads = 0;
+      let firstPageReads = 0;
+      let answerAgain: (page: NumberPage) => void = () => undefined;
+      renderAnnouncer();
+      const { client } = renderInApp(
+        <Numbers
+          read={(page) => {
+            if (page !== 0) {
+              nextPageReads += 1;
+              return nextPageReads === 1
+                ? Promise.reject(FAILURE)
+                : new Promise<NumberPage>(() => undefined);
+            }
+            firstPageReads += 1;
+            return firstPageReads === 1
+              ? FIRST_PAGE
+              : new Promise<NumberPage>((resolve) => {
+                  answerAgain = resolve;
+                });
+          }}
+        />,
+      );
+      const button = await screen.findByRole('button', { name: 'Show more' });
+      await userEvent.click(button);
+      await screen.findByRole('alert');
+      await userEvent.click(button);
+      await waitFor(() => expect(button.hasAttribute('data-pending')).toBe(true));
+
+      act(() => void client.invalidateQueries({ queryKey: ['numbers'] }));
+      await waitFor(() => expect(firstPageReads).toBe(2));
+      expect(announced()).toBe('');
+      answerAgain({ ...FIRST_PAGE });
+
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      expect(announced()).toBe('');
+    });
+
     it('keeps the error of the earlier failure while the retry waits for the connection, and says a second failure again', async () => {
       let nextPageReads = 0;
       renderAnnouncer();
@@ -430,8 +516,13 @@ describe('QueryLoadMore', () => {
               return FIRST_PAGE;
             }
             nextPageReads += 1;
-            // The first press fails for good; the retry fails on the network, then for good.
-            return Promise.reject(nextPageReads === 2 ? new TypeError('Failed to fetch') : FAILURE);
+            // The first press fails for good; the retry fails on the network, then for good. Each
+            // failure is an error of its own, as each response of the API client is.
+            return Promise.reject(
+              nextPageReads === 2
+                ? new TypeError('Failed to fetch')
+                : new ApiError(500, 'server.internal_error'),
+            );
           }}
         />,
       );
@@ -536,6 +627,35 @@ describe('QueryLoadMore', () => {
         expect(renders).not.toContain(true);
         expect(document.activeElement).toBe(button);
         expect(button.getAttribute('aria-disabled')).toBe('false');
+      });
+
+      it('says a repeated failure again when no render showed its read under way (#677)', async () => {
+        renderAnnouncer();
+        const renders: boolean[] = [];
+        renderInApp(
+          <Numbers
+            renders={renders}
+            read={(page) => {
+              if (page === 0) {
+                return FIRST_PAGE;
+              }
+              // An error of its own for each read, as each response of the API client is.
+              throw new ApiError(500, 'server.internal_error');
+            }}
+          />,
+        );
+        const button = await screen.findByRole('button', { name: 'Show more' });
+        environment.IS_REACT_ACT_ENVIRONMENT = false;
+        button.focus();
+        button.click();
+        await screen.findByRole('alert');
+        await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+        expect(announced()).toBe('');
+        renders.length = 0;
+
+        button.click();
+        await waitFor(() => expect(announced()).toBe('The tickets could not be loaded.'));
+        expect(renders).not.toContain(true);
       });
 
       it('decides a read whose promise rejects once its error is shown', async () => {

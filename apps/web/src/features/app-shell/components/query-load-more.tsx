@@ -1,10 +1,16 @@
 'use client';
 
 import { LoadMore } from '@trybun/ui/components/load-more';
-import { announce } from '@trybun/ui/lib/announce';
 import { notifyManager } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { spokenText } from '../spoken-text.js';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
+import { alertText, sayAgainIfUnchanged } from '../alert-said-again.js';
 import { QueryErrorAlert } from './query-error-alert.js';
 import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
 
@@ -12,7 +18,7 @@ import type { RateLimitedHeadingLevel } from './rate-limited-message.js';
 type LoadMoreOwnProps =
   ComponentProps<typeof LoadMore> extends infer Props
     ? Props extends unknown
-      ? Omit<Props, 'isLoading' | 'isBusy' | 'isPaused' | 'hasFailed' | 'onReadingChange'>
+      ? Omit<Props, 'isLoading' | 'isBusy' | 'isPaused' | 'hasFailed'>
       : never
     : never;
 
@@ -35,8 +41,11 @@ type LoadMoreOwnProps =
  * `LoadMore` is told that an error is shown, whichever read it is of – also one the place shows
  * itself (`hasErrorElsewhere`), or an old one that the query keeps until a read succeeds: beside
  * it the status says nothing about a read that brought nothing new, and a page that came is
- * announced as usual. The read of a press is under way – a wait for the network included, which
- * `LoadMore` reports – until it has ended; only then is a failure said again.
+ * announced as usual. A press has failed again when its read has ended – a wait for the network
+ * included, and only once its outcome is rendered – with another error than the one shown at the
+ * press: a read that another read of the list cancelled ends with the same error, which TanStack
+ * Query puts back, and is no failure; a read so fast that no render showed it under way is one
+ * (#677). Only a press is said again, never a read in the background.
  *
  * A list whose query changes while the button stays – a filter, a search – gives it a `key` of
  * what changes, so a read of the old list never ends in the status of the new one.
@@ -84,27 +93,42 @@ export function QueryLoadMore({
   children?: ReactNode;
 } & LoadMoreOwnProps) {
   const hasText = loadMore.hasNextPage && children !== undefined;
-  // `LoadMore` reports the read of a press, which goes on while it waits for the network, when no
-  // page is being fetched. The report comes a render late, so it counts only together with the
-  // wait: a page that has just come must not count as a read still under way.
-  const [isReading, setIsReading] = useState(false);
-  const isReadAgain = isFetchingNextPage || (isReading && isPaused);
   const alert = useRef<HTMLDivElement>(null);
-  const wasReadAgain = useRef(isReadAgain);
-  const lastText = useRef<string | null>(null);
-  // A read of the next page that ended with the alert unchanged has failed again: it is said once
-  // more. The text is remembered while no page is read, so a read that changed it – another
-  // error, another wait – leaves the alert to announce itself.
+  // The error that is shown, for the press, which reads it outside a render.
+  const shown = useRef(error);
+  useLayoutEffect(() => {
+    shown.current = error;
+  });
+  /** The error and the text of the alert at the press, until its read has ended. */
+  const press = useRef<{ error: Error | null; text: string | undefined; hasEnded: boolean } | null>(
+    null,
+  );
+  // Counts the reads of presses that have ended, so that the end of a read renders.
+  const [endedReads, setEndedReads] = useState(0);
   useEffect(() => {
-    const text = error === null ? null : (spokenText(alert.current) ?? errorMessage);
-    if (!isReadAgain && wasReadAgain.current && text !== null && text === lastText.current) {
-      announce(text);
+    const before = press.current;
+    if (before === null || !before.hasEnded) {
+      return;
     }
-    if (!isReadAgain) {
-      lastText.current = text;
+    press.current = null;
+    if (error !== null && error !== before.error) {
+      sayAgainIfUnchanged(alertText(alert.current, errorMessage), before.text);
     }
-    wasReadAgain.current = isReadAgain;
-  }, [isReadAgain, error, errorMessage]);
+  }, [endedReads, error, errorMessage]);
+  const readAndSay = async () => {
+    const atThePress = {
+      error: shown.current,
+      text: shown.current === null ? undefined : alertText(alert.current, errorMessage),
+      hasEnded: false,
+    };
+    press.current = atThePress;
+    try {
+      await readAndRender(loadMore.onLoadMore);
+    } finally {
+      atThePress.hasEnded = true;
+      setEndedReads((count) => count + 1);
+    }
+  };
   return (
     <>
       {error !== null && (
@@ -123,10 +147,9 @@ export function QueryLoadMore({
         {hasText && children}
         <LoadMore
           {...loadMore}
-          onLoadMore={() => readAndRender(loadMore.onLoadMore)}
+          onLoadMore={readAndSay}
           isLoading={isFetchingNextPage}
           isPaused={isPaused}
-          onReadingChange={setIsReading}
           hasFailed={error !== null || hasErrorElsewhere}
           isBusy={isFetching && !isFetchingNextPage}
         />
