@@ -1203,7 +1203,7 @@
       "close": "Close notification",
       "region": "Notifications",
       "undo": "Undo",
-      "undoHint": "The Undo button is in the notifications (F6 key)."
+      "undoHint": "The Undo button is in the notifications (from the keyboard: F6)."
     },
     "tourTip": {
       "progress": "Step {step} of {count}",

@@ -1203,7 +1203,7 @@
       "close": "Zamknij powiadomienie",
       "region": "Powiadomienia",
       "undo": "Cofnij",
-      "undoHint": "Przycisk Cofnij jest w powiadomieniach (klawisz F6)."
+      "undoHint": "Przycisk Cofnij jest w powiadomieniach (z klawiatury: F6)."
     },
     "tourTip": {
       "progress": "Krok {step} z {count}",

@@ -74,17 +74,18 @@ function createToastManager(): ToastManager {
     // Unarchive – would leave its Undo stale (ADR 0025; Material's snackbar: "show until it's
     // either dismissed or another snackbar is shown").
     add: (options) => {
-      if (queue.undoToastId !== undefined) {
+      // An `add` with the id of the undo toast updates it (Base UI): it stays.
+      if (queue.undoToastId !== undefined && options.id !== queue.undoToastId) {
         queued.close(queue.undoToastId);
-        queue.undoToastId = undefined;
       }
       const id = addToToaster(options);
-      if (isUndoToast(options.data)) {
-        queue.undoToastId = id;
-      }
+      queue.undoToastId = isUndoToast(options.data) ? id : undefined;
       return id;
     },
     close: (id) => {
+      if (id === undefined || id === queue.undoToastId) {
+        queue.undoToastId = undefined;
+      }
       queue.pending =
         id === undefined ? [] : queue.pending.filter((item) => item.options.id !== id);
       manager.close(id);
@@ -104,6 +105,13 @@ function createToastManager(): ToastManager {
           : item,
       );
       manager.update(id, updates);
+    },
+    // A promise's toast is a new toast too.
+    promise: (promise, options) => {
+      if (queue.undoToastId !== undefined) {
+        queued.close(queue.undoToastId);
+      }
+      return manager.promise(promise, options);
     },
   };
   queues.set(queued, queue);
@@ -316,8 +324,8 @@ function ToastIcon({ type }: { type: string | undefined }) {
 
 // An undo toast gets its label, and a hint that its action is in the region of the notifications:
 // a live region reads the text of a toast, never that it holds a button (O'Hara), and its region is
-// reached with F6. Pressing the action – Undo, as a rule – closes its toast at once (the snackbar convention, like
-// Sonner's default): the action is done, and a second press must not repeat it. Base UI leaves the
+// reached with F6. Pressing the action – Undo, as a rule – closes its toast at once (the snackbar
+// convention, like Sonner's default): the action is done, and a second press must not repeat it. Base UI leaves the
 // toast open; while it closes, its button stays in place until the exit motion ends, so it is
 // disabled for that time.
 function ToastList() {

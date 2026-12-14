@@ -291,7 +291,7 @@ function UndoToastDemo() {
 }
 
 // The undo toast stays until the person acts (ADR 0025); focus stays where it was, F6 reaches the
-// region, and after Undo focus returns to where it was (Base UI).
+// region, and after Undo – with no other toast open – focus returns to where it was (Base UI).
 export const Undo: Story = {
   render: () => <UndoToastDemo />,
   play: async ({ canvas, userEvent }) => {
@@ -302,7 +302,9 @@ export const Undo: Story = {
     )!;
     await expect(archive).toHaveFocus();
     await expect(
-      within(toastElement).getByText('The Undo button is in the notifications (F6 key).'),
+      within(toastElement).getByText(
+        'The Undo button is in the notifications (from the keyboard: F6).',
+      ),
     ).toHaveClass('sr-only');
 
     await userEvent.keyboard('{F6}');
@@ -347,7 +349,7 @@ export const UndoPolish: Story = {
     const region = await screen.findByRole('region', { name: 'Powiadomienia' });
     await expect(await within(region).findByRole('button', { name: 'Cofnij' })).toBeVisible();
     await expect(
-      within(region).getByText('Przycisk Cofnij jest w powiadomieniach (klawisz F6).'),
+      within(region).getByText('Przycisk Cofnij jest w powiadomieniach (z klawiatury: F6).'),
     ).toBeInTheDocument();
   },
 };
