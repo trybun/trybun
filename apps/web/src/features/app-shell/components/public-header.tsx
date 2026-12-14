@@ -7,7 +7,7 @@ import { Brand } from './brand.js';
  */
 export function PublicHeader() {
   return (
-    <header className="flex h-14 items-center gap-2 border-b border-border bg-background px-3 md:px-5">
+    <header className="flex h-app-header items-center gap-2 border-b border-border bg-background px-3 md:px-5">
       <Brand />
     </header>
   );

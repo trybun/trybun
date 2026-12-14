@@ -564,9 +564,16 @@
   padding-bottom: calc(var(--spacing) * --value(integer) + env(safe-area-inset-bottom, 0px));
 }
 
-/* The same for the scroll margin, which keeps an element clear of the bottom navigation of phones. */
-@utility scroll-mb-safe-offset-* {
-  scroll-margin-bottom: calc(var(--spacing) * --value(integer) + env(safe-area-inset-bottom, 0px));
+/*
+ * Bottom padding that keeps an element at the bottom of phones clear of the bottom navigation
+ * (`--spacing-bottom-nav`, its 1 px border and the safe area), plus a spacing step:
+ * `pb-above-bottom-nav-6` for the end of the page, `pb-above-bottom-nav-3` for a bar over it.
+ */
+@utility pb-above-bottom-nav-* {
+  padding-bottom: calc(
+    var(--spacing-bottom-nav) + 1px + var(--spacing) * --value(integer) +
+      env(safe-area-inset-bottom, 0px)
+  );
 }
 
 /*
@@ -621,15 +628,29 @@
    * The sticky header and the fixed bottom navigation of phones cover the edges of the window, so
    * the browser scrolls a focused element – and the target of a link or `scrollIntoView` – clear
    * of them: WCAG 2.2 2.4.11 Focus Not Obscured (Minimum), technique C43, failure F110 (#755).
-   * Only where the shell renders the bar, so a page without it keeps the whole window.
+   * Only where the shell renders the bar, so a page without it keeps the whole window. A bar fixed
+   * at the bottom of phones over the navigation – the bar of a selection of tickets – sets its
+   * height in `--bottom-bar-height` while it is shown (`useBottomBarHeight`), and the padding
+   * keeps the larger of the two.
    */
   html:has([data-slot='app-header']) {
     scroll-padding-top: var(--spacing-app-header);
   }
   html:has([data-slot='bottom-navigation']) {
     @variant max-md {
-      scroll-padding-bottom: calc(var(--spacing-bottom-nav) + 1px + env(safe-area-inset-bottom));
+      scroll-padding-bottom: max(
+        calc(var(--spacing-bottom-nav) + 1px + env(safe-area-inset-bottom, 0px)),
+        var(--bottom-bar-height, 0px)
+      );
     }
+  }
+  /*
+   * A control of the sticky header is never under the header itself: without this, a press of Tab
+   * on the header of a scrolled page found its next control inside the scroll padding and scrolled
+   * the page (review of #757).
+   */
+  [data-slot='app-header'] * {
+    scroll-margin-top: calc(-1 * var(--spacing-app-header));
   }
 }
 

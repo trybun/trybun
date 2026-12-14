@@ -11,6 +11,7 @@ import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
+import { useBottomBarHeight } from '../../app-shell/use-bottom-bar-height.js';
 import { useQueryRetry } from '../../app-shell/use-query-retry.js';
 import { assignableMembersQueryOptions } from '../queries.js';
 import type { PickerGroup } from './field-sheet.js';
@@ -69,6 +70,9 @@ export function TicketBulkActionBar({
   // button away: the picker of **Assignee** takes the focus – the first choice in its bottom sheet.
   const peopleRead = useQueryRetry(people, peopleOptions.queryKey);
   const assigneePicker = useRef<HTMLButtonElement>(null);
+  // On phones the bar is fixed over the bottom navigation: the page keeps a focused row clear of it.
+  const bar = useRef<HTMLDivElement>(null);
+  useBottomBarHeight(bar);
   const assigneeSheet = useRef<HTMLDivElement>(null);
   const readError = (level: 2 | 3, className: string, successFocus: () => HTMLElement | null) =>
     canAssignOthers &&
@@ -122,9 +126,10 @@ export function TicketBulkActionBar({
 
   return (
     <div
+      ref={bar}
       role="region"
       aria-label={t('list.selection.bar')}
-      className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 border-t border-border bg-background p-3 pb-safe-offset-17 shadow-overlay md:static md:z-auto md:flex-row md:flex-wrap md:items-center md:rounded-container md:border md:p-2 md:shadow-none"
+      className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 border-t border-border bg-background p-3 pb-above-bottom-nav-3 shadow-overlay md:static md:z-auto md:flex-row md:flex-wrap md:items-center md:rounded-container md:border md:p-2 md:shadow-none"
     >
       <Text variant="body-strong" className="md:mr-2" aria-live="polite">
         {t('list.selection.selected', { count: selected.length })}
