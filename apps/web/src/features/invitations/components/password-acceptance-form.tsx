@@ -23,7 +23,7 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
 import { signInWithKeycloak, signOutInPlace } from '../../sessions/keycloak-sign-in.js';
 import { browserTimeZone } from '../acceptance-state.js';
-import { useAcceptInvitation } from '../mutations.js';
+import type { useAcceptInvitation } from '../mutations.js';
 
 /** The password form of the acceptance (ADR 0009): names and password of the new account. */
 const passwordAcceptanceSchema = acceptInvitationSchema.options[0].pick({
@@ -49,49 +49,68 @@ export function PasswordAcceptanceForm({
   email,
   language,
   onTokenRejected,
+  accept,
+  isOtherWayUnderWay = false,
 }: {
   token: string;
   email: string;
   language: Language;
   /** The link was used, revoked or expired meanwhile: the page shows its message instead. */
   onTokenRejected: () => void;
+  /**
+   * The acceptance, from the place that offers the other ways too, so it disables them while the
+   * acceptance runs: the token is used once, and two ways at once would race for it (#764).
+   */
+  accept: ReturnType<typeof useAcceptInvitation>;
+  /** Another way of the offer – a provider – is opening its sign-in: the form takes no submit. */
+  isOtherWayUnderWay?: boolean;
 }) {
   const t = useTranslations('invitations.acceptance');
   const errorMessage = useErrorMessage();
-  const accept = useAcceptInvitation();
   const form = useForm<PasswordAcceptanceDto>({
     resolver: zodResolver(passwordAcceptanceSchema, FORM_ERROR_MAP),
     defaultValues: { firstName: '', lastName: '', password: '' },
   });
 
   const submit = form.handleSubmit((input) =>
-    accept
-      .mutateAsync({ method: 'password', token, language, timeZone: browserTimeZone(), ...input })
-      .then(async ({ landingPath }) => {
-        // A session of another person in this browser would answer the sign-in.
-        await signOutInPlace();
-        await signInWithKeycloak(landingPath, { locale: language, loginHint: email });
-      })
-      .catch((error: unknown) => {
-        if (error instanceof ApiError && error.code === 'invitation.token_invalid') {
-          onTokenRejected();
-          return;
-        }
-        // The messages of the form hold error codes, translated where they are shown.
-        const fieldErrors = (error instanceof ApiError ? fieldErrorsOf(error) : []).filter(
-          ({ field }) => ['firstName', 'lastName', 'password'].includes(field),
-        );
-        for (const { field, code } of fieldErrors) {
-          form.setError(
-            field as keyof PasswordAcceptanceDto,
-            { message: code },
-            { shouldFocus: field === fieldErrors[0]?.field },
-          );
-        }
-        if (fieldErrors.length === 0) {
-          form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
-        }
-      }),
+    // Not while another way of the offer is under way, also when Enter submits the form.
+    isOtherWayUnderWay
+      ? Promise.resolve()
+      : accept
+          .mutateAsync({
+            method: 'password',
+            token,
+            language,
+            timeZone: browserTimeZone(),
+            ...input,
+          })
+          .then(async ({ landingPath }) => {
+            // A session of another person in this browser would answer the sign-in.
+            await signOutInPlace();
+            await signInWithKeycloak(landingPath, { locale: language, loginHint: email });
+          })
+          .catch((error: unknown) => {
+            if (error instanceof ApiError && error.code === 'invitation.token_invalid') {
+              onTokenRejected();
+              return;
+            }
+            // The messages of the form hold error codes, translated where they are shown.
+            const fieldErrors = (error instanceof ApiError ? fieldErrorsOf(error) : []).filter(
+              ({ field }) => ['firstName', 'lastName', 'password'].includes(field),
+            );
+            for (const { field, code } of fieldErrors) {
+              form.setError(
+                field as keyof PasswordAcceptanceDto,
+                { message: code },
+                { shouldFocus: field === fieldErrors[0]?.field },
+              );
+            }
+            if (fieldErrors.length === 0) {
+              form.setError('root', {
+                message: error instanceof ApiError ? error.code : undefined,
+              });
+            }
+          }),
   );
 
   const textField = (name: TextField, autoComplete: string) => (
@@ -150,6 +169,7 @@ export function PasswordAcceptanceForm({
         // Pending until the browser has left for the sign-in, which the success starts.
         pending={accept.isPending || accept.isSuccess}
         pendingMessage={t('submitting')}
+        disabled={isOtherWayUnderWay}
       >
         {t('submit')}
       </Button>

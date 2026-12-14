@@ -22,10 +22,10 @@ export type LeavingState = 'idle' | 'pending' | 'failed';
  * so; a failure of the network is no error of the application, so nothing is reported. A page that
  * the browser shows again from its back-forward cache (`pageshow` with `persisted`) starts `idle`.
  */
-export function useLeavingAction(
-  action: () => Promise<unknown>,
+export function useLeavingAction<Args extends unknown[]>(
+  action: (...args: Args) => Promise<unknown>,
   { onFailed }: { onFailed?: () => void } = {},
-): { state: LeavingState; run: () => void } {
+): { state: LeavingState; run: (...args: Args) => void } {
   const [state, setState] = useState<LeavingState>('idle');
   // A press is under way: the state of the render may lag behind a double click.
   const isUnderWay = useRef(false);
@@ -47,7 +47,9 @@ export function useLeavingAction(
     return () => window.removeEventListener('pageshow', onPageShow);
   }, []);
 
-  const run = useCallback(() => {
+  // The arguments of the press – e.g. the way of a sign-in – reach the action, which runs only when
+  // the press is taken.
+  const run = useCallback((...args: Args) => {
     if (isUnderWay.current) {
       return;
     }
@@ -57,7 +59,7 @@ export function useLeavingAction(
       const { action: leave } = latest.current;
       void (async () => {
         try {
-          await leave();
+          await leave(...args);
         } catch {
           isUnderWay.current = false;
           stopLeaving();

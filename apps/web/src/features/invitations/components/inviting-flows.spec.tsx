@@ -40,6 +40,7 @@ const { PendingInvitationList } = await import('./pending-invitation-list.js');
 const { ProjectInvitations } = await import('../../projects/components/project-invitations.js');
 const { projectInvitationsQueryOptions } = await import('../queries.js');
 const { PasswordAcceptanceForm } = await import('./password-acceptance-form.js');
+const { useAcceptInvitation } = await import('../mutations.js');
 const { writePendingAcceptance, readPendingAcceptance } = await import('../acceptance-state.js');
 
 const fake = createFakeApiClient();
@@ -1098,6 +1099,79 @@ describe('InvitationOffer, the sign-in it opens (#764)', () => {
     expect(signInToContinue.mock.calls[1]?.[0]).toMatchObject({ provider: 'google' });
   });
 
+  it('takes no submit of the password form while a provider opens its sign-in, also not by Enter (review of #767)', async () => {
+    signInToContinue.mockResolvedValue(undefined);
+    const accepted = vi.fn(() => ({ data: { kind: 'end_user', landingPath: '/portal' } }));
+    fake.on('POST /api/v1/invitations/acceptance', accepted);
+    const { microsoft } = await openOffer();
+    await userEvent.type(screen.getByRole('textbox', { name: 'First name' }), 'Anna');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Last name' }), 'Nowak');
+    await userEvent.type(screen.getByLabelText('Password'), 'a long password 2026');
+
+    await userEvent.click(microsoft);
+    await waitFor(() => expect(microsoft.hasAttribute('data-pending')).toBe(true));
+
+    const submit = screen.getByRole('button', { name: 'Accept and sign in' });
+    expect(submit.hasAttribute('disabled')).toBe(true);
+    await userEvent.type(screen.getByLabelText('Password'), '{Enter}');
+    expect(accepted).not.toHaveBeenCalled();
+  });
+
+  it('takes no press of a provider while the password acceptance runs', async () => {
+    fake.on('POST /api/v1/invitations/acceptance', () => new Promise(() => undefined));
+    const { microsoft, google } = await openOffer();
+    await userEvent.type(screen.getByRole('textbox', { name: 'First name' }), 'Anna');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Last name' }), 'Nowak');
+    await userEvent.type(screen.getByLabelText('Password'), 'a long password 2026');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Accept and sign in' }));
+
+    await waitFor(() => expect(microsoft.hasAttribute('disabled')).toBe(true));
+    expect(google.hasAttribute('disabled')).toBe(true);
+    await userEvent.click(microsoft, { pointerEventsCheck: 0 });
+    expect(signInToContinue).not.toHaveBeenCalled();
+  });
+
+  it('forgets the step kept for the return when the sign-in never opened (review of #767)', async () => {
+    signInToContinue.mockImplementationOnce(() => {
+      // As the real one: the step first, then the sign-in, which fails here.
+      window.sessionStorage.setItem('trybun.invitation', '{"step":"accept","token":"abc"}');
+      return Promise.reject(new TypeError('Failed to fetch'));
+    });
+    const { microsoft } = await openOffer();
+
+    await userEvent.click(microsoft);
+
+    await screen.findByRole('alert');
+    expect(window.sessionStorage.getItem('trybun.invitation')).toBeNull();
+  });
+
+  it.each([
+    ['an existing account', { accountState: 'active' }, 'Sign in to accept', undefined],
+    ['a team member', { kind: 'team' }, 'Continue with GitHub', 'github'],
+  ] as const)(
+    'keeps the one way of %s pending until the sign-in opens',
+    async (_, overrides, name, provider) => {
+      signInToContinue.mockResolvedValue(undefined);
+      window.history.replaceState(null, '', '/invitations#token=abc');
+      fake.on('POST /api/v1/invitations/token-verification', { data: { ...OFFER, ...overrides } });
+      renderInApp(<InvitationOffer token="abc" language="en" endUserProviders={[]} />);
+      const button = await screen.findByRole('button', { name });
+
+      await userEvent.click(button);
+
+      await waitFor(() => expect(button.hasAttribute('data-pending')).toBe(true));
+      expect(button.textContent).toBe(name);
+      expect(signInToContinue.mock.calls[0]?.[0]).toMatchObject({ provider });
+      if (provider === undefined) {
+        // The sign-in of an existing account offers its address.
+        expect(signInToContinue.mock.calls[0]?.[1]).toMatchObject({
+          loginHint: 'anna@customer.example.com',
+        });
+      }
+    },
+  );
+
   it('takes a press again when the browser shows the page again from its back-forward cache', async () => {
     signInToContinue.mockResolvedValue(undefined);
     const { microsoft } = await openOffer();
@@ -1286,6 +1360,11 @@ describe('ContinueAcceptance', () => {
   });
 });
 
+/** The form with the acceptance of its offer, as `InvitationOffer` passes it. */
+function PasswordForm(props: Omit<Parameters<typeof PasswordAcceptanceForm>[0], 'accept'>) {
+  return <PasswordAcceptanceForm {...props} accept={useAcceptInvitation()} />;
+}
+
 describe('PasswordAcceptanceForm', () => {
   it.each([
     ['en', 'Accept and sign in', ['Enter your first name', 'Enter your last name']],
@@ -1295,7 +1374,7 @@ describe('PasswordAcceptanceForm', () => {
     async (locale, submit, messages) => {
       const events = userEvent.setup();
       renderInApp(
-        <PasswordAcceptanceForm
+        <PasswordForm
           token="abc"
           email="anna@customer.example.com"
           language={locale}
