@@ -278,6 +278,12 @@ function UndoToastDemo() {
         >
           Archive project
         </Button>
+        <Button
+          variant="outline"
+          onClick={() => toast.add({ type: 'success', title: 'Project unarchived' })}
+        >
+          Unarchive project
+        </Button>
         <p>Undone: {undone}</p>
       </div>
     </Toaster>
@@ -343,5 +349,19 @@ export const UndoPolish: Story = {
     await expect(
       within(region).getByText('Przycisk Cofnij jest w powiadomieniach (klawisz F6).'),
     ).toBeInTheDocument();
+  },
+};
+
+// Any later toast closes the undo toast: Unarchive is another way back, after which Undo would be
+// stale (ADR 0025).
+export const UndoClosedByTheNextToast: Story = {
+  render: () => <UndoToastDemo />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Archive project' }));
+    await screen.findByText('Project archived');
+    await userEvent.click(canvas.getByRole('button', { name: 'Unarchive project' }));
+    await screen.findByText('Project unarchived');
+    await waitFor(() => expect(screen.queryByText('Project archived')).not.toBeInTheDocument());
+    await expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   },
 };

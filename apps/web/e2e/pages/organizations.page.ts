@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { closeToasts, waitForToastsToClose } from '../toasts.js';
+import { waitForToastsToClose } from '../toasts.js';
 
 /** The Organizations page of the Administrator panel and the detail of an organization (§7.3). */
 export class OrganizationsPage {
@@ -47,11 +47,6 @@ export class OrganizationsPage {
   /** Waits until the toasts over the Danger zone are gone (`waitForToastsToClose`). */
   waitForToastsToClose(): Promise<void> {
     return waitForToastsToClose(this.page);
-  }
-
-  /** Closes the toasts over the Danger zone, an Undo toast included (`closeToasts`). */
-  closeToasts(): Promise<void> {
-    return closeToasts(this.page);
   }
 
   /** The Undo button of the toast with a text. */

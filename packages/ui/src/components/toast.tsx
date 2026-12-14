@@ -28,10 +28,21 @@ interface ToastQueue {
   manager: ToastManager;
   toasters: number;
   pending: { options: ToastOptions & { id: string }; queuedAt: number }[];
+  /** The undo toast on the screen or waiting for it, which the next toast closes. */
+  undoToastId: string | undefined;
 }
 
 /** A toast still waiting for a toaster after this long belongs to a page that has none; dropped. */
 const PENDING_TOAST_MAX_AGE_MS = 10_000;
+
+/** The data of a toast added by `undoToast`, by which `ToastList` gives it its label and hint. */
+interface UndoToastData {
+  undo: true;
+}
+
+function isUndoToast(data: unknown): data is UndoToastData {
+  return typeof data === 'object' && data !== null && 'undo' in data && data.undo === true;
+}
 
 /** By manager; keyed by `object`, as the `Toaster` receives a manager of any data type. */
 const queues = new WeakMap<object, ToastQueue>();
@@ -46,17 +57,31 @@ let pendingIds = 0;
  */
 function createToastManager(): ToastManager {
   const manager = ToastPrimitive.createToastManager<object>();
-  const queue: ToastQueue = { manager, toasters: 0, pending: [] };
+  const queue: ToastQueue = { manager, toasters: 0, pending: [], undoToastId: undefined };
+  const addToToaster = (options: ToastOptions): string => {
+    if (queue.toasters > 0) {
+      return manager.add(options);
+    }
+    pendingIds += 1;
+    const id = options.id ?? `toast-pending-${pendingIds}`;
+    queue.pending.push({ options: { ...options, id }, queuedAt: Date.now() });
+    notifyToastQueued();
+    return id;
+  };
   const queued: ToastManager = {
     ...manager,
+    // Every new toast closes the undo toast: a later change – also the other way back, such as
+    // Unarchive – would leave its Undo stale (ADR 0025; Material's snackbar: "show until it's
+    // either dismissed or another snackbar is shown").
     add: (options) => {
-      if (queue.toasters > 0) {
-        return manager.add(options);
+      if (queue.undoToastId !== undefined) {
+        queued.close(queue.undoToastId);
+        queue.undoToastId = undefined;
       }
-      pendingIds += 1;
-      const id = options.id ?? `toast-pending-${pendingIds}`;
-      queue.pending.push({ options: { ...options, id }, queuedAt: Date.now() });
-      notifyToastQueued();
+      const id = addToToaster(options);
+      if (isUndoToast(options.data)) {
+        queue.undoToastId = id;
+      }
       return id;
     },
     close: (id) => {
@@ -87,15 +112,6 @@ function createToastManager(): ToastManager {
 
 const toast = createToastManager();
 
-/** The data of a toast added by `undoToast`, by which `ToastList` gives it its label and hint. */
-interface UndoToastData {
-  undo: true;
-}
-
-function isUndoToast(data: unknown): data is UndoToastData {
-  return typeof data === 'object' && data !== null && 'undo' in data && data.undo === true;
-}
-
 interface UndoToastOptions {
   /** What was changed, e.g. "Project archived". */
   title: string;
@@ -104,22 +120,16 @@ interface UndoToastOptions {
   onUndo: () => void;
 }
 
-/** The undo toast on the screen, closed by the next one: one at a time, as Material 3's snackbar. */
-let shownUndoToastId: string | undefined;
-
 /**
  * The confirmation of a reversible change with **Undo** (Rule 2, §18.5, ADR 0025). It stays until
- * Undo, Close or Escape, or until the next undo toast replaces it – never on a timer: a pause on
+ * Undo, Close or Escape, or until the next toast replaces it – never on a timer: a pause on
  * hover or focus never happens for a screen reader's browse mode, and Material 3, Carbon and React
  * Spectrum keep a toast with an action until the person acts (#719). Every change it undoes has a
  * way back without a timer too (WCAG 2.2.1). The label and a hint for screen readers come from the
  * toaster, so every Undo says the same.
  */
 function undoToast({ title, description, onUndo }: UndoToastOptions): string {
-  if (shownUndoToastId !== undefined) {
-    toast.close(shownUndoToastId);
-  }
-  const id = toast.add({
+  return toast.add({
     title,
     description,
     type: 'success',
@@ -127,8 +137,6 @@ function undoToast({ title, description, onUndo }: UndoToastOptions): string {
     data: { undo: true } satisfies UndoToastData,
     actionProps: { onClick: onUndo },
   });
-  shownUndoToastId = id;
-  return id;
 }
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
