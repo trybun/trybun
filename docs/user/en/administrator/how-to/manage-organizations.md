@@ -30,12 +30,12 @@ Under **Projects**, add the projects the organization may access, or remove them
 1. Under **Members**, enter the e-mail address of an existing end user and select **Add member**.
 2. If the person already belongs to another organization, Trybun asks first: an end user belongs to one organization only, and moving them changes which tickets they can see. Confirm to move them.
 
-Team members never belong to organizations. To remove a member, select **Remove** next to them; a message offers **Undo** for a moment. Removing someone from the organization keeps their account and the projects they were added to personally.
+Team members never belong to organizations. To remove a member, select **Remove** next to them; a message offers **Undo** until you close it. Removing someone from the organization keeps their account and the projects they were added to personally.
 
 ## Archive, unarchive and delete
 
 Open the organization:
 
 - **Archive organization**, under **Danger zone**, makes it read-only until you unarchive it: its name, domains, projects and members cannot be changed. Its domains stay reserved.
-- **Unarchive organization**, in the banner of an archived organization, restores it. Archiving also offers **Undo** for a moment.
+- **Unarchive organization**, in the banner of an archived organization, restores it. Archiving also offers **Undo** until you close the message.
 - **Delete organization**, under **Danger zone**, removes it with its domains, project access and memberships; the members keep their accounts. It cannot be undone. An organization with tickets cannot be deleted – archive it instead.

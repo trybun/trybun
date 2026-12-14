@@ -20,7 +20,7 @@ The settings of the new project open on **Members**, where you [add the team](..
 1. Select **Projects** and open the project – a row opens its settings.
 2. Open **Danger zone** and select **Archive project**.
 
-A message offers **Undo** for a moment. An archived project is read-only for everyone, including the Administrator: every page of it shows "This project is archived and read-only.". It leaves the navigation and the **Active** tab of the list and stays on the **Archived** tab.
+A message offers **Undo** until you close it. An archived project is read-only for everyone, including the Administrator: every page of it shows "This project is archived and read-only.". It leaves the navigation and the **Active** tab of the list and stays on the **Archived** tab.
 
 ## Unarchive a project
 

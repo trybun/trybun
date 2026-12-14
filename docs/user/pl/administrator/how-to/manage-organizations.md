@@ -30,12 +30,12 @@ W sekcji **Projekty** dodaj projekty, do których organizacja ma dostęp, albo j
 1. W sekcji **Członkowie** wpisz adres e-mail istniejącego użytkownika końcowego i wybierz **Dodaj członka**.
 2. Jeśli osoba należy już do innej organizacji, Trybun najpierw pyta: użytkownik końcowy należy tylko do jednej organizacji, a przeniesienie zmienia, które zgłoszenia widzi. Potwierdź, aby ją przenieść.
 
-Członkowie zespołu nigdy nie należą do organizacji. Aby usunąć członka, wybierz **Usuń** obok niego; komunikat przez chwilę oferuje **Cofnij**. Usunięcie z organizacji zachowuje konto osoby i projekty, do których dodano ją osobiście.
+Członkowie zespołu nigdy nie należą do organizacji. Aby usunąć członka, wybierz **Usuń** obok niego; komunikat oferuje **Cofnij**, dopóki go nie zamkniesz. Usunięcie z organizacji zachowuje konto osoby i projekty, do których dodano ją osobiście.
 
 ## Zarchiwizuj, przywróć i usuń
 
 Otwórz organizację:
 
 - **Zarchiwizuj organizację** w **Strefie niebezpiecznej** sprawia, że jest tylko do odczytu, dopóki jej nie przywrócisz: nie można zmienić jej nazwy, domen, projektów ani członków. Jej domeny pozostają zarezerwowane.
-- **Przywróć organizację z archiwum** w banerze zarchiwizowanej organizacji przywraca ją. Po zarchiwizowaniu komunikat przez chwilę oferuje też **Cofnij**.
+- **Przywróć organizację z archiwum** w banerze zarchiwizowanej organizacji przywraca ją. Po zarchiwizowaniu komunikat także oferuje **Cofnij**, dopóki go nie zamkniesz.
 - **Usuń organizację** w **Strefie niebezpiecznej** usuwa ją razem z domenami, dostępem do projektów i członkostwami; członkowie zachowują konta. Tego nie można cofnąć. Organizacji ze zgłoszeniami nie można usunąć – zamiast tego ją zarchiwizuj.
