@@ -103,8 +103,9 @@ test.describe('organizations of the Administrator', () => {
     await expect(organizations.archivedBanner).toBeHidden();
 
     // Deleting keeps the account of the member, who can join another organization again. The
-    // toasts of archiving and unarchiving lie over the Danger zone.
-    await organizations.waitForToastsToClose();
+    // toasts of archiving and unarchiving lie over the Danger zone; the one of archiving offers
+    // Undo and stays until it is closed (ADR 0025).
+    await organizations.closeToasts();
     await page.getByRole('button', { name: 'Delete organization' }).click();
     await page
       .getByRole('dialog', { name: `Delete ${name}?` })
