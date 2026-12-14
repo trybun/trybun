@@ -55,7 +55,7 @@ export function SideNavigation({
         isDesktopCollapsed ? 'xl:w-16' : 'xl:w-60',
       )}
     >
-      <div className="sticky top-14 flex flex-col gap-1 p-2">
+      <div className="sticky top-app-header flex flex-col gap-1 p-2">
         <NavigationToggle
           className="xl:hidden"
           isExpanded={isTabletExpanded}

@@ -30,7 +30,10 @@ export function AppHeader({
   accountName: string | undefined;
 }) {
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center gap-1 border-b border-border bg-background px-2 md:px-4">
+    <header
+      data-slot="app-header"
+      className="sticky top-0 z-40 flex h-app-header items-center gap-1 border-b border-border bg-background px-2 md:px-4"
+    >
       <Link
         href={homeHref}
         className="flex min-h-11 items-center gap-2 rounded-control px-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"

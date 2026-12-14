@@ -362,6 +362,15 @@
   --spacing-target: var(--target-min);
 
   /*
+   * The bars of the application shell that stay on screen while the page scrolls: the sticky
+   * header (`h-app-header`, also the offset of the sticky side navigation) and the fixed bottom
+   * navigation of phones (`min-h-bottom-nav`, an item; the bar adds its 1 px border and the safe
+   * area). The scroll padding of the page keeps a focused element clear of both (#755).
+   */
+  --spacing-app-header: 3.5rem;
+  --spacing-bottom-nav: 3.5rem;
+
+  /*
    * Icon sizes by role (design-system foundations, Icons), the same on every device, so
    * `size-icon` and the like exist and Tailwind's `size-3` … `size-6` are left to the lint to
    * reject. Lucide draws on a 24 px grid with a stroke of 2. A component sizes the icons it holds
@@ -608,6 +617,20 @@
   body {
     @apply bg-background font-sans text-foreground;
   }
+  /*
+   * The sticky header and the fixed bottom navigation of phones cover the edges of the window, so
+   * the browser scrolls a focused element – and the target of a link or `scrollIntoView` – clear
+   * of them: WCAG 2.2 2.4.11 Focus Not Obscured (Minimum), technique C43, failure F110 (#755).
+   * Only where the shell renders the bar, so a page without it keeps the whole window.
+   */
+  html:has([data-slot='app-header']) {
+    scroll-padding-top: var(--spacing-app-header);
+  }
+  html:has([data-slot='bottom-navigation']) {
+    @variant max-md {
+      scroll-padding-bottom: calc(var(--spacing-bottom-nav) + 1px + env(safe-area-inset-bottom));
+    }
+  }
 }
 
 /*
@@ -624,13 +647,13 @@
  * A target at an edge of the screen (the bottom navigation of phones) is marked `inset` by the
  * tour: its ring sits inside the border, where the edge cannot cut it off (#196).
  *
- * The scroll margin keeps a target the tour scrolls into view 16 px clear of the sticky header
- * (56 px) and of the bottom navigation of phones (57 px with its border), so its outside ring
- * fits in the viewport instead of ending flush with its edge (#191).
+ * The scroll margin keeps a target the tour scrolls into view 16 px clear of the sticky header and
+ * of the bottom navigation of phones, which the scroll padding of the page already keeps it off
+ * (#755), so its outside ring fits in the viewport instead of ending flush with a bar (#191).
  */
 @layer components {
   [data-tour-highlighted] {
-    @apply scroll-mt-18 scroll-mb-safe-offset-19 rounded-control md:scroll-mb-4;
+    @apply scroll-mt-4 scroll-mb-4 rounded-control;
   }
 }
 
