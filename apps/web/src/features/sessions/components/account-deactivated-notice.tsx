@@ -11,7 +11,16 @@ export async function AccountDeactivatedNotice() {
   const t = await getTranslations('signIn');
   return (
     <main className="mx-auto max-w-lg p-4 pt-12">
-      <Notice title={t('accountDeactivatedTitle')} action={<SignOutButton label={t('signOut')} />}>
+      <Notice
+        title={t('accountDeactivatedTitle')}
+        action={
+          <SignOutButton
+            label={t('signOut')}
+            pendingMessage={t('signingOut')}
+            failedMessage={t('signOutFailed')}
+          />
+        }
+      >
         {t('accountDeactivatedText')}
       </Notice>
     </main>

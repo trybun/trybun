@@ -63,7 +63,7 @@ export const CLIENT_NAMESPACES = {
    * of most routes under the shell show (#727).
    */
   shell: SHELL,
-  /** `app/(portal)/portal/layout.tsx`: the portal views and their toasts. */
+  /** `app/(portal)/portal/layout.tsx`: the portal views. */
   portal: [...SHELL, 'attachments', 'comments', 'errors', 'portal', 'tickets'],
   /** `app/(team)/admin/layout.tsx` */
   administration: [...SHELL, 'administration'],
@@ -74,7 +74,7 @@ export const CLIENT_NAMESPACES = {
   /** `app/(team)/projects/layout.tsx` */
   projects: [...SHELL, 'errors', 'invitations', 'projects'],
   /**
-   * `app/(team)/tickets/layout.tsx`: the team ticket views and their toasts. The portal views of
+   * `app/(team)/tickets/layout.tsx`: the team ticket views. The portal views of
    * the ticket feature render only under `portal`, so its texts stay there.
    */
   tickets: [...SHELL, 'attachments', 'comments', 'errors', 'tickets'],

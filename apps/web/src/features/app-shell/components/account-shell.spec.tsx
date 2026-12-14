@@ -4,6 +4,7 @@ import { createTranslator } from 'next-intl';
 import type { ComponentProps, ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiError } from '../../../lib/errors/api-error.js';
+import { LazyToaster } from './lazy-toaster.js';
 
 vi.mock('server-only', () => ({}));
 const requireSession = vi.fn();
@@ -95,19 +96,21 @@ function toursOf(element: ReactElement) {
   }>;
 }
 
+/** The children of the product tour provider: the application shell and the toast region. */
+function underToursOf(element: ReactElement) {
+  return (messagesProviderOf(element).props.children as ReactElement<{ children: ReactElement[] }>)
+    .props.children;
+}
+
 /** The application shell inside the texts provider and the product tour provider. */
 function shellOf(element: ReactElement) {
-  return (
-    messagesProviderOf(element).props.children as Parent<
-      ReactElement<{
-        help: ReactElement;
-        newTicket?: ReactElement;
-        isDesktopNavigationCollapsed: boolean;
-        navigation: object;
-        accountName: string | undefined;
-      }>
-    >
-  ).props.children;
+  return underToursOf(element)[0] as ReactElement<{
+    help: ReactElement;
+    newTicket?: ReactElement;
+    isDesktopNavigationCollapsed: boolean;
+    navigation: object;
+    accountName: string | undefined;
+  }>;
 }
 
 describe('AccountShell', () => {
@@ -118,6 +121,12 @@ describe('AccountShell', () => {
     get.mockReset();
     get.mockImplementation(answer);
     redirect.mockClear();
+  });
+
+  it('renders one toast region after the shell, for every page of it (#425)', async () => {
+    const element = await TeamLayout({ children: <h1>Page</h1> });
+
+    expect(underToursOf(element)[1]).toMatchObject({ type: LazyToaster });
   });
 
   it('prefetches the signed-in account and its tour progress and passes them to the browser', async () => {
@@ -274,7 +283,12 @@ describe('AccountShell', () => {
     expect(notice.props.error).toMatchObject({ status: 429, retryAfterSeconds: 45 });
     // Below Reload page, as a secondary button: without the shell there is no account menu (#384).
     expect(signOut.type).toBe(SignOutButton);
-    expect(signOut.props).toEqual({ label: 'Sign out', variant: 'outline' });
+    expect(signOut.props).toEqual({
+      label: 'Sign out',
+      pendingMessage: 'Signing out…',
+      failedMessage: 'Signing out failed. Check your connection and try again.',
+      variant: 'outline',
+    });
   });
 
   it('keeps the help readable over the rate limit, as it needs no API', async () => {

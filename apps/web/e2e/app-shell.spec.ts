@@ -3,6 +3,7 @@ import { failedResponse, test } from './test.js';
 import { seriousViolations } from './accessibility.js';
 import { forcesColours } from './forced-colours.js';
 import { AppShellPage } from './pages/app-shell.page.js';
+import { SignInPage } from './pages/sign-in.page.js';
 import { ProductTourPage } from './pages/product-tour.page.js';
 import { expectTouchTarget, minimumTargetSize } from './touch-targets.js';
 import { waitForHydration } from './hydration.js';
@@ -124,6 +125,85 @@ test.describe('application shell', () => {
 
     await expect(menu).toContainText('Dorota Developer');
     await expect(menu.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
+  });
+
+  test('keeps Sign out pending in the open menu while the sign-out runs, and says a failure (#425)', async ({
+    page,
+    browserName,
+    expectBrowserErrors,
+  }) => {
+    // The shared session must not end: the request of the sign-out is held, then fails – which
+    // Chromium reports on its console, WebKit does not.
+    if (browserName === 'chromium') {
+      expectBrowserErrors({
+        message: /^Failed to load resource: net::ERR_FAILED/,
+        path: '/api/auth/signout',
+      });
+    }
+    let failTheSignOut: () => void = () => undefined;
+    await page.route('**/api/auth/signout', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.fallback();
+        return;
+      }
+      await new Promise<void>((resolve) => {
+        failTheSignOut = resolve;
+      });
+      await route.abort('failed');
+    });
+    const menu = await shell.openAccountMenu();
+    const signOut = menu.getByRole('menuitem', { name: 'Sign out' });
+
+    await signOut.click();
+
+    await expect(signOut).toHaveAttribute('aria-disabled', 'true');
+    await expect(signOut).toHaveAttribute('data-pending', '');
+    await expect(signOut).toHaveText('Sign out');
+    await expect(menu).toBeVisible();
+    await expect(page.locator('[data-slot="announcer"]')).toHaveText('Signing out…');
+    // A second press sends nothing more.
+    await signOut.click({ force: true });
+
+    failTheSignOut();
+    await expect(
+      page.getByText('Signing out failed. Check your connection and try again.'),
+    ).toBeVisible();
+    await expect(signOut).not.toHaveAttribute('data-pending');
+  });
+
+  test('signs out of a session of its own, pending from the press until the sign-in page (#425)', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'one real sign-out is enough');
+    // Its own session, so the sessions of the other tests stay (an end user signs in with the
+    // password only).
+    const context = await browser.newContext({ ...testInfo.project.use, storageState: undefined });
+    const page = await context.newPage();
+    try {
+      await page.goto('/');
+      await new SignInPage(page).signInWithPassword('partner@customer.example.com');
+      // The texts in the language of the browser, as the stored states of the other tests.
+      await context.clearCookies({ name: 'NEXT_LOCALE' });
+      await page.reload();
+      const own = new AppShellPage(page);
+      const menu = await own.openAccountMenu();
+      const item = menu.getByRole('menuitem', { name: 'Sign out' });
+
+      const pressed = Date.now();
+      await item.click();
+      await expect(item).toHaveAttribute('data-pending', '');
+      const pendingAfter = Date.now() - pressed;
+      await page.waitForURL((url) => !url.pathname.startsWith('/portal'), { timeout: 30_000 });
+      const leftAfter = Date.now() - pressed;
+      // The time from the press to the next page, which #425 asked to record.
+      testInfo.annotations.push({
+        type: 'sign-out',
+        description: `pending after ${pendingAfter} ms, left the page after ${leftAfter} ms`,
+      });
+      expect(pendingAfter).toBeLessThan(1_000);
+    } finally {
+      await context.close();
+    }
   });
 
   test('switches the language without loading another URL', async ({ page }) => {

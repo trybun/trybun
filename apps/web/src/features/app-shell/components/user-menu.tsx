@@ -17,23 +17,16 @@ import {
 import { LogOutIcon, SettingsIcon, UserCogIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useTransition } from 'react';
+import { toast } from '@trybun/ui/components/toast';
+import { useEffect, useTransition } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { changeLanguage } from '../../../lib/i18n/change-language.js';
 import { useUpdateCurrentUser } from '../../users/mutations.js';
 import { currentUserQueryOptions } from '../../users/queries.js';
 import { PORTAL_SETTINGS_HREF } from '../../portal/hrefs.js';
 import { SETTINGS_HREF } from '../../users/search-params.js';
+import { useSignOut } from '../../sessions/use-sign-out.js';
 import { accountNameOf, UserMenuButton } from './user-menu-button.js';
-
-/**
- * Signs out through Auth.js, which is loaded only then: every byte the shell requests before its
- * first paint counts towards the simulated LCP of §2.9 (#72).
- */
-async function signOutOfSession(): Promise<void> {
-  const { signOut } = await import('next-auth/react');
-  await signOut({ callbackUrl: '/' });
-}
 
 /**
  * The user menu of the header: the signed-in account, its Account settings (in the portal for end
@@ -41,6 +34,10 @@ async function signOutOfSession(): Promise<void> {
  * sign-out. The account comes from
  * the query prefetched by the application shell (§18.5). The language switch also saves the
  * language of the account, so the next sign-in on another device uses it.
+ *
+ * **Sign out** leaves the page, so its item is pending in the open menu until the page has left –
+ * the label stays, a spinner, no second press, "Signing out…" from the announcer (§18.5, #425); a
+ * sign-out that fails is said by an error toast, and the item takes a press again.
  */
 export function UserMenu() {
   const t = useTranslations('appShell');
@@ -50,6 +47,12 @@ export function UserMenu() {
   const { data: user } = useQuery(currentUserQueryOptions(browserApiClient));
   const updateCurrentUser = useUpdateCurrentUser();
   const name = accountNameOf(user);
+  const signOut = useSignOut();
+  useEffect(() => {
+    if (signOut.state === 'failed') {
+      toast.add({ title: t('signOutFailed'), type: 'error' });
+    }
+  }, [signOut.state, t]);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<UserMenuButton name={name} />} />
@@ -78,7 +81,12 @@ export function UserMenu() {
               {t('administration')}
             </DropdownMenuLinkItem>
           )}
-          <DropdownMenuItem onClick={() => void signOutOfSession()}>
+          <DropdownMenuItem
+            closeOnClick={false}
+            pending={signOut.state === 'pending'}
+            pendingMessage={t('signingOut')}
+            onClick={signOut.signOut}
+          >
             <LogOutIcon aria-hidden />
             {t('signOut')}
           </DropdownMenuItem>
