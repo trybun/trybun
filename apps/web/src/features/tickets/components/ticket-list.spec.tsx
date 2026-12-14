@@ -730,9 +730,9 @@ describe('TicketList', () => {
     expect(alert.textContent).toBe('The tickets could not be loaded.');
     expect(within(screen.getByRole('table')).getByRole('link', { name: 'Ticket 1' })).toBeDefined();
     expect(loadMoreItems(document.body.innerHTML)).toEqual(['a', 'a']);
-    expect(
-      alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more' })),
-    ).toBe(true);
+    expect(alert.compareDocumentPosition(screen.getByRole('button', { name: 'Show more' }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it('shows the wait and Try again for a refused read, never Reload page (#433, #719)', async () => {

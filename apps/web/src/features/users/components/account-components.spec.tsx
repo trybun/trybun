@@ -16,7 +16,12 @@ import { rateLimitedResult } from '../../../../test/factories/rate-limited.facto
 import { renderInApp } from '../../../../test/dom/render.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
-import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
+import {
+  announced,
+  findPendingShowMore,
+  findShowMoreAtRest,
+  renderAnnouncer,
+} from '../../../../test/dom/pending.js';
 import { ACCOUNTS_HEADING_ID } from '../search-params.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
@@ -509,12 +514,12 @@ describe('AccountList', () => {
     const events = userEvent.setup();
     renderInApp(<AccountList kind="end_user" state="active" />);
     await events.click(await screen.findByRole('button', { name: 'Show more' }));
-    await screen.findByRole('button', { name: 'Loading…' });
+    await findPendingShowMore();
 
     await events.type(screen.getByRole('searchbox'), 'ann');
 
     expect((await screen.findAllByText('Anna Found')).length).toBeGreaterThan(0);
-    await screen.findByRole('button', { name: 'Show more' });
+    await findShowMoreAtRest();
     expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
   });
 
@@ -543,7 +548,7 @@ describe('AccountList', () => {
     const events = userEvent.setup();
     renderInApp(<Filtered />);
     await events.click(await screen.findByRole('button', { name: 'Show more' }));
-    await screen.findByRole('button', { name: 'Loading…' });
+    await findPendingShowMore();
 
     await events.click(screen.getByRole('button', { name: 'Filter' }));
 
@@ -572,29 +577,30 @@ describe('AccountList', () => {
         'th[table-row-header]',
       ]);
       // Next to the button, which tries the same page again.
-      expect(
-        alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more' })),
-      ).toBe(true);
+      expect(alert.compareDocumentPosition(screen.getByRole('button', { name: 'Show more' }))).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
     });
 
-    it('takes the error away while Show more reads the page again, so a new failure is announced', async () => {
+    it('keeps the error while Show more reads the page again, and says a new failure again (ADR 0023)', async () => {
       let fail: (reply: unknown) => void = () => undefined;
       const events = userEvent.setup();
+      renderAnnouncer();
       renderInApp(<AccountList />);
       await events.click(await screen.findByRole('button', { name: 'Show more' }));
-      await screen.findByRole('alert');
+      const alert = await screen.findByRole('alert');
 
       fake.client.GET.mockImplementationOnce(
         () => new Promise((resolve) => (fail = resolve)) as never,
       );
       await events.click(screen.getByRole('button', { name: 'Show more' }));
-      expect(screen.queryByRole('alert')).toBeNull();
-      expect(screen.getByRole('button', { name: 'Loading…' })).toBeDefined();
+      await findPendingShowMore();
+      expect(screen.getByRole('alert')).toBe(alert);
+      expect(announced()).toBe('');
 
       fail({ error: {}, response: new Response(null, { status: 500 }) });
-      expect((await screen.findByRole('alert')).textContent).toBe(
-        'Something went wrong. Try again later.',
-      );
+      await waitFor(() => expect(announced()).toBe('Something went wrong. Try again later.'));
+      expect(screen.getByRole('alert')).toBe(alert);
       expect(within(screen.getByRole('table')).getByText('anna@acme.com'));
     });
 
@@ -617,9 +623,9 @@ describe('AccountList', () => {
       expect(alert.textContent).toContain('Try again in 45 seconds.');
       expect(within(alert).queryByRole('link', { name: 'Reload page' })).toBeNull();
       expect(within(screen.getByRole('table')).getByText('anna@acme.com'));
-      expect(
-        alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more' })),
-      ).toBe(true);
+      expect(alert.compareDocumentPosition(screen.getByRole('button', { name: 'Show more' }))).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
     });
   });
 

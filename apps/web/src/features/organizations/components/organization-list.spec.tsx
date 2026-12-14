@@ -5,6 +5,7 @@ import { type ComponentProps, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { findPendingShowMore, findShowMoreAtRest } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -71,12 +72,12 @@ describe('OrganizationList', () => {
       pageParams: [null],
     });
     await events.click(await screen.findByRole('button', { name: 'Show more' }));
-    await screen.findByRole('button', { name: 'Loading…' });
+    await findPendingShowMore();
 
     await events.click(screen.getByRole('button', { name: 'Archived' }));
 
     await screen.findByText('Name of archived');
-    await screen.findByRole('button', { name: 'Show more' });
+    await findShowMoreAtRest();
     expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('');
   });
 });
