@@ -33,3 +33,4 @@ Significant technical decisions of Trybun, in the [MADR](https://adr.github.io/m
 | [0021](0021-empty-lists-and-views.md) | An empty list or view is one `Empty` with three uses | accepted |
 | [0022](0022-skeletons-of-route-loads.md) | A page that reads data shows a skeleton while its route loads | accepted |
 | [0023](0023-show-more-pending.md) | Show more keeps its label and its alert while it reads a page | accepted |
+| [0024](0024-skip-link-and-temporary-focus.md) | The skip link focuses the main content for a moment, and no container keeps a tabindex | proposed |
