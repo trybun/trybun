@@ -101,6 +101,8 @@ test.describe('organizations of the Administrator', () => {
       .getByRole('button', { name: 'Unarchive organization' })
       .click();
     await expect(organizations.archivedBanner).toBeHidden();
+    // The Undo of archiving would be stale now: the toast of unarchiving closes it (ADR 0025).
+    await expect(organizations.undo('Organization archived')).toHaveCount(0);
 
     // Deleting keeps the account of the member, who can join another organization again. The
     // toasts of archiving and unarchiving lie over the Danger zone.
