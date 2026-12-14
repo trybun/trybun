@@ -70,8 +70,9 @@ Option 1, chosen by the maintainer:
   named in the language of the page ("Powiadomienia" / "Notifications") instead of Base UI's English
   default.
 - Focus never moves to the toast (MUI #22354, Base UI, Radix; Carbon moves it). F6 reaches the
-  region, and after Undo, Close or Escape pressed from the keyboard, focus returns to where it was
-  (Base UI).
+  region. After Undo, Close or Escape pressed from the keyboard, focus moves to the next toast
+  still open, or, when none is left, returns to where it was before F6 (Base UI's
+  `handleFocusManagement`).
 - Undo closes the toast at once and is disabled while the toast leaves, as before. No
   `actionProps` remain outside `@trybun/ui`, and the four copies of the label in the features are
   gone.
