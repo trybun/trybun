@@ -68,7 +68,7 @@ describe('isNearViewportEdge', () => {
 
 describe('isRingInset', () => {
   const VIEWPORT = { width: 360, height: 611 };
-  const SCROLL_MARGIN = { top: 72, bottom: 76 };
+  const SCROLL_MARGIN = { top: 72, bottom: 73 };
 
   it.each([
     // Scrolled clear of the edge by the scroll margin, not flush with it (#191).
@@ -106,7 +106,7 @@ describe('visibleSteps', () => {
 
 describe('tourSheetSide', () => {
   const VIEWPORT = { height: 780 };
-  const SCROLL_MARGIN = { top: 72, bottom: 76 };
+  const SCROLL_MARGIN = { top: 72, bottom: 73 };
 
   it.each([
     // Scrolled to the bottom margin, above the bottom navigation: the sheet opens at the top (#209).

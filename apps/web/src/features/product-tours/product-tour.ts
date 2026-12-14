@@ -93,7 +93,7 @@ export function isNearViewportEdge(
  * scroll margins is scrolled clear of the top and bottom edges (#191), so only the left and right
  * edges can cut its ring off; any other target stays where it is.
  * @param rect the target's box before the scroll
- * @param scrollMargin the target's scroll margins, in pixels
+ * @param scrollMargin how far the scroll keeps the target off the top and the bottom (`scrollClearanceOf`), in pixels
  */
 export function isRingInset(
   rect: Pick<DOMRect, 'top' | 'right' | 'bottom' | 'left'>,
@@ -109,12 +109,18 @@ export function isRingInset(
   return isNearViewportEdge(rect, viewport);
 }
 
-/** The scroll margins of a tour target, in pixels: they keep the scroll off the edges (#191). */
-export function scrollMarginOf(element: Element): { top: number; bottom: number } {
+/**
+ * How far the tour's scroll keeps a target off the top and the bottom of the window, in pixels:
+ * the scroll padding of the page, which keeps it clear of the bars of the shell (#755), and the
+ * target's own scroll margins, which keep its ring clear of them (#191).
+ */
+export function scrollClearanceOf(element: Element): { top: number; bottom: number } {
   const style = getComputedStyle(element);
+  const page = getComputedStyle(document.documentElement);
   return {
-    top: parseFloat(style.scrollMarginTop) || 0,
-    bottom: parseFloat(style.scrollMarginBottom) || 0,
+    top: (parseFloat(page.scrollPaddingTop) || 0) + (parseFloat(style.scrollMarginTop) || 0),
+    bottom:
+      (parseFloat(page.scrollPaddingBottom) || 0) + (parseFloat(style.scrollMarginBottom) || 0),
   };
 }
 
@@ -126,7 +132,7 @@ export function scrollMarginOf(element: Element): { top: number; bottom: number 
  * bottom navigation of phones too. The landing box gives the same answer, so measuring during or
  * after the scroll does not change the side.
  * @param rect the target's box
- * @param scrollMargin the target's scroll margins, in pixels
+ * @param scrollMargin how far the scroll keeps the target off the top and the bottom (`scrollClearanceOf`), in pixels
  */
 export function tourSheetSide(
   rect: Pick<DOMRect, 'top' | 'bottom'>,

@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl';
 import {
   findTourTarget,
   type ProductTourStep,
-  scrollMarginOf,
+  scrollClearanceOf,
   tourSheetSide,
 } from '../product-tour.js';
 
@@ -27,7 +27,7 @@ function sheetSideOf(target: string | undefined): 'top' | 'bottom' {
   return tourSheetSide(
     element.getBoundingClientRect(),
     { height: window.innerHeight },
-    scrollMarginOf(element),
+    scrollClearanceOf(element),
   );
 }
 

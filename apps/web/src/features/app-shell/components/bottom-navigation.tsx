@@ -13,6 +13,7 @@ export function BottomNavigation({ navigation }: { navigation: NavigationContext
   return (
     <nav
       aria-label={t('mainNavigation')}
+      data-slot="bottom-navigation"
       data-tour="app-shell-navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-safe-offset-0 md:hidden"
     >
@@ -27,7 +28,7 @@ export function BottomNavigation({ navigation }: { navigation: NavigationContext
                 href={href}
                 aria-current={isCurrentPage ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-0.5 type-caption text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-inset',
+                  'flex min-h-bottom-nav flex-col items-center justify-center gap-0.5 type-caption text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-inset',
                   isCurrentPage && 'text-foreground',
                 )}
               >
