@@ -47,9 +47,11 @@ describe('AppShell', () => {
   it('renders the page in the main landmark with a skip link to it', async () => {
     const html = await renderShell();
 
-    expect(html).toContain('<a href="#main"');
+    expect(html).toMatch(/<a data-slot="skip-link" href="#main"/);
     expect(html).toContain('Skip to main content');
     expect(html).toMatch(/<main id="main"[^>]*><h1>Page<\/h1><\/main>/);
+    // No tabindex of its own: a click inside would focus it, and the next Tab start there (#762).
+    expect(html).not.toMatch(/<main[^>]*tabindex/i);
   });
 
   it('marks the current page in both navigations', async () => {

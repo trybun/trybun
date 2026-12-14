@@ -1,3 +1,4 @@
+import { SkipLink } from '@trybun/ui/components/skip-link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { type NavigationContext, PORTAL_HREF } from '../navigation.js';
@@ -30,12 +31,7 @@ export function AppShell({
   const t = useTranslations('appShell');
   return (
     <div className="flex min-h-dvh flex-col">
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-control bg-background focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring focus:outline-hidden"
-      >
-        {t('skipToContent')}
-      </a>
+      <SkipLink targetId="main">{t('skipToContent')}</SkipLink>
       <AppHeader
         {...slots}
         homeHref={navigation.shell === 'portal' ? PORTAL_HREF : '/'}
@@ -43,9 +39,9 @@ export function AppShell({
       />
       <div className="flex flex-1">
         <SideNavigation navigation={navigation} isDesktopCollapsed={isDesktopNavigationCollapsed} />
+        {/* No `tabIndex`: the skip link gives it the focus only for a moment (ADR 0024, #762). */}
         <main
           id="main"
-          tabIndex={-1}
           className="min-w-0 flex-1 px-4 pt-6 pb-above-bottom-nav-6 focus-unmarked md:px-6 md:pb-6"
         >
           {children}

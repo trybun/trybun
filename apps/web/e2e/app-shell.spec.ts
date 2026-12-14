@@ -152,6 +152,60 @@ test.describe('application shell', () => {
     await expect(skip).not.toHaveCSS('box-shadow', 'none');
   });
 
+  test('skips to the main content, from where the next Tab reaches its first control', async ({
+    page,
+  }) => {
+    // A page whose main content has controls.
+    await page.goto('/tickets');
+    const skip = page.getByRole('link', { name: 'Skip to main content' });
+    await page.locator('body').press('Tab');
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('main')).toBeFocused();
+    await page.keyboard.press('Tab');
+    expect(
+      await page.evaluate(() => document.activeElement?.closest('main') !== null),
+      'the first control of the main content',
+    ).toBe(true);
+    // The main content took the focus for a moment only (ADR 0024, #762).
+    await expect(page.locator('main')).not.toHaveAttribute('tabindex');
+  });
+
+  test('leaves the keyboard where a click in the content was, also right after the skip link', async ({
+    page,
+  }) => {
+    test.skip(
+      test.info().project.name === 'phone',
+      'a tap on a phone does not set the start of the keyboard navigation',
+    );
+    // Two controls of the page around a text that takes no focus: the heading of the home page
+    // and the controls of the page itself are not needed, so they are added for the check.
+    await page.evaluate(() => {
+      const main = document.querySelector('main');
+      main?.insertAdjacentHTML(
+        'beforeend',
+        '<button type="button" id="e2e-before">Before</button><p id="e2e-text">Some text of the page</p><button type="button" id="e2e-after">After</button>',
+      );
+    });
+    const text = page.locator('#e2e-text');
+
+    await text.click();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('#e2e-before')).toBeFocused();
+    await text.click();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#e2e-after')).toBeFocused();
+
+    // Right after the skip link, before the focus has left the main content (#762).
+    await page.getByRole('link', { name: 'Skip to main content' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main')).toBeFocused();
+    await text.click();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('#e2e-before')).toBeFocused();
+  });
+
   test('has no serious accessibility violations', async ({ page }) => {
     expect(await seriousViolations(page)).toEqual([]);
 
