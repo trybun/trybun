@@ -1,8 +1,8 @@
 # 0023 – Show more keeps its label and its alert while it reads a page
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-14
-- Deciders: the maintainer (`@dtk7c2`), who chose the options on 2026-12-14 ([decisions of step 4 of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7697517766), on the [inventory and research](https://github.com/trybun/trybun/issues/719#issuecomment-7697517372))
+- Deciders: the maintainer (`@dtk7c2`), who chose the options on 2026-12-14 ([decisions of step 4 of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7697517766), on the [inventory and research](https://github.com/trybun/trybun/issues/719#issuecomment-7697517372)), and accepted this record after the QA of #753 on 2026-12-14
 - Specification: [§18.2](../spec/18-code-patterns.md#182-quick-reference), [§18.5](../spec/18-code-patterns.md#185-web-application) ("The end of a paged list")
 - Issues: #719 (step 4a1)
 - Builds on: [ADR 0018](0018-dimming-of-buttons-that-take-no-press.md), [ADR 0019](0019-feedback-of-try-again.md)
