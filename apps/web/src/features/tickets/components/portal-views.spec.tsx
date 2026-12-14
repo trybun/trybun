@@ -286,8 +286,8 @@ describe('when Show more fails (#434)', () => {
     expect(screen.getByText('Wrong VAT rate')).toBeDefined();
     expect(loadMoreItems(document.body.innerHTML)).toEqual(['a[list-row]']);
     expect(
-      alert.nextElementSibling?.contains(screen.getByRole('button', { name: 'Show more tickets' })),
-    ).toBe(true);
+      alert.compareDocumentPosition(screen.getByRole('button', { name: 'Show more tickets' })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('keeps the loaded projects of the portal and shows the error above Show more', async () => {
@@ -305,10 +305,8 @@ describe('when Show more fails (#434)', () => {
     expect(screen.getByRole('link', { name: 'Customer portal' })).toBeDefined();
     expect(loadMoreItems(document.body.innerHTML)).toEqual(['a[list-row]']);
     expect(
-      alert.nextElementSibling?.contains(
-        screen.getByRole('button', { name: 'Show more projects' }),
-      ),
-    ).toBe(true);
+      alert.compareDocumentPosition(screen.getByRole('button', { name: 'Show more projects' })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });
 

@@ -161,7 +161,8 @@ describe('ProjectOrganizations', () => {
     try {
       await userEvent.click(button);
 
-      expect(button.textContent).toBe('Loading…');
+      expect(button.textContent).toBe('Show more active organizations');
+      expect(button.hasAttribute('data-pending')).toBe(true);
       expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe(
         "You're offline – loading resumes when the connection returns.",
       );

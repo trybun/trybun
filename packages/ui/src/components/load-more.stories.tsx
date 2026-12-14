@@ -3,6 +3,7 @@ import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { expect, screen, spyOn, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
+import { Announcer } from './announcer.js';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog.js';
 import { LoadMore } from './load-more.js';
 import {
@@ -143,7 +144,6 @@ function Tickets({
   const [isLoading, loading, setIsLoading] = useMirrored(false);
   const [isBusy, busy, setIsBusy] = useMirrored(false);
   const [isPaused, offline, setIsPaused] = useMirrored(false);
-  const [isReading, setIsReading] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
   const [invited, setInvited] = useState(1);
   /** The read of the press: its promise settles once its outcome has rendered. */
@@ -173,7 +173,6 @@ function Tickets({
     isLoading,
     isBusy,
     isPaused,
-    onReadingChange: setIsReading,
     hasFailed,
     onLoadMore: () =>
       new Promise<void>((settle) => {
@@ -222,7 +221,6 @@ function Tickets({
         <LoadMore {...shared} list={list} />
       )}
       <output aria-label="Reads">{reads}</output>
-      <output aria-label="Read of the press">{isReading ? 'under way' : 'none'}</output>
       <output aria-label="Promise of the press">{promise}</output>
       <button
         type="button"
@@ -378,7 +376,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const showMore = () => screen.getByRole('button', { name: /Show more|Loading/ });
+const showMore = () => screen.getByRole('button', { name: 'Show more' });
 const status = () => screen.getByRole('status', { name: '' });
 const reads = () => screen.getByRole('status', { name: 'Reads' });
 const promiseOfThePress = () => screen.getByRole('status', { name: 'Promise of the press' });
@@ -388,7 +386,9 @@ async function press() {
   const button = showMore();
   button.focus();
   button.click();
-  await waitFor(() => expect(button).toHaveTextContent('Loading…'));
+  // The button stays pending with its label; its status says what is read (ADR 0023).
+  await waitFor(() => expect(button).toHaveAttribute('data-pending'));
+  await expect(button).toHaveTextContent('Show more');
 }
 
 function arrive() {
@@ -405,17 +405,28 @@ async function loadPage() {
   arrive();
 }
 
-// While its page is read the button says so, cannot be pressed again and keeps the focus: it is
-// `aria-disabled`, not `disabled`, which would drop the focus to the document.
+// While its page is read the button is pending: it keeps its label with a spinner, cannot be
+// pressed again and keeps the focus – it is `aria-disabled`, not `disabled`, which would drop the
+// focus to the document. Its status says what is read; the announcer of the page says nothing
+// (ADR 0023).
 export const Loading: Story = {
+  render: () => (
+    <>
+      <Tickets />
+      <Announcer />
+    </>
+  ),
   play: async ({ userEvent }) => {
     const button = showMore();
     await expect(status()).toBeEmptyDOMElement();
     // The status is for screen readers only.
     await expect(status().getBoundingClientRect().width).toBeLessThanOrEqual(1);
     await press();
-    // The status says it too: the changed name of a focused button is not announced reliably.
+    await expect(button.querySelector('[data-slot="button-spinner"]')).not.toBeNull();
+    // The status says what is read: the changed name of a focused button is not announced
+    // reliably, so the label stays, and the status is the only live region that speaks.
     await expect(status()).toHaveTextContent('Loading…');
+    await expect(document.querySelector('[data-slot="announcer"]')).toBeEmptyDOMElement();
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).not.toHaveAttribute('disabled');
     await expect(button).toHaveFocus();
@@ -463,7 +474,7 @@ export const PressedWithoutFocus: Story = {
   play: async () => {
     await expect(document.body).toHaveFocus();
     showMore().click();
-    await waitFor(() => expect(showMore()).toHaveTextContent('Loading…'));
+    await waitFor(() => expect(showMore()).toHaveAttribute('data-pending'));
     arrive();
     await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
   },
@@ -585,14 +596,14 @@ export const ListOutOfThePage: Story = {
     const button = screen.getByRole('button', { name: 'Show more projects' });
     button.focus();
     button.click();
-    await waitFor(() => expect(button).toHaveTextContent('Loading…'));
+    await waitFor(() => expect(button).toHaveAttribute('data-pending'));
     arrive();
     await waitFor(() => expect(status()).toHaveTextContent('3 more items loaded'));
     await expect(button).toHaveFocus();
     button.click();
     // A press replaces the status, so the same text is announced again.
     await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
-    await waitFor(() => expect(button).toHaveTextContent('Loading…'));
+    await waitFor(() => expect(button).toHaveAttribute('data-pending'));
     arrive();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Choose a project (9)' })).toHaveFocus(),
@@ -628,7 +639,7 @@ export const ReadThatEndsBeforeItsOutcomeShows: Story = {
     await press();
     demo('The read ends before its outcome shows');
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    await expect(showMore()).toHaveTextContent('Loading…');
+    await expect(showMore()).toHaveAttribute('data-pending');
     await expect(showMore()).toHaveFocus();
     await expect(status()).toHaveTextContent('Loading…');
     arrive();
@@ -739,9 +750,7 @@ export const ReadThatEndsAfterTheListHasGone: Story = {
     showMore().focus();
     showMore().click();
     demo('The list goes');
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: /Show more|Loading/ })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
     const elsewhere = screen.getByRole('button', { name: 'The read ends' });
     elsewhere.focus();
     elsewhere.click();
@@ -820,22 +829,21 @@ export const ReadThatWaitsForTheConnection: Story = {
         "You're offline – loading resumes when the connection returns.",
       ),
     );
-    await expect(button).toHaveTextContent('Loading…');
+    await expect(button).toHaveAttribute('data-pending');
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).toHaveFocus();
     await expect(promiseOfThePress()).toHaveTextContent('pending');
-    // The place is told that the read goes on, so it keeps the error of an earlier failure away.
-    const readOfThePress = screen.getByRole('status', { name: 'Read of the press' });
+    // The read of the press goes on: the button stays pending while it waits.
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    await expect(readOfThePress).toHaveTextContent('under way');
+    await expect(button).toHaveAttribute('data-pending');
     // The read resumes by itself with the connection.
     demo('The connection changes');
     await waitFor(() => expect(status()).toHaveTextContent('Loading…'));
-    await expect(readOfThePress).toHaveTextContent('under way');
+    await expect(button).toHaveAttribute('data-pending');
     arrive();
     await waitFor(() => expect(screen.getByText('Ticket 4')).toHaveFocus());
     await expect(status()).toBeEmptyDOMElement();
-    await waitFor(() => expect(readOfThePress).toHaveTextContent('none'));
+    await waitFor(() => expect(button).not.toHaveAttribute('data-pending'));
   },
 };
 
@@ -851,12 +859,8 @@ export const PressWithoutAConnection: Story = {
         "You're offline – loading resumes when the connection returns.",
       ),
     );
-    await expect(button).toHaveTextContent('Loading…');
-    await waitFor(() =>
-      expect(screen.getByRole('status', { name: 'Read of the press' })).toHaveTextContent(
-        'under way',
-      ),
-    );
+    await expect(button).toHaveAttribute('data-pending');
+    await expect(promiseOfThePress()).toHaveTextContent('pending');
   },
 };
 
@@ -1092,7 +1096,7 @@ export const ConnectionLostWhileTheLastPageIsRead: Story = {
     demo('The list ends');
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await expect(showMore()).toHaveFocus();
-    await expect(showMore()).toHaveTextContent('Loading…');
+    await expect(showMore()).toHaveAttribute('data-pending');
     await expect(promiseOfThePress()).toHaveTextContent('pending');
   },
 };
@@ -1148,7 +1152,7 @@ export const ListThatEndsDuringARead: Story = {
   play: async () => {
     showMore().focus();
     demo('The read starts');
-    await waitFor(() => expect(showMore()).toHaveTextContent('Loading…'));
+    await waitFor(() => expect(showMore()).toHaveAttribute('data-pending'));
     demo('The list ends');
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await expect(showMore()).toHaveFocus();
@@ -1251,7 +1255,8 @@ export const ChangeAfterThePage: Story = {
   },
 };
 
-// While the list is read again in the background the button cannot be pressed, and keeps its text.
+// While the list is read again in the background the button cannot be pressed, and keeps its text;
+// no read of its own is under way, so it shows no spinner (ADR 0023).
 export const BusyInTheBackground: Story = {
   play: async () => {
     screen.getByRole('button', { name: 'Read again in the background' }).click();
@@ -1259,6 +1264,8 @@ export const BusyInTheBackground: Story = {
     await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
     button.click();
     await expect(button).toHaveTextContent('Show more');
+    await expect(button).not.toHaveAttribute('data-pending');
+    await expect(button.querySelector('[data-slot="button-spinner"]')).toBeNull();
     await expect(reads()).toHaveTextContent('0');
   },
 };

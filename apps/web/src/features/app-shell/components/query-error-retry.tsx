@@ -8,6 +8,7 @@ import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isRateLimited } from '../../../lib/errors/api-error.js';
+import { alertText, sayAgainIfUnchanged } from '../alert-said-again.js';
 import { QueryErrorAlert } from './query-error-alert.js';
 import { type RateLimitedHeadingLevel, useRateLimitedText } from './rate-limited-message.js';
 
@@ -47,22 +48,6 @@ import { type RateLimitedHeadingLevel, useRateLimitedText } from './rate-limited
  * features; **Try again** and its pending message are the component's own texts, provided on every
  * route that provides the texts of `QueryErrorAlert` (`lib/i18n/messages.ts`).
  */
-/**
- * The text of the alert as a screen reader says it: its heading and paragraphs as sentences, so a
- * refusal is never "Too many requestsYou have sent…".
- */
-function spokenText(alert: HTMLElement | null): string | undefined {
-  if (alert === null) {
-    return undefined;
-  }
-  const blocks = [...alert.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6, p')]
-    .map((block) => block.textContent?.trim() ?? '')
-    .filter((text) => text !== '');
-  return blocks.length === 0
-    ? (alert.textContent ?? undefined)
-    : blocks.map((text) => (/[.!?…]$/.test(text) ? text : `${text}.`)).join(' ');
-}
-
 export function QueryErrorRetry({
   error,
   isFetching,
@@ -111,7 +96,7 @@ export function QueryErrorRetry({
   const lastError = useRef(error);
   const lastText = useRef<string | null>(null);
   useEffect(() => {
-    const text = spokenText(alert.current) ?? message;
+    const text = alertText(alert.current, message);
     const hasEnded =
       !isReading && (wasReading.current || (pressed.current && error !== lastError.current));
     // Stale data: a read in the background that fails again is not said again, a press is.
@@ -121,8 +106,10 @@ export function QueryErrorRetry({
       setIsPressed(false);
     }
     // The line of stale data is no live region: a changed text is said as well.
-    if (hasFailedAgain && (isStale || text === lastText.current)) {
+    if (hasFailedAgain && isStale) {
       announce(text);
+    } else if (hasFailedAgain) {
+      sayAgainIfUnchanged(text, lastText.current);
     }
     if (!isReading) {
       lastText.current = text;
@@ -134,7 +121,7 @@ export function QueryErrorRetry({
   // The line of stale data is no live region: it is said once, when it appears.
   useEffect(() => {
     if (isStale) {
-      announce(spokenText(alert.current) ?? '');
+      announce(alertText(alert.current, ''));
     }
   }, [isStale]);
 
