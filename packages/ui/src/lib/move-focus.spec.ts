@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { moveFocusTo } from './move-focus.js';
 
 afterEach(() => {
@@ -24,13 +24,33 @@ describe('moveFocusTo', () => {
     expect(target.getAttribute('tabindex')).toBe('-1');
   });
 
-  it('takes the tabindex away when the focus leaves the element', () => {
+  it('takes the tabindex away when the focus leaves the element, and stops listening to the pointer', () => {
     const { target, control } = place();
+    const removed = vi.spyOn(document, 'removeEventListener');
     moveFocusTo(target);
 
     control.focus();
 
     expect(target.hasAttribute('tabindex')).toBe(false);
+    expect(removed).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
+    removed.mockRestore();
+  });
+
+  it('releases the element it focused before at the next call, also one that left the page unblurred', () => {
+    const { target } = place();
+    const other = document.createElement('h2');
+    document.body.append(other);
+    moveFocusTo(target);
+    // WebKit fires no blur when the focused element leaves the page.
+    const blur = vi.spyOn(target, 'removeEventListener');
+    target.remove();
+
+    moveFocusTo(other);
+
+    expect(target.hasAttribute('tabindex')).toBe(false);
+    expect(blur).toHaveBeenCalledWith('blur', expect.any(Function));
+    expect(other.getAttribute('tabindex')).toBe('-1');
+    blur.mockRestore();
   });
 
   it('takes the tabindex away on the first press of the pointer, before a click could focus the element (#762)', () => {

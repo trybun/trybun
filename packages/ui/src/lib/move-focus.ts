@@ -1,4 +1,11 @@
 /**
+ * The release of the element `moveFocusTo` focused last, until it has run. WebKit fires no `blur`
+ * when the focused element leaves the page, so the next call runs it: one listener at most stays
+ * on the document (review of #763).
+ */
+let pendingRelease: (() => void) | null = null;
+
+/**
  * Moves the focus to `element`. A text or a landmark becomes focusable for a script only
  * (`tabindex="-1"`), and only until the focus leaves it or the pointer is pressed anywhere: it need
  * not take the focus again, and would otherwise take it on every click on it (`setFocus` of
@@ -9,12 +16,16 @@
  * so the person who returns finds their place.
  */
 export function moveFocusTo(element: HTMLElement) {
+  pendingRelease?.();
   if (element.tabIndex < 0 && !element.hasAttribute('tabindex')) {
     element.tabIndex = -1;
     const release = () => {
       element.removeAttribute('tabindex');
       element.removeEventListener('blur', onBlur);
       document.removeEventListener('pointerdown', release, true);
+      if (pendingRelease === release) {
+        pendingRelease = null;
+      }
     };
     const onBlur = () => {
       if (document.activeElement !== element) {
@@ -23,6 +34,7 @@ export function moveFocusTo(element: HTMLElement) {
     };
     element.addEventListener('blur', onBlur);
     document.addEventListener('pointerdown', release, true);
+    pendingRelease = release;
   }
   element.focus();
 }

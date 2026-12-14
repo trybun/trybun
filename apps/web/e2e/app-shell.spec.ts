@@ -5,6 +5,7 @@ import { forcesColours } from './forced-colours.js';
 import { AppShellPage } from './pages/app-shell.page.js';
 import { ProductTourPage } from './pages/product-tour.page.js';
 import { expectTouchTarget, minimumTargetSize } from './touch-targets.js';
+import { waitForHydration } from './hydration.js';
 
 /** The horizontal centre of the icon inside an element. */
 async function iconCentre(element: Locator): Promise<number> {
@@ -158,6 +159,8 @@ test.describe('application shell', () => {
     // A page whose main content has controls.
     await page.goto('/tickets');
     const skip = page.getByRole('link', { name: 'Skip to main content' });
+    // Its click moves the focus only once React has hydrated it.
+    await waitForHydration(skip);
     await page.locator('body').press('Tab');
     await expect(skip).toBeFocused();
     await page.keyboard.press('Enter');
@@ -180,7 +183,10 @@ test.describe('application shell', () => {
       'a tap on a phone does not set the start of the keyboard navigation',
     );
     // Two controls of the page around a text that takes no focus: the heading of the home page
-    // and the controls of the page itself are not needed, so they are added for the check.
+    // and the controls of the page itself are not needed, so they are added for the check – once
+    // React has hydrated the page, which would otherwise find them and render it again (#730). It
+    // claims `main` before its children, so the check waits for what comes after it.
+    await waitForHydration(page.locator('[data-slot="bottom-navigation"] a').last());
     await page.evaluate(() => {
       const main = document.querySelector('main');
       main?.insertAdjacentHTML(
