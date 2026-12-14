@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { waitForHydration } from './hydration.js';
 import { test } from './test.js';
 
 /** Where the links of the tickets are, in rows or in cards. */
@@ -9,7 +10,9 @@ const TICKET_LINKS = 'main a[href^="/tickets/"]';
  * reads.
  */
 async function focusedAnd(page: Page, bar: string) {
-  return page.evaluate((selector) => {
+  return page.evaluate(async (selector) => {
+    // After the scroll of the focus has been painted: WebKit applies it after the key event.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const focused = document.activeElement;
     const barElement = document.querySelector(selector);
     return {
@@ -49,6 +52,8 @@ async function openLongList(page: Page): Promise<number> {
   await page.goto('/tickets?view=custom');
   const tickets = page.locator(TICKET_LINKS).filter({ visible: true });
   await expect(tickets.first()).toBeVisible();
+  // Hydrated, so React renders no row anew under the focus the test moves.
+  await waitForHydration(tickets.last());
   const count = await tickets.count();
   expect(count, 'a list longer than the window').toBeGreaterThan(10);
   return count;
