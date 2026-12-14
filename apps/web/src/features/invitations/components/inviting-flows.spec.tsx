@@ -1032,6 +1032,86 @@ describe('InvitationOffer', () => {
   );
 });
 
+describe('InvitationOffer, the sign-in it opens (#764)', () => {
+  const OFFER = {
+    email: 'anna@customer.example.com',
+    kind: 'end_user',
+    accountState: 'invited',
+    target: {
+      type: 'project',
+      project: { id: '0199a3f0-0000-7000-8000-000000000010', key: 'CP', name: 'Customer portal' },
+      role: 'end_user',
+      organization: null,
+    },
+    invitedBy: { displayName: 'Marek Manager', isAnonymized: false },
+    expiresAt: '2026-11-05T09:30:00.000Z',
+  } as const;
+
+  /** The offer of an invitation with two providers, once its link is checked. */
+  async function openOffer() {
+    window.history.replaceState(null, '', '/invitations#token=abc');
+    fake.on('POST /api/v1/invitations/token-verification', { data: OFFER });
+    renderInApp(
+      <>
+        <Announcer />
+        <InvitationOffer token="abc" language="en" endUserProviders={['microsoft', 'google']} />
+      </>,
+    );
+    return {
+      microsoft: await screen.findByRole('button', { name: 'Continue with Microsoft' }),
+      google: screen.getByRole('button', { name: 'Continue with Google' }),
+    };
+  }
+
+  it('keeps the offer with the pressed button pending until the sign-in opens, and opens it once', async () => {
+    // The sign-in sets the address of the next page and settles while this page is still shown.
+    signInToContinue.mockResolvedValue(undefined);
+    const { microsoft, google } = await openOffer();
+
+    await userEvent.dblClick(microsoft);
+
+    await waitFor(() => expect(microsoft.hasAttribute('data-pending')).toBe(true));
+    expect(microsoft.textContent).toBe('Continue with Microsoft');
+    expect(microsoft.getAttribute('aria-disabled')).toBe('true');
+    expect(google.hasAttribute('disabled')).toBe(true);
+    expect(document.querySelector('[data-slot="announcer"]')?.textContent).toBe(
+      'Redirecting to the sign-in…',
+    );
+    expect(signInToContinue).toHaveBeenCalledTimes(1);
+    expect(signInToContinue.mock.calls[0]?.[0]).toMatchObject({ provider: 'microsoft' });
+  });
+
+  it('says a failure under the buttons, which take a press again', async () => {
+    signInToContinue.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const { microsoft, google } = await openOffer();
+
+    await userEvent.click(microsoft);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Opening the sign-in failed. Check your connection and try again.',
+    );
+    expect(microsoft.hasAttribute('data-pending')).toBe(false);
+    expect(google.hasAttribute('disabled')).toBe(false);
+    signInToContinue.mockResolvedValue(undefined);
+    await userEvent.click(google);
+    await waitFor(() => expect(signInToContinue).toHaveBeenCalledTimes(2));
+    expect(signInToContinue.mock.calls[1]?.[0]).toMatchObject({ provider: 'google' });
+  });
+
+  it('takes a press again when the browser shows the page again from its back-forward cache', async () => {
+    signInToContinue.mockResolvedValue(undefined);
+    const { microsoft } = await openOffer();
+    await userEvent.click(microsoft);
+    await waitFor(() => expect(microsoft.hasAttribute('data-pending')).toBe(true));
+
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+
+    expect(microsoft.hasAttribute('data-pending')).toBe(false);
+  });
+});
+
 describe('ContinueAcceptance', () => {
   const accepted = (kind: 'end_user' | 'team', landingPath = '/projects') => ({
     data: { kind, landingPath },

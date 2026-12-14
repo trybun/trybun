@@ -4,15 +4,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InvitationToAccept } from '@trybun/contracts/invitations';
 import type { Language } from '@trybun/contracts/users';
 import { Button } from '@trybun/ui/components/button';
+import { ErrorText } from '@trybun/ui/components/error-text';
 import { Separator } from '@trybun/ui/components/separator';
 import { StatusText } from '@trybun/ui/components/status-text';
 import { Text } from '@trybun/ui/components/text';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { isRateLimited } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { RateLimitedAlert } from '../../app-shell/components/rate-limited-alert.js';
+import { useLeavingAction } from '../../app-shell/use-leaving-action.js';
 import type { IdentityProvider } from '../../sessions/keycloak-sign-in.js';
 import { signInToContinue } from '../acceptance-sign-in.js';
 import { invitationTokenVerificationQueryOptions } from '../queries.js';
@@ -96,11 +98,15 @@ function AcceptanceMethods({
   onTokenRejected: () => void;
 }) {
   const t = useTranslations('invitations.acceptance');
-  const [isRedirecting, setIsRedirecting] = useState(false);
-
-  const signIn = (provider: IdentityProvider | undefined) => {
-    setIsRedirecting(true);
-    void signInToContinue(
+  // The way the person chose: a provider, or the sign-in of the account (`undefined`).
+  const [chosen, setChosen] = useState<IdentityProvider | undefined>(undefined);
+  // The same for the action, which runs in the press, before the render of the choice.
+  const chosenNow = useRef<IdentityProvider | undefined>(undefined);
+  // The offer stays while the sign-in opens: the pressed button is pending with its label, the
+  // others take no press, and a failure is said under them, so the person can try again (#764).
+  const redirect = useLeavingAction(() => {
+    const provider = chosenNow.current;
+    return signInToContinue(
       { step: 'accept', token, provider, signIns: 0 },
       {
         locale: language,
@@ -109,11 +115,23 @@ function AcceptanceMethods({
         ...(provider === undefined ? { loginHint: invitation.email } : {}),
       },
     );
+  });
+  const isRedirecting = redirect.state === 'pending';
+  /** The pending state of the button of `provider`, and the others disabled meanwhile. */
+  const pendingOf = (provider: IdentityProvider | undefined) => ({
+    pending: isRedirecting && chosen === provider,
+    pendingMessage: t('redirecting'),
+    disabled: isRedirecting && chosen !== provider,
+  });
+  const signIn = (provider: IdentityProvider | undefined) => {
+    if (isRedirecting) {
+      return;
+    }
+    chosenNow.current = provider;
+    setChosen(provider);
+    redirect.run();
   };
-
-  if (isRedirecting) {
-    return <StatusText reading>{t('redirecting')}</StatusText>;
-  }
+  const failure = redirect.state === 'failed' ? <ErrorText>{t('redirectFailed')}</ErrorText> : null;
   if (invitation.accountState === 'active') {
     // A further link of an existing account: only its own session accepts it (§7.4).
     return (
@@ -121,9 +139,14 @@ function AcceptanceMethods({
         <Text variant="body-reading" className="text-muted-foreground">
           {t('activeIntro')}
         </Text>
-        <Button className="w-full md:w-fit" onClick={() => signIn(undefined)}>
+        <Button
+          className="w-full md:w-fit"
+          {...pendingOf(undefined)}
+          onClick={() => signIn(undefined)}
+        >
           {t('signInToAccept')}
         </Button>
+        {failure}
       </div>
     );
   }
@@ -133,7 +156,12 @@ function AcceptanceMethods({
         <Text variant="body-reading" className="text-muted-foreground">
           {t('teamIntro')}
         </Text>
-        <ProviderButton provider="github" onClick={() => signIn('github')} />
+        <ProviderButton
+          provider="github"
+          {...pendingOf('github')}
+          onClick={() => signIn('github')}
+        />
+        {failure}
       </div>
     );
   }
@@ -154,9 +182,15 @@ function AcceptanceMethods({
           </div>
           <div className="flex flex-col gap-2 md:flex-row">
             {endUserProviders.map((provider) => (
-              <ProviderButton key={provider} provider={provider} onClick={() => signIn(provider)} />
+              <ProviderButton
+                key={provider}
+                provider={provider}
+                {...pendingOf(provider)}
+                onClick={() => signIn(provider)}
+              />
             ))}
           </div>
+          {failure}
         </>
       )}
     </div>
@@ -165,14 +199,27 @@ function AcceptanceMethods({
 
 function ProviderButton({
   provider,
+  pending,
+  pendingMessage,
+  disabled,
   onClick,
 }: {
   provider: IdentityProvider;
+  pending: boolean;
+  pendingMessage: string;
+  disabled: boolean;
   onClick: () => void;
 }) {
   const t = useTranslations('invitations.acceptance');
   return (
-    <Button variant="outline" className="w-full md:w-fit" onClick={onClick}>
+    <Button
+      variant="outline"
+      className="w-full md:w-fit"
+      pending={pending}
+      pendingMessage={pendingMessage}
+      disabled={disabled}
+      onClick={onClick}
+    >
       {t('continueWith', { provider: PROVIDER_NAMES[provider] })}
     </Button>
   );
