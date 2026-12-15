@@ -202,17 +202,45 @@ describe('changes made while one is pending (#775)', () => {
     return control.hasAttribute('disabled') || control.hasAttribute('data-disabled');
   }
 
-  /** Holds the answers of PATCH until `release()`, each with the next version from 4 on. */
-  function holdPatches() {
-    const waiting: (() => void)[] = [];
-    fake.on('PATCH /api/v1/tickets/{ticketId}', (init) => {
-      const version = fake.callsTo('PATCH /api/v1/tickets/{ticketId}').length + 3;
+  type HeldReply = { status: number; error: unknown } | undefined;
+
+  /**
+   * Holds the answers of `route` until `release()`: the oldest held request gets `reply`, or by
+   * default the ticket with its body and the next version from 4 on.
+   */
+  function holdChanges(route = 'PATCH /api/v1/tickets/{ticketId}') {
+    const waiting: ((reply: HeldReply) => void)[] = [];
+    fake.on(route, (init) => {
+      const version =
+        fake.calls.filter(({ method }) => method === 'PATCH' || method === 'PUT').length + 3;
       const { body } = init as { body: Partial<Ticket> };
       return new Promise((resolve) => {
-        waiting.push(() => resolve({ data: ticketResponse({ ...body, version }) }));
+        waiting.push((reply) => resolve(reply ?? { data: ticketResponse({ ...body, version }) }));
       });
     });
-    return { release: () => waiting.shift()?.() };
+    return {
+      /** Answers the oldest held request, once one has been sent (the queue sends them in turn). */
+      release: async (reply?: HeldReply) => {
+        await waitFor(() => expect(waiting.length).toBeGreaterThan(0));
+        waiting.shift()?.(reply);
+      },
+    };
+  }
+
+  /** Holds the answers of PATCH until `release()`, each with the next version from 4 on. */
+  function holdPatches() {
+    return holdChanges();
+  }
+
+  /** The titles of every toast so far. */
+  function toastTitles() {
+    return toastAdd.mock.calls.map(([options]) => (options as { title: string }).title);
+  }
+
+  /** Chooses `option` in the combobox `field`. */
+  async function choose(user: ReturnType<typeof userEvent.setup>, field: string, option: string) {
+    await user.click(screen.getByRole('combobox', { name: field }));
+    await user.click(await screen.findByRole('option', { name: option }));
   }
 
   it('keeps every field enabled and the focus on the field, and shows the chosen value at once', async () => {
@@ -247,14 +275,14 @@ describe('changes made while one is pending (#775)', () => {
 
     // The second waits for the first.
     await waitFor(() => expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(1));
-    patches.release();
+    await patches.release();
 
     await waitFor(() => expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(2));
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}').map(({ init }) => init)).toMatchObject([
       { headers: { 'If-Match': 'W/"3"' }, body: { priority: 'critical' } },
       { headers: { 'If-Match': 'W/"4"' }, body: { type: 'feature' } },
     ]);
-    patches.release();
+    await patches.release();
     await waitFor(() => expect(lastToast()?.title).toBe('Type changed to Feature'));
   });
 
@@ -295,6 +323,166 @@ describe('changes made while one is pending (#775)', () => {
 
     await waitFor(() => expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(1));
     expect(screen.getAllByRole('button', { name: 'Save' }).map(isDisabled)).toEqual([false, false]);
+  });
+
+  it('undoes the second change of a field to the value shown when it was made', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse());
+    const patches = holdPatches();
+    renderView();
+    await screen.findByRole('combobox', { name: 'Priority' });
+
+    await choose(user, 'Priority', 'Critical');
+    await choose(user, 'Priority', 'Low');
+    await patches.release();
+    await patches.release();
+    await waitFor(() => expect(lastToast()?.title).toBe('Priority changed to Low'));
+
+    lastToast().onUndo?.();
+    await patches.release();
+
+    await waitFor(() => expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(3));
+    expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[2]?.init).toMatchObject({
+      headers: { 'If-Match': 'W/"5"' },
+      body: { priority: 'critical' },
+    });
+  });
+
+  it('keeps the pending value of a field while another field changes', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse());
+    holdPatches();
+    renderView();
+    await screen.findByRole('combobox', { name: 'Priority' });
+
+    await choose(user, 'Priority', 'Critical');
+    await choose(user, 'Type', 'Feature');
+
+    expect(screen.getByRole('combobox', { name: 'Priority' }).textContent).toContain('Critical');
+    expect(screen.getByRole('combobox', { name: 'Type' }).textContent).toContain('Feature');
+  });
+
+  it('confirms each change of a quick series with its own toast', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse());
+    const patches = holdPatches();
+    renderView();
+    await screen.findByRole('combobox', { name: 'Priority' });
+
+    await choose(user, 'Priority', 'Critical');
+    await choose(user, 'Type', 'Feature');
+    await patches.release();
+    await patches.release();
+
+    await waitFor(() =>
+      expect(toastTitles()).toEqual(['Priority changed to Critical', 'Type changed to Feature']),
+    );
+  });
+
+  it('drops only the changes queued before a refusal in the middle; a later one is sent', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse());
+    const patches = holdPatches();
+    renderView();
+    await screen.findByRole('combobox', { name: 'Priority' });
+
+    await choose(user, 'Priority', 'Critical');
+    await choose(user, 'Type', 'Feature');
+    await choose(user, 'Priority', 'Low');
+    await patches.release();
+    await patches.release({ status: 412, error: problem(412, 'request.precondition_failed') });
+
+    await waitFor(() => expect(lastToast()).toEqual({ title: CONFLICT, type: 'error' }));
+    // A ok, B refused, C dropped: never sent.
+    expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}').map(({ init }) => init)).toMatchObject([
+      { headers: { 'If-Match': 'W/"3"' }, body: { priority: 'critical' } },
+      { headers: { 'If-Match': 'W/"4"' }, body: { type: 'feature' } },
+    ]);
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Priority' }).textContent).toContain('High'),
+    );
+
+    // A change made after the refusal is sent.
+    await choose(user, 'Priority', 'Normal');
+    await waitFor(() => expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(3));
+    expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[2]?.init).toMatchObject({
+      body: { priority: 'normal' },
+    });
+  });
+
+  it('keeps the typed title of a save dropped behind a refused change, without a second message', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse());
+    const patches = holdPatches();
+    renderView();
+    await screen.findByRole('combobox', { name: 'Priority' });
+
+    await choose(user, 'Priority', 'Critical');
+    await user.click(screen.getByRole('button', { name: 'Edit title' }));
+    const title = screen.getByRole('textbox', { name: 'Title' });
+    await user.clear(title);
+    await user.type(title, 'Totals of invoices are wrong{Enter}');
+    await patches.release({ status: 412, error: problem(412, 'request.precondition_failed') });
+
+    await waitFor(() => expect(lastToast()).toEqual({ title: CONFLICT, type: 'error' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('data-pending')).toBe(false),
+    );
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Title' }).value).toBe(
+      'Totals of invoices are wrong',
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(toastAdd).toHaveBeenCalledTimes(1);
+    expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(1);
+  });
+
+  it('undoes a second change of the status to the status shown when it was made', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse());
+    const statuses = holdChanges('PUT /api/v1/tickets/{ticketId}/status');
+    renderView();
+    await screen.findByRole('combobox', { name: 'Status' });
+
+    await choose(user, 'Status', 'In verification');
+    await choose(user, 'Status', 'To do');
+    await statuses.release();
+    await statuses.release();
+    await waitFor(() => expect(lastToast()?.title).toBe('Status changed to To do'));
+
+    lastToast().onUndo?.();
+    await statuses.release();
+
+    await waitFor(() =>
+      expect(fake.callsTo('PUT /api/v1/tickets/{ticketId}/status')[2]?.init).toMatchObject({
+        headers: { 'If-Match': 'W/"5"' },
+        body: { status: 'in_verification' },
+      }),
+    );
+  });
+
+  it('queues a change of the status behind a pending change of another field', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse());
+    const patches = holdPatches();
+    fake.on('PUT /api/v1/tickets/{ticketId}/status', (init) => ({
+      data: ticketResponse({
+        status: (init as { body: { status: Ticket['status'] } }).body.status,
+        version: 5,
+      }),
+    }));
+    renderView();
+    await screen.findByRole('combobox', { name: 'Priority' });
+
+    await choose(user, 'Priority', 'Critical');
+    await choose(user, 'Status', 'In verification');
+    expect(fake.callsTo('PUT /api/v1/tickets/{ticketId}/status')).toHaveLength(0);
+    await patches.release();
+
+    await waitFor(() =>
+      expect(fake.callsTo('PUT /api/v1/tickets/{ticketId}/status')[0]?.init).toMatchObject({
+        headers: { 'If-Match': 'W/"4"' },
+      }),
+    );
   });
 });
 
@@ -431,6 +619,47 @@ describe('assignee', () => {
       },
     });
   }
+
+  it('undoes a second assignment to the person shown when it was made (#775)', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse({ assignee: null }));
+    members(ANNA, JAN);
+    const waiting: (() => void)[] = [];
+    fake.on('PATCH /api/v1/tickets/{ticketId}', (init) => {
+      const { assigneeId } = (init as { body: { assigneeId: string | null } }).body;
+      const version = fake.callsTo('PATCH /api/v1/tickets/{ticketId}').length + 3;
+      return new Promise((resolve) => {
+        waiting.push(() =>
+          resolve({
+            data: ticketResponse({ assignee: assigneeId === JAN.id ? JAN : null, version }),
+          }),
+        );
+      });
+    });
+    const release = async () => {
+      await waitFor(() => expect(waiting.length).toBeGreaterThan(0));
+      waiting.shift()?.();
+    };
+    renderView();
+
+    await user.click(await screen.findByRole('combobox', { name: 'Assignee' }));
+    await user.click(await screen.findByRole('option', { name: 'Jan' }));
+    await user.click(screen.getByRole('combobox', { name: 'Assignee' }));
+    await user.click(await screen.findByRole('option', { name: 'Unassigned' }));
+    await release();
+    await release();
+    await waitFor(() => expect(lastToast()?.title).toBe('Assignee removed'));
+
+    lastToast().onUndo?.();
+    await release();
+
+    await waitFor(() =>
+      expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[2]?.init).toMatchObject({
+        headers: { 'If-Match': 'W/"5"' },
+        body: { assigneeId: JAN.id },
+      }),
+    );
+  });
 
   it('offers Assign to me first and Unassigned last, and Undo assigns the previous person', async () => {
     const user = userEvent.setup();

@@ -37,11 +37,17 @@ import { PersonName } from '../../users/components/person-name.js';
  */
 export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
   const t = useTranslations('tickets');
-  const change = useFieldChange(ticket);
+  // One change per field, so a change of the other field never hides this one's pending value
+  // (one action per mutation, §18.5).
+  const typeChange = useFieldChange(ticket);
+  const priorityChange = useFieldChange(ticket);
   const can = (action: TicketAction) => ticket.allowedActions.includes(action);
-  const pending = change.isPending ? change.variables?.input : undefined;
-  const type = pending?.type ?? ticket.type;
-  const priority = pending?.priority ?? ticket.priority;
+  // The values the person sees: the pending choice, else the ticket's. A choice's Undo returns to
+  // the value shown when it was made, never to an older one in the cache (#775).
+  const type = (typeChange.isPending ? typeChange.variables?.input.type : undefined) ?? ticket.type;
+  const priority =
+    (priorityChange.isPending ? priorityChange.variables?.input.priority : undefined) ??
+    ticket.priority;
   return (
     <Section headingId="ticket-details" title={t('view.details')} className="gap-3">
       <DescriptionList>
@@ -68,9 +74,9 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
               ]}
               onValueChange={(value) => {
                 const next = ticketTypeSchema.parse(value);
-                change.apply(
+                typeChange.apply(
                   { type: next },
-                  ticket.type === null ? undefined : { type: ticket.type },
+                  type === null ? undefined : { type },
                   t('view.changed.type', { type: t(`types.${next}`) }),
                 );
               }}
@@ -98,9 +104,9 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
               ]}
               onValueChange={(value) => {
                 const next = ticketPrioritySchema.parse(value);
-                change.apply(
+                priorityChange.apply(
                   { priority: next },
-                  { priority: ticket.priority },
+                  { priority },
                   t('view.changed.priority', { priority: t(`priorities.${next}`) }),
                 );
               }}

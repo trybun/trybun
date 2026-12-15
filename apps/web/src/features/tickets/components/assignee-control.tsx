@@ -68,12 +68,13 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
     setNames((known) => {
       const next = new Map(known);
       if (assigneeId !== null) next.set(assigneeId, label);
-      if (current !== null) next.set(current.id, currentName);
+      if (selected.value !== null) next.set(selected.value, selected.label);
       return next;
     });
+    // Undo returns to the person shown when the choice was made (#775).
     change.apply(
       { assigneeId },
-      withUndo ? { assigneeId: current?.id ?? null } : undefined,
+      withUndo ? { assigneeId: selected.value } : undefined,
       assigneeId === null
         ? t('view.changed.unassigned')
         : assigneeId === me
@@ -94,7 +95,7 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
     );
   }
   if (ticket.allowedActions.includes('assign_self') && me !== undefined) {
-    const isMine = current?.id === me;
+    const isMine = selected.value === me;
     // Pending while the change this button sends – or its Undo – is under way. Its label and
     // message are those of what was sent: the ticket in the cache changes before the change has
     // ended (the reads after it), which would swap the label of the pressed button (§18.5).
@@ -113,7 +114,7 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
             isMine
               ? assign(null, '')
               : // Taking over from someone else has no Undo; an unassigned ticket's has.
-                assign(me, '', current === null)
+                assign(me, '', selected.value === null)
           }
         >
           {isUnassigning ? t('view.unassignMe') : t('view.assignToMe')}

@@ -81,7 +81,17 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
     );
   }
 
-  const announce = (updated: TicketResponse, requested: TicketStatus) => {
+  const shown =
+    changeStatus.isPending && changeStatus.variables.input.status !== ticket.status
+      ? changeStatus.variables.input.status
+      : ticket.status;
+  // `before` is the status the person saw when they chose (#775): a pending choice, else the
+  // ticket's. Its waiting reason is known only for the ticket's own status.
+  const announce = (
+    updated: TicketResponse,
+    requested: TicketStatus,
+    before: Pick<Ticket, 'status' | 'waitingReason'>,
+  ) => {
     if (!('status' in updated)) {
       return;
     }
@@ -90,9 +100,9 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
       return;
     }
     // A status with Undo is never terminal, so it needs no dialog's field either.
-    const previous = ticket.status;
+    const previous = before.status;
     const canUndo =
-      hasStatusUndo(ticket, updated, requested) &&
+      hasStatusUndo(before, updated, requested) &&
       previous !== 'rejected' &&
       previous !== 'duplicate';
     const title = t('status.changed', { status: t(`statuses.${updated.status}`) });
@@ -115,19 +125,16 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
       setDialog(status);
       return;
     }
+    const before = shown === ticket.status ? ticket : { status: shown, waitingReason: null };
     void changeStatus
       .mutateAsync({ ticket, input: { status } })
-      .then((updated) => announce(updated, status), showError);
+      .then((updated) => announce(updated, status, before), showError);
   };
 
   const groups: PickerGroup[] = STATUS_KINDS.map(({ kind, statuses }) => ({
     label: t(`status.kinds.${kind}`),
     options: statuses.map((status) => ({ value: status, label: t(`statuses.${status}`) })),
   }));
-  const shown =
-    changeStatus.isPending && changeStatus.variables.input.status !== ticket.status
-      ? changeStatus.variables.input.status
-      : ticket.status;
   const close = () => setDialog(null);
   const done = (status: DialogStatus) => {
     setDialog(null);

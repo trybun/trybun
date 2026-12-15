@@ -180,7 +180,6 @@ function DescriptionForm({
     }
   });
   const rootError = form.formState.errors.root;
-  // A change of another field sends the version this save would send too (412).
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
