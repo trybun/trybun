@@ -36,9 +36,11 @@ Option 1 (Q1 of 4b2):
 
 - **A field that saves on selection** keeps the focus on its trigger, which names the new value (#777). There is no toast and no announcement.
 - **A control that leaves with its outcome** gives the focus to the place that shows it, and the outcome is said with `announce()`:
-  - a decided sharing request → the visibility field;
-  - a decided request in the ticket list → the ticket's link of its row;
+  - a decided sharing request → the visibility field, or its value for a person without `set_visibility`;
+  - a decided request in Pending sharing approvals leaves the view with its row → the same action of the next request, else the page's heading (`keepFocusInList` in `TableBody` and the ticket cards; the maintainer's decision on the review of #780);
   - a removed row → `keepFocusInList`, #779.
+- **An outcome shown away from the focus is said.** A portal choice of All customers only asks the team, and its waiting text appears away from the chosen option (the maintainer's decision on the review of #780).
+- **A cancelled dialog** (Cancel, Escape) gives the focus back to the control that opened it.
 - **A focused button that only changes its label** (Assign to me) says its outcome with `announce()`.
 - **A toast stays** for:
   - Undo (ADR 0025);

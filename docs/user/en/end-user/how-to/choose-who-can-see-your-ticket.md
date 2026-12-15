@@ -16,7 +16,7 @@ Every ticket starts as **Only me**: only you and the team see it. You can choose
 1. Open the ticket from **My tickets**.
 2. In **Visibility**, select **My organization**.
 
-A message confirms the change. To make the ticket private again, select **Only me**.
+**Visibility** shows the new choice at once. To make the ticket private again, select **Only me**.
 
 ## Ask to share a ticket with all customers
 
