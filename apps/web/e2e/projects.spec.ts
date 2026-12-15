@@ -31,6 +31,19 @@ test.describe('projects of the Administrator', () => {
     await projects.addMember('Nina', 'Nina Newcomer');
     await expect(page.getByRole('main').getByText('Nina Newcomer')).toBeVisible();
 
+    // Removing the only member through its confirmation (a Base UI dialog) leaves no list: the focus
+    // goes to the heading of Members, not to <body> or an older control (#775).
+    await page.getByRole('button', { name: 'Remove Nina Newcomer' }).click();
+    await page
+      .getByRole('alertdialog', { name: 'Remove Nina Newcomer from the project?' })
+      .or(page.getByRole('dialog', { name: 'Remove Nina Newcomer from the project?' }))
+      .getByRole('button', { name: 'Remove', exact: true })
+      .click();
+    await expect(page.getByRole('main').getByText('Nina Newcomer')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Members', exact: true })).toBeFocused();
+    await projects.addMember('Nina', 'Nina Newcomer');
+    await expect(page.getByRole('main').getByText('Nina Newcomer')).toBeVisible();
+
     await projects.settingsTab('Danger zone').click();
     await page.getByRole('button', { name: 'Archive project' }).click();
     await expect(projects.archivedBanner).toBeVisible();
