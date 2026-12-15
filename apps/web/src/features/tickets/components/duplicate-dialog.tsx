@@ -27,7 +27,7 @@ import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
 import { useQueryRetry } from '../../app-shell/use-query-retry.js';
-import { useChangeTicketStatus } from '../mutations.js';
+import { DroppedTicketChange, useChangeTicketStatus } from '../mutations.js';
 import { projectTicketQueryOptions } from '../queries.js';
 
 /** The errors of the original that belong to its field (S1-06). */
@@ -62,7 +62,7 @@ export function DuplicateDialog({
 }) {
   const t = useTranslations('tickets.status');
   const errorMessage = useErrorMessage();
-  const changeStatus = useChangeTicketStatus();
+  const changeStatus = useChangeTicketStatus(ticket.id);
   const [text, setText] = useState('');
   const [error, setError] = useState<{ code: string | undefined; isField: boolean } | null>(null);
   // A refusal of the original moves focus to its field, which reads the error (#591).
@@ -96,6 +96,10 @@ export function DuplicateDialog({
       });
       onDone();
     } catch (caught) {
+      if (caught instanceof DroppedTicketChange) {
+        // A change before it was refused and has said so; the person can save again (#775).
+        return;
+      }
       const code = caught instanceof ApiError ? caught.code : undefined;
       const isField = code !== undefined && ORIGINAL_ERRORS.has(code);
       setError({ code, isField });

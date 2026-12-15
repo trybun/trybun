@@ -24,7 +24,6 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
 import { useQueryRetry } from '../../app-shell/use-query-retry.js';
 import { currentUserQueryOptions } from '../../users/queries.js';
-import { useIsTicketChanging } from '../mutations.js';
 import { assignableMembersQueryOptions } from '../queries.js';
 import type { PickerOption } from './field-sheet.js';
 import { LazyFieldSheet } from './lazy-field-sheet.js';
@@ -47,41 +46,59 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
   const t = useTranslations('tickets');
   const user = useQuery(currentUserQueryOptions(browserApiClient));
   const change = useFieldChange(ticket);
-  const isChanging = useIsTicketChanging(ticket.id);
   const me = user.data?.id;
   const current = ticket.assignee;
   const personName = usePersonName();
   const currentName = current === null ? t('view.unassigned') : personName(current);
+  // The names of the people a pending change – or its Undo – assigns, so the picker shows the
+  // chosen person at once, as the other fields do (#775).
+  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
+  const sent = change.isPending ? change.variables?.input : undefined;
+  const sentAssignee = sent !== undefined && 'assigneeId' in sent ? sent.assigneeId : undefined;
+  const selected =
+    sentAssignee === undefined
+      ? { value: current?.id ?? null, label: currentName }
+      : {
+          value: sentAssignee,
+          label:
+            sentAssignee === null ? t('view.unassigned') : (names.get(sentAssignee) ?? currentName),
+        };
 
-  const assign = (assigneeId: string | null, label: string, withUndo = true) =>
+  const assign = (assigneeId: string | null, label: string, withUndo = true) => {
+    setNames((known) => {
+      const next = new Map(known);
+      if (assigneeId !== null) next.set(assigneeId, label);
+      if (selected.value !== null) next.set(selected.value, selected.label);
+      return next;
+    });
+    // Undo returns to the person shown when the choice was made (#775).
     change.apply(
       { assigneeId },
-      withUndo ? { assigneeId: current?.id ?? null } : undefined,
+      withUndo ? { assigneeId: selected.value } : undefined,
       assigneeId === null
         ? t('view.changed.unassigned')
         : assigneeId === me
           ? t('view.changed.assignedToMe')
           : t('view.changed.assigned', { name: label }),
     );
+  };
 
   if (ticket.allowedActions.includes('assign')) {
     return (
       <AssigneePicker
         projectId={ticket.projectId}
         me={me}
-        selected={{ value: current?.id ?? null, label: currentName }}
-        disabled={isChanging}
+        selected={selected}
         headingLevel={3}
         onAssign={(assigneeId, label) => assign(assigneeId, label)}
       />
     );
   }
   if (ticket.allowedActions.includes('assign_self') && me !== undefined) {
-    const isMine = current?.id === me;
+    const isMine = selected.value === me;
     // Pending while the change this button sends – or its Undo – is under way. Its label and
     // message are those of what was sent: the ticket in the cache changes before the change has
     // ended (the reads after it), which would swap the label of the pressed button (§18.5).
-    const sent = change.isPending ? change.variables?.input : undefined;
     const isAssigning = sent !== undefined && 'assigneeId' in sent;
     const isUnassigning = isAssigning ? sent.assigneeId === null : isMine;
     return (
@@ -91,14 +108,13 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
           type="button"
           variant="outline"
           className="w-full lg:w-fit"
-          disabled={isChanging}
           pending={isAssigning}
           pendingMessage={isUnassigning ? t('view.unassigning') : t('view.assigning')}
           onClick={() =>
             isMine
               ? assign(null, '')
               : // Taking over from someone else has no Undo; an unassigned ticket's has.
-                assign(me, '', current === null)
+                assign(me, '', selected.value === null)
           }
         >
           {isUnassigning ? t('view.unassignMe') : t('view.assignToMe')}
@@ -121,7 +137,6 @@ export function AssigneePicker({
   projectId,
   me,
   selected: { value: selectedId, label: currentName },
-  disabled,
   headingLevel,
   onAssign,
   ref,
@@ -132,7 +147,6 @@ export function AssigneePicker({
   me: string | undefined;
   /** The assignee, `null` when nobody is, with the name the control shows. */
   selected: { value: string | null; label: string };
-  disabled: boolean;
   /**
    * The heading level of a refused read below the input from the tablet breakpoint on, which
    * continues the page around the picker: `3` under the `h2` of the field panel, `2` in the full
@@ -221,7 +235,6 @@ export function AssigneePicker({
           aria-haspopup="dialog"
           aria-describedby={describedBy}
           aria-label={`${label}: ${currentName}`}
-          disabled={disabled}
           className="w-full justify-between"
           onClick={() => {
             setSearch('');
@@ -264,7 +277,6 @@ export function AssigneePicker({
         items={choices}
         value={selected}
         filter={null}
-        disabled={disabled}
         isItemEqualToValue={(item, value) => item.value === value.value}
         // The input shows the assignee while the list is closed and the search while it is open,
         // which starts empty, so the list starts with everyone.

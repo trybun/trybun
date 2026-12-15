@@ -10,7 +10,6 @@ import { DescriptionItem, DescriptionList } from '@trybun/ui/components/descript
 import { Section } from '@trybun/ui/components/section';
 import { Timestamp } from '@trybun/ui/components/timestamp';
 import { useTranslations } from 'next-intl';
-import { useIsTicketChanging } from '../mutations.js';
 import { AssigneeControl } from './assignee-control.js';
 import { FieldPicker } from './field-picker.js';
 import { PriorityBadge } from './priority-badge.js';
@@ -32,18 +31,23 @@ import { PersonName } from '../../users/components/person-name.js';
  * (`update_fields`) save on selection, then a toast offers **Undo**, which sends
  * the inverse change with the version the change returned (Q10) – except for a type that was not
  * set, which cannot be unset again. A field without its action in `allowedActions` is text; in an
- * archived project the API allows only `read`, so every field is. While a change of the ticket is
- * pending, every field waits for it (`useIsTicketChanging`): the next change needs its version.
+ * archived project the API allows only `read`, so every field is. No field waits for a pending
+ * change of the ticket: a change made meanwhile is queued behind it and sent with the version it
+ * returned (#775), so the focus stays on the field that was used.
  */
 export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
   const t = useTranslations('tickets');
-  const change = useFieldChange(ticket);
-  // Any change of the ticket – also of the status or the assignee – holds every field (412).
-  const isChanging = useIsTicketChanging(ticket.id);
+  // One change per field, so a change of the other field never hides this one's pending value
+  // (one action per mutation, §18.5).
+  const typeChange = useFieldChange(ticket);
+  const priorityChange = useFieldChange(ticket);
   const can = (action: TicketAction) => ticket.allowedActions.includes(action);
-  const pending = change.isPending ? change.variables?.input : undefined;
-  const type = pending?.type ?? ticket.type;
-  const priority = pending?.priority ?? ticket.priority;
+  // The values the person sees: the pending choice, else the ticket's. A choice's Undo returns to
+  // the value shown when it was made, never to an older one in the cache (#775).
+  const type = (typeChange.isPending ? typeChange.variables?.input.type : undefined) ?? ticket.type;
+  const priority =
+    (priorityChange.isPending ? priorityChange.variables?.input.priority : undefined) ??
+    ticket.priority;
   return (
     <Section headingId="ticket-details" title={t('view.details')} className="gap-3">
       <DescriptionList>
@@ -68,12 +72,11 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
                   })),
                 },
               ]}
-              disabled={isChanging}
               onValueChange={(value) => {
                 const next = ticketTypeSchema.parse(value);
-                change.apply(
+                typeChange.apply(
                   { type: next },
-                  ticket.type === null ? undefined : { type: ticket.type },
+                  type === null ? undefined : { type },
                   t('view.changed.type', { type: t(`types.${next}`) }),
                 );
               }}
@@ -99,12 +102,11 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
                   })),
                 },
               ]}
-              disabled={isChanging}
               onValueChange={(value) => {
                 const next = ticketPrioritySchema.parse(value);
-                change.apply(
+                priorityChange.apply(
                   { priority: next },
-                  { priority: ticket.priority },
+                  { priority },
                   t('view.changed.priority', { priority: t(`priorities.${next}`) }),
                 );
               }}

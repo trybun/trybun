@@ -53,9 +53,12 @@ function answer(ticket: Ticket) {
 }
 
 afterEach(() => {
+  // Real timers first: the unmount of an open or closing Base UI popup schedules its clean-up of
+  // shared state (the focus return, the marks outside the popup), which fake timers would drop, and
+  // the next test's Select would then not open (#775: the focus now stays on the field).
+  vi.useRealTimers();
   cleanup();
   fake.reset();
-  vi.useRealTimers();
 });
 
 /** The ticket view with the real toaster, whose PATCH answers the change with a new version. */

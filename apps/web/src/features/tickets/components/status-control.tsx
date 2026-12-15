@@ -10,13 +10,13 @@ import {
 import { toast, undoToast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { useChangeTicketStatus, useIsTicketChanging } from '../mutations.js';
+import { useChangeTicketStatus } from '../mutations.js';
 import type { PickerGroup } from './field-sheet.js';
 import { FieldPicker } from './field-picker.js';
 import { LazyDuplicateDialog } from './lazy-duplicate-dialog.js';
 import { LazyRejectDialog } from './lazy-reject-dialog.js';
 import { StatusBadge } from './status-badge.js';
+import { useShowTicketChangeError } from './use-ticket-change-error.js';
 
 /** The internal statuses by kind (§4.1), in the order of the main flow. */
 export const STATUS_KINDS = [
@@ -63,11 +63,9 @@ export function hasStatusUndo(
  */
 export function StatusControl({ ticket }: { ticket: Ticket }) {
   const t = useTranslations('tickets');
-  const errorMessage = useErrorMessage();
-  const changeStatus = useChangeTicketStatus();
-  const isChanging = useIsTicketChanging(ticket.id);
+  const changeStatus = useChangeTicketStatus(ticket.id);
   const [dialog, setDialog] = useState<DialogStatus | null>(null);
-  const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
+  const showError = useShowTicketChangeError();
   const waitingReason = ticket.waitingReason !== null && (
     <span className="block text-muted-foreground">
       {t(`waitingReasons.${ticket.waitingReason}`)}
@@ -83,7 +81,17 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
     );
   }
 
-  const announce = (updated: TicketResponse, requested: TicketStatus) => {
+  const shown =
+    changeStatus.isPending && changeStatus.variables.input.status !== ticket.status
+      ? changeStatus.variables.input.status
+      : ticket.status;
+  // `before` is the status the person saw when they chose (#775): a pending choice, else the
+  // ticket's. Its waiting reason is known only for the ticket's own status.
+  const announce = (
+    updated: TicketResponse,
+    requested: TicketStatus,
+    before: Pick<Ticket, 'status' | 'waitingReason'>,
+  ) => {
     if (!('status' in updated)) {
       return;
     }
@@ -92,9 +100,9 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
       return;
     }
     // A status with Undo is never terminal, so it needs no dialog's field either.
-    const previous = ticket.status;
+    const previous = before.status;
     const canUndo =
-      hasStatusUndo(ticket, updated, requested) &&
+      hasStatusUndo(before, updated, requested) &&
       previous !== 'rejected' &&
       previous !== 'duplicate';
     const title = t('status.changed', { status: t(`statuses.${updated.status}`) });
@@ -117,20 +125,16 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
       setDialog(status);
       return;
     }
-    changeStatus.mutate(
-      { ticket, input: { status } },
-      { onSuccess: (updated) => announce(updated, status), onError: showError },
-    );
+    const before = shown === ticket.status ? ticket : { status: shown, waitingReason: null };
+    void changeStatus
+      .mutateAsync({ ticket, input: { status } })
+      .then((updated) => announce(updated, status, before), showError);
   };
 
   const groups: PickerGroup[] = STATUS_KINDS.map(({ kind, statuses }) => ({
     label: t(`status.kinds.${kind}`),
     options: statuses.map((status) => ({ value: status, label: t(`statuses.${status}`) })),
   }));
-  const shown =
-    changeStatus.isPending && changeStatus.variables.input.status !== ticket.status
-      ? changeStatus.variables.input.status
-      : ticket.status;
   const close = () => setDialog(null);
   const done = (status: DialogStatus) => {
     setDialog(null);
@@ -147,7 +151,6 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
         value={shown}
         placeholder={t(`statuses.${ticket.status}`)}
         groups={groups}
-        disabled={isChanging}
         onValueChange={choose}
       />
       {waitingReason}
