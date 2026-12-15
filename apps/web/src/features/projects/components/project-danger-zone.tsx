@@ -9,7 +9,8 @@ import { Section } from '@trybun/ui/components/section';
 import { toast, undoToast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
-import { useCallback, useRef, useState } from 'react';
+import { isFocusLost } from '@trybun/ui/lib/keep-focus-in-list';
+import { useEffect, useRef, useState } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useArchiveProject, useDeleteProject, useUnarchiveProject } from '../mutations.js';
@@ -30,15 +31,20 @@ export function ProjectDangerZone({ project }: { project: Project }) {
   const deleteProject = useDeleteProject();
   const [isDeleting, setIsDeleting] = useState(false);
   const [typedKey, setTypedKey] = useState('');
-  // Unarchive leaves once it is done and Archive takes its place: the focus goes to Archive when it
-  // is rendered, instead of falling to <body> (#775).
-  const isArchiveToFocus = useRef(false);
-  const focusArchiveWhenRendered = useCallback((button: HTMLButtonElement | null) => {
-    if (button !== null && isArchiveToFocus.current) {
-      isArchiveToFocus.current = false;
-      button.focus();
+  // Unarchive leaves once it is done and Archive takes its place: when the project shows as active
+  // and the focus has fallen with Unarchive, Archive takes it (#775). A person who has moved on
+  // keeps their place.
+  const archiveButton = useRef<HTMLButtonElement>(null);
+  const isUnarchiving = useRef(false);
+  useEffect(() => {
+    if (project.state === 'archived' || !isUnarchiving.current) {
+      return;
     }
-  }, []);
+    isUnarchiving.current = false;
+    if (isFocusLost()) {
+      archiveButton.current?.focus();
+    }
+  }, [project.state]);
   const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
   const can = (action: Project['allowedActions'][number]) =>
     project.allowedActions.includes(action);
@@ -64,7 +70,7 @@ export function ProjectDangerZone({ project }: { project: Project }) {
       {can('archive') && (
         <DangerAction headingLevel={3} title={t('archive')} description={t('archiveDescription')}>
           <Button
-            ref={focusArchiveWhenRendered}
+            ref={archiveButton}
             variant="outline"
             pending={archive.isPending}
             pendingMessage={t('archiving')}
@@ -85,11 +91,11 @@ export function ProjectDangerZone({ project }: { project: Project }) {
             pending={unarchive.isPending}
             pendingMessage={t('unarchiving')}
             onClick={() => {
-              isArchiveToFocus.current = true;
+              isUnarchiving.current = true;
               unarchive.mutate(project, {
                 onSuccess: () => toast.add({ title: t('unarchived'), type: 'success' }),
                 onError: (error) => {
-                  isArchiveToFocus.current = false;
+                  isUnarchiving.current = false;
                   showError(error);
                 },
               });
