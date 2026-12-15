@@ -75,15 +75,17 @@ export function isAt(address: string, path: string | RegExp): boolean {
 }
 
 /**
- * Whether the response to the navigation request of a main frame ends the navigation without a new
- * document: a `204` or `205` (HTML, "navigate": the navigation is aborted) or a download
- * (`Content-Disposition: attachment`). The page that was being left then stays.
+ * Whether `error` is the browser's report of the response at `address`: "Failed to load resource:
+ * the server responded with a status of …" with that address as its location. A new document's own
+ * failed response is reported before its first script runs, so the check of the window of a page
+ * that is being left (#768) asks this before it marks an error.
  */
-export function endsWithoutDocument(
-  status: number,
-  contentDisposition: string | undefined,
-): boolean {
-  return status === 204 || status === 205 || /^\s*attachment\b/i.test(contentDisposition ?? '');
+export function isFailedResponseOf(error: BrowserError, address: string): boolean {
+  return (
+    error.kind === 'console' &&
+    error.source === address &&
+    /^Failed to load resource: the server responded with a status of \d+/.test(error.text)
+  );
 }
 
 /** Whether `error` is the error `declared` describes. */
@@ -103,7 +105,8 @@ export function isAllowed(error: BrowserError, browser: BrowserName, origin: URL
  * passed so far – the declared ones that did not come. An error of a page that was being left does
  * not fail it (#768): WebKit cancels the loads of that page as soon as the next document is
  * requested, and Next.js 16.4 renders its global error page there until `pagehide`
- * (vercel/next.js#87681, #103025), where no frame rendered before the next document replaced it (measured in #768).
+ * (vercel/next.js#87681, #103025). No frame of that page was rendered before the next document
+ * replaced it (measured in #768).
  */
 export function failuresOf(
   errors: readonly BrowserError[],

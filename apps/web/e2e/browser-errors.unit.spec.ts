@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   type BrowserError,
-  endsWithoutDocument,
   failedResponse,
   failuresOf,
   isAllowed,
   isAt,
   isDeclared,
+  isFailedResponseOf,
 } from './browser-errors.js';
 
 const ORIGIN = new URL('http://localhost:3000');
@@ -129,19 +129,17 @@ describe('the rules of the browser-error check of the E2E tests (#730)', () => {
     });
   });
 
-  describe('endsWithoutDocument', () => {
-    it('takes 204, 205 and a download as the end of a navigation without a new document', () => {
-      expect(endsWithoutDocument(204, undefined)).toBe(true);
-      expect(endsWithoutDocument(205, undefined)).toBe(true);
-      expect(endsWithoutDocument(200, 'attachment; filename="report.csv"')).toBe(true);
-      expect(endsWithoutDocument(200, ' Attachment')).toBe(true);
+  describe('isFailedResponseOf', () => {
+    it("takes the browser's report of a failed response at that address", () => {
+      expect(isFailedResponseOf(notFound, notFound.source)).toBe(true);
     });
 
-    it('takes a page, a redirect and an inline response as a navigation that goes on', () => {
-      expect(endsWithoutDocument(200, undefined)).toBe(false);
-      expect(endsWithoutDocument(307, undefined)).toBe(false);
-      expect(endsWithoutDocument(404, undefined)).toBe(false);
-      expect(endsWithoutDocument(200, 'inline; filename="image.png"')).toBe(false);
+    it('takes another address, another message or an exception as something else', () => {
+      expect(isFailedResponseOf(notFound, 'http://localhost:3000/tickets')).toBe(false);
+      expect(
+        isFailedResponseOf(consoleError('Something broke', notFound.source), notFound.source),
+      ).toBe(false);
+      expect(isFailedResponseOf({ ...notFound, kind: 'pageerror' }, notFound.source)).toBe(false);
     });
   });
 });

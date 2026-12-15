@@ -57,9 +57,20 @@ The collecting run before this decision found, besides the declared errors, a pr
    - **What failed.** Two portal tests failed in the tablet project (WebKit) now and then: 33 of 40 and 3 of 40 runs locally with six workers. Both leave a page while it is still loading, by `page.goto()` right after a client-side navigation or by `page.reload()`.
    - **What happens.** WebKit cancels the page's loads as soon as the next document is requested, right after `beforeunload`. The RSC fetches reject with `TypeError: Load failed` or `… due to access control checks`, and a chunk reports `ChunkLoadError`.
    - **Why Next.js shows an error page.** Next.js 16.4 ignores a failed RSC fetch only from `pagehide`, which comes 0.5–1.3 s later (vercel/next.js#87681 and #103025, both open). So its built-in global error page renders in the outgoing document. Our CSP refuses that page's `<style>`, which has no nonce. No `requestAnimationFrame` callback ran before `pagehide` in 28 of 28 runs, so no frame of it was rendered.
-   - **The rule.** The fixture marks an error that a page reports while it is being left. That window runs from the request of the next document of its main frame, which is sent only after `beforeunload` has let the navigation go on, until the new document logs a marker from an init script of the context. It also ends when the navigation ends without a document (a failed request, `204`/`205`, a download).
-   - **What a marked error does.** It is attached to the test, but it fails nothing (`whileLeaving` in `e2e/browser-errors.ts`). The marker shares the channel of the errors. Playwright's `framenavigated` does not: in WebKit it came before the old page's `pagehide` error in 3 of 10 runs. A context marks pages only once its init script is in place, and the context of the test waits for it, so a missing marker cannot hide the errors of the next page.
-   - **Proof.** `e2e/browser-errors.spec.ts` checks three cases: an error in `pagehide` passes, an error in `beforeunload` (before the request) fails, and an error of the new document fails. They passed 240 of 240 runs in the three projects. The two portal tests passed 80 of 80, against 57 of 80 without the rule in the same environment.
+   - **The rule.** The fixture marks an error that a page reports while it is being left. The window opens with the request of the next document of the page's main frame, which is sent only after `beforeunload` has let the navigation go on. It closes when the new document logs a marker from an init script of the context, or when the navigation request fails. Playwright reports a `204`, a `205` and a download as a failed request (measured in the review of #774).
+   - **Exception: the new document's own failed response.** The browser reports it ("Failed to load resource: … status of 500", located at the address of a navigation response of the window) before the new document's first script runs. Such an error is never marked.
+   - **What a marked error does.** It is attached to the test, but it fails nothing (`whileLeaving` in `e2e/browser-errors.ts`).
+   - **Why a marker, not `framenavigated`.** The marker shares the channel of the errors. Playwright's `framenavigated` does not: in WebKit it came before the old page's `pagehide` error in 3 of 10 runs.
+   - **Why a missing marker hides nothing.** A context marks pages only once its init script is in place, and the context of the test waits for it.
+   - **Listeners per page.** The fixture listens on each page, not on the context. The request of a popup's first document comes before its page exists, and `request.frame()` then throws.
+   - **Proof.** `e2e/browser-errors.spec.ts` checks these cases:
+     - an error in `pagehide` passes. This case runs in WebKit only, because Chromium reports no console message of `pagehide`.
+     - an error in `beforeunload` (before the request) fails;
+     - an error of the new document fails;
+     - an undeclared `404` of the page navigated to fails;
+     - a popup works.
+
+     With `--repeat-each 10` in the three projects, 280 passed and 20 were skipped. The `404` case and the popup case fail with the fixture before the review. The two portal tests passed 80 of 80, against 57 of 80 without the rule in the same environment.
    - **Rejected options.**
      - Allowing `Load failed` by its text: it is also WebKit's offline error.
      - Patching Next.js: an unreviewed patch of the framework that would need maintaining.

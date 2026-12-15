@@ -1,16 +1,10 @@
-import {
-  type Browser,
-  type BrowserContext,
-  type Page,
-  type Request,
-  test as base,
-} from '@playwright/test';
+import { type Browser, type BrowserContext, type Page, test as base } from '@playwright/test';
 import {
   type BrowserError,
   type BrowserName,
-  endsWithoutDocument,
   type ExpectedBrowserError,
   failuresOf,
+  isFailedResponseOf,
 } from './browser-errors.js';
 
 export { expect } from '@playwright/test';
@@ -96,12 +90,6 @@ export const test = base.extend<{
  */
 const NEW_DOCUMENT = '[e2e] a new document (#768)';
 
-/**
- * Records the errors of every context of `browser` from now until `stop()`, each marked when its
- * page was being left (#768): from the request of the next document of its main frame – sent only
- * after `beforeunload` has let the navigation go on – until the new document logs
- * `NEW_DOCUMENT`, or the navigation ends without one (a failed request, `204`/`205`, a download).
- */
 interface BrowserErrorWatch {
   list: BrowserError[];
   expected: ExpectedBrowserError[];
@@ -110,15 +98,33 @@ interface BrowserErrorWatch {
   stop(): void;
 }
 
+/**
+ * Records the errors of every context of `browser` from now until `stop()`, each marked when its
+ * page was being left (#768): from the request of the next document of its main frame – sent only
+ * after `beforeunload` has let the navigation go on – until the new document logs `NEW_DOCUMENT`,
+ * or the navigation fails (Playwright reports a `204`, a `205` and a download as a failed request).
+ * The new document's own failed response, reported before its first script, is never marked.
+ */
 function watchBrowserErrors(browser: Browser): BrowserErrorWatch {
   const list: BrowserError[] = [];
   const expected: ExpectedBrowserError[] = [];
   const registrations = new WeakMap<BrowserContext, Promise<void>>();
   // A context whose init script is in place: only there does a navigation mark its page as being
-  // left, so a missing `NEW_DOCUMENT` can never hide the errors of the next page.
+  // left, so a missing `NEW_DOCUMENT` never hides the errors of the next page.
   const marking = new WeakSet<BrowserContext>();
-  const leaving = new WeakSet<Page>();
+  // The page being left, with the address of each response its navigation received so far.
+  const leaving = new WeakMap<Page, string[]>();
   let isWatching = true;
+  const isLeftBy = (page: Page | null, error: BrowserError) => {
+    const responses = page === null ? undefined : leaving.get(page);
+    return (
+      responses !== undefined && !responses.some((address) => isFailedResponseOf(error, address))
+    );
+  };
+  const record = (page: Page | null, error: BrowserError) => {
+    if (!isWatching) return;
+    list.push(isLeftBy(page, error) ? { ...error, whileLeaving: true } : error);
+  };
   const watch = (context: BrowserContext) => {
     if (registrations.has(context)) return;
     // Only the document of the main frame: an iframe's document replaces no page.
@@ -130,48 +136,53 @@ function watchBrowserErrors(browser: Browser): BrowserErrorWatch {
         marking.add(context);
       });
     registrations.set(context, registration);
-    const isMainNavigation = (request: Request) =>
-      request.isNavigationRequest() && request.frame().parentFrame() === null;
-    context.on('request', (request) => {
-      if (marking.has(context) && isMainNavigation(request)) leaving.add(request.frame().page());
-    });
-    context.on('requestfailed', (request) => {
-      if (isMainNavigation(request)) leaving.delete(request.frame().page());
-    });
-    context.on('response', (response) => {
-      const request = response.request();
-      if (
-        isMainNavigation(request) &&
-        endsWithoutDocument(response.status(), response.headers()['content-disposition'])
-      ) {
-        leaving.delete(request.frame().page());
-      }
-    });
-    const isLeaving = (page: Page | null) => page !== null && leaving.has(page);
+    // Listeners of each page, not of the context: the request of a popup's first document comes
+    // before its page exists, and `request.frame()` then throws.
+    const watchPage = (page: Page) => {
+      page.on('request', (request) => {
+        if (
+          marking.has(context) &&
+          request.isNavigationRequest() &&
+          request.frame() === page.mainFrame()
+        ) {
+          leaving.set(page, []);
+        }
+      });
+      page.on('response', (response) => {
+        const request = response.request();
+        if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+          leaving.get(page)?.push(response.url());
+        }
+      });
+      page.on('requestfailed', (request) => {
+        if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+          leaving.delete(page);
+        }
+      });
+    };
+    for (const page of context.pages()) watchPage(page);
+    context.on('page', watchPage);
     context.on('console', (message) => {
       const page = message.page();
       if (message.type() === 'debug' && message.text() === NEW_DOCUMENT) {
         if (page !== null) leaving.delete(page);
         return;
       }
-      if (!isWatching || message.type() !== 'error') return;
-      list.push({
+      if (message.type() !== 'error') return;
+      record(page, {
         kind: 'console',
         text: message.text(),
         source: message.location().url,
         page: page?.url() ?? '',
-        ...(isLeaving(page) ? { whileLeaving: true } : {}),
       });
     });
     context.on('weberror', (webError) => {
-      if (!isWatching) return;
       const { name, message } = webError.error();
-      list.push({
+      record(webError.page(), {
         kind: 'pageerror',
         text: name === '' ? message : `${name}: ${message}`,
         source: '',
         page: webError.page()?.url() ?? '',
-        ...(isLeaving(webError.page()) ? { whileLeaving: true } : {}),
       });
     });
   };
