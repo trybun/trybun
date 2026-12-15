@@ -41,10 +41,12 @@ How do the changes of a ticket keep their versions in order without taking the f
 Option 1, as `useTicketChange` of `features/tickets/mutations.ts` implements it:
 
 - **One queue per ticket.** The changes of one ticket run one after another (TanStack Query `scope` `tickets.change.<id>`). Every field stays enabled, and the chosen value shows at once:
-  - status, type, priority and the visibilities from the `variables` of their mutation;
+  - status, type, priority and the visibilities from the `variables` of their own mutation. There is one mutation per field (one action per mutation, §18.5), so a change of another field never hides it;
   - the assignee with the name of the chosen person.
 
   So the focus returns to the trigger, and the trigger already names the new value.
+- **Undo returns to the value shown when the choice was made**, a pending choice included. It never returns to an older value of the cache, which would undo two changes at once (review of #777). The same value decides whether a status change has Undo.
+- **A queued change waits for the whole previous change.** That includes reading the lists and the timeline again after it (`onSuccess`), so a quick series of changes is sent a little later, one after another.
 - **The version a change sends.** It is the version the person saw when they made the change, carried forward only through their own changes that ended before it (`ticket-change-chain.ts`: sent → returned). A change of someone else in between is not part of the chain, so the server still refuses it with `412`.
 - **A refused change drops the changes queued behind it** (`DroppedTicketChange`), as React's `useActionState` drops its queue on an error. The refused change shows its message and the ticket is read again. The dropped ones say nothing, and a dropped form save keeps the typed text for another try.
 - **One outcome per call.** Each call has its own outcome (`mutateAsync`), because TanStack Query calls the callbacks of `mutate()` only for the last call of an observer. An Undo toast or an error of an earlier change is therefore never lost. `useShowTicketChangeError` shows the error toast of a change.
