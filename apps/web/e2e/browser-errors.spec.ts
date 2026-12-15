@@ -38,4 +38,32 @@ test.describe('the check of the browser errors', () => {
     const response = await page.goto('/no-such-page');
     expect(response?.status()).toBe(404);
   });
+
+  // #768: WebKit cancels the loads of a page once its next document is requested, and the page
+  // reports them before it is replaced.
+  test('passes a test whose page reports an error while it is being left', async ({ page }) => {
+    await page.goto('/help');
+    await page.evaluate(
+      "addEventListener('pagehide', () => console.error('An error of the page being left'))",
+    );
+    await page.goto('/help');
+  });
+
+  test('fails a test whose page reports an error before a navigation starts', async ({ page }) => {
+    test.fail();
+    await page.goto('/help');
+    await page.evaluate(
+      "addEventListener('beforeunload', () => console.error('An error before the navigation'))",
+    );
+    await page.goto('/help');
+  });
+
+  test('fails a test whose page reports an error after the next document replaced it', async ({
+    page,
+  }) => {
+    test.fail();
+    await page.goto('/help');
+    await page.goto('/help');
+    await page.evaluate("console.error('An error of the new document')");
+  });
 });

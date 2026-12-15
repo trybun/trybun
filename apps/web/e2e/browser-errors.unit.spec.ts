@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type BrowserError,
+  endsWithoutDocument,
   failedResponse,
   failuresOf,
   isAllowed,
@@ -105,11 +106,42 @@ describe('the rules of the browser-error check of the E2E tests (#730)', () => {
       });
     });
 
+    it('does not fail on an error of a page that was being left (#768)', () => {
+      const staying: BrowserError = {
+        kind: 'pageerror',
+        text: 'TypeError: Load failed',
+        source: '',
+        page: 'http://localhost:3000/portal/tickets/CP-9',
+      };
+      const leaving: BrowserError = { ...staying, whileLeaving: true };
+
+      expect(failuresOf([leaving], [], { ...options, browser: 'webkit' }).unexpected).toEqual([]);
+      expect(failuresOf([staying], [], { ...options, browser: 'webkit' }).unexpected).toEqual([
+        staying,
+      ]);
+    });
+
     it('fails a passed test on a declared error that did not come, but not a failed one', () => {
       const declared = failedResponse(404, '/no-such-page');
 
       expect(failuresOf([], [declared], options).undelivered).toEqual([declared]);
       expect(failuresOf([], [declared], { ...options, hasPassed: false }).undelivered).toEqual([]);
+    });
+  });
+
+  describe('endsWithoutDocument', () => {
+    it('takes 204, 205 and a download as the end of a navigation without a new document', () => {
+      expect(endsWithoutDocument(204, undefined)).toBe(true);
+      expect(endsWithoutDocument(205, undefined)).toBe(true);
+      expect(endsWithoutDocument(200, 'attachment; filename="report.csv"')).toBe(true);
+      expect(endsWithoutDocument(200, ' Attachment')).toBe(true);
+    });
+
+    it('takes a page, a redirect and an inline response as a navigation that goes on', () => {
+      expect(endsWithoutDocument(200, undefined)).toBe(false);
+      expect(endsWithoutDocument(307, undefined)).toBe(false);
+      expect(endsWithoutDocument(404, undefined)).toBe(false);
+      expect(endsWithoutDocument(200, 'inline; filename="image.png"')).toBe(false);
     });
   });
 });
