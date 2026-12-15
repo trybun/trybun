@@ -13,11 +13,14 @@ interface Place {
   controlIndex: number;
 }
 
-/** The controls of a row that can take the focus: `focus()` does nothing on a disabled one. */
+/** The controls of a row, disabled ones included: a place counts them all. */
 function controlsOf(row: Element): HTMLElement[] {
-  return [...row.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (control) => !control.matches(':disabled'),
-  );
+  return [...row.querySelectorAll<HTMLElement>(FOCUSABLE)];
+}
+
+/** `focus()` does nothing on a disabled control. */
+function isEnabled(control: HTMLElement): boolean {
+  return !control.matches(':disabled');
 }
 
 /** Whether the focus has fallen out of the page's controls: nothing or `<body>` has it. */
@@ -80,19 +83,52 @@ export function keepFocusInList(list: HTMLElement): () => void {
     }
   };
 
+  // The control a restore waits for: disabled for the moment, as a list disables the other rows'
+  // actions while one of them runs (§18.5).
+  let enabling: MutationObserver | null = null;
+  const stopEnabling = () => {
+    enabling?.disconnect();
+    enabling = null;
+  };
+
+  /** The row's first enabled control, else the row itself. */
+  const focusRow = (row: Element) => {
+    const control = controlsOf(row).find(isEnabled);
+    if (control === undefined) {
+      moveFocusTo(row as HTMLElement);
+    } else {
+      control.focus();
+    }
+  };
+
   const restore = (lost: Place) => {
+    stopEnabling();
     const rows = isListGone ? [] : [...list.children];
     const row = rows[lost.rowIndex] ?? rows[lost.rowIndex - 1];
     if (row === undefined) {
       focusHeading();
       return;
     }
-    const controls = controlsOf(row);
-    const control = controls[lost.controlIndex] ?? controls[0];
+    const control = controlsOf(row)[lost.controlIndex];
     if (control === undefined) {
-      moveFocusTo(row as HTMLElement);
-    } else {
+      focusRow(row);
+    } else if (isEnabled(control)) {
       control.focus();
+    } else {
+      // Wait for the action that disabled it to end – the next change of `disabled` in the list –
+      // then use it, or the row's first enabled control if it stays disabled. Without a timer.
+      enabling = new MutationObserver(() => {
+        stopEnabling();
+        if (!isFocusLost() || !row.isConnected) {
+          return;
+        }
+        if (control.isConnected && isEnabled(control)) {
+          control.focus();
+        } else {
+          focusRow(row);
+        }
+      });
+      enabling.observe(list, { subtree: true, attributes: true, attributeFilter: ['disabled'] });
     }
   };
 
@@ -101,6 +137,7 @@ export function keepFocusInList(list: HTMLElement): () => void {
     if (!(target instanceof Element)) {
       return;
     }
+    stopEnabling();
     if (!isListGone && list.contains(target)) {
       wait(null);
       place = placeOf(target);
@@ -171,6 +208,7 @@ export function keepFocusInList(list: HTMLElement): () => void {
 
   return () => {
     observer.disconnect();
+    stopEnabling();
     const held = place ?? orphaned;
     place = null;
     isListGone = true;

@@ -176,14 +176,37 @@ describe('keepFocusInList (#775)', () => {
     expect(document.activeElement).toBe(heading);
   });
 
-  it('skips a disabled control of the next row', async () => {
+  it('waits for a control disabled while the removal runs, then focuses it', async () => {
     page(['Ada', 'Jan', 'Ola']);
-    button('Edit Ola').disabled = true;
-    button('Edit Jan').focus();
+    // The list disables the other rows' actions while one runs (§18.5).
+    button('Remove Ada').disabled = true;
+    button('Remove Ola').disabled = true;
+    button('Remove Jan').focus();
 
-    button('Edit Jan').closest('li')?.remove();
+    button('Remove Jan').closest('li')?.remove();
+    await settle();
+    expect(document.activeElement).toBe(document.body);
+
+    // The removal has ended: the list enables its actions again.
+    button('Remove Ada').disabled = false;
+    button('Remove Ola').disabled = false;
     await settle();
 
     expect(document.activeElement).toBe(button('Remove Ola'));
+  });
+
+  it("uses the row's first enabled control when its own control stays disabled", async () => {
+    page(['Ada', 'Jan', 'Ola']);
+    button('Remove Ola').disabled = true;
+    button('Remove Ada').disabled = true;
+    button('Remove Jan').focus();
+
+    button('Remove Jan').closest('li')?.remove();
+    await settle();
+    // Another action ends; Remove Ola stays disabled for a reason of its own.
+    button('Remove Ada').disabled = false;
+    await settle();
+
+    expect(document.activeElement).toBe(button('Edit Ola'));
   });
 });
