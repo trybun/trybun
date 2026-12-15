@@ -3,6 +3,9 @@ import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 const FOCUSABLE =
   'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 
+/** A dialog or a popup opened from a row gives the focus back: the list keeps its place for it. */
+const GIVES_FOCUS_BACK = '[role="dialog"], [role="alertdialog"], [role="menu"]';
+
 /** Where the focus was in the list: its row's position and the control's position in the row. */
 interface Place {
   row: Element;
@@ -10,12 +13,15 @@ interface Place {
   controlIndex: number;
 }
 
+/** The controls of a row that can take the focus: `focus()` does nothing on a disabled one. */
 function controlsOf(row: Element): HTMLElement[] {
-  return [...row.querySelectorAll<HTMLElement>(FOCUSABLE)];
+  return [...row.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (control) => !control.matches(':disabled'),
+  );
 }
 
 /** Whether the focus has fallen out of the page's controls: nothing or `<body>` has it. */
-function isFocusLost(): boolean {
+export function isFocusLost(): boolean {
   const active = document.activeElement;
   return active === null || active === document.body || !active.isConnected;
 }
@@ -37,19 +43,23 @@ function headingOf(list: HTMLElement): HTMLElement | null {
  * focus the next item, then the previous one; Roselli, the container or its heading when the list
  * is empty).
  *
- * The removal is seen by a `MutationObserver` – WebKit fires no `blur` when the focused element
- * leaves the page. It moves the focus only when the focus was in the removed row and has fallen
- * to `<body>`. A dialog that still holds the focus moves nothing: while such a place waits, a second
- * observer of the page sees the dialog leave – no browser fires `focusout` for an element that is
- * removed – and the place is used if the focus has fallen. The list itself leaving – its last
- * row removed, where a section shows its empty text instead – is the returned clean-up's job: it
- * moves the focus to the heading while the heading is still on the page, and does nothing when the
- * page itself has gone.
+ * - The removal is seen by a `MutationObserver`: WebKit fires no `blur` when the focused element
+ *   leaves the page, and no browser fires `focusout` for a removed element. A row that React only
+ *   moved (a new order) is still in the list and is not a removal.
+ * - The place is kept only while the focus is in the list, or in a dialog or a popup opened from
+ *   it, which gives the focus back. The focus moving anywhere else – also to `<body>` by a click
+ *   on the page – forgets it, so a later removal never pulls the focus back.
+ * - A dialog that holds the focus when the row – or the whole list – leaves moves nothing at once:
+ *   an observer of the page waits for the dialog to leave and uses the place if the focus fell.
+ * - The list itself leaving – its last row removed, where a section shows its empty text – is the
+ *   returned clean-up's job. It uses the heading while the heading is on the page, and does
+ *   nothing when the page itself has gone.
  */
 export function keepFocusInList(list: HTMLElement): () => void {
   let place: Place | null = null;
-  // A row removed while the focus was elsewhere (an open confirmation): used once the focus falls.
+  // A row removed while a dialog held the focus: used once the focus falls.
   let orphaned: Place | null = null;
+  let isListGone = false;
   const heading = headingOf(list);
 
   const placeOf = (target: Element): Place | null => {
@@ -64,38 +74,61 @@ export function keepFocusInList(list: HTMLElement): () => void {
     };
   };
 
-  const restore = (lost: Place) => {
-    const rows = [...list.children];
-    const row = rows[lost.rowIndex] ?? rows[lost.rowIndex - 1];
-    if (row !== undefined) {
-      const controls = controlsOf(row);
-      const control = controls[lost.controlIndex] ?? controls[0];
-      if (control !== undefined) {
-        control.focus();
-        return;
-      }
-      moveFocusTo(row as HTMLElement);
-      return;
-    }
+  const focusHeading = () => {
     if (heading?.isConnected === true) {
       moveFocusTo(heading);
     }
   };
 
-  // The focus moved somewhere else on the page: the list no longer holds a place to give back. A
-  // dialog or a popup opened from a row (a confirmation, a menu) keeps it: it gives the focus back.
+  const restore = (lost: Place) => {
+    const rows = isListGone ? [] : [...list.children];
+    const row = rows[lost.rowIndex] ?? rows[lost.rowIndex - 1];
+    if (row === undefined) {
+      focusHeading();
+      return;
+    }
+    const controls = controlsOf(row);
+    const control = controls[lost.controlIndex] ?? controls[0];
+    if (control === undefined) {
+      moveFocusTo(row as HTMLElement);
+    } else {
+      control.focus();
+    }
+  };
+
   const onFocusIn = (event: FocusEvent) => {
     const target = event.target;
     if (!(target instanceof Element)) {
       return;
     }
-    if (list.contains(target)) {
+    if (!isListGone && list.contains(target)) {
       wait(null);
       place = placeOf(target);
-    } else if (target.closest('[role="dialog"], [role="alertdialog"], [role="menu"]') === null) {
+    } else if (target.closest(GIVES_FOCUS_BACK) === null) {
       place = null;
       wait(null);
     }
+  };
+
+  // A click on the page moves the focus to `<body>` without a `focusin`. Chromium also fires a
+  // `focusout` to nothing while it removes the focused element – before the element has left – so
+  // the decision waits for a microtask: an element still on the page then was left by a move.
+  const onFocusOut = (event: FocusEvent) => {
+    const target = event.target;
+    if (event.relatedTarget !== null || !(target instanceof Element)) {
+      return;
+    }
+    queueMicrotask(() => {
+      if (target.isConnected && isFocusLost()) {
+        place = null;
+        wait(null);
+      }
+    });
+  };
+
+  const stopListening = () => {
+    document.removeEventListener('focusin', onFocusIn, true);
+    document.removeEventListener('focusout', onFocusOut, true);
   };
 
   // Watches the page only while a place waits for a dialog to give the focus back.
@@ -106,23 +139,21 @@ export function keepFocusInList(list: HTMLElement): () => void {
       restore(lost);
     }
   });
-  const wait = (lost: Place | null) => {
+  function wait(lost: Place | null) {
     orphaned = lost;
-    if (lost === null) {
-      fall.disconnect();
-    } else {
+    if (lost !== null) {
       fall.observe(document.body, { childList: true, subtree: true });
-    }
-  };
-
-  const observer = new MutationObserver((mutations) => {
-    if (place === null) {
       return;
     }
-    const isRowRemoved = mutations.some((mutation) =>
-      [...mutation.removedNodes].some((node) => node === place?.row),
-    );
-    if (!isRowRemoved) {
+    fall.disconnect();
+    // A list that has left listens only for the dialog it waited for.
+    if (isListGone) {
+      stopListening();
+    }
+  }
+
+  const observer = new MutationObserver(() => {
+    if (place === null || list.contains(place.row)) {
       return;
     }
     const lost = place;
@@ -136,17 +167,28 @@ export function keepFocusInList(list: HTMLElement): () => void {
 
   observer.observe(list, { childList: true });
   document.addEventListener('focusin', onFocusIn, true);
+  document.addEventListener('focusout', onFocusOut, true);
 
   return () => {
     observer.disconnect();
-    document.removeEventListener('focusin', onFocusIn, true);
-    const hasHeldFocus = place !== null || orphaned !== null;
-    fall.disconnect();
-    // React removes the list before it runs the clean-up of its effect.
+    const held = place ?? orphaned;
+    place = null;
+    isListGone = true;
+    if (held === null) {
+      wait(null);
+      return;
+    }
+    // Look once the commit has settled: the list may stay on the page (the effect run again).
     queueMicrotask(() => {
-      if (hasHeldFocus && !list.isConnected && isFocusLost() && heading?.isConnected === true) {
-        moveFocusTo(heading);
+      if (list.isConnected || isFocusLost()) {
+        wait(null);
+        if (!list.isConnected) {
+          focusHeading();
+        }
+        return;
       }
+      // A dialog opened from the list holds the focus: wait for it as for a row.
+      wait(held);
     });
   };
 }

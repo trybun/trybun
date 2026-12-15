@@ -125,4 +125,65 @@ describe('keepFocusInList (#775)', () => {
 
     expect(document.activeElement).toBe(document.body);
   });
+
+  it('forgets the place when a click on the page moves the focus to <body> (review of #779)', async () => {
+    page(['Ada', 'Jan', 'Ola']);
+    button('Remove Jan').focus();
+    // A click on the page: the focus leaves for <body>, the button stays. The removal comes later,
+    // e.g. after a slow request.
+    button('Remove Jan').blur();
+    await settle();
+
+    button('Remove Jan').closest('li')?.remove();
+    await settle();
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('takes a row moved within the list (a new order) for no removal', async () => {
+    const { list } = page(['Ada', 'Jan']);
+    button('Remove Jan').focus();
+    const row = button('Remove Jan').closest('li')!;
+
+    list.insertBefore(row, list.firstElementChild);
+    button('Remove Jan').focus();
+    await settle();
+    button('Remove Jan').blur();
+    document.body.append(document.createElement('div'));
+    await settle();
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('gives the focus to the heading when the list leaves while a dialog holds the focus', async () => {
+    const { heading, list, release } = page(['Ada']);
+    button('Remove Ada').focus();
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'alertdialog');
+    const confirm = document.createElement('button');
+    dialog.append(confirm);
+    document.body.append(dialog);
+    confirm.focus();
+
+    list.remove();
+    release();
+    await settle();
+    expect(document.activeElement).toBe(confirm);
+
+    dialog.remove();
+    await settle();
+
+    expect(document.activeElement).toBe(heading);
+  });
+
+  it('skips a disabled control of the next row', async () => {
+    page(['Ada', 'Jan', 'Ola']);
+    button('Edit Ola').disabled = true;
+    button('Edit Jan').focus();
+
+    button('Edit Jan').closest('li')?.remove();
+    await settle();
+
+    expect(document.activeElement).toBe(button('Remove Ola'));
+  });
 });

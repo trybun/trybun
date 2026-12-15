@@ -5,7 +5,7 @@ import { keepFocusInList } from '@trybun/ui/lib/keep-focus-in-list';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { cn } from '@trybun/ui/lib/utils';
 import { ChevronRightIcon } from 'lucide-react';
-import { useCallback, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 
 /**
  * A list of records as cards, on the native `ul` and `li`, so a screen reader announces the list
@@ -17,37 +17,18 @@ import { useCallback, type ComponentProps, type ReactElement, type ReactNode } f
  * (`keepFocusInList`, #775).
  */
 function RowList({ className, ref, ...props }: ComponentProps<'ul'>) {
-  const keepFocus = useCallback(
-    (list: HTMLUListElement | null) => {
-      if (typeof ref === 'function') {
-        ref(list);
-      } else if (ref !== null && ref !== undefined) {
-        ref.current = list;
-      }
-      if (list === null) {
-        return undefined;
-      }
-      const release = keepFocusInList(list);
-      return () => {
-        release();
-        if (typeof ref === 'function') {
-          ref(null);
-        } else if (ref !== null && ref !== undefined) {
-          ref.current = null;
-        }
-      };
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => (list.current === null ? undefined : keepFocusInList(list.current)), []);
+  return useRender({
+    defaultTagName: 'ul',
+    ref: ref === undefined ? list : [ref, list],
+    props: {
+      'data-slot': 'row-list',
+      role: 'list',
+      className: cn('flex flex-col gap-2', className),
+      ...props,
     },
-    [ref],
-  );
-  return (
-    <ul
-      ref={keepFocus}
-      data-slot="row-list"
-      role="list"
-      className={cn('flex flex-col gap-2', className)}
-      {...props}
-    />
-  );
+  });
 }
 
 /** The size of a row: UI text, or reading text in a roomier card. */

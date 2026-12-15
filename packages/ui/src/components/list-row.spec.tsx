@@ -76,4 +76,28 @@ describe('RowList (#775)', () => {
     act(() => root.render(<Members names={[]} listRef={listRef} />));
     expect(listRef.current).toBeNull();
   });
+
+  it('runs the clean-up of a callback ref of the caller (React 19)', () => {
+    const calls: string[] = [];
+    const listRef = (list: HTMLUListElement | null) => {
+      calls.push(list === null ? 'null' : 'set');
+      return () => {
+        calls.push('cleanup');
+      };
+    };
+    act(() => root.render(<Members names={['Ada']} listRef={listRef} />));
+    act(() => root.render(<Members names={[]} listRef={listRef} />));
+
+    expect(calls).toEqual(['set', 'cleanup']);
+  });
+
+  it('keeps its place across a re-render with a new inline ref', async () => {
+    act(() => root.render(<Members names={['Ada', 'Jan']} listRef={() => undefined} />));
+    button('Remove Ada').focus();
+
+    act(() => root.render(<Members names={['Jan']} listRef={() => undefined} />));
+    await settle();
+
+    expect(document.activeElement).toBe(button('Remove Jan'));
+  });
 });
