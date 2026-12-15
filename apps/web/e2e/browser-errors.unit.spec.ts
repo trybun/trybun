@@ -6,6 +6,7 @@ import {
   isAllowed,
   isAt,
   isDeclared,
+  isFailedResponseOf,
 } from './browser-errors.js';
 
 const ORIGIN = new URL('http://localhost:3000');
@@ -105,11 +106,40 @@ describe('the rules of the browser-error check of the E2E tests (#730)', () => {
       });
     });
 
+    it('does not fail on an error of a page that was being left (#768)', () => {
+      const staying: BrowserError = {
+        kind: 'pageerror',
+        text: 'TypeError: Load failed',
+        source: '',
+        page: 'http://localhost:3000/portal/tickets/CP-9',
+      };
+      const leaving: BrowserError = { ...staying, whileLeaving: true };
+
+      expect(failuresOf([leaving], [], { ...options, browser: 'webkit' }).unexpected).toEqual([]);
+      expect(failuresOf([staying], [], { ...options, browser: 'webkit' }).unexpected).toEqual([
+        staying,
+      ]);
+    });
+
     it('fails a passed test on a declared error that did not come, but not a failed one', () => {
       const declared = failedResponse(404, '/no-such-page');
 
       expect(failuresOf([], [declared], options).undelivered).toEqual([declared]);
       expect(failuresOf([], [declared], { ...options, hasPassed: false }).undelivered).toEqual([]);
+    });
+  });
+
+  describe('isFailedResponseOf', () => {
+    it("takes the browser's report of a failed response at that address", () => {
+      expect(isFailedResponseOf(notFound, notFound.source)).toBe(true);
+    });
+
+    it('takes another address, another message or an exception as something else', () => {
+      expect(isFailedResponseOf(notFound, 'http://localhost:3000/tickets')).toBe(false);
+      expect(
+        isFailedResponseOf(consoleError('Something broke', notFound.source), notFound.source),
+      ).toBe(false);
+      expect(isFailedResponseOf({ ...notFound, kind: 'pageerror' }, notFound.source)).toBe(false);
     });
   });
 });

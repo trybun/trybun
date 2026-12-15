@@ -38,4 +38,54 @@ test.describe('the check of the browser errors', () => {
     const response = await page.goto('/no-such-page');
     expect(response?.status()).toBe(404);
   });
+
+  // #768: WebKit cancels the loads of a page once its next document is requested, and the page
+  // reports them before it is replaced.
+  test('passes a test whose page reports an error while it is being left', async ({
+    page,
+    browserName,
+  }) => {
+    // Chromium reports no console message of `pagehide`, so only WebKit can fail this test without
+    // the rule of #768.
+    test.skip(browserName !== 'webkit', 'Only WebKit reports an error of the page being left');
+    await page.goto('/help');
+    await page.evaluate(
+      "addEventListener('pagehide', () => console.error('An error of the page being left'))",
+    );
+    await page.goto('/help');
+  });
+
+  test('fails a test whose page reports an error before a navigation starts', async ({ page }) => {
+    test.fail();
+    await page.goto('/help');
+    await page.evaluate(
+      "addEventListener('beforeunload', () => console.error('An error before the navigation'))",
+    );
+    await page.goto('/help');
+  });
+
+  test('fails a test whose page reports an error after the next document replaced it', async ({
+    page,
+  }) => {
+    test.fail();
+    await page.goto('/help');
+    await page.goto('/help');
+    await page.evaluate("console.error('An error of the new document')");
+  });
+
+  test('fails a test on the failed response of the page it navigates to', async ({ page }) => {
+    test.fail();
+    await page.goto('/help');
+    await page.goto('/no-such-page');
+  });
+
+  // The request of a popup's first document comes before its page exists (#768, review of #774).
+  test('passes a test whose page opens another page', async ({ page }) => {
+    await page.goto('/help');
+    const [popup] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.evaluate("void window.open('/help')"),
+    ]);
+    await popup.waitForLoadState();
+  });
 });

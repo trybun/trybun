@@ -9,6 +9,11 @@ export interface BrowserError {
   source: string;
   /** The address of the page. */
   page: string;
+  /**
+   * Whether the page reported it while it was being left: after the request of the next document of
+   * its main frame had started and before that document replaced it (#768).
+   */
+  whileLeaving?: boolean;
 }
 
 /**
@@ -69,6 +74,20 @@ export function isAt(address: string, path: string | RegExp): boolean {
   return typeof path === 'string' ? pathname === path : path.test(pathname);
 }
 
+/**
+ * Whether `error` is the browser's report of the response at `address`: "Failed to load resource:
+ * the server responded with a status of …" with that address as its location. A new document's own
+ * failed response is reported before its first script runs, so the check of the window of a page
+ * that is being left (#768) asks this before it marks an error.
+ */
+export function isFailedResponseOf(error: BrowserError, address: string): boolean {
+  return (
+    error.kind === 'console' &&
+    error.source === address &&
+    /^Failed to load resource: the server responded with a status of \d+/.test(error.text)
+  );
+}
+
 /** Whether `error` is the error `declared` describes. */
 export function isDeclared(error: BrowserError, declared: ExpectedBrowserError): boolean {
   return declared.message.test(error.text) && isAt(error.source || error.page, declared.path);
@@ -83,7 +102,11 @@ export function isAllowed(error: BrowserError, browser: BrowserName, origin: URL
 
 /**
  * The errors that fail a test: those neither declared nor allowed, and – for a test that has
- * passed so far – the declared ones that did not come.
+ * passed so far – the declared ones that did not come. An error of a page that was being left does
+ * not fail it (#768): WebKit cancels the loads of that page as soon as the next document is
+ * requested, and Next.js 16.4 renders its global error page there until `pagehide`
+ * (vercel/next.js#87681, #103025). No frame of that page was rendered before the next document
+ * replaced it (measured in #768).
  */
 export function failuresOf(
   errors: readonly BrowserError[],
@@ -93,6 +116,7 @@ export function failuresOf(
   return {
     unexpected: errors.filter(
       (error) =>
+        error.whileLeaving !== true &&
         !expected.some((declared) => isDeclared(error, declared)) &&
         !isAllowed(error, browser, origin),
     ),
