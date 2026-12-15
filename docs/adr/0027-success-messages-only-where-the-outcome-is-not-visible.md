@@ -1,8 +1,8 @@
 # 0027 – A success message only where the outcome is not visible
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-15
-- Deciders: the maintainer (`@dtk7c2`), who chose the options of step 4b2 on 2026-12-15 ([decisions on #719](https://github.com/trybun/trybun/issues/719), Q1–Q5, on the [research](https://github.com/trybun/trybun/issues/719#issuecomment-7733205053)) and accepted the plan of step 4b2a
+- Deciders: the maintainer (`@dtk7c2`), who chose the options of step 4b2 on 2026-12-15 ([decisions on #719](https://github.com/trybun/trybun/issues/719), Q1–Q5, on the [research](https://github.com/trybun/trybun/issues/719#issuecomment-7733205053)) and accepted the plan of step 4b2a, and accepted this record after the QA of #780 on 2026-12-15
 - Specification: [§18.5](../spec/18-code-patterns.md#185-web-application)
 - Issues: #719 (step 4b2), #775
 

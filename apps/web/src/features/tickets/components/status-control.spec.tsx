@@ -272,6 +272,23 @@ describe('StatusControl', () => {
   });
 });
 
+describe('a dialog closed with Escape (QA of #780)', () => {
+  it('opens the reject dialog after the duplicate dialog was closed with Escape', async () => {
+    answer(ticketResponse());
+    renderView();
+
+    const user = await chooseStatus('Duplicate');
+    await screen.findByRole('dialog');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    await user.click(screen.getByRole('combobox', { name: 'Status' }));
+    await user.click(await screen.findByRole('option', { name: 'Rejected' }));
+
+    expect(await screen.findByRole('dialog')).toBeDefined();
+  });
+});
+
 describe('the reject dialog', () => {
   it('previews the reason as the comment it becomes in the team view', async () => {
     answer(ticketResponse());
