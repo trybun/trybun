@@ -14,7 +14,7 @@ import {
 } from '@trybun/ui/components/dialog';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
@@ -48,6 +48,7 @@ export function ShareDialog({
   ticket,
   approve,
   viewHref,
+  finalFocus,
   onDone,
   onClose,
 }: {
@@ -58,6 +59,11 @@ export function ShareDialog({
    * team can check and redact the content first (§5.2, S1-13 Q11).
    */
   viewHref?: string;
+  /**
+   * Where the focus goes when the dialog closes: the decided request's actions leave with it, so
+   * the place that shows the outcome takes the focus (#719 step 4b2a).
+   */
+  finalFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | false);
   onDone: () => void;
   onClose: () => void;
 }) {
@@ -88,7 +94,7 @@ export function ShareDialog({
 
   return (
     <Dialog defaultOpen onOpenChange={onOpenChangeOf(onClose)}>
-      <DialogContent>
+      <DialogContent {...(finalFocus === undefined ? {} : { finalFocus })}>
         <DialogHeader>
           <DialogTitle>{t('shareTitle', { identifier: ticket.identifier })}</DialogTitle>
           <DialogDescription>{t('shareDescription')}</DialogDescription>
@@ -128,10 +134,16 @@ type RefuseValues = z.infer<typeof refuseSchema>;
  */
 export function RefuseSharingDialog({
   ticket,
+  finalFocus,
   onDone,
   onClose,
 }: {
   ticket: TicketVersion;
+  /**
+   * Where the focus goes when the dialog closes: the decided request's actions leave with it, so
+   * the place that shows the outcome takes the focus (#719 step 4b2a).
+   */
+  finalFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | false);
   onDone: () => void;
   onClose: () => void;
 }) {
@@ -158,7 +170,7 @@ export function RefuseSharingDialog({
 
   return (
     <Dialog defaultOpen onOpenChange={onOpenChangeOf(onClose)}>
-      <DialogContent>
+      <DialogContent {...(finalFocus === undefined ? {} : { finalFocus })}>
         <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>{t('refuseTitle', { identifier: ticket.identifier })}</DialogTitle>

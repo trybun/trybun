@@ -712,6 +712,41 @@ describe('TicketList', () => {
     }
   });
 
+  it('gives the focus to the ticket’s link after an approval and says it, without a toast (#719 step 4b2a)', async () => {
+    const pending = ticket(1, {
+      sharingRequest: 'pending',
+      allowedActions: ['read', 'approve_sharing', 'reject_sharing'],
+    });
+    answerList([pending]);
+    fake.on('POST /api/v1/tickets/{ticketId}/sharing/approve', {
+      data: { ...pending, visibility: 'all_customers', sharingRequest: 'none', version: 4 },
+    });
+    const events = userEvent.setup();
+    renderInApp(
+      <TicketList
+        state={stateOfView('pending_sharing_approvals')}
+        currentUserId={ME}
+        organizationsExist={false}
+      />,
+    );
+    renderAnnouncer();
+
+    await screen.findAllByRole('link', { name: 'Ticket 1' });
+    await events.click(
+      within(screen.getByRole('table')).getByRole('button', { name: 'Approve sharing' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await events.click(within(dialog).getByRole('button', { name: 'Share with all customers' }));
+
+    await waitFor(() => expect(announced()).toMatch(/ERP-1/));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(screen.getByRole('table')).getByRole('link', { name: 'Ticket 1' }),
+      ),
+    );
+    expect(toastAdd).not.toHaveBeenCalled();
+  });
+
   it('keeps the loaded rows when Show more fails and shows the error above it (#434)', async () => {
     fake.on('GET /api/v1/tickets', laterPagesFail([ticket(1)]));
     fake.on('GET /api/v1/projects', { data: { items: [], nextCursor: null } });

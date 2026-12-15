@@ -241,9 +241,12 @@ describe('StatusControl', () => {
 
     await chooseStatus('Done');
 
+    // No Undo, so no toast: the picker keeps the focus and shows the new status (#719 step 4b2a).
+    await waitFor(() => expect(statusCalls()).toHaveLength(1));
     await waitFor(() =>
-      expect(lastToast()).toEqual({ title: 'Status changed to Done', type: 'success' }),
+      expect(screen.getByRole('combobox', { name: 'Status' }).textContent).toContain('Done'),
     );
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
   it('shows the status and the priority as their badges without the right to change them', async () => {
@@ -308,7 +311,11 @@ describe('the reject dialog', () => {
     expect(statusCalls()[0]?.init).toMatchObject({
       body: { status: 'rejected', rejectionReason: 'Works as designed.' },
     });
-    expect(lastToast()).toEqual({ title: 'Status changed to Rejected', type: 'success' });
+    // The dialog gives the focus back to the picker, which shows the new status (#719 step 4b2a).
+    expect(toastAdd).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Status' })),
+    );
   });
 
   it('keeps the typed reason and shows the conflict message after a 412', async () => {
@@ -360,7 +367,10 @@ describe('the duplicate dialog', () => {
     expect(statusCalls()[0]?.init).toMatchObject({
       body: { status: 'duplicate', duplicateOfTicketId: ORIGINAL.id },
     });
-    expect(lastToast()).toEqual({ title: 'Status changed to Duplicate', type: 'success' });
+    expect(toastAdd).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Status' })),
+    );
   });
 
   it('says when the project has no ticket with the identifier', async () => {

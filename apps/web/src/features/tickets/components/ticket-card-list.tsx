@@ -6,7 +6,8 @@ import { Text } from '@trybun/ui/components/text';
 import { cn } from '@trybun/ui/lib/utils';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useKeepFocusInList } from '@trybun/ui/hooks/use-keep-focus-in-list';
+import { useRef, type ReactNode } from 'react';
 import { PriorityBadge } from './priority-badge.js';
 import { StatusBadge } from './status-badge.js';
 import {
@@ -22,7 +23,8 @@ import {
  * selection as the table, with the identifier and the type ("Not set" without one) on one line,
  * the title (two lines at most), the status, the priority, the assignee and a 44 px checkbox –
  * always visible, never a long press (Rule 9). The separator is hidden from assistive technology,
- * so the link's name is the identifier, the type and the title (§8.1).
+ * so the link's name is the identifier, the type and the title (§8.1). A card that leaves with the
+ * focus – a decided sharing request in its view – gives the focus to the next card.
  */
 export function TicketCardList({
   table,
@@ -32,8 +34,11 @@ export function TicketCardList({
   rowActions?: (ticket: TicketListItem) => ReactNode;
 }) {
   const labels = useTicketFieldLabels();
+  // A card that leaves with the focus gives it to the next card (§18.5, #775).
+  const list = useRef<HTMLUListElement>(null);
+  useKeepFocusInList(list);
   return (
-    <ul className="flex flex-col gap-2">
+    <ul ref={list} className="flex flex-col gap-2">
       {table.getRowModel().rows.map((row) => {
         const ticket = row.original;
         const isSelected = row.getIsSelected();

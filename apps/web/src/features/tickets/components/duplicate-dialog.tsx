@@ -21,7 +21,7 @@ import {
 } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { useTranslations } from 'next-intl';
-import { useDeferredValue, useRef, useState } from 'react';
+import { useDeferredValue, useRef, useState, type RefObject } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -53,12 +53,15 @@ function identifierOf(text: string, projectKey: string): string {
 export function DuplicateDialog({
   ticket,
   onDone,
+  finalFocus,
   onClose,
 }: {
   ticket: Ticket;
   /** After the ticket is marked as a duplicate. */
   onDone: () => void;
   onClose: () => void;
+  /** Where the focus goes when the dialog closes: the status picker that shows the outcome. */
+  finalFocus?: RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations('tickets.status');
   const errorMessage = useErrorMessage();
@@ -118,7 +121,7 @@ export function DuplicateDialog({
         }
       }}
     >
-      <DialogContent>
+      <DialogContent {...(finalFocus === undefined ? {} : { finalFocus })}>
         <form
           noValidate
           onSubmit={(event) => {

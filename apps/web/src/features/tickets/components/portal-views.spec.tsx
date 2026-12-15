@@ -524,15 +524,19 @@ describe('TicketView', () => {
     await events.click(screen.getByRole('radio', { name: 'Only me' }));
 
     await waitFor(() =>
-      expect(toastAdd).toHaveBeenCalledWith({
-        title: 'Request to share withdrawn',
-        type: 'success',
+      expect(fake.callsTo('PUT /api/v1/tickets/{ticketId}/visibility')[0]?.init).toMatchObject({
+        body: { visibility: 'only_me' },
+        headers: { 'If-Match': 'W/"3"' },
       }),
     );
-    expect(fake.callsTo('PUT /api/v1/tickets/{ticketId}/visibility')[0]?.init).toMatchObject({
-      body: { visibility: 'only_me' },
-      headers: { 'If-Match': 'W/"3"' },
-    });
+    // The choice keeps the focus, and the waiting text leaves: no toast (#719 step 4b2a).
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Waiting for the team to share this ticket with all customers.'),
+      ).toBeNull(),
+    );
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Only me' }));
+    expect(toastAdd).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
   });
 
   it('shows a refusal without a control, and that the organization still sees the ticket', async () => {

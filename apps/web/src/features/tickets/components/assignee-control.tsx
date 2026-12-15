@@ -80,6 +80,8 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
         : assigneeId === me
           ? t('view.changed.assignedToMe')
           : t('view.changed.assigned', { name: label }),
+      // A take-over has no Undo: its button only changes its label, which is not announced.
+      { announce: true },
     );
   };
 
