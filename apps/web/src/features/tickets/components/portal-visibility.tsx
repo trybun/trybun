@@ -2,6 +2,7 @@
 
 import type { TicketResponse, TicketVisibility } from '@trybun/contracts/tickets';
 import { Text } from '@trybun/ui/components/text';
+import { announce } from '@trybun/ui/lib/announce';
 import { useTranslations } from 'next-intl';
 import { useSetTicketVisibility } from '../mutations.js';
 import { shownVisibility, ticketVisibilityOptions } from '../visibility.js';
@@ -30,8 +31,13 @@ export function PortalVisibility({ ticket }: { ticket: TicketResponse }) {
     if (visibility === shown) {
       return;
     }
-    // The choice keeps the focus, and the text above it shows the outcome (#719 step 4b2a).
-    void setVisibility.mutateAsync({ ticket, input: { visibility } }).catch(showError);
+    // The choice keeps the focus and shows the outcome (#719 step 4b2a). A choice of All customers
+    // only asks the team: the waiting text that says so appears away from the focus, so it is said.
+    void setVisibility.mutateAsync({ ticket, input: { visibility } }).then(() => {
+      if (visibility === 'all_customers') {
+        announce(t('visibility.pending'));
+      }
+    }, showError);
   };
 
   return (

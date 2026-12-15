@@ -144,24 +144,17 @@ function SharingActions({ ticket }: { ticket: TicketListItem }) {
   const t = useTranslations('tickets.list.sharing');
   const [dialog, setDialog] = useState<'approve' | 'refuse' | null>(null);
   const version: TicketVersion = ticket;
-  // The actions leave with the decided request: the dialog gives the focus to the ticket's link of
-  // the row, and the outcome is said; a row that then leaves the view passes the focus on (#719
-  // step 4b2a, §18.5).
-  const actions = useRef<HTMLDivElement>(null);
-  const rowLink = useRef<HTMLElement | null>(null);
-  const open = (kind: 'approve' | 'refuse') => {
-    rowLink.current =
-      actions.current?.closest('tr, li')?.querySelector<HTMLElement>('a[href]') ?? null;
-    setDialog(kind);
-  };
+  // A decided request leaves Pending sharing approvals with its row: the outcome is said, and the
+  // list gives the focus to the same action of the next request (`TableBody`, §18.5; #719 step
+  // 4b2a).
   return (
-    <div ref={actions} className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2">
       {ticket.allowedActions.includes('approve_sharing') && (
         <Button
           type="button"
           size="sm"
           className={SHARING_ACTION_CLASS}
-          onClick={() => open('approve')}
+          onClick={() => setDialog('approve')}
         >
           {t('approve')}
         </Button>
@@ -172,7 +165,7 @@ function SharingActions({ ticket }: { ticket: TicketListItem }) {
           size="sm"
           variant="outline"
           className={SHARING_ACTION_CLASS}
-          onClick={() => open('refuse')}
+          onClick={() => setDialog('refuse')}
         >
           {t('refuse')}
         </Button>
@@ -182,7 +175,6 @@ function SharingActions({ ticket }: { ticket: TicketListItem }) {
           ticket={version}
           approve
           viewHref={ticketHref(ticket)}
-          finalFocus={rowLink}
           onDone={() => {
             setDialog(null);
             announce(t('approved', { identifier: ticket.identifier }));
@@ -193,7 +185,6 @@ function SharingActions({ ticket }: { ticket: TicketListItem }) {
       {dialog === 'refuse' && (
         <LazyRefuseSharingDialog
           ticket={version}
-          finalFocus={rowLink}
           onDone={() => {
             setDialog(null);
             announce(t('refused', { identifier: ticket.identifier }));

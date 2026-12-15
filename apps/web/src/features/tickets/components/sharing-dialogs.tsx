@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@trybun/ui/components/dialog';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
+import { useOpenerFocus } from '@trybun/ui/hooks/use-opener-focus';
 import { useTranslations } from 'next-intl';
 import { useState, type RefObject } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -28,6 +29,16 @@ import {
 } from '../mutations.js';
 import { LazyMarkdownEditor } from './lazy-markdown-editor.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
+
+/** The element `finalFocus` names, `false` to leave the focus alone, or `null` for the default. */
+function focusAfter(
+  finalFocus: RefObject<HTMLElement | null> | (() => HTMLElement | false | null) | undefined,
+): HTMLElement | false | null {
+  if (finalFocus === undefined) {
+    return null;
+  }
+  return typeof finalFocus === 'function' ? finalFocus() : finalFocus.current;
+}
 
 /** Closes a dialog that is open while it is rendered. */
 function onOpenChangeOf(onClose: () => void) {
@@ -61,13 +72,16 @@ export function ShareDialog({
   viewHref?: string;
   /**
    * Where the focus goes when the dialog closes: the decided request's actions leave with it, so
-   * the place that shows the outcome takes the focus (#719 step 4b2a).
+   * the place that shows the outcome takes the focus (#719 step 4b2a). Without one – or when it
+   * gives `null` (a cancelled dialog) – the control that opened the dialog, or the page when it has
+   * left (`useOpenerFocus`).
    */
-  finalFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | false);
+  finalFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | false | null);
   onDone: () => void;
   onClose: () => void;
 }) {
   const t = useTranslations('tickets.visibility');
+  const openerFocus = useOpenerFocus();
   const errorMessage = useErrorMessage();
   const decide = useDecideSharing(ticket.id);
   const setVisibility = useSetTicketVisibility(ticket.id);
@@ -94,7 +108,7 @@ export function ShareDialog({
 
   return (
     <Dialog defaultOpen onOpenChange={onOpenChangeOf(onClose)}>
-      <DialogContent {...(finalFocus === undefined ? {} : { finalFocus })}>
+      <DialogContent finalFocus={() => focusAfter(finalFocus) ?? openerFocus()}>
         <DialogHeader>
           <DialogTitle>{t('shareTitle', { identifier: ticket.identifier })}</DialogTitle>
           <DialogDescription>{t('shareDescription')}</DialogDescription>
@@ -141,13 +155,16 @@ export function RefuseSharingDialog({
   ticket: TicketVersion;
   /**
    * Where the focus goes when the dialog closes: the decided request's actions leave with it, so
-   * the place that shows the outcome takes the focus (#719 step 4b2a).
+   * the place that shows the outcome takes the focus (#719 step 4b2a). Without one – or when it
+   * gives `null` (a cancelled dialog) – the control that opened the dialog, or the page when it has
+   * left (`useOpenerFocus`).
    */
-  finalFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | false);
+  finalFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | false | null);
   onDone: () => void;
   onClose: () => void;
 }) {
   const t = useTranslations('tickets.visibility');
+  const openerFocus = useOpenerFocus();
   const errorMessage = useErrorMessage();
   const decide = useDecideSharing(ticket.id);
   const form = useForm<RefuseValues>({
@@ -170,7 +187,7 @@ export function RefuseSharingDialog({
 
   return (
     <Dialog defaultOpen onOpenChange={onOpenChangeOf(onClose)}>
-      <DialogContent {...(finalFocus === undefined ? {} : { finalFocus })}>
+      <DialogContent finalFocus={() => focusAfter(finalFocus) ?? openerFocus()}>
         <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>{t('refuseTitle', { identifier: ticket.identifier })}</DialogTitle>

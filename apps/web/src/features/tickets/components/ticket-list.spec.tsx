@@ -712,39 +712,65 @@ describe('TicketList', () => {
     }
   });
 
-  it('gives the focus to the ticket’s link after an approval and says it, without a toast (#719 step 4b2a)', async () => {
-    const pending = ticket(1, {
-      sharingRequest: 'pending',
-      allowedActions: ['read', 'approve_sharing', 'reject_sharing'],
-    });
-    answerList([pending]);
-    fake.on('POST /api/v1/tickets/{ticketId}/sharing/approve', {
-      data: { ...pending, visibility: 'all_customers', sharingRequest: 'none', version: 4 },
-    });
-    const events = userEvent.setup();
-    renderInApp(
-      <TicketList
-        state={stateOfView('pending_sharing_approvals')}
-        currentUserId={ME}
-        organizationsExist={false}
-      />,
-    );
-    renderAnnouncer();
+  describe('a decided sharing request (#719 step 4b2a)', () => {
+    const pending = (number: number) =>
+      ticket(number, {
+        sharingRequest: 'pending',
+        allowedActions: ['read', 'approve_sharing', 'reject_sharing'],
+      });
 
-    await screen.findAllByRole('link', { name: 'Ticket 1' });
-    await events.click(
-      within(screen.getByRole('table')).getByRole('button', { name: 'Approve sharing' }),
-    );
-    const dialog = await screen.findByRole('dialog');
-    await events.click(within(dialog).getByRole('button', { name: 'Share with all customers' }));
+    function renderApprovals() {
+      renderInApp(
+        <TicketList
+          state={stateOfView('pending_sharing_approvals')}
+          currentUserId={ME}
+          organizationsExist={false}
+        />,
+      );
+      renderAnnouncer();
+    }
 
-    await waitFor(() => expect(announced()).toMatch(/ERP-1/));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        within(screen.getByRole('table')).getByRole('link', { name: 'Ticket 1' }),
-      ),
-    );
-    expect(toastAdd).not.toHaveBeenCalled();
+    it('says the approval and gives the focus to the next request, without a toast', async () => {
+      answerList([pending(1), pending(2)]);
+      fake.on('POST /api/v1/tickets/{ticketId}/sharing/approve', {
+        data: { ...pending(1), visibility: 'all_customers', sharingRequest: 'none', version: 4 },
+      });
+      const events = userEvent.setup();
+      renderApprovals();
+
+      await screen.findAllByRole('link', { name: 'Ticket 1' });
+      const table = screen.getByRole('table');
+      await events.click(within(table).getAllByRole('button', { name: 'Approve sharing' })[0]!);
+      const dialog = await screen.findByRole('dialog');
+      // The approved ticket leaves the view when the list is read again.
+      answerList([pending(2)]);
+      await events.click(within(dialog).getByRole('button', { name: 'Share with all customers' }));
+
+      await waitFor(() => expect(announced()).toMatch(/ERP-1/));
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(screen.getByRole('table')).getByRole('button', { name: 'Approve sharing' }),
+        ),
+      );
+      expect(toastAdd).not.toHaveBeenCalled();
+    });
+
+    it('gives the focus back to Approve sharing after Escape', async () => {
+      answerList([pending(1)]);
+      const events = userEvent.setup();
+      renderApprovals();
+
+      await screen.findAllByRole('link', { name: 'Ticket 1' });
+      const approve = within(screen.getByRole('table')).getByRole('button', {
+        name: 'Approve sharing',
+      });
+      await events.click(approve);
+      await screen.findByRole('dialog');
+      await events.keyboard('{Escape}');
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(approve));
+    });
   });
 
   it('keeps the loaded rows when Show more fails and shows the error above it (#434)', async () => {

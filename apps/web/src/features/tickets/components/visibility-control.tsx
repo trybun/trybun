@@ -54,26 +54,33 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
   };
   const close = () => setDialog(null);
   // A decided request takes its actions with it: the dialog gives the focus to the picker, which
-  // shows the outcome – or, for a person who may not set the visibility, to the field's value – and
-  // the outcome is said (#719 step 4b2a).
+  // shows the outcome – or, for a person who may not set the visibility, to its value – and the
+  // outcome is said (#719 step 4b2a). A dialog cancelled or closed with Escape gives the focus back
+  // to the control that opened it.
   const picker = useRef<HTMLButtonElement>(null);
-  const field = useRef<HTMLDivElement>(null);
+  const value = useRef<HTMLSpanElement>(null);
+  const isDecided = useRef(false);
   const focusOutcome = () => {
+    if (!isDecided.current) {
+      return null;
+    }
+    isDecided.current = false;
     if (picker.current !== null) {
       return picker.current;
     }
-    if (field.current !== null) {
-      moveFocusTo(field.current);
+    if (value.current !== null) {
+      moveFocusTo(value.current);
     }
     return false;
   };
   const done = (message: string) => {
+    isDecided.current = true;
     setDialog(null);
     announce(message);
   };
 
   return (
-    <div ref={field} data-slot="visibility-control" className="flex flex-col items-start gap-2">
+    <div className="flex flex-col items-start gap-2">
       {options.length > 1 ? (
         <FieldPicker
           ref={picker}
@@ -92,7 +99,7 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
           onValueChange={choose}
         />
       ) : (
-        t(`visibilities.${ticket.visibility}`)
+        <span ref={value}>{t(`visibilities.${ticket.visibility}`)}</span>
       )}
       {ticket.sharingRequest === 'pending' && (
         <>

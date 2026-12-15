@@ -105,9 +105,7 @@ describe('VisibilityControl', () => {
     // from the actions that leave with the request.
     await waitFor(() => expect(announced()).toBe('Shared with all customers'));
     // Without set_visibility there is no picker: the field's value takes the focus.
-    await waitFor(() =>
-      expect(document.activeElement?.getAttribute('data-slot')).toBe('visibility-control'),
-    );
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('All customers'));
     expect(toastAdd).not.toHaveBeenCalled();
     expect(fake.callsTo('POST /api/v1/tickets/{ticketId}/sharing/approve')[0]?.init).toMatchObject({
       headers: { 'If-Match': 'W/"3"' },
@@ -194,14 +192,37 @@ describe('VisibilityControl', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Refuse' }));
 
     await waitFor(() => expect(announced()).toBe('Sharing refused'));
-    await waitFor(() =>
-      expect(document.activeElement?.getAttribute('data-slot')).toBe('visibility-control'),
-    );
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('My organization'));
     expect(toastAdd).not.toHaveBeenCalled();
     expect(fake.callsTo('POST /api/v1/tickets/{ticketId}/sharing/reject')[0]?.init).toMatchObject({
       body: { reason: 'Names a customer.' },
     });
   });
+
+  it.each(['Cancel', 'Escape'])(
+    'gives the focus back to Share after %s, and says nothing (#719 step 4b2a)',
+    async (way) => {
+      const user = userEvent.setup();
+      answer(PENDING);
+      renderView();
+      renderAnnouncer();
+
+      const share = await screen.findByRole('button', { name: 'Share with all customers' });
+      await user.click(share);
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Share ERP-12 with all customers?',
+      });
+      if (way === 'Cancel') {
+        await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      } else {
+        await user.keyboard('{Escape}');
+      }
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(share));
+      expect(announced()).toBe('');
+    },
+  );
 
   it('shows a colleague’s earlier decision in the dialog', async () => {
     const user = userEvent.setup();
