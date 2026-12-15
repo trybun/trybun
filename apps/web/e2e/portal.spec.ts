@@ -433,7 +433,12 @@ test.describe('sharing a ticket with all customers', () => {
       ).toBeVisible();
       expect(await seriousViolations(developer)).toEqual([]);
       await dialog.getByRole('button', { name: 'Share with all customers' }).click();
-      await expect(developer.getByText('Shared with all customers')).toBeVisible();
+      // No toast: the outcome is said, and the visibility field that shows it takes the focus
+      // (ADR 0027, #719 step 4b2a).
+      await expect(developer.locator('[data-slot="announcer"]')).toHaveText(
+        'Shared with all customers',
+      );
+      await expect(developer.locator('[data-slot="toast"]')).toHaveCount(0);
     } finally {
       await team.close();
     }
