@@ -41,7 +41,8 @@ test.describe('projects of the Administrator', () => {
     await expect(projects.archivedBanner).toBeVisible();
     await page.getByRole('button', { name: 'Unarchive project' }).click();
     await expect(projects.archivedBanner).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Archive project' })).toBeVisible();
+    // Archive takes the place of Unarchive, and the focus with it (#775).
+    await expect(page.getByRole('button', { name: 'Archive project' })).toBeFocused();
   });
 
   test('freezes the key and keeps a project with tickets (§3.1)', async ({ page }) => {
