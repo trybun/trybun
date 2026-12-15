@@ -299,7 +299,8 @@ test.describe('assignment in the team ticket view', () => {
           : expect(ticket.assigneePicker).toHaveValue('Dorota Developer'));
         const toast = ticket.toast('Assigned to Dorota Developer');
         await expect(toast).toBeVisible();
-        await ticket.waitUntilIdle();
+        // The field keeps the focus through the save: no field is disabled while it runs (#775).
+        await expect(ticket.assigneePicker).toBeFocused();
         expect(await seriousViolations(page)).toEqual([]);
         await expectTouchTarget(ticket.assigneePicker, minimumTargetSize(testInfo));
 
