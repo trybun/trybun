@@ -9,7 +9,7 @@ import { Section } from '@trybun/ui/components/section';
 import { toast, undoToast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useArchiveProject, useDeleteProject, useUnarchiveProject } from '../mutations.js';
@@ -30,6 +30,15 @@ export function ProjectDangerZone({ project }: { project: Project }) {
   const deleteProject = useDeleteProject();
   const [isDeleting, setIsDeleting] = useState(false);
   const [typedKey, setTypedKey] = useState('');
+  // Unarchive leaves once it is done and Archive takes its place: the focus goes to Archive when it
+  // is rendered, instead of falling to <body> (#775).
+  const isArchiveToFocus = useRef(false);
+  const focusArchiveWhenRendered = useCallback((button: HTMLButtonElement | null) => {
+    if (button !== null && isArchiveToFocus.current) {
+      isArchiveToFocus.current = false;
+      button.focus();
+    }
+  }, []);
   const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
   const can = (action: Project['allowedActions'][number]) =>
     project.allowedActions.includes(action);
@@ -55,6 +64,7 @@ export function ProjectDangerZone({ project }: { project: Project }) {
       {can('archive') && (
         <DangerAction headingLevel={3} title={t('archive')} description={t('archiveDescription')}>
           <Button
+            ref={focusArchiveWhenRendered}
             variant="outline"
             pending={archive.isPending}
             pendingMessage={t('archiving')}
@@ -74,12 +84,16 @@ export function ProjectDangerZone({ project }: { project: Project }) {
             variant="outline"
             pending={unarchive.isPending}
             pendingMessage={t('unarchiving')}
-            onClick={() =>
+            onClick={() => {
+              isArchiveToFocus.current = true;
               unarchive.mutate(project, {
                 onSuccess: () => toast.add({ title: t('unarchived'), type: 'success' }),
-                onError: showError,
-              })
-            }
+                onError: (error) => {
+                  isArchiveToFocus.current = false;
+                  showError(error);
+                },
+              });
+            }}
           >
             {t('unarchive')}
           </Button>
