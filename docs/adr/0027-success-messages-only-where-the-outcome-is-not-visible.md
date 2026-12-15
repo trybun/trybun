@@ -1,0 +1,62 @@
+# 0027 – A success message only where the outcome is not visible
+
+- Status: proposed
+- Date: 2026-12-15
+- Deciders: the maintainer (`@dtk7c2`), who chose the options of step 4b2 on 2026-12-15 ([decisions on #719](https://github.com/trybun/trybun/issues/719), Q1–Q5, on the [research](https://github.com/trybun/trybun/issues/719#issuecomment-7733205053)) and accepted the plan of step 4b2a
+- Specification: [§18.5](../spec/18-code-patterns.md#185-web-application)
+- Issues: #719 (step 4b2), #775
+
+## Context and problem statement
+
+About two thirds of the 36 success toasts of the web application confirmed a change that was already visible in place: a picker showing its new value, a row added to or gone from a list, a saved form. §18.5 said: "Nothing is announced when the action ends: its outcome – a toast … – is the message." The measurements of #775 showed that the toast was often the only feedback, because the focus fell to `<body>`; #777 and #779 fixed that.
+
+When is a success message shown, and how does a screen-reader user learn the outcome?
+
+## Decision drivers
+
+- **Primer** (Create, Delete, Edit and Copy patterns, and the success-messaging flowchart):
+  - "Is the success of the action evident on the page? If yes, Additional visual messaging not needed, but state must be conveyed to screen reader users."
+  - Delete: "Always announce the result to screen readers through a live region."
+- **Material 3 (web):** a snackbar only together with inline feedback, or with an action.
+- **SLDS 2:** "Don't use toasts for situations where feedback isn't critical or can be delivered inline."
+- **Material 2:** "Not all actions warrant a confirmation or an acknowledgment."
+- **Plane:** property changes are silent on success.
+- **WCAG 4.1.3 Understanding:** "The purpose of this success criterion is not to force authors to generate new status messages."
+- **Counter-position:** Shopify, SAP Fiori, Fluent 2, Atlassian and Spectrum use toasts by default, without addressing a result that is already visible.
+
+## Considered options
+
+1. **No visible message where the outcome is visible in place.** The state reaches screen readers through the focus or `announce()`.
+2. **Keep the toasts.**
+3. **No message anywhere.**
+
+## Decision outcome
+
+Option 1 (Q1 of 4b2):
+
+- **A field that saves on selection** keeps the focus on its trigger, which names the new value (#777). There is no toast and no announcement.
+- **A control that leaves with its outcome** gives the focus to the place that shows it, and the outcome is said with `announce()`:
+  - a decided sharing request → the visibility field;
+  - a decided request in the ticket list → the ticket's link of its row;
+  - a removed row → `keepFocusInList`, #779.
+- **A focused button that only changes its label** (Assign to me) says its outcome with `announce()`.
+- **A toast stays** for:
+  - Undo (ADR 0025);
+  - an outcome that is not visible in place (a bulk change, Q3; a deletion that leaves the page);
+  - information (a requested confirmation);
+  - errors.
+- **Steps:**
+  - 4b2a-1, the ticket view;
+  - 4b2a-2, the administration lists and the settings forms, with an inline "Saved";
+  - 4b2b, an inline Copy;
+  - 4b2c, created tickets and the portal's resolution answer.
+
+### Consequences
+
+- Fewer toasts. A toast now means something the page does not show.
+- Every change still reaches a screen reader, through the focused control or the announcer of the page. QA of each step includes a screen-reader check.
+
+## Pros and cons of the other options
+
+- **2: keep the toasts.** Bad, because they duplicate what the page shows, and they were the only feedback where the focus was lost.
+- **3: no message anywhere.** Bad, because a screen-reader user would miss an outcome that moves no focus (WCAG 4.1.3 where the change happens away from the focus).
