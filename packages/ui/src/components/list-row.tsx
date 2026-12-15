@@ -1,25 +1,34 @@
+'use client';
+
 import { useRender } from '@base-ui/react/use-render';
+import { keepFocusInList } from '@trybun/ui/lib/keep-focus-in-list';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { cn } from '@trybun/ui/lib/utils';
 import { ChevronRightIcon } from 'lucide-react';
-import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import { useEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 
 /**
  * A list of records as cards, on the native `ul` and `li`, so a screen reader announces the list
  * and its length. `role="list"` keeps that in Safari with VoiceOver, which drops the list
  * semantics of a `ul` without bullets (Tailwind's Preflight, "Accessibility considerations"; Scott
  * O'Hara, "Lists and Safari"). The parts follow the `Item` of shadcn/ui (content, title,
- * description, actions).
+ * description, actions). A row removed while it holds the focus gives the focus to the same
+ * control of the next row, else of the row before, else to the heading of the list's section
+ * (`keepFocusInList`, #775).
  */
-function RowList({ className, ...props }: ComponentProps<'ul'>) {
-  return (
-    <ul
-      data-slot="row-list"
-      role="list"
-      className={cn('flex flex-col gap-2', className)}
-      {...props}
-    />
-  );
+function RowList({ className, ref, ...props }: ComponentProps<'ul'>) {
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => (list.current === null ? undefined : keepFocusInList(list.current)), []);
+  return useRender({
+    defaultTagName: 'ul',
+    ref: ref === undefined ? list : [ref, list],
+    props: {
+      'data-slot': 'row-list',
+      role: 'list',
+      className: cn('flex flex-col gap-2', className),
+      ...props,
+    },
+  });
 }
 
 /** The size of a row: UI text, or reading text in a roomier card. */

@@ -96,5 +96,9 @@ describe('OrganizationDetail of an archived organization', () => {
       response: new Response(null, { status: 200 }),
     });
     await waitFor(() => expect(unarchive.hasAttribute('data-pending')).toBe(false));
+    // The banner and its Unarchive leave: the focus goes to the organization's heading (#775).
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Acme' })),
+    );
   });
 });

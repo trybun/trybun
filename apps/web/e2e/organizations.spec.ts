@@ -65,6 +65,15 @@ test.describe('organizations of the Administrator', () => {
     await expect(
       organizations.domains.getByText(`shop.e2e-${stamp}.example.org`, { exact: true }),
     ).toBeVisible();
+    // A removed row gives the focus to the same control of another row, never to <body> (#775).
+    await page.getByRole('button', { name: `Remove shop.e2e-${stamp}.example.org` }).focus();
+    await page.keyboard.press('Enter');
+    await expect(
+      organizations.domains.getByText(`shop.e2e-${stamp}.example.org`, { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: `Remove e2e-${stamp}.example.org` }),
+    ).toBeFocused();
 
     await page.getByLabel('Project', { exact: true }).click();
     await page.getByRole('option', { name: /Customer portal/ }).click();
@@ -101,6 +110,8 @@ test.describe('organizations of the Administrator', () => {
       .getByRole('button', { name: 'Unarchive organization' })
       .click();
     await expect(organizations.archivedBanner).toBeHidden();
+    // The banner and its button have left: the focus is on the page's heading (#775).
+    await expect(organizations.heading).toBeFocused();
     // The Undo of archiving would be stale now: the toast of unarchiving closes it (ADR 0025).
     await expect(organizations.undo('Organization archived')).toHaveCount(0);
 

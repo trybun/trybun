@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Project } from '@trybun/contracts/projects';
 import { Announcer } from '@trybun/ui/components/announcer';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
@@ -103,4 +104,61 @@ describe('ProjectDangerZone', () => {
       await waitFor(() => expect(button.hasAttribute('data-pending')).toBe(false));
     },
   );
+
+  describe('unarchiving (#775)', () => {
+    const ARCHIVED: Project = {
+      ...PROJECT,
+      state: 'archived',
+      allowedActions: ['read', 'unarchive'],
+    };
+    const ACTIVE: Project = { ...PROJECT, version: 4, allowedActions: ['read', 'archive'] };
+
+    /** The Danger zone of the project the page holds; `show` renders the page's next read of it. */
+    function renderZone() {
+      const page: { show: (project: Project) => void } = { show: () => undefined };
+      function Page() {
+        const [project, setProject] = useState(ARCHIVED);
+        page.show = (next) => act(() => setProject(next));
+        return (
+          <>
+            <ProjectDangerZone project={project} />
+            <button type="button">Elsewhere</button>
+          </>
+        );
+      }
+      renderInApp(<Page />);
+      return page;
+    }
+
+    it('gives the focus to Archive when it takes the place of Unarchive', async () => {
+      fake.on('DELETE /api/v1/projects/{projectId}/archive', { data: ACTIVE });
+      const events = userEvent.setup();
+      const page = renderZone();
+
+      await events.click(screen.getByRole('button', { name: 'Unarchive project' }));
+      await waitFor(() =>
+        expect(fake.callsTo('DELETE /api/v1/projects/{projectId}/archive')).toHaveLength(1),
+      );
+      page.show(ACTIVE);
+
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole('button', { name: 'Archive project' }),
+        ),
+      );
+    });
+
+    it('leaves the focus where the person moved it meanwhile', async () => {
+      fake.on('DELETE /api/v1/projects/{projectId}/archive', { data: ACTIVE });
+      const events = userEvent.setup();
+      const page = renderZone();
+
+      await events.click(screen.getByRole('button', { name: 'Unarchive project' }));
+      await events.click(screen.getByRole('button', { name: 'Elsewhere' }));
+      page.show(ACTIVE);
+      await screen.findByRole('button', { name: 'Archive project' });
+
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }));
+    });
+  });
 });
