@@ -19,7 +19,7 @@ import { useAddTicketAttachments } from '../../attachments/mutations.js';
 import { LazyAttachmentDrafts } from '../../attachments/components/lazy-attachment-drafts.js';
 import { useAttachmentDrafts } from '../../attachments/use-attachment-drafts.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
-import { useIsTicketChanging, useUpdateTicket } from '../mutations.js';
+import { DroppedTicketChange, useUpdateTicket } from '../mutations.js';
 import { useUnsavedChanges } from '../../../lib/forms/use-unsaved-changes.js';
 import { LazyMarkdownEditor } from './lazy-markdown-editor.js';
 import { LazyRedactionDialog } from '../../comments/components/lazy-redaction-dialog.js';
@@ -137,7 +137,7 @@ function DescriptionForm({
 }) {
   const t = useTranslations('tickets');
   const errorMessage = useErrorMessage();
-  const updateTicket = useUpdateTicket();
+  const updateTicket = useUpdateTicket(ticket.id);
   const addAttachments = useAddTicketAttachments();
   const form = useForm<DescriptionValues>({
     resolver: zodResolver(descriptionFormSchema, FORM_ERROR_MAP),
@@ -170,6 +170,10 @@ function DescriptionForm({
       }
       onClose();
     } catch (error) {
+      if (error instanceof DroppedTicketChange) {
+        // A change before it was refused and has said so; the person can save again (#775).
+        return;
+      }
       form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
     } finally {
       setIsSaving(false);
@@ -177,7 +181,6 @@ function DescriptionForm({
   });
   const rootError = form.formState.errors.root;
   // A change of another field sends the version this save would send too (412).
-  const isChanging = useIsTicketChanging(ticket.id);
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
@@ -218,7 +221,7 @@ function DescriptionForm({
         <Button
           type="submit"
           className="w-full md:w-fit"
-          disabled={isChanging || attachments.isUploading}
+          disabled={attachments.isUploading}
           pending={isSaving}
           pendingMessage={t('view.saving')}
         >

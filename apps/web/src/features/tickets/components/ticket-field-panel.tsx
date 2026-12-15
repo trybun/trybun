@@ -10,7 +10,6 @@ import { DescriptionItem, DescriptionList } from '@trybun/ui/components/descript
 import { Section } from '@trybun/ui/components/section';
 import { Timestamp } from '@trybun/ui/components/timestamp';
 import { useTranslations } from 'next-intl';
-import { useIsTicketChanging } from '../mutations.js';
 import { AssigneeControl } from './assignee-control.js';
 import { FieldPicker } from './field-picker.js';
 import { PriorityBadge } from './priority-badge.js';
@@ -32,14 +31,13 @@ import { PersonName } from '../../users/components/person-name.js';
  * (`update_fields`) save on selection, then a toast offers **Undo**, which sends
  * the inverse change with the version the change returned (Q10) – except for a type that was not
  * set, which cannot be unset again. A field without its action in `allowedActions` is text; in an
- * archived project the API allows only `read`, so every field is. While a change of the ticket is
- * pending, every field waits for it (`useIsTicketChanging`): the next change needs its version.
+ * archived project the API allows only `read`, so every field is. No field waits for a pending
+ * change of the ticket: a change made meanwhile is queued behind it and sent with the version it
+ * returned (#775), so the focus stays on the field that was used.
  */
 export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
   const t = useTranslations('tickets');
   const change = useFieldChange(ticket);
-  // Any change of the ticket – also of the status or the assignee – holds every field (412).
-  const isChanging = useIsTicketChanging(ticket.id);
   const can = (action: TicketAction) => ticket.allowedActions.includes(action);
   const pending = change.isPending ? change.variables?.input : undefined;
   const type = pending?.type ?? ticket.type;
@@ -68,7 +66,6 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
                   })),
                 },
               ]}
-              disabled={isChanging}
               onValueChange={(value) => {
                 const next = ticketTypeSchema.parse(value);
                 change.apply(
@@ -99,7 +96,6 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
                   })),
                 },
               ]}
-              disabled={isChanging}
               onValueChange={(value) => {
                 const next = ticketPrioritySchema.parse(value);
                 change.apply(

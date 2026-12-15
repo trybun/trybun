@@ -20,7 +20,12 @@ import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP } from '../../../lib/errors/form-errors.js';
-import { type TicketVersion, useDecideSharing, useSetTicketVisibility } from '../mutations.js';
+import {
+  DroppedTicketChange,
+  type TicketVersion,
+  useDecideSharing,
+  useSetTicketVisibility,
+} from '../mutations.js';
 import { LazyMarkdownEditor } from './lazy-markdown-editor.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
 
@@ -58,8 +63,8 @@ export function ShareDialog({
 }) {
   const t = useTranslations('tickets.visibility');
   const errorMessage = useErrorMessage();
-  const decide = useDecideSharing();
-  const setVisibility = useSetTicketVisibility();
+  const decide = useDecideSharing(ticket.id);
+  const setVisibility = useSetTicketVisibility(ticket.id);
   const [error, setError] = useState<unknown>(null);
   const isPending = decide.isPending || setVisibility.isPending;
 
@@ -69,10 +74,14 @@ export function ShareDialog({
     try {
       // The ticket of the latest render: after a refused change, its version is the current one.
       await (approve
-        ? decide.mutateAsync({ ticket })
+        ? decide.mutateAsync({ ticket, input: {} })
         : setVisibility.mutateAsync({ ticket, input: { visibility: 'all_customers' } }));
       onDone();
     } catch (caught) {
+      if (caught instanceof DroppedTicketChange) {
+        // A change before it was refused and has said so; the person can save again (#775).
+        return;
+      }
       setError(caught);
     }
   };
@@ -128,7 +137,7 @@ export function RefuseSharingDialog({
 }) {
   const t = useTranslations('tickets.visibility');
   const errorMessage = useErrorMessage();
-  const decide = useDecideSharing();
+  const decide = useDecideSharing(ticket.id);
   const form = useForm<RefuseValues>({
     resolver: zodResolver(refuseSchema, FORM_ERROR_MAP),
     defaultValues: { reason: '' },
@@ -136,9 +145,12 @@ export function RefuseSharingDialog({
 
   const submit = form.handleSubmit(async ({ reason }) => {
     try {
-      await decide.mutateAsync({ ticket, reason });
+      await decide.mutateAsync({ ticket, input: { reason } });
       onDone();
     } catch (error) {
+      if (error instanceof DroppedTicketChange) {
+        return;
+      }
       form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
     }
   });

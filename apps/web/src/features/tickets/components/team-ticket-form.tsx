@@ -419,7 +419,6 @@ function AssigneeField({
               projectId={project.id}
               me={me}
               selected={{ value: assigneeId, label }}
-              disabled={false}
               headingLevel={2}
               ref={field.ref}
               aria-describedby={fieldState.invalid ? errorId : undefined}

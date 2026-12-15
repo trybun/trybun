@@ -1,6 +1,6 @@
 'use client';
 
-import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import type {
   BulkTicketChange,
   ChangeTicketStatusDto,
@@ -15,6 +15,13 @@ import { dataOf } from '../../lib/api-client/api-client.js';
 import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
 import { timelineQueryOptions } from '../comments/queries.js';
 import { ticketQueryOptions } from './queries.js';
+import {
+  createTicketChangeChain,
+  isDroppedAfterRefusal,
+  recordOwnChange,
+  type TicketChangeChain,
+  versionToSend,
+} from './ticket-change-chain.js';
 
 /** Invalidates every query of the tickets: the lists and the details. */
 function useInvalidateTickets() {
@@ -33,19 +40,80 @@ export type TicketVersion = Pick<Ticket, 'id' | 'identifier' | 'version'>;
 /** The mutation key of every change of a ticket with `If-Match`: its fields and its status. */
 const TICKET_CHANGE_KEY = ['tickets', 'change'] as const;
 
+/** The chains of the own changes of each ticket, per query client (one per tab, one per test). */
+const chains = new WeakMap<QueryClient, Map<string, TicketChangeChain>>();
+
+function chainOf(queryClient: QueryClient, ticketId: string): TicketChangeChain {
+  let byTicket = chains.get(queryClient);
+  if (byTicket === undefined) {
+    byTicket = new Map();
+    chains.set(queryClient, byTicket);
+  }
+  let chain = byTicket.get(ticketId);
+  if (chain === undefined) {
+    chain = createTicketChangeChain();
+    byTicket.set(ticketId, chain);
+  }
+  return chain;
+}
+
+/** How many changes of the ticket had been refused when a change was queued, by its variables. */
+const refusalsWhenQueued = new WeakMap<object, number>();
+
 /**
- * Whether a change of the ticket is pending. Each change sends the version the person has seen, so
- * a second one sent before the first returns would be refused with `412` against the person's own
- * change: the controls of the ticket wait for it.
+ * The rejection of a change that was queued behind a refused one and never sent (#775). The
+ * refused change shows its message and the ticket is read again, so this one says nothing.
  */
-export function useIsTicketChanging(ticketId: string): boolean {
-  return (
-    useIsMutating({
-      mutationKey: TICKET_CHANGE_KEY,
-      predicate: ({ state }) =>
-        (state.variables as { ticket: TicketVersion } | undefined)?.ticket.id === ticketId,
-    }) > 0
-  );
+export class DroppedTicketChange extends Error {
+  constructor() {
+    super('A change queued behind a refused change of the ticket was not sent');
+    this.name = 'DroppedTicketChange';
+  }
+}
+
+/** A change of a ticket: the ticket as the person saw it, and what changes. */
+export interface TicketChange<TInput> {
+  ticket: TicketVersion;
+  input: TInput;
+}
+
+/**
+ * A change of a ticket with `If-Match` (#775). No field waits for another change: the changes of
+ * one ticket run one after another (the mutation `scope` of the ticket), each sent with the
+ * version the person saw, carried forward through the own changes that ended before it
+ * (`versionToSend`). A refused change drops the changes queued behind it (`DroppedTicketChange`).
+ */
+function useTicketChange<TInput>(
+  ticketId: string,
+  send: (ticket: TicketVersion, input: TInput) => Promise<TicketResponse>,
+) {
+  const queryClient = useQueryClient();
+  const { onSuccess, onError } = useTicketChangeCallbacks();
+  return useMutation({
+    mutationKey: TICKET_CHANGE_KEY,
+    scope: { id: `tickets.change.${ticketId}` },
+    onMutate: (variables: TicketChange<TInput>) => {
+      refusalsWhenQueued.set(variables, chainOf(queryClient, ticketId).refusals);
+    },
+    mutationFn: async (variables: TicketChange<TInput>) => {
+      const chain = chainOf(queryClient, ticketId);
+      if (isDroppedAfterRefusal(chain, refusalsWhenQueued.get(variables) ?? chain.refusals)) {
+        throw new DroppedTicketChange();
+      }
+      const version = versionToSend(chain, variables.ticket.version);
+      const updated = await send({ ...variables.ticket, version }, variables.input);
+      recordOwnChange(chain, version, updated.version);
+      return updated;
+    },
+    onSuccess,
+    onError: (error: unknown, variables: TicketChange<TInput>) => {
+      if (error instanceof DroppedTicketChange) {
+        return;
+      }
+      chainOf(queryClient, ticketId).refusals += 1;
+      onError(error, variables);
+    },
+  });
 }
 
 /**
@@ -85,19 +153,16 @@ function useTicketChangeCallbacks() {
  * Changes the title, the description, the type, the priority or the assignee of a ticket (§3.2)
  * with `If-Match`. The view sends the inverse change with the returned version as Undo (Q10).
  */
-export function useUpdateTicket() {
-  return useMutation({
-    mutationKey: TICKET_CHANGE_KEY,
-    mutationFn: ({ ticket, input }: { ticket: TicketVersion; input: UpdateTicketDto }) =>
-      dataOf(
-        browserApiClient.PATCH('/api/v1/tickets/{ticketId}', {
-          params: { path: { ticketId: ticket.id } },
-          headers: ifMatch(ticket),
-          body: input,
-        }),
-      ),
-    ...useTicketChangeCallbacks(),
-  });
+export function useUpdateTicket(ticketId: string) {
+  return useTicketChange(ticketId, (ticket, input: UpdateTicketDto) =>
+    dataOf(
+      browserApiClient.PATCH('/api/v1/tickets/{ticketId}', {
+        params: { path: { ticketId: ticket.id } },
+        headers: ifMatch(ticket),
+        body: input,
+      }),
+    ),
+  );
 }
 
 /**
@@ -118,19 +183,16 @@ export function useCreateTicket() {
  * or the original of a duplicate. A requested `done` may come back as a wait for the requester's
  * confirmation (S1-06); the view reads the status of the response.
  */
-export function useChangeTicketStatus() {
-  return useMutation({
-    mutationKey: TICKET_CHANGE_KEY,
-    mutationFn: ({ ticket, input }: { ticket: TicketVersion; input: ChangeTicketStatusDto }) =>
-      dataOf(
-        browserApiClient.PUT('/api/v1/tickets/{ticketId}/status', {
-          params: { path: { ticketId: ticket.id } },
-          headers: ifMatch(ticket),
-          body: input,
-        }),
-      ),
-    ...useTicketChangeCallbacks(),
-  });
+export function useChangeTicketStatus(ticketId: string) {
+  return useTicketChange(ticketId, (ticket, input: ChangeTicketStatusDto) =>
+    dataOf(
+      browserApiClient.PUT('/api/v1/tickets/{ticketId}/status', {
+        params: { path: { ticketId: ticket.id } },
+        headers: ifMatch(ticket),
+        body: input,
+      }),
+    ),
+  );
 }
 
 /**
@@ -163,43 +225,37 @@ export function useConfirmResolution() {
  * Changes the visibility of a ticket (§5.3) with `If-Match`: for the requester, `all_customers`
  * requests sharing and `only_me` or `my_organization` withdraws a pending request (S1-11).
  */
-export function useSetTicketVisibility() {
-  return useMutation({
-    mutationKey: TICKET_CHANGE_KEY,
-    mutationFn: ({ ticket, input }: { ticket: TicketVersion; input: SetTicketVisibilityDto }) =>
-      dataOf(
-        browserApiClient.PUT('/api/v1/tickets/{ticketId}/visibility', {
-          params: { path: { ticketId: ticket.id } },
-          headers: ifMatch(ticket),
-          body: input,
-        }),
-      ),
-    ...useTicketChangeCallbacks(),
-  });
+export function useSetTicketVisibility(ticketId: string) {
+  return useTicketChange(ticketId, (ticket, input: SetTicketVisibilityDto) =>
+    dataOf(
+      browserApiClient.PUT('/api/v1/tickets/{ticketId}/visibility', {
+        params: { path: { ticketId: ticket.id } },
+        headers: ifMatch(ticket),
+        body: input,
+      }),
+    ),
+  );
 }
 
 /**
  * Decides a pending sharing request (§5.2) with `If-Match`: shares the ticket with all customers,
  * or refuses with the required reason. A colleague who decided first answers `409`.
  */
-export function useDecideSharing() {
-  return useMutation({
-    mutationKey: TICKET_CHANGE_KEY,
-    mutationFn: ({ ticket, reason }: { ticket: TicketVersion; reason?: string }) =>
-      dataOf(
-        reason === undefined
-          ? browserApiClient.POST('/api/v1/tickets/{ticketId}/sharing/approve', {
-              params: { path: { ticketId: ticket.id } },
-              headers: ifMatch(ticket),
-            })
-          : browserApiClient.POST('/api/v1/tickets/{ticketId}/sharing/reject', {
-              params: { path: { ticketId: ticket.id } },
-              headers: ifMatch(ticket),
-              body: { reason },
-            }),
-      ),
-    ...useTicketChangeCallbacks(),
-  });
+export function useDecideSharing(ticketId: string) {
+  return useTicketChange(ticketId, (ticket, { reason }: { reason?: string }) =>
+    dataOf(
+      reason === undefined
+        ? browserApiClient.POST('/api/v1/tickets/{ticketId}/sharing/approve', {
+            params: { path: { ticketId: ticket.id } },
+            headers: ifMatch(ticket),
+          })
+        : browserApiClient.POST('/api/v1/tickets/{ticketId}/sharing/reject', {
+            params: { path: { ticketId: ticket.id } },
+            headers: ifMatch(ticket),
+            body: { reason },
+          }),
+    ),
+  );
 }
 
 /**

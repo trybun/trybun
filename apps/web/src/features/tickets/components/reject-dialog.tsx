@@ -19,7 +19,7 @@ import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP } from '../../../lib/errors/form-errors.js';
-import { useChangeTicketStatus } from '../mutations.js';
+import { DroppedTicketChange, useChangeTicketStatus } from '../mutations.js';
 import { LazyMarkdownEditor } from './lazy-markdown-editor.js';
 
 const rejectSchema = z.object({ rejectionReason: ticketRejectionReasonSchema });
@@ -43,7 +43,7 @@ export function RejectDialog({
 }) {
   const t = useTranslations('tickets.status');
   const errorMessage = useErrorMessage();
-  const changeStatus = useChangeTicketStatus();
+  const changeStatus = useChangeTicketStatus(ticket.id);
   const form = useForm<RejectValues>({
     resolver: zodResolver(rejectSchema, FORM_ERROR_MAP),
     defaultValues: { rejectionReason: '' },
@@ -55,6 +55,10 @@ export function RejectDialog({
       await changeStatus.mutateAsync({ ticket, input: { status: 'rejected', rejectionReason } });
       onDone();
     } catch (error) {
+      if (error instanceof DroppedTicketChange) {
+        // A change before it was refused and has said so; the person can save again (#775).
+        return;
+      }
       form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
     }
   });

@@ -10,13 +10,13 @@ import {
 import { toast, undoToast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { useChangeTicketStatus, useIsTicketChanging } from '../mutations.js';
+import { useChangeTicketStatus } from '../mutations.js';
 import type { PickerGroup } from './field-sheet.js';
 import { FieldPicker } from './field-picker.js';
 import { LazyDuplicateDialog } from './lazy-duplicate-dialog.js';
 import { LazyRejectDialog } from './lazy-reject-dialog.js';
 import { StatusBadge } from './status-badge.js';
+import { useShowTicketChangeError } from './use-ticket-change-error.js';
 
 /** The internal statuses by kind (§4.1), in the order of the main flow. */
 export const STATUS_KINDS = [
@@ -63,11 +63,9 @@ export function hasStatusUndo(
  */
 export function StatusControl({ ticket }: { ticket: Ticket }) {
   const t = useTranslations('tickets');
-  const errorMessage = useErrorMessage();
-  const changeStatus = useChangeTicketStatus();
-  const isChanging = useIsTicketChanging(ticket.id);
+  const changeStatus = useChangeTicketStatus(ticket.id);
   const [dialog, setDialog] = useState<DialogStatus | null>(null);
-  const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
+  const showError = useShowTicketChangeError();
   const waitingReason = ticket.waitingReason !== null && (
     <span className="block text-muted-foreground">
       {t(`waitingReasons.${ticket.waitingReason}`)}
@@ -117,10 +115,9 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
       setDialog(status);
       return;
     }
-    changeStatus.mutate(
-      { ticket, input: { status } },
-      { onSuccess: (updated) => announce(updated, status), onError: showError },
-    );
+    void changeStatus
+      .mutateAsync({ ticket, input: { status } })
+      .then((updated) => announce(updated, status), showError);
   };
 
   const groups: PickerGroup[] = STATUS_KINDS.map(({ kind, statuses }) => ({
@@ -147,7 +144,6 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
         value={shown}
         placeholder={t(`statuses.${ticket.status}`)}
         groups={groups}
-        disabled={isChanging}
         onValueChange={choose}
       />
       {waitingReason}

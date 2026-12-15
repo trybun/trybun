@@ -10,11 +10,11 @@ import { Button } from '@trybun/ui/components/button';
 import { toast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { useIsTicketChanging, useSetTicketVisibility } from '../mutations.js';
+import { useSetTicketVisibility } from '../mutations.js';
 import { ticketVisibilityOptions } from '../visibility.js';
 import { FieldPicker } from './field-picker.js';
 import { LazyRefuseSharingDialog, LazyShareDialog } from './lazy-sharing-dialogs.js';
+import { useShowTicketChangeError } from './use-ticket-change-error.js';
 
 type SharingDialog = 'share' | 'approve' | 'refuse';
 
@@ -29,9 +29,8 @@ type SharingDialog = 'share' | 'approve' | 'refuse';
  */
 export function VisibilityControl({ ticket }: { ticket: Ticket }) {
   const t = useTranslations('tickets');
-  const errorMessage = useErrorMessage();
-  const setVisibility = useSetTicketVisibility();
-  const isChanging = useIsTicketChanging(ticket.id);
+  const setVisibility = useSetTicketVisibility(ticket.id);
+  const showError = useShowTicketChangeError();
   const [dialog, setDialog] = useState<SharingDialog | null>(null);
   const options = ticketVisibilityOptions(ticket);
   const can = (action: Ticket['allowedActions'][number]) => ticket.allowedActions.includes(action);
@@ -42,23 +41,20 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
 
   const choose = (value: string) => {
     const visibility: TicketVisibility = ticketVisibilitySchema.parse(value);
-    if (visibility === ticket.visibility) {
+    if (visibility === shown) {
       return;
     }
     if (visibility === 'all_customers') {
       setDialog('share');
       return;
     }
-    setVisibility.mutate(
-      { ticket, input: { visibility } },
-      {
-        onSuccess: () =>
-          toast.add({
-            title: t('visibility.changed', { visibility: t(`visibilities.${visibility}`) }),
-            type: 'success',
-          }),
-        onError: (error) => toast.add({ title: errorMessage(error), type: 'error' }),
-      },
+    void setVisibility.mutateAsync({ ticket, input: { visibility } }).then(
+      () =>
+        toast.add({
+          title: t('visibility.changed', { visibility: t(`visibilities.${visibility}`) }),
+          type: 'success',
+        }),
+      showError,
     );
   };
   const close = () => setDialog(null);
@@ -83,7 +79,6 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
               })),
             },
           ]}
-          disabled={isChanging}
           onValueChange={choose}
         />
       ) : (
@@ -95,17 +90,12 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
           {(can('approve_sharing') || can('reject_sharing')) && (
             <div className="flex flex-wrap gap-2">
               {can('approve_sharing') && (
-                <Button size="sm" disabled={isChanging} onClick={() => setDialog('approve')}>
+                <Button size="sm" onClick={() => setDialog('approve')}>
                   {t('visibility.share')}
                 </Button>
               )}
               {can('reject_sharing') && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={isChanging}
-                  onClick={() => setDialog('refuse')}
-                >
+                <Button size="sm" variant="outline" onClick={() => setDialog('refuse')}>
                   {t('visibility.refuse')}
                 </Button>
               )}

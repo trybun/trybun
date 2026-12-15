@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
-import { useIsTicketChanging, useUpdateTicket } from '../mutations.js';
+import { DroppedTicketChange, useUpdateTicket } from '../mutations.js';
 
 const titleFormSchema = z.object({ title: ticketTitleSchema });
 type TitleValues = z.infer<typeof titleFormSchema>;
@@ -75,9 +75,8 @@ export function TicketTitle({ ticket }: { ticket: TicketResponse }) {
 function TitleForm({ ticket, onClose }: { ticket: TicketResponse; onClose: () => void }) {
   const t = useTranslations('tickets');
   const errorMessage = useErrorMessage();
-  const updateTicket = useUpdateTicket();
+  const updateTicket = useUpdateTicket(ticket.id);
   // Its own change or one of another field: either sends the version this one would send (412).
-  const isChanging = useIsTicketChanging(ticket.id);
   const input = useRef<HTMLInputElement>(null);
   const form = useForm<TitleValues>({
     resolver: zodResolver(titleFormSchema, FORM_ERROR_MAP),
@@ -99,6 +98,10 @@ function TitleForm({ ticket, onClose }: { ticket: TicketResponse; onClose: () =>
       await updateTicket.mutateAsync({ ticket, input: { title } });
       onClose();
     } catch (error) {
+      if (error instanceof DroppedTicketChange) {
+        // A change before it was refused and has said so; the person can save again (#775).
+        return;
+      }
       // The messages of the form hold error codes, translated where they are shown.
       const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
       const titleError = fieldErrors.find(({ field }) => field === 'title');
@@ -156,7 +159,6 @@ function TitleForm({ ticket, onClose }: { ticket: TicketResponse; onClose: () =>
         <Button
           type="submit"
           className="flex-1 md:flex-none"
-          disabled={isChanging}
           pending={updateTicket.isPending}
           pendingMessage={t('view.saving')}
         >
