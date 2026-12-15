@@ -1,8 +1,8 @@
 # 0026 – The changes of a ticket are queued, and no field waits
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-15
-- Deciders: the maintainer (`@dtk7c2`), who chose option 1 and its plan on 2026-12-15 ([decisions on #775](https://github.com/trybun/trybun/issues/775), on the research posted there)
+- Deciders: the maintainer (`@dtk7c2`), who chose option 1 and its plan on 2026-12-15 ([decisions on #775](https://github.com/trybun/trybun/issues/775), on the research posted there), and accepted this record after the QA of #777 on 2026-12-15
 - Specification: [§17.2](../spec/17-conventions.md), [§18.5](../spec/18-code-patterns.md#185-web-application)
 - Issues: #775 (case 1), #719 (step 4b2, which depends on it)
 
