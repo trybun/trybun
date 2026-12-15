@@ -209,4 +209,30 @@ describe('keepFocusInList (#775)', () => {
 
     expect(document.activeElement).toBe(button('Edit Ola'));
   });
+
+  it('gives the focus to the page heading when the list has no section heading', async () => {
+    const main = document.createElement('main');
+    const title = document.createElement('h1');
+    title.textContent = 'Tickets';
+    const list = document.createElement('tbody');
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    const link = document.createElement('a');
+    link.href = '/tickets/ERP-1';
+    link.textContent = 'ERP-1';
+    cell.append(link);
+    row.append(cell);
+    list.append(row);
+    const table = document.createElement('table');
+    table.append(list);
+    main.append(title, table);
+    document.body.append(main);
+    keepFocusInList(list);
+    link.focus();
+
+    row.remove();
+    await settle();
+
+    expect(document.activeElement).toBe(title);
+  });
 });

@@ -1,5 +1,7 @@
 'use client';
 
+import { useRender } from '@base-ui/react/use-render';
+import { useKeepFocusInList } from '@trybun/ui/hooks/use-keep-focus-in-list';
 import { cn } from '@trybun/ui/lib/utils';
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react';
 import {
@@ -113,14 +115,22 @@ function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
 // row whose labels wrap grows with them and nothing is clipped (WCAG 1.4.12). The selector of the
 // body outranks a class on a row, so a table that needs other rows overrides it on `TableBody`
 // (`[&>tr]:h-auto`), not on a `TableRow`.
-function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
-  return (
-    <tbody
-      data-slot="table-body"
-      className={cn('[&_tr:last-child]:border-0 [&>tr]:h-row', className)}
-      {...props}
-    />
-  );
+/**
+ * The rows of a table. A row removed while it holds the focus gives the focus to the same control
+ * of the next row, else of the row before, else to the heading (`keepFocusInList`, §18.5, #775).
+ */
+function TableBody({ className, ref, ...props }: ComponentProps<'tbody'>) {
+  const body = useRef<HTMLTableSectionElement>(null);
+  useKeepFocusInList(body);
+  return useRender({
+    defaultTagName: 'tbody',
+    ref: ref === undefined ? body : [ref, body],
+    props: {
+      'data-slot': 'table-body',
+      className: cn('[&_tr:last-child]:border-0 [&>tr]:h-row', className),
+      ...props,
+    },
+  });
 }
 
 function TableFooter({ className, ...props }: ComponentProps<'tfoot'>) {

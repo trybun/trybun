@@ -30,12 +30,16 @@ export function isFocusLost(): boolean {
 }
 
 /**
- * The heading that names the section of `list` (`aria-labelledby` of its `section`, as `Section`
- * of `@trybun/ui` renders it): where the focus goes when the list has no row left.
+ * Where the focus goes when the list has no row left: the heading that names the section of `list`
+ * (`aria-labelledby` of its `section`, as `Section` of `@trybun/ui` renders it), else the heading
+ * of the page (a list that is the page's content, such as the tickets).
  */
 function headingOf(list: HTMLElement): HTMLElement | null {
   const id = list.closest('section[aria-labelledby]')?.getAttribute('aria-labelledby');
-  return id === undefined || id === null ? null : document.getElementById(id);
+  const sectionHeading = id === undefined || id === null ? null : document.getElementById(id);
+  return (
+    sectionHeading ?? document.querySelector<HTMLElement>('main h1') ?? document.querySelector('h1')
+  );
 }
 
 /**

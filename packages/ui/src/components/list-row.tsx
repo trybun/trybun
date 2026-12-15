@@ -1,11 +1,11 @@
 'use client';
 
 import { useRender } from '@base-ui/react/use-render';
-import { keepFocusInList } from '@trybun/ui/lib/keep-focus-in-list';
+import { useKeepFocusInList } from '@trybun/ui/hooks/use-keep-focus-in-list';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { cn } from '@trybun/ui/lib/utils';
 import { ChevronRightIcon } from 'lucide-react';
-import { useEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 
 /**
  * A list of records as cards, on the native `ul` and `li`, so a screen reader announces the list
@@ -18,7 +18,7 @@ import { useEffect, useRef, type ComponentProps, type ReactElement, type ReactNo
  */
 function RowList({ className, ref, ...props }: ComponentProps<'ul'>) {
   const list = useRef<HTMLUListElement>(null);
-  useEffect(() => (list.current === null ? undefined : keepFocusInList(list.current)), []);
+  useKeepFocusInList(list);
   return useRender({
     defaultTagName: 'ul',
     ref: ref === undefined ? list : [ref, list],
