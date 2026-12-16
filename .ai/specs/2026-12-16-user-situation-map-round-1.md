@@ -2,7 +2,7 @@
 
 |  |  |
 |---|---|
-| Status | `draft` |
+| Status | `approved` |
 | Created | 2026-12-16 |
 | Plan task | [`S1-22`](../../docs/plan/implementation-plan.md#stage-1--mvp) (migration to the situation map, round 1) |
 | System specification sections | §2.2, §7.4, §8.2, §8.6, §13.3, §14, §18.2, §18.5, §18.9 |
@@ -296,3 +296,4 @@ The places are on `origin/main` at cc5d9c85. #781 will move some lines of the fi
 - 2026-12-16 – Questions 7–12 checked by a second search (research note §11) and accepted by the maintainer: `aria-disabled` for the controls next to a pending action, the stale Undo ended in `MutationCache.onSuccess` scoped by `meta`, no toast timed, the focus on the arrival banner, the Kanban drop as A2 with its reason, and the extra regions through `announce()` of their visible text while the focus is in their place.
 - 2026-12-16 – Second review (afaa81e6) addressed: ADR 0030 carries questions 8 and 11; the language of the account menu fails as A8, a recorded exception within D; Grant of the Administrator role in A2; §8.2 and the Kanban item moved to PR 1; criteria for the refinements; live regions left to round 2 named. Questions 13–17 accepted by the maintainer: one toast at a time, a status said for the person's own action and its later results, upload failures in rows (§13.3), `Alert` without a live role, a drag library that says nothing of its own (§14).
 - 2026-12-16 – Third review (ca65dcf4) addressed: S1-14 requires S1-22 PR 1 and names the shared translation entry; the drop said with `announceChange()` and the other drag announcements with `announce()`; the combobox status regions left to round 2; the full research reports in the research note (Appendices A and B); the focus after a toast, the section lists, the item numbering, criteria and user-documentation paths aligned.
+- 2026-12-16 – Approved by the maintainer (merge at their word in the session): status `approved`.
