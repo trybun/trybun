@@ -57,7 +57,7 @@ The research, with quotes, URLs and the full 37-item migration list, is summaris
 | A7. A notice replaces the control (the resolution answer, setup) | the notice, which takes the focus | at the control | pending `Button` |
 | A8. A failure with no place (an Undo, the account menu) | – | an error toast that is **not timed** | – |
 
-- **Toasts are left only for Undo and for A8.**
+- **Toasts are left only for Undo and for A8.** One recorded exception: the result of a bulk change keeps its toast, as the bar that made it leaves with the selection (open question 1).
 - **Every confirmation dialog stays open on a failure**, with its error inside: a slot of `ConfirmDialog` that takes the focus.
 - **Pending is never `disabled`** (§18.5). The bulk pickers and the Hide events switch follow it.
 - **One API says a change shown in place:** `announceChange()`. It also ends a stale Undo toast (ADR 0025). The raw `announce()` calls of the ticket view use it.
@@ -154,14 +154,14 @@ Six pull requests, each with its places from the migration list. Each updates it
 
 ## Open questions
 
-The research found no source that settles these. Each answer is our own reasoning, proposed for approval.
+The research found no source that settles these; each answer rests on own reasoning. The maintainer accepted all six proposed answers (2026-12-16, question dialog).
 
-1. **The bulk change result.** Decision Q3 of #719 kept a toast, because the bar leaves with the selection. Under A the result does not show, but the control that made it leaves. — **Proposed answer:** the toast stays as a recorded exception: the place is gone, and that is a property of the place. Its count and its note on the requester's confirmation are said once.
-2. **The pending state of a choice that saves on selection:** a spinner on the trigger only after about 1 s (NN/g's 1-second limit). — **Proposed answer:** yes.
-3. **Focus after an inline add** (domain, organization member). Heydon: stay in the form; Primer: the new item. — **Proposed answer:** stay in the form, because adding several in a row is the common task. The new row is said with `announceChange()`.
-4. **The wording after Undo:** "… restored" (e.g. "Domain acme.com restored"). — **Proposed answer:** yes, one catalogue pattern.
-5. **Errors in the one polite live region**, rather than a polite and an assertive region (Soueidan). — **Proposed answer:** polite only; an error in a form or dialog takes the focus, which is announced anyway.
-6. **Unarchive** in the banner for both records. Today the organization has it in its banner, the project in the Danger zone. — **Proposed answer:** in the banner for both, as the place where the read-only state shows.
+1. **The bulk change result.** Decision Q3 of #719 kept a toast, because the bar leaves with the selection. Under A the result does not show, but the control that made it leaves. — **Answer (maintainer, accepted):** the toast stays as a recorded exception: the place is gone, and that is a property of the place. Its count and its note on the requester's confirmation are said once.
+2. **The pending state of a choice that saves on selection:** a spinner on the trigger only after about 1 s (NN/g's 1-second limit). — **Answer (maintainer, accepted):** yes.
+3. **Focus after an inline add** (domain, organization member). Heydon: stay in the form; Primer: the new item. — **Answer (maintainer, accepted):** stay in the form, because adding several in a row is the common task. The new row is said with `announceChange()`.
+4. **The wording after Undo:** "… restored" (e.g. "Domain acme.com restored"). — **Answer (maintainer, accepted):** yes, one catalogue pattern.
+5. **Errors in the one polite live region**, rather than a polite and an assertive region (Soueidan). — **Answer (maintainer, accepted):** polite only; an error in a form or dialog takes the focus, which is announced anyway.
+6. **Unarchive** in the banner for both records. Today the organization has it in its banner, the project in the Danger zone. — **Answer (maintainer, accepted):** in the banner for both, as the place where the read-only state shows.
 
 ## Acceptance criteria
 
@@ -176,3 +176,4 @@ The research found no source that settles these. Each answer is our own reasonin
 ## Changelog
 
 - 2026-12-16 – Created as a draft from the decisions of round 1 on #783 (A, B, C and D-B accepted by the maintainer); six open questions resting on own reasoning.
+- 2026-12-16 – The maintainer accepted the proposed answers to all six questions: the bulk toast as a recorded exception, the focus staying in an inline add form, Unarchive in the banner of both records, the spinner after about 1 s, "… restored" after Undo, and one polite live region for errors.
