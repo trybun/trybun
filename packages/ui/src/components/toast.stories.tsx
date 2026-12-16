@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState } from 'react';
 import { expect, screen, waitFor, within } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
+import { Announcer } from './announcer.js';
 import { Button } from './button.js';
 import {
   Dialog,
@@ -11,7 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from './dialog.js';
-import { createToastManager, toast, Toaster, undoToast } from './toast.js';
+import { announceChange, createToastManager, toast, Toaster, undoToast } from './toast.js';
 
 const TYPES = [
   { type: 'success', title: 'Ticket closed', description: 'TRY-42 was closed.' },
@@ -278,14 +279,18 @@ function UndoToastDemo() {
         >
           Archive project
         </Button>
+        <Button variant="outline" onClick={() => announceChange('Project unarchived')}>
+          Unarchive project
+        </Button>
         <Button
           variant="outline"
-          onClick={() => toast.add({ type: 'success', title: 'Project unarchived' })}
+          onClick={() => toast.add({ type: 'success', title: '20 tickets updated' })}
         >
-          Unarchive project
+          Change tickets
         </Button>
         <p>Undone: {undone}</p>
       </div>
+      <Announcer />
     </Toaster>
   );
 }
@@ -354,16 +359,34 @@ export const UndoPolish: Story = {
   },
 };
 
-// Any later toast closes the undo toast: Unarchive is another way back, after which Undo would be
-// stale (ADR 0025).
+// Any later toast closes the undo toast: one at a time (ADR 0025).
 export const UndoClosedByTheNextToast: Story = {
   render: () => <UndoToastDemo />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Archive project' }));
     await screen.findByText('Project archived');
-    await userEvent.click(canvas.getByRole('button', { name: 'Unarchive project' }));
-    await screen.findByText('Project unarchived');
+    await userEvent.click(canvas.getByRole('button', { name: 'Change tickets' }));
+    await screen.findByText('20 tickets updated');
     await waitFor(() => expect(screen.queryByText('Project archived')).not.toBeInTheDocument());
     await expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  },
+};
+
+// A change confirmed in place, without a toast (`announceChange`), closes the undo toast too:
+// Unarchive is another way back, after which Undo would be stale (ADR 0025, ADR 0027).
+export const UndoClosedByAChangeSaidInPlace: Story = {
+  render: () => <UndoToastDemo />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Archive project' }));
+    await screen.findByText('Project archived');
+    await userEvent.click(canvas.getByRole('button', { name: 'Unarchive project' }));
+    await waitFor(() => expect(screen.queryByText('Project archived')).not.toBeInTheDocument());
+    await expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    await expect(document.querySelector('[data-slot="announcer"]')).toHaveTextContent(
+      'Project unarchived',
+    );
+    await expect(
+      screen.queryByText('Project unarchived', { selector: '[data-slot="toast"] *' }),
+    ).toBeNull();
   },
 };

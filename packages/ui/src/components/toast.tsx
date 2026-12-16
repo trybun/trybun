@@ -4,6 +4,7 @@ import {
   Toast as ToastPrimitive,
   type ToastManager as BaseToastManager,
 } from '@base-ui/react/toast';
+import { announce } from '@trybun/ui/lib/announce';
 import { cn } from '@trybun/ui/lib/utils';
 
 import { Button } from '@trybun/ui/components/button';
@@ -145,6 +146,28 @@ function undoToast({ title, description, onUndo }: UndoToastOptions): string {
     data: { undo: true } satisfies UndoToastData,
     actionProps: { onClick: onUndo },
   });
+}
+
+/**
+ * Ends the undo toast of `toast`, as a new toast would: a change confirmed in place, without a
+ * toast (ADR 0027), comes after the change that Undo would reverse, and its Undo would be stale –
+ * Unarchive in a banner after Archive (ADR 0025).
+ */
+function closeUndoToast(): void {
+  const undoToastId = queues.get(toast)?.undoToastId;
+  if (undoToastId !== undefined) {
+    toast.close(undoToastId);
+  }
+}
+
+/**
+ * Confirms a change that the page shows in place – a row added or removed, a record unarchived –
+ * without a toast: it ends the undo toast, as the toast it replaces did, and says `message`
+ * through the announcer of the page (`announce()`, §18.5, ADR 0027).
+ */
+function announceChange(message: string): void {
+  closeUndoToast();
+  announce(message);
 }
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
@@ -393,6 +416,8 @@ const useToastManager = ToastPrimitive.useToastManager;
 
 export {
   Toaster,
+  announceChange,
+  closeUndoToast,
   Toast,
   ToastAction,
   ToastClose,
