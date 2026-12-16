@@ -89,7 +89,7 @@ export function ProjectSettings({
           ))}
         </TabsList>
         <TabsContent value="general" className="flex flex-col gap-8 pt-4">
-          <ProjectGeneralForm key={project.version} project={project} />
+          <ProjectGeneralForm key={project.id} project={project} />
           {canSeeOrganizations && <ProjectOrganizations projectId={project.id} />}
         </TabsContent>
         {tabs.includes('members') && (

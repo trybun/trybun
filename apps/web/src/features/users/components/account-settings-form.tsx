@@ -100,10 +100,21 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
 
   const submit = form.handleSubmit(async (values) => {
     const previousTimeZone = user?.timeZone ?? null;
+    // Unchanged settings, in the language the page shows, are saved already: they are confirmed
+    // without a request.
+    if (
+      user !== undefined &&
+      values.language === user.language &&
+      values.language === locale &&
+      values.timeZone === previousTimeZone
+    ) {
+      markSaved(values);
+      return;
+    }
     clearSaved();
     try {
       await updateCurrentUser.mutateAsync(values);
-      markSaved();
+      markSaved(values);
       if (values.language !== locale) {
         startTransition(() => changeLanguage(values.language));
       }

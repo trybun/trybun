@@ -79,7 +79,7 @@ export function OrganizationDetail({ organizationId }: { organizationId: string 
           </AlertDescription>
         </Alert>
       )}
-      <OrganizationGeneralForm key={organization.version} organization={organization} />
+      <OrganizationGeneralForm key={organization.id} organization={organization} />
       <OrganizationDomains organization={organization} />
       <OrganizationProjects organization={organization} />
       <OrganizationMembers organization={organization} />

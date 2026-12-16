@@ -27,20 +27,23 @@ export function OrganizationGeneralForm({ organization }: { organization: Organi
   const canUpdate = organization.allowedActions.includes('update');
   const form = useForm<GeneralValues>({
     resolver: zodResolver(generalSchema, FORM_ERROR_MAP),
-    defaultValues: { name: organization.name },
+    // New values from the server – after a save, or another person's change – reach the form
+    // without replacing it, so its message and its focus stay; typed text is kept.
+    values: { name: organization.name },
+    resetOptions: { keepDirtyValues: true },
   });
   const { savedId, markSaved, clearSaved } = useSavedMessage(form);
 
   const submit = form.handleSubmit(async ({ name }) => {
     // An unchanged name is saved already: it is confirmed without a request.
     if (name === organization.name) {
-      markSaved();
+      markSaved({ name });
       return;
     }
     clearSaved();
     try {
       await updateOrganization.mutateAsync({ organization, input: { name } });
-      markSaved();
+      markSaved({ name });
     } catch (error) {
       // The messages of the form hold error codes, translated where they are shown.
       const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];

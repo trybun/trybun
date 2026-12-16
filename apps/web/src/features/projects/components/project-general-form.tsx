@@ -49,11 +49,14 @@ export function ProjectGeneralForm({ project }: { project: Project }) {
   const canUpdateSettings = project.allowedActions.includes('update_settings');
   const form = useForm<GeneralValues>({
     resolver: zodResolver(generalSchema, FORM_ERROR_MAP),
-    defaultValues: {
+    // New values from the server – after a save, or another person's change – reach the form
+    // without replacing it, so its message and its focus stay; typed text is kept.
+    values: {
       name: project.name,
       key: project.key,
       confirmResolution: project.confirmResolution,
     },
+    resetOptions: { keepDirtyValues: true },
   });
   const { savedId, markSaved, clearSaved } = useSavedMessage(form);
 
@@ -67,13 +70,13 @@ export function ProjectGeneralForm({ project }: { project: Project }) {
     };
     // Unchanged values are saved already: they are confirmed without a request.
     if (Object.keys(input).length === 0) {
-      markSaved();
+      markSaved(values);
       return;
     }
     clearSaved();
     try {
       await updateProject.mutateAsync({ project, input });
-      markSaved();
+      markSaved(values);
     } catch (error) {
       // The messages of the form hold error codes, translated where they are shown.
       const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
