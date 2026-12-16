@@ -21,8 +21,10 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
 const toastAdd = vi.hoisted(() => vi.fn());
 // An undo toast is recorded with the same calls, with its `onUndo`: its label and the rest of its
 // behaviour are tested with the real toaster (`undo-toast.spec.tsx`, the stories of the toast).
+const closeUndoToast = vi.hoisted(() => vi.fn());
 vi.mock('@trybun/ui/components/toast', () => ({
   toast: { add: toastAdd },
+  closeUndoToast,
   undoToast: (options: { title: string; onUndo: () => void }) => {
     toastAdd({ ...options, type: 'success' });
   },
@@ -95,6 +97,7 @@ afterEach(() => {
   cleanup();
   fake.reset();
   toastAdd.mockClear();
+  closeUndoToast.mockClear();
   push.mockClear();
   viewport.isTablet = true;
 });
@@ -178,6 +181,33 @@ describe('type and priority', () => {
       expect(screen.getByRole('combobox', { name: 'Type' }).textContent).toContain('Bug'),
     );
     expect(toastAdd).not.toHaveBeenCalled();
+  });
+
+  // A change without Undo still ends the Undo of an earlier change, as its toast did (ADR 0025):
+  // In progress, then Done, must not leave an Undo that reopens the ticket (review of #781). A
+  // change with Undo ends the earlier one before it adds its own toast.
+  it('ends the Undo of an earlier change with every later change', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse({ type: null }));
+    fake.on('PATCH /api/v1/tickets/{ticketId}', (init) => {
+      const { body } = init as { body: Partial<Ticket> };
+      const version = fake.callsTo('PATCH /api/v1/tickets/{ticketId}').length + 3;
+      return { data: ticketResponse({ ...body, version }) };
+    });
+    renderView();
+
+    await user.click(await screen.findByRole('combobox', { name: 'Type' }));
+    await user.click(await screen.findByRole('option', { name: 'Bug' }));
+    await waitFor(() => expect(closeUndoToast).toHaveBeenCalledOnce());
+    expect(toastAdd).not.toHaveBeenCalled();
+
+    await user.click(await screen.findByRole('combobox', { name: 'Priority' }));
+    await user.click(await screen.findByRole('option', { name: 'Critical' }));
+    await waitFor(() => expect(lastToast()?.title).toBe('Priority changed to Critical'));
+    expect(closeUndoToast).toHaveBeenCalledTimes(2);
+    expect(closeUndoToast.mock.invocationCallOrder[1]).toBeLessThan(
+      toastAdd.mock.invocationCallOrder[0]!,
+    );
   });
 
   it('opens the choices in a bottom sheet on phones (§18.6)', async () => {

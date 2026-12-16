@@ -9,6 +9,7 @@ import { notFoundResult } from '../../../../test/factories/not-found.factory.js'
 import { BROWSER_QUERY_CLIENT_CONFIG } from '../../../lib/query-client/query-client-config.js';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
 import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { findSavedMessage } from '../../../../test/dom/saved-message.js';
 
 vi.mock('client-only', () => ({}));
 vi.mock('next/link', () => ({ default: (props: ComponentProps<'a'>) => <a {...props} /> }));
@@ -18,8 +19,9 @@ const router = vi.hoisted(() => ({ refresh, push: vi.fn(), replace: vi.fn() }));
 vi.mock('next/navigation.js', () => ({ useRouter: () => router }));
 const GET = vi.hoisted(() => vi.fn());
 const DELETE = vi.hoisted(() => vi.fn());
+const PATCH = vi.hoisted(() => vi.fn());
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
-  browserApiClient: { GET, DELETE },
+  browserApiClient: { GET, DELETE, PATCH },
 }));
 
 const { OrganizationDetail } = await import('./organization-detail.js');
@@ -102,5 +104,63 @@ describe('OrganizationDetail of an archived organization', () => {
     );
     // The page shows the organization active, so the change is said, not a toast (§18.5).
     expect(announced()).toBe('Organization unarchived');
+  });
+});
+
+describe('OrganizationDetail, its name saved', () => {
+  // The save reads the organization again with its new version: the form stays, with "Saved" and
+  // the focus on Save, and takes the new values (review of #781, ADR 0027).
+  it('keeps the form with "Saved" and the focus across the refetch of the save', async () => {
+    let organization: Organization = {
+      id: '0199a3f0-0000-7000-8000-000000000020',
+      name: 'Acme',
+      state: 'active',
+      domains: [],
+      memberCount: 0,
+      version: 2,
+      createdAt: '2026-10-27T09:00:00.000Z',
+      updatedAt: '2026-10-27T09:00:00.000Z',
+      allowedActions: ['read', 'update'],
+      projects: [],
+      hasTickets: false,
+    };
+    GET.mockImplementation((path: string) =>
+      Promise.resolve({
+        data:
+          path === '/api/v1/organizations/{organizationId}'
+            ? organization
+            : { items: [], nextCursor: null },
+        response: new Response(null, { status: 200 }),
+      }),
+    );
+    PATCH.mockImplementation(() => {
+      organization = { ...organization, name: 'Acme Ltd', version: 3 };
+      return Promise.resolve({
+        data: organization,
+        response: new Response(null, { status: 200 }),
+      });
+    });
+    const events = userEvent.setup();
+    render(
+      <TestIntlProvider locale="en">
+        <QueryClientProvider client={new QueryClient(BROWSER_QUERY_CLIENT_CONFIG)}>
+          <OrganizationDetail organizationId={organization.id} />
+        </QueryClientProvider>
+      </TestIntlProvider>,
+    );
+    renderAnnouncer();
+    const name = await screen.findByRole('textbox', { name: 'Name' });
+
+    await events.type(name, ' Ltd');
+    const save = screen.getByRole('button', { name: 'Save' });
+    await events.click(save);
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Acme Ltd'),
+    );
+    expect(await findSavedMessage()).toBeDefined();
+    expect(announced()).toBe('Saved');
+    expect(document.activeElement).toBe(save);
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBe(name);
   });
 });

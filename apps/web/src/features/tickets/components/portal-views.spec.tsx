@@ -34,7 +34,10 @@ vi.mock('next/navigation.js', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 const toastAdd = vi.hoisted(() => vi.fn());
-vi.mock('@trybun/ui/components/toast', () => ({ toast: { add: toastAdd } }));
+vi.mock('@trybun/ui/components/toast', () => ({
+  toast: { add: toastAdd },
+  closeUndoToast: vi.fn(),
+}));
 
 const { MyTicketsList } = await import('./my-tickets-list.js');
 const { PortalProjectList } = await import('../../portal/components/portal-project-list.js');

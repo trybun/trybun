@@ -698,9 +698,10 @@ describe('AccountSettingsForm', () => {
     expect(announced()).toBe('Saved');
   });
 
-  it('hides "Saved" while a save again is sent, and says it again after it', async () => {
+  // Unchanged settings are saved already: Save confirms them without a request. A change takes
+  // "Saved" away, and its save says "Saving…" before "Saved" again.
+  it('confirms unchanged settings without a request, and a change after it is sent', async () => {
     fake.on('GET /api/v1/users/me', { data: me() });
-    fake.on('PATCH /api/v1/users/me', { data: me() });
     const events = userEvent.setup();
     renderInApp(
       <>
@@ -708,11 +709,16 @@ describe('AccountSettingsForm', () => {
         <Announcer />
       </>,
     );
+    // The form waits for the account, as the page prefetches it.
+    await waitFor(() => expect(fake.callsTo('GET /api/v1/users/me')).toHaveLength(1));
     const save = screen.getByRole('button', { name: 'Save' });
     await events.click(save);
     expect(await findSavedMessage()).toBeDefined();
     expect(announced()).toBe('Saved');
+    expect(fake.callsTo('PATCH /api/v1/users/me')).toHaveLength(0);
 
+    await events.click(screen.getByRole('button', { name: /Use this device/ }));
+    expect(querySavedMessage()).toBeNull();
     const answer = Promise.withResolvers<unknown>();
     fake.client.PATCH.mockImplementationOnce(() => answer.promise as never);
     await events.click(save);
@@ -722,6 +728,30 @@ describe('AccountSettingsForm', () => {
     answer.resolve({ data: me(), response: new Response(null, { status: 200 }) });
     expect(await findSavedMessage()).toBeDefined();
     expect(announced()).toBe('Saved');
+  });
+
+  // What is typed while a save is sent is not saved: no "Saved" beside it.
+  it('shows no "Saved" beside a value changed while the save was sent', async () => {
+    fake.on('GET /api/v1/users/me', { data: me() });
+    const events = userEvent.setup();
+    renderInApp(<AccountSettingsForm systemTimeZone="UTC" />);
+    await waitFor(() => expect(fake.callsTo('GET /api/v1/users/me')).toHaveLength(1));
+    await events.click(screen.getByRole('button', { name: /Use this device/ }));
+    const answer = Promise.withResolvers<unknown>();
+    fake.client.PATCH.mockImplementationOnce(() => answer.promise as never);
+    await events.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(fake.client.PATCH).toHaveBeenCalledOnce());
+
+    await events.click(screen.getByRole('combobox', { name: 'Language' }));
+    await events.click(await screen.findByRole('option', { name: 'Polski' }));
+    answer.resolve({ data: me(), response: new Response(null, { status: 200 }) });
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('aria-disabled')).toBe(
+        false,
+      ),
+    );
+    expect(querySavedMessage()).toBeNull();
   });
 
   it('takes "Saved" away at the first change of a value', async () => {
@@ -786,6 +816,7 @@ describe('AccountSettingsForm', () => {
     const events = userEvent.setup();
     renderInApp(<AccountSettingsForm systemTimeZone="UTC" />);
 
+    await events.click(screen.getByRole('button', { name: /Use this device/ }));
     await events.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(fake.callsTo('PATCH /api/v1/users/me')).toHaveLength(1));
@@ -800,6 +831,7 @@ describe('AccountSettingsForm', () => {
     const events = userEvent.setup();
     renderInApp(<AccountSettingsForm systemTimeZone="UTC" />);
 
+    await events.click(screen.getByRole('button', { name: /Use this device/ }));
     await events.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await findFocusedFormError()).toBeTruthy();

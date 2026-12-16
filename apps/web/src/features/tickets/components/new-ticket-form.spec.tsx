@@ -16,7 +16,10 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
 const push = vi.fn();
 vi.mock('next/navigation.js', () => ({ useRouter: () => ({ push }) }));
 const toastAdd = vi.hoisted(() => vi.fn());
-vi.mock('@trybun/ui/components/toast', () => ({ toast: { add: toastAdd } }));
+vi.mock('@trybun/ui/components/toast', () => ({
+  toast: { add: toastAdd },
+  closeUndoToast: vi.fn(),
+}));
 
 // The editor adapts its toolbar to the width (jsdom has no `matchMedia`): a phone.
 vi.stubGlobal('matchMedia', (query: string) => ({
