@@ -4,9 +4,9 @@
 |---|---|
 | Status | `draft` |
 | Created | 2026-12-16 |
-| Plan task | – |
-| System specification sections | §2.2, §7.4, §8.5, §13.4, §18.2, §18.5, §18.6 |
-| Related issues / PRs | #783 (audit, decisions [7769828871](https://github.com/trybun/trybun/issues/783#issuecomment-7769828871)); #782 (Rule 12 for user situations); #719 (steps 4b2b, 4b2c and 4c are replaced by this specification); #780, #781; ADR 0025, ADR 0026, ADR 0027 |
+| Plan task | [`S1-22`](../../docs/plan/implementation-plan.md#stage-1--mvp) (migration to the situation map, round 1) |
+| System specification sections | §2.2, §7.4, §8.2, §8.6, §18.2, §18.5, §18.9 |
+| Related issues / PRs | #783 (audit, decisions [7769828871](https://github.com/trybun/trybun/issues/783#issuecomment-7769828871)); #782 (Rule 12 for user situations); #719 (steps 4b2b, 4b2c and 4c are replaced by this specification); #780, #781; ADR 0025, ADR 0026, ADR 0027; [ADR 0028](../../docs/adr/0028-kinds-of-removal.md), [ADR 0029](../../docs/adr/0029-save-on-selection-without-undo.md) and [ADR 0030](../../docs/adr/0030-feedback-and-focus-after-an-action.md) (proposed here) |
 
 ## Context
 
@@ -23,18 +23,18 @@ The rules split these situations themselves:
 - No rule covers focus after an inline editor or a navigation.
 - No rule covers errors in a confirmation.
 
-The research, with quotes, URLs and the full 37-item migration list, is summarised in the decisions on #783 and kept with the session.
+The research behind the decisions (Primer, GitLab Pajamas, Carbon, SLDS, Material 3, MoJ, GOV.UK, WAI-ARIA APG, NN/g, Raskin, Plane) is in the [research note](research/2026-12-16-user-situation-map-round-1.md), with quotes, URLs and the disagreements between sources, and is summed up in the three ADRs this specification proposes. Every place to migrate is listed in the [migration list](#appendix-migration-list) below and in task S1-22 of the implementation plan.
 
 ## Goals
 
 - One pattern for each of the four cross-cutting questions (A–D), approved as a whole before implementation, with exceptions only for a property of the place (Rule 12).
 - A map of user situations in §18 that every later change is checked against (Definition of Done, item 12).
-- Every place found by the audit migrated, with each place listed in a task below.
+- Every place found by the audit migrated by one plan task with a deadline (S1-22), each place listed below.
 
 ## Non-goals
 
 - The other cross-cutting questions of #783 are round 2:
-  - E: forms;
+  - E: forms (including the `disabled` of a button whose form is not filled in, such as Add of an organization's project before a project is chosen);
   - F: errors of reads;
   - G: loading and empty states;
   - H: page structure;
@@ -48,33 +48,45 @@ The research, with quotes, URLs and the full 37-item migration list, is summaris
 
 | Situation | Success | Failure | Pending |
 |---|---|---|---|
-| A1. The result shows on the focused control (a choice that saves on selection) | nothing | an inline error at the field, said with `announce()`, cleared by its next change | the new value at once; the change is queued (ADR 0026) |
-| A2. The result shows in place, away from the focus (a row added or removed, a state changed, a comment added, a request decided) | nothing visible; `announceChange()` says it | at the control; in a dialog, inside it | pending `Button` / pending confirmation |
-| A3. The result does not show and the page stays (Save of a settings form, Copy, a requested confirmation) | an inline message at the control (`SavedMessage`), said once | at the control | pending `Button` |
-| A4. An inline editor saved (title, description, comment) | the updated content; `announceChange()` | the editor stays, with a `FormError` | pending Save |
+| A1. The result shows on the focused control (a choice that saves on selection, D) | nothing: the trigger keeps the focus and names the new value | the saved value again, with an inline error under the control, linked to it, said with `announce()` and cleared at its next change | the new value at once; the change is queued (ADR 0029); never `disabled`; a spinner on the trigger only after about 1 s |
+| A2. The result shows in place, away from the focus: a row added in place, or removed after a confirmation; a comment added or deleted; a sharing request decided; Unarchive (its banner leaves); an account deactivated or reactivated | nothing visible; `announceChange()` says it | at the control; in a dialog, inside it | pending `Button` / pending confirmation |
+| A3. The result does not show and the page stays: Save of a settings form; Copy; a `done` that waits for the requester's confirmation | an inline message at the control (`SavedMessage`, "Copied", an explanation under Status), said once | at the control | pending `Button` |
+| A4. An inline editor saved (title, description, comment) | the updated content; `announceChange()` ("Description saved") | the editor stays, with a `FormError` | pending Save |
 | A5. A record created and opened | the new page, focus on its `h1`; no toast | a `FormError` in the form or dialog | pending until the page has left |
-| A6. A record deleted, leaving the page | a banner on the arrival page | in the dialog, which stays open | pending until the page has left |
+| A6. A record deleted, leaving the page | a banner on the arrival page, which takes the focus (GOV.UK notification banner) | in the dialog, which stays open | pending until the page has left |
 | A7. A notice replaces the control (the resolution answer, setup) | the notice, which takes the focus | at the control | pending `Button` |
-| A8. A failure with no place (an Undo, the account menu) | – | an error toast that is **not timed** | – |
+| A8. A failure with no place on the page: an Undo; Sign out and the language of the account menu | – | an error toast that is **not timed** | – |
+| A9. An Undo performed | the restored state; `announceChange()` with "… restored" ("Domain acme.com restored") | as A8 | Undo closes its toast at once (ADR 0025) |
 
-- **Toasts are left only for Undo and for A8.** One recorded exception: the result of a bulk change keeps its toast, as the bar that made it leaves with the selection (open question 1).
-- **Every confirmation dialog stays open on a failure**, with its error inside: a slot of `ConfirmDialog` that takes the focus.
-- **Pending is never `disabled`** (§18.5). The bulk pickers and the Hide events switch follow it.
-- **One API says a change shown in place:** `announceChange()`. It also ends a stale Undo toast (ADR 0025). The raw `announce()` calls of the ticket view use it.
+- **Toasts remain only for Undo, for A8 and for one recorded exception:** the result of a bulk change keeps its toast, because the bar that made it leaves with the selection. The toast says how many tickets were changed and, where some now wait for the requester's confirmation, how many.
+- **No toast is timed.** Every toast stays until it is closed or the next toast replaces it, the rule ADR 0025 gave the Undo toast (WCAG 2.2.1; a screen reader's browse mode cannot pause a timer).
+- **Every confirmation dialog stays open on a failure**, with its error inside: a slot of `ConfirmDialog` that takes the focus. A confirmation whose action can no longer be done (an invitation that is no longer pending) says why and offers only Close.
+- **Pending is never `disabled`** (§18.5). A control that another pending action makes unavailable – the other rows' Remove, the other answer of a pair, the account actions menu – takes no press but keeps the focus: `aria-disabled`, as Show more does while its list is read again (ADR 0023). With `keepFocusInList`, the next row's Remove takes the focus when a row leaves, so it must stay focusable.
+- **One API says a change shown in place:** `announceChange()`. The raw `announce()` calls of the ticket view use it. `announce()` stays for the inline error of a control (A1) and for a pending message.
+- **A B1 removal says its outcome by the title of its Undo toast** (the toast region is read). It does not also call `announceChange()`.
+- **A later change ends the Undo of an earlier one**, as the next toast does (ADR 0025). This happens in one place: every successful mutation ends it in the `onSuccess` of the query client's `MutationCache`, which TanStack Query runs before the mutation's own `onSuccess`. A B1 removal adds its own Undo toast after that. The three ad hoc ways of #781 – `closeUndoToast()` in `announceChange()`, in `useSavedMessage` and in the ticket mutations – are replaced by it.
+- **A focused button that only changes its label** (Assign to me ↔ Unassign me) says its outcome with `announceChange()`, as the changed name of a focused button is not announced reliably (ADR 0027).
+- **One live region:** the polite `Announcer`. Errors use it too; an error in a form or a dialog takes the focus, which is announced anyway. The extra regions of the upload status of `AttachmentList`, the bulk selection count and the help search count say their text through `announce()`; the resolution page loses its own `role="status"` (A7).
+- **A drop on the Kanban board** (§8.2, S1-14) is A2: a card dropped on `done` that waits for the requester's confirmation lands in its Waiting for requester column, and `announceChange()` says where it went and why. There is no toast.
 
 ### B. Removing and destroying
 
-Undo replaces a confirmation only where the inverse action restores everything. Rule 2's example "no confirmation dialogs for reversible actions (offer Undo instead)" is refined to say this.
+Undo replaces a confirmation only where the inverse action restores everything. Rule 2's example "no confirmation dialogs for reversible actions (offer Undo instead)" is refined to say this ([ADR 0028](../../docs/adr/0028-kinds-of-removal.md)).
 
 | Kind | Feedback | Opener and confirm style | Applies to |
 |---|---|---|---|
-| B1. The inverse restores everything | Undo, no confirmation | default | an organization member with an e-mail address; a domain; an organization's project; revoking the Administrator role |
-| B2. Reversible, but something is lost that the inverse cannot restore | a confirmation that names the loss | destructive | a project member (their open tickets are unassigned, §7.4); deactivating an account; revoking an invitation; a new link; archiving a project or an organization (pending invitations are revoked, §7.4) |
+| B1. The inverse restores everything | Undo, no confirmation | default | a domain of an organization; revoking the Administrator role |
+| B2. Reversible, but something is lost that the inverse cannot restore | a confirmation that names the loss | destructive | a project member (their open tickets are unassigned, §7.4); an organization member with an e-mail address (they lose access to the organization's tickets and stop watching them, §7.3); an organization's project (the organization's members lose access to its tickets, §7.3); deactivating an account; revoking an invitation; Copy new link (resending an invitation: the old link stops working); archiving a project or an organization (pending invitations are revoked, §7.4) |
 | B3. Irreversible | a confirmation | destructive | a comment; an attachment; a redaction; an organization member without an e-mail address, who cannot be added back |
 | B4. Irreversible, and it removes what is inside | a confirmation with the typed identifier | destructive | a project (its key); an organization (its name) |
 
-- The confirm button names the verb and the object: "Delete comment", "Remove member", "Revoke invitation", "Deactivate account".
+- B1 was checked against §7.3 and §7.4:
+  - a domain: "adding or removing a domain later never moves existing users", and an invitation keeps the organization it matched;
+  - the Administrator role: a person cannot revoke their own role, and the last Administrator cannot lose it (`409 user.last_administrator`), so the action is not offered then; Grant restores it in full.
+- The confirm button names the verb and the object: "Delete comment", "Remove member", "Revoke invitation", "Deactivate account", "Archive project".
 - The Danger zone holds the actions with consequences for everyone using the record. It is no longer described as "actions that cannot be undone" (§18.2, `DangerAction`).
+- **Unarchive** stands in the banner of the archived record, for projects and organizations alike (open question 6). A failed Unarchive shows its error in the banner.
+- Removing a draft attachment of an unsent form is part of editing the text, like deleting typed characters: neither Undo nor a confirmation.
 
 ### C. Where the focus goes after an action
 
@@ -83,97 +95,192 @@ The focus goes where the person continues, never to `<body>`.
 | Event | Focus |
 |---|---|
 | A dialog cancelled (Cancel, Escape) | the control that opened it, always |
+| A dialog that adds, done (Add member, Invite) | the control that opened it |
 | A confirmation done, opener still on the page | the opener |
 | A confirmation done, its row removed | the next row, else the previous one, else the list's heading (`keepFocusInList`, #779) |
 | A confirmation whose outcome lives in another control | that control (`successFocus` of `ConfirmDialog`, replacing the local `focusAfter` of the sharing dialogs) |
-| An inline editor saved, cancelled or closed with Escape | its Edit button |
-| A control replaced by its counterpart | the counterpart, in both directions (Archive ↔ Unarchive) |
+| A row removed without a dialog (a B1 removal) | `keepFocusInList`, as above |
+| An inline add form, done (a domain; an organization member by e-mail) | stays in the form's field, ready for the next one (open question 3) |
+| A choice saved on selection | stays on its trigger |
+| An inline editor saved, cancelled or closed with Escape | its Edit button (for a comment, its ⋯ menu trigger) |
+| A control replaced by its counterpart | the counterpart: Archive confirmed → Unarchive in the banner; Assign to me ↔ Unassign me |
+| A banner that leaves (Unarchive in the banner) | the page's `h1` |
 | A notice replaces the control | the notice |
-| A navigation after an action | the new page's `h1` (one shared helper) |
+| A navigation after an action | the new page's `h1` (one shared helper); with an arrival banner (A6), the banner |
+| Undo, Close or Escape of a toast, from the keyboard | the next toast still open, else where it was before F6 (ADR 0025) |
+| A pending control | keeps the focus (never `disabled`) |
 
 ### D. Changes that save on selection
 
-- **The control is its own way back**, so it has no Undo and no confirmation.
-- **The one exception is a change that widens who can see data:** Share with all customers keeps its confirmation.
-- **This supersedes the part of ADR 0025 and §8.5** that gives Undo to type, priority, assignee and status. Undo toasts stay for B1 removals.
-- **Concurrent changes are queued on every record** (ADR 0026): a second choice of a project role waits instead of being dropped.
+[ADR 0029](../../docs/adr/0029-save-on-selection-without-undo.md):
+
+- **The control is its own way back**, so it has no Undo and no confirmation. This covers a ticket's type, priority, assignee, status and visibility, the portal's visibility, a project member's role, Hide events and the language of the account menu.
+- **Two recorded exceptions keep a confirmation**, each with its property:
+  - **Share with all customers** widens who can see data. Approving a sharing request widens it the same way, so it stays confirmed too.
+  - **Demoting the last Project manager** removes the project's last manager (§7.4 asks for a warning). Its confirmation is not destructive (default style), is pending on its own, keeps its error inside, and returns the focus to the role's trigger.
+- A status that asks for more in a dialog (`rejected` asks for the reason, `duplicate` for the original ticket) is a dialog, not a choice that saves on selection.
+- **This supersedes** the part of ADR 0025 and §8.6 that gives Undo to type, priority, assignee and status, and the parts of ADR 0026 on Undo and on the error toast of a change. Undo toasts stay for B1 removals.
+- **Concurrent changes are queued on every record** (ADR 0026, widened): a second choice of a project role waits instead of being dropped.
+- Pending, failure and success follow A1.
+
+### Where the decisions land
+
+The repository's process puts the ADRs in this specification pull request and the changes of the system specification in the implementation pull requests:
+- §2.8 makes the merge of a specification the acceptance of "the ADRs it introduces";
+- `.ai/specs/README.md` (Flow, step 4) and §2.8 have the implementation pull request update `docs/spec/`;
+- the tab-title specification did the same: ADR 0015 was proposed with it (bc837218), and §13.4 and §18.5 were changed by its implementation (2886e079).
+
+So:
+- **This pull request** proposes ADRs 0028, 0029 and 0030 (status `proposed`), marks the parts of ADRs 0025, 0026 and 0027 they supersede, and holds the full map above for approval (decision step 1 of #783). It also adds task S1-22.
+- **Implementation PR 1** copies the whole map into §18.2 (rows) and §18.5 (rules) and marks every replaced rule there as deprecated, naming S1-22 (Rule 12). It sets the three ADRs to `accepted`, in their files and in the index. Each later PR removes the deprecation marks of the places it migrates.
+- Decision step 2 of #783 had archiving confirmed in #781. Archiving moves to PR 3 instead, with the other kinds of removal, so that one PR gives every B2 confirmation its wording, on the error slot of PR 2. The `announceChange()` of #781 in `use-unarchive.ts` stays right for Unarchive in the banner; only its use as the Undo of archiving goes, with that Undo.
 
 ### Implementation
 
-Six pull requests, each with its places from the migration list. Each updates its rows of §18 and the user documentation. QA includes a screen-reader check of every focus and announcement row.
+Six pull requests, in this order, each with its items of the [migration list](#appendix-migration-list). Each updates its rows of the system specification as the table below says, removes its deprecation marks in §18, and updates the user documentation. QA includes a screen-reader check of every focus and announcement row it touches.
 
-1. **#781 aligned with the map:** settings "Saved" (A3); `announceChange()` for the administration lists (A2); Undo for removing a domain, an organization's project and the Administrator role (B1).
-2. **`ConfirmDialog`:**
-   - an error slot, and staying open on a failure;
-   - Cancel and Escape to the opener;
-   - `successFocus`;
-   - confirm labels of verb and object;
-   - opener styles;
-   - the sharing dialogs on `ConfirmDialog`.
-3. **Kinds of removal:**
-   - archiving confirmed, naming the loss;
-   - an organization member without an e-mail address confirmed;
-   - deleting an organization with its typed name;
-   - the project member dialog naming the unassignment;
-   - the wording of the Danger zone;
-   - Rule 2.
-4. **Focus:**
-   - inline editors;
-   - comments in the timeline (`keepFocusInList`);
-   - attachments (no `finalFocus` to the heading, no permanent `tabIndex`);
-   - Archive → Unarchive;
-   - the `h1` after a navigation;
-   - the last-row logic of the project invitations through the shared helper.
-5. **Changes that save on selection:**
-   - Undo removed from type, priority, assignee and status;
-   - the role queued;
-   - Hide events never `disabled`;
-   - the ADR, §8.5 and the user documentation.
-6. **The rest of A:**
-   - comments said;
-   - one `announceChange()` API;
-   - no toast after a creation (the `h1` of the new page);
-   - the arrival banner after a deletion;
-   - the resolution answer and setup as a notice that takes the focus;
-   - Copy inline;
-   - the bulk result (question 1);
-   - inline failures of the controls in the page;
-   - untimed error toasts for A8;
-   - one shared error helper (13 copies of `showError`).
+1. **#781 aligned with the map, and the map in §18:** items 18, 19, 12a, 38, 39, 40, 41, 45, 49.
+2. **`ConfirmDialog`:** items 13, 24, 25, 33.
+3. **Kinds of removal:** items 43, 50, 20, 21, 16 (moot), 31, 44, 22, 23, 26, 27.
+4. **Focus and navigation:** items 2, 3, 8, 9, 28, 29, 30, 32, 34, 46.
+5. **Changes that save on selection:** items 35, 36, 37, 15, 12b.
+6. **The rest of A:** items 1, 4, 5, 6, 7, 10, 11, 12c, 14, 17, 47, 48.
+
+The last PR also moves this specification to `.ai/specs/implemented/` with the status `implemented`, updates the links to it from ADRs 0025–0030, and marks S1-22 as done.
 
 ## Changes to the system specification
 
-| Section | Change |
-|---|---|
-| §2.2 | The Undo example: Undo replaces a confirmation only where the inverse restores everything; a change that loses what its inverse cannot restore is confirmed, naming the loss |
-| §7.4 | Removing a project member and archiving name their losses in the confirmation; an organization member without an e-mail address is removed after a confirmation; an organization is deleted after its typed name |
-| §8.5 | Fields that save on selection: no Undo; Share with all customers stays confirmed |
-| §18.2 | New rows: the map of user situations (A1–A8, B1–B4, the focus table); the Danger zone wording |
-| §18.5 | The feedback, focus and pending rules replaced by references to the map |
-| ADRs | A new ADR for B (kinds of removal); a new ADR for D, superseding the Undo part of ADR 0025; ADR 0027 amended (only Undo and A8 keep toasts) |
+| Section | Change | Lands in |
+|---|---|---|
+| §2.2 | The Undo example: Undo replaces a confirmation only where the inverse restores everything; a change that loses what its inverse cannot restore is confirmed, naming the loss | PR 3 |
+| §7.4 (line 146) | A resend or revoke of an invitation that is no longer pending (`invitation.not_pending`, or a `404`) keeps the confirmation open with the message inside and only Close; the list behind it no longer shows the invitation | PR 2 |
+| §7.4 | Removing a project member and archiving name their losses in the confirmation; an organization member is removed after a confirmation (naming the loss, or B3 without an e-mail address); an organization's project is removed after a confirmation naming the members' loss; an organization is deleted after its typed name; Unarchive is in the banner of both records | PR 3 |
+| §8.2 (line 47) | A card dropped on `done` that waits for the requester's confirmation lands in Waiting for requester, and the move and its reason are announced; no toast | PR 6 |
+| §8.6 (line 93) | A new ticket opens in the view with the focus on its `h1`; no toast | PR 4 |
+| §8.6 (line 98) | "Immediate saving with undo" becomes saving on selection without Undo: choosing the previous value is the way back; Share with all customers stays confirmed | PR 5 |
+| §18.2 | New rows: the map of user situations (A1–A9, the bulk exception, B1–B4, the focus table, D with its two exceptions), with the replaced rows marked deprecated until S1-22 is done | PR 1 |
+| §18.2 (line 89) | The `ConfirmDialog` row: "a confirmation of a change that cannot be undone with Undo" becomes "a confirmation of a change of kind B2–B4, or of a recorded exception", with the error slot and `successFocus` | PR 2 |
+| §18.2 (line 90) | The `DangerAction` row: "actions with consequences for everyone using the record" | PR 3 |
+| §18.5 | The feedback, focus and pending rules of "Changing data" replaced by references to the map; the siblings of a pending action `aria-disabled`, never `disabled`; one way to end a stale Undo; no timed toast | PR 1 (rules); each later PR removes the deprecation marks of its places |
+| §18.9 (line 394) | The reference implementation "a change saved on selection with **Undo**" becomes "a change saved on selection, queued, with an inline error" | PR 5 |
+| ADRs | 0028 (B), 0029 (D) and 0030 (A and C) proposed here; set to `accepted` | PR 1 |
+
+New or changed glossary terms (code identifier, EN/PL labels):
+
+- None. The kinds of removal (B1–B4) and the situations (A1–A9) are names of the pattern catalogue (§18), not terms of the product; they have no code identifier and no label in the interface.
 
 ## Open questions
 
-The research found no source that settles these; each answer rests on own reasoning. The maintainer accepted all six proposed answers (2026-12-16, question dialog).
+The research found no source that settles questions 1–6; each answer rests on own reasoning. The maintainer accepted all six proposed answers (2026-12-16, question dialog). Questions 7–12 came up in the review of this specification; their answers are the agent's proposals, accepted by merging this pull request (`.ai/specs/README.md`).
 
-1. **The bulk change result.** Decision Q3 of #719 kept a toast, because the bar leaves with the selection. Under A the result does not show, but the control that made it leaves. — **Answer (maintainer, accepted):** the toast stays as a recorded exception: the place is gone, and that is a property of the place. Its count and its note on the requester's confirmation are said once.
+1. **The bulk change result.** Decision Q3 of #719 kept a toast, because the bar leaves with the selection. Under A the result does not show, but the control that made it leaves. — **Answer (maintainer, accepted):** the toast stays as a recorded exception: the place is gone, and that is a property of the place. It says how many tickets were changed and, where some now wait for the requester's confirmation, how many. Like every toast, it is not timed (question 9).
 2. **The pending state of a choice that saves on selection:** a spinner on the trigger only after about 1 s (NN/g's 1-second limit). — **Answer (maintainer, accepted):** yes.
 3. **Focus after an inline add** (domain, organization member). Heydon: stay in the form; Primer: the new item. — **Answer (maintainer, accepted):** stay in the form, because adding several in a row is the common task. The new row is said with `announceChange()`.
 4. **The wording after Undo:** "… restored" (e.g. "Domain acme.com restored"). — **Answer (maintainer, accepted):** yes, one catalogue pattern.
 5. **Errors in the one polite live region**, rather than a polite and an assertive region (Soueidan). — **Answer (maintainer, accepted):** polite only; an error in a form or dialog takes the focus, which is announced anyway.
 6. **Unarchive** in the banner for both records. Today the organization has it in its banner, the project in the Danger zone. — **Answer (maintainer, accepted):** in the banner for both, as the place where the read-only state shows.
+7. **The controls next to a pending action.** §18.5 has the others of a list or a pair `disabled` while one runs. `keepFocusInList` can move the focus to the next row's Remove at that moment, and a `disabled` control drops the focus to `<body>` (HTML focus fixup). — **Answer (proposed):** they take no press but keep the focus (`aria-disabled`, without spinner or message), as Show more does while its list is read again (ADR 0023).
+8. **Ending a stale Undo.** #781 ends it in three places. — **Answer (proposed):** in one place, the `onSuccess` of the `MutationCache`, which TanStack Query 5 runs before the mutation's own callbacks (read in `@tanstack/query-core` 5.108.1, `mutation.js`).
+9. **Whether the bulk toast is timed.** — **Answer (proposed):** no toast is timed, for the drivers of ADR 0025 and WCAG 2.2.1. The bulk result is not shown elsewhere, so a timer would make it disappear while it is read.
+10. **Where the focus goes after a deletion that leaves the page (A6):** the arrival page's `h1` or its banner? — **Answer (proposed):** the banner. GOV.UK's notification banner, used after an action on the next page, takes the focus on load; here through `moveFocusTo` (ADR 0024) instead of `role="alert"`, keeping one live region (question 5).
+11. **The Kanban drop on `done` (§8.2)**, which today explains the wait for the requester in a toast. The board has no control at which an inline explanation could stand. — **Answer (proposed):** A2. The card shows where it went, and `announceChange()` says the move and its reason, as the board's drag announcements say a move. S1-14 builds the board this way; no exception is needed.
+12. **The extra live regions** (the upload status of `AttachmentList`, the bulk selection count, the help search count). — **Answer (proposed):** each says its text through `announce()` of the one `Announcer` (question 5); the visible text stays where it is.
 
 ## Acceptance criteria
 
-- [ ] Every situation of the 70 actions of #783 behaves as its row of the map says, or as an exception recorded next to it.
-- [ ] No success toast except Undo and the exceptions recorded in §18.
-- [ ] Every confirmation stays open on a failure, with the error inside taking the focus.
-- [ ] No action leaves the focus on `<body>`. This is checked by component and E2E tests, and by a screen reader in QA.
-- [ ] No pending control is `disabled`.
+Process:
+- [ ] ADRs 0028, 0029 and 0030 are in `docs/adr/` and in its index, with status `proposed`; ADRs 0025, 0026 and 0027 name the parts they supersede.
+- [ ] Task S1-22 is in the implementation plan, lists every item of the migration list by PR, and names its deadline (group 7 of Stage 1).
+- [ ] After PR 1, §18.2 and §18.5 hold the map, the replaced rules are marked deprecated with a reference to S1-22, and ADRs 0028–0030 are `accepted`.
+- [ ] After PR 6, no deprecation mark of this map is left in §18, S1-22 is done, and this specification is in `implemented/`.
+
+Per pull request, each item of the migration list behaves as its row of the map says:
+- [ ] **PR 1:** removing a domain and revoking the Administrator role show an Undo toast and no confirmation; their Undo says "… restored"; an inline add keeps the focus in its field; no `disabled` on the account actions trigger or on the siblings of a pending removal; a later change ends a previous Undo through one mechanism, tested once.
+- [ ] **PR 2:** every confirmation stays open on a failure with the error inside, which takes the focus; Cancel and Escape return to the opener; confirm buttons name the verb and the object; B2–B4 openers are destructive, B1 openers default.
+- [ ] **PR 3:** each removal shows the kind of the B table: an organization member and an organization's project are confirmed with the loss named, a member without an e-mail address with a B3 confirmation, archiving with the revoked invitations named and no Undo; deleting an organization needs its typed name; Unarchive is in the banner of both records; Rule 2's example is refined.
+- [ ] **PR 4:** no action of the focus table leaves the focus on `<body>` (component and E2E tests); after a creation the new page's `h1` has the focus and no toast shows; after a deletion the arrival banner has the focus.
+- [ ] **PR 5:** no choice that saves on selection offers Undo; a second choice of a role waits for the first; a spinner shows on a trigger only after about 1 s; a failure shows an inline error at the control; Hide events is never `disabled`; demoting the last Project manager asks in a default-style confirmation that is pending on its own.
+- [ ] **PR 6:** no success toast except Undo and the bulk result; no toast is timed; Copy and the requested confirmation of a `done` say their outcome inline; the bulk pickers are never `disabled`, and bulk reject stays pending with its error inside; the resolution answer and setup show a notice that takes the focus; the application has one live region.
+
+For every pull request:
 - [ ] Works on phone, tablet and desktop (Rule 9).
 - [ ] User documentation and product tours updated where relevant (Rules 3, 4).
+
+## Appendix: migration list
+
+The places are on `origin/main` at cc5d9c85. #781 will move some lines of the files it changes; its own changes (the settings "Saved", `announceChange()` for the administration lists) are not repeated here. Audit ids (C1, T13, O4…) are those of #783. Paths are under `apps/web/src/features/` unless they start with `apps/`, `packages/` or `docs/`. Items 1–37 are the list of the research; items 38–50 were added by the review and the decisions of 2026-12-16. Each item belongs to one PR; an item split between PRs has a letter.
+
+### PR 1 – #781 aligned with the map, and the map in §18
+
+- **18.** Removing a domain (O4): Undo (B1) – `organizations/components/organization-domains.tsx:74–81`.
+- **19.** Revoking the Administrator role: confirmation → Undo (B1) – `users/components/account-actions.tsx:27–28, 91, 113`.
+- **12a.** Failures in the administration, toast → at the place: removing a domain, at its row (`organizations/components/organization-domains.tsx:81`); adding a domain or an organization member, which are forms → their `FormError` (`organizations/components/organization-domains.tsx:50`, `organizations/components/organization-members.tsx:73`); adding an organization's project (`organizations/components/organization-projects.tsx:51, 76`); the direct actions of the account actions menu, U1, at its trigger (`users/components/account-actions.tsx:54`).
+- **38.** Never `disabled`: the account actions trigger – `users/components/account-actions.tsx:83`.
+- **39.** The siblings of a pending removal `aria-disabled` (question 7) – `organizations/components/organization-domains.tsx:155`, `organizations/components/organization-members.tsx:201`, `organizations/components/organization-projects.tsx:170` (the `removeProject.isPending` part).
+- **40.** "… restored" after Undo (open question 4): the Undo of a domain and of the Administrator role.
+- **41.** One way to end a stale Undo (question 8): the `onSuccess` of the `MutationCache` in `apps/web/src/lib/query-client`; the calls of `closeUndoToast()` that #781 adds in `packages/ui/src/components/toast.tsx` (`announceChange`), `apps/web/src/lib/forms/use-saved-message.ts` and `tickets/mutations.ts` go.
+- **45.** An inline add keeps the focus in its field (open question 3): a domain (`organizations/components/organization-domains.tsx:58`), an organization member by e-mail (`organizations/components/organization-members.tsx:79`).
+- **49.** The map into §18.2 and §18.5, with the replaced rules marked deprecated (S1-22); ADRs 0028–0030 `accepted`. The amendment of ADR 0027 that #781 proposes (when "Saved" goes) refines a part that ADR 0030 keeps, and stays.
+
+### PR 2 – `ConfirmDialog`
+
+- **13.** Failures in confirmations (C10): an error slot (`FormError`, takes the focus); every consumer stays open on a failure (the `onError` of each) – `users/components/account-actions.tsx:53`, `organizations/components/organization-members.tsx:232`, `attachments/components/ticket-attachments.tsx:46–47`, `comments/components/comment-item.tsx:174`, `invitations/components/pending-invitation-list.tsx:92, 98–103` (with the §7.4 change of line 146), `projects/components/project-members.tsx:72` (the removal), the deletions of a project and an organization (`projects/components/project-danger-zone.tsx:48, 127`, `organizations/components/organization-danger-zone.tsx:31, 85`); `ShareDialog` of `tickets/components/sharing-dialogs.tsx` moves onto `ConfirmDialog` (D5).
+- **24.** Confirm labels of verb and object (C8): "Delete" → "Delete comment", "Delete attachment"; "Remove" → "Remove member"; "Revoke" → "Revoke invitation"; "Deactivate" → "Deactivate account"; "Move" → "Move member".
+- **25.** Opener styles (C9): B2–B4 openers destructive (Remove project member, Revoke invitation, Archive), B1 openers default.
+- **33.** `ConfirmDialog` focus (F6, R4): Cancel and Escape always to the opener; `successFocus` for the confirmation; the local `focusAfter` of `tickets/components/sharing-dialogs.tsx:33–41` goes.
+
+### PR 3 – Kinds of removal
+
+- **43.** An organization member with an e-mail address (O9, O10): Undo → a B2 confirmation naming the loss of access to the organization's tickets and of watching them, with its error inside – `organizations/components/organization-members.tsx:107–123`.
+- **50.** An organization's project (O6): a B2 confirmation naming the members' loss of access to its tickets, with its error inside – `organizations/components/organization-projects.tsx:107–112`.
+- **20.** An organization member without an e-mail address: a B3 confirmation – `organizations/components/organization-members.tsx:114–115`.
+- **21.** Archiving a project or an organization (J9, O11): Undo → a B2 confirmation naming the revoked invitations and the read-only state – `projects/components/project-danger-zone.tsx:58–66`, `organizations/components/organization-danger-zone.tsx:38–43`.
+- **16.** The Undo of an organization's archive (O12, `organizations/components/use-unarchive.ts:26`): moot, as archiving has no Undo after item 21.
+- **31.** After Archive is confirmed, the focus goes to Unarchive in the banner (F4).
+- **44.** The project's Unarchive moves from the Danger zone to the banner (open question 6) – `projects/components/project-danger-zone.tsx:83–96` → `projects/components/project-settings.tsx:70–74`; a failed Unarchive shows its error in the banner of both records (`organizations/components/use-unarchive.ts:31`, `projects/components/project-danger-zone.tsx:48`).
+- **22.** Removing a project member (J5): the confirmation names the unassignment of open tickets; the opener is destructive.
+- **23.** Deleting an organization (O14): the typed name (C7).
+- **26.** The wording of `DangerAction` and of its §18.2 row (R1, C4).
+- **27.** Rule 2's example in §2.2 (R2, C5).
+
+### PR 4 – Focus and navigation
+
+- **2.** An inline edit saved, said with `announceChange()` (T13, T14, C2) – `tickets/components/ticket-title.tsx:98`, `tickets/components/ticket-description.tsx:166`, `comments/components/comment-edit-form.tsx:68`.
+- **3.** A comment deleted, said with `announceChange()` (C3) – `comments/components/comment-item.tsx:170`.
+- **8.** A creation (P1, N1, J1, O1): no success toast (`tickets/components/new-ticket-form.tsx:67`, `tickets/components/team-ticket-form.tsx:157`; §8.6 line 93); the new page's `h1` takes the focus.
+- **9.** A deletion that leaves the page (J12, O14): the success toast (the `onSuccess` of each) → a banner on the arrival page that takes the focus – `projects/components/project-danger-zone.tsx:127–129`, `organizations/components/organization-danger-zone.tsx:85–87`.
+- **28.** Attachments (F1): no `finalFocus` to the heading and no permanent `tabIndex` – `attachments/components/ticket-attachments.tsx:61, 110`; `AttachmentList` uses `useKeepFocusInList`.
+- **29.** The timeline (F3): `keepFocusInList` for comments – `comments/components/timeline-list.tsx:67`.
+- **30.** Inline editors (F2): the focus back to Edit, or to the comment's ⋯ menu trigger – `tickets/components/ticket-description.tsx:105–109`, `comments/components/comment-edit-form.tsx:69, 116`, `comments/components/comment-item.tsx:103`.
+- **32.** A navigation (F7): the new page's `h1` through one shared helper after J1, O1, J12, O14, P1, N1.
+- **34.** The last-row logic of the project invitations through the shared helper (F5) – `projects/components/project-invitations.tsx:36–52`.
+- **46.** A dialog that adds returns the focus to its opener – `projects/components/add-member-dialog.tsx:148, 208`, `invitations/components/invite-dialog.tsx:68`.
+
+### PR 5 – Changes that save on selection
+
+- **35.** Undo removed from type, priority, assignee and status – `tickets/components/ticket-field-panel.tsx:77–81, 107–111`, `tickets/components/assignee-control.tsx:75–88`, `tickets/components/status-control.tsx:103–118`, `tickets/components/use-field-change.ts` (with its `announce()` of line 40); §8.6 line 98; §18.9 line 394; the user documentation (`docs/user/en/team/reference/ticket-view.md` and its Polish page).
+- **36.** The role queued instead of dropping a second choice (J3) – `projects/components/project-members.tsx:79`.
+- **37.** A spinner on every save-on-selection trigger only after about 1 s (open question 2).
+- **15.** Demoting the last Project manager (J4): the recorded exception to D, a default-style confirmation with its own pending and its error inside – `projects/components/project-members.tsx:205–216`; Hide events (T19) never `disabled` – `tickets/components/activity-timeline.tsx:56`.
+- **12b.** Failures of choices that save on selection, toast → inline at the control: the ticket fields (`tickets/components/use-ticket-change-error.ts:17`), the visibility (`tickets/components/visibility-control.tsx:53`), the portal's visibility (`tickets/components/portal-visibility.tsx:36`), the role (`projects/components/project-members.tsx:72, 75`), Hide events (`tickets/components/activity-timeline.tsx:61`).
+
+### PR 6 – The rest of A
+
+- **1.** A comment added, said with `announceChange()` (C1) – `comments/components/comment-form.tsx:130`.
+- **4.** Raw `announce()` → `announceChange()` – `tickets/components/visibility-control.tsx:79`, `tickets/components/portal-visibility.tsx:38`, `tickets/components/ticket-list.tsx:180, 190`.
+- **5.** Copy inline (T15, I5): "Copied" at the button, said once; a failure at the button – `tickets/components/team-ticket-view.tsx:111–117`, `invitations/components/invitation-link.tsx:21–23`.
+- **6.** A `done` that waits for the requester's confirmation (T6): the info toast → an explanation under Status – `tickets/components/status-control.tsx:100`.
+- **7.** Bulk changes (T16–T18): the pickers never `disabled` (`tickets/components/ticket-bulk-action-bar.tsx:144, 163, 175`); bulk reject stays pending until the request ends, with its error inside (`tickets/components/ticket-bulk-action-bar.tsx:204`, `tickets/components/bulk-reject-dialog.tsx:95`); a request refused as a whole shows its error at the bar (`tickets/components/ticket-list.tsx:334`); the result toast stays as the exception, untimed (`tickets/components/ticket-list.tsx:355`).
+- **10.** The resolution answer (P3, P4): a notice replaces the buttons and takes the focus; a failure at the buttons; its own `role="status"` goes; the other answer `aria-disabled` while one is sent – `tickets/components/resolution-confirmation-panel.tsx:22–26, 44, 54`, `tickets/components/resolution-confirmation.tsx:70, 80`.
+- **11.** Setup (X1): the `SetupMessage` notice takes the focus – `setup/components/administrator-form.tsx:80`.
+- **12c.** Upload failures of attachments (A1): the error toast → the row's error – `attachments/use-attachment-drafts.ts:107, 142, 185`.
+- **14.** Failures with no place keep an untimed toast (A8): the Undo failures, Sign out (`app-shell/components/user-menu.tsx:52–53, 87`), the language (`app-shell/components/user-menu.tsx:100`, silent today).
+- **17.** One shared error helper for A8 instead of the copies of `showError` (Rule 6), for what remains of them after items 12a–12c and 13.
+- **47.** The extra live regions through `announce()` (question 12) – `packages/ui/src/components/attachment-list.tsx:136`, `tickets/components/ticket-bulk-action-bar.tsx:134`, `help/components/help-search.tsx:44`.
+- **48.** The Kanban drop on `done` (question 11): §8.2 line 47; S1-14 builds it so.
 
 ## Changelog
 
 - 2026-12-16 – Created as a draft from the decisions of round 1 on #783 (A, B, C and D-B accepted by the maintainer); six open questions resting on own reasoning.
 - 2026-12-16 – The maintainer accepted the proposed answers to all six questions: the bulk toast as a recorded exception, the focus staying in an inline add form, Unarchive in the banner of both records, the spinner after about 1 s, "… restored" after Undo, and one polite live region for errors.
+- 2026-12-16 – Reworked after the review of #784 and the maintainer's decisions of the same day: removing an organization member and an organization's project are B2; demoting the last Project manager is a recorded exception to D. Added ADRs 0028–0030 (proposed), the research note, task S1-22 with the migration list by PR, the missing rows (A9, the focus after an inline add, a dialog that adds, a B1 removal, a banner that leaves, a choice, an Undo), questions 7–12 with proposed answers, the sections each PR changes (§8.6 instead of §8.5; §7.4, §8.2, §18.2 and §18.9 added; §13.4 and §18.6 dropped) and checkable criteria per PR.

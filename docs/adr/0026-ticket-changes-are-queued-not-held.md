@@ -1,6 +1,7 @@
 # 0026 – The changes of a ticket are queued, and no field waits
 
 - Status: accepted
+- Superseded in part, once accepted, by the ADRs proposed with the [situation map, round 1](../../.ai/specs/2026-12-16-user-situation-map-round-1.md): the parts on Undo and the error toast of a change by [0029](0029-save-on-selection-without-undo.md), which keeps the queue and widens it to every record
 - Date: 2026-12-15
 - Deciders: the maintainer (`@dtk7c2`), who chose option 1 and its plan on 2026-12-15 ([decisions on #775](https://github.com/trybun/trybun/issues/775), on the research posted there), and accepted this record after the QA of #777 on 2026-12-15
 - Specification: [§17.2](../spec/17-conventions.md), [§18.5](../spec/18-code-patterns.md#185-web-application)

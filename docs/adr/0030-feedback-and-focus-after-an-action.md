@@ -1,0 +1,85 @@
+# 0030 – Feedback and focus after an action follow what the person can see
+
+- Status: proposed
+- Date: 2026-12-16
+- Deciders: the maintainer (`@dtk7c2`), who chose rules A and C on 2026-12-16 ([decisions on #783](https://github.com/trybun/trybun/issues/783#issuecomment-7769828871)) and accepted the answers to the open questions of the [change specification](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) (the bulk toast as an exception, the focus staying in an inline add form, "… restored", one polite live region)
+- Specification: [§8.2](../spec/08-team-views.md#82-kanban-board), [§8.6](../spec/08-team-views.md#86-team-ticket-view), [§18.2](../spec/18-code-patterns.md#182-quick-reference), [§18.5](../spec/18-code-patterns.md#185-web-application)
+- Issues: #783 (questions A and C), #719, #775
+- Supersedes in part:
+  - [ADR 0027](0027-success-messages-only-where-the-outcome-is-not-visible.md) – the toasts it keeps for "an outcome that is not visible in place (… a deletion that leaves the page)", for "information (a requested confirmation)" and for "errors", and its steps 4b2a-2 to 4c of #719, which the migration task replaces. Its rule – no visible message where the outcome is visible in place – stands;
+  - [ADR 0025](0025-undo-toast-stays-until-acted-on.md) – "Toasts without an action keep closing after 5 s".
+
+## Context and problem statement
+
+ADR 0027 decided when a success message is shown, but not:
+
+- where a failure is shown;
+- what a confirmation does when its change fails;
+- what follows a navigation, an inline editor or a notice;
+- where the focus goes in these cases.
+
+The audit #783 found:
+
+- errors as toasts that close after 5 s, as `FormError`, or not at all;
+- confirmations that close on a failure in some places and stay open in others;
+- the focus falling to `<body>` after the description and comment editors, a deleted comment, Archive, and every navigation after an action.
+
+## Decision drivers
+
+- **Primer, Notification messaging:** no extra message when "the success of the action [is] evident on the page", but "state must be conveyed to screen reader users". A message near the Save button when the page stays, and a banner after a redirect.
+- **Primer Delete and Create:** "Always announce the result to screen readers through a live region." After a deletion that fails, "keep the dialog open and show a Banner … inside it".
+- **Primer Edit:** "Show the updated content as the confirmation"; do not "rely on the editor closing as the only signal".
+- **GitLab, Saving and feedback:** confirm "in the least disruptive way"; a toast "must not carry actions".
+- **Carbon:** toasts suit "system-generated messages that do not correspond to a specific section of the UI". A modal stays open when its data could not be submitted.
+- **NN/g:** "Display the error message close to the error's source". A toast that fades after 5 s made a user miss an error (Flaherty, 2024).
+- **WCAG 2.2.1** and the drivers of ADR 0025: a timer that a screen reader's browse mode cannot pause.
+- **WAI-ARIA APG, Dialog:** when a dialog closes, the focus returns to the element that opened it, unless that element is gone or the work flow continues elsewhere.
+- **Primer, Focus management:** "focus is never lost".
+- **GOV.UK, Notification banner:** after an action on the next page, "focus shifts to the notification banner on page load".
+- **Counter-position:** Shopify, SAP Fiori, Fluent 2, Atlassian and Spectrum use toasts by default.
+
+## Considered options
+
+1. **By what the person can see.** Success by place; failure at the place of the action; a toast only for Undo, for a failure without a place, and for the bulk result.
+2. **Toasts for every outcome and failure**, the state before #719, already rejected by ADR 0027.
+3. **ADR 0027 as it is, case by case.** Failures and confirmations stay decided per place; this is the source of the splits the audit found.
+
+## Decision outcome
+
+Option 1, chosen by the maintainer. The map of user situations in the [change specification](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) (A1–A8 and the focus table) is the decision in full. In short:
+
+- **Success:**
+  - a result on the focused control → nothing;
+  - a result in place, away from the focus → said with `announceChange()`;
+  - a result that does not show, with the page staying → an inline message at the control, said once;
+  - an inline editor saved → the updated content, said with `announceChange()`;
+  - a record created → its page, with the focus on the `h1`;
+  - a record deleted → a banner on the arrival page that takes the focus;
+  - a notice that replaces the control → the notice, which takes the focus.
+- **Failure:** at the place of the action. A form shows a `FormError`. Every dialog, confirmations included, stays open with the error inside, and the error takes the focus. A control in the page shows an inline error, said with `announce()`.
+- **Toasts** remain only for:
+  - Undo (ADR 0025);
+  - a failure with no place on the page;
+  - the result of a bulk change, whose bar leaves with the selection (a recorded exception for that property).
+
+  No toast is timed: each stays until it is closed or the next toast replaces it.
+- **Pending** is never shown by `disabled`. A control that another pending action makes unavailable takes no press but keeps the focus (`aria-disabled`, as Show more does while its list is read again, ADR 0023).
+- **One live region:** the polite `Announcer`, errors included. An error in a form or a dialog takes the focus, which is announced anyway.
+- **Ending a stale Undo:** a later change ends the Undo of an earlier one, as the next toast does (ADR 0025). Every successful mutation ends it, in one place of the query client, before its own feedback.
+- **Focus:** where the person continues, never `<body>`. The table of the specification names each event: a dialog cancelled → its opener; a row removed → the next row (`keepFocusInList`); an inline editor closed → its Edit button; a control replaced → its counterpart; a navigation → the new page's `h1`.
+
+### Consequences
+
+- The remaining toasts all mean something the page cannot show, and none disappears while it is read.
+- Every action has a defined place for its failure. A confirmation component carries an error slot.
+- QA of each step includes a screen-reader check of its focus and announcement rows.
+- The migration is listed in the specification and in task S1-22 of the implementation plan.
+
+## Pros and cons of the other options
+
+- **2: toasts for everything.**
+  - Good, because it is uniform.
+  - Bad, because the toast is far from the place, duplicates what the page shows, and closes before it is read (NN/g, Primer).
+- **3: case by case.**
+  - Good, because it needs no migration.
+  - Bad, because the same situation behaves differently in different places (Rule 12).
