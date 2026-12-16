@@ -41,12 +41,13 @@ Full text: [`docs/spec/02-agent-rules.md`](docs/spec/02-agent-rules.md). Rules 2
 9. **Phones and tablets first** – every view from 360 px, touch targets ≥ 44 px, no hover-only actions.
 10. **Dependencies secure and current** – latest stable after a 7-day cooldown (security fixes immediately); no new high/critical vulnerabilities.
 11. **Versioning** – SemVer from Conventional Commits via release-please; never set versions or edit `CHANGELOG.md` by hand; mark breaking changes.
-12. **One pattern per problem** – write code with the patterns of [§18](docs/spec/18-code-patterns.md) and its reference implementations; a missing pattern is proposed for approval, a changed one needs an ADR and migrates the existing code.
+12. **One pattern per problem and per user situation** – write code, and design behaviour (feedback after an action, focus, announcements, errors), with the patterns of [§18](docs/spec/18-code-patterns.md) and its reference implementations; a missing pattern is proposed for approval, a changed one needs an ADR and migrates every place in the same PR or in one task with a milestone; an exception only where the user's task differs, recorded next to the pattern.
 
 ## Never
 
 - Never expose tokens to the browser – the web app is a BFF ([§14.4](docs/spec/14-architecture.md)); never cache per-user API data across requests on the web server.
 - Never put permission or visibility logic outside the server's CASL abilities – the web app only follows the API's `allowedActions`; invisible records return **404, never 403**.
+- Never decide a case without the whole system: before recommending or asking, name the cross-cutting question, list every place with the same user situation and what users see there, and say what the solution changes in the whole application ([§2.14](docs/spec/02-agent-rules.md) "Decide for the whole system").
 - Never introduce a second way of solving a problem the [pattern catalogue](docs/spec/18-code-patterns.md) covers – e.g. no repository layer or generic base classes, no in-process event bus instead of the outbox, no global client state store.
 - Never implement your own authentication, password, 2FA or crypto mechanisms – use Keycloak and proven libraries.
 - Never disable, skip or weaken tests, thresholds or CI gates, and never add suppressions (`@ts-ignore`, lint-disable) to go green.
@@ -83,7 +84,7 @@ Checklist (full text: [§2.13](docs/spec/02-agent-rules.md)):
 - [ ] Works on phone, tablet and desktop (Rule 9)
 - [ ] No new vulnerabilities; dependencies current (Rule 10)
 - [ ] Conventional Commits; breaking changes marked (Rule 11)
-- [ ] Code follows the pattern catalogue; new or changed patterns proposed for approval (Rule 12)
+- [ ] Code follows the pattern catalogue, and the app behaves the same wherever the same user situation occurs; new or changed patterns proposed for approval (Rule 12)
 - [ ] Tests added and passing; all CI gates green
 - [ ] Reviewed and approved – by a human or the review and QA gates of the workflow (`SDLC.md`); requirement changes by the maintainer
 
