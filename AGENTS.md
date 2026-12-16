@@ -7,7 +7,7 @@ Instructions for AI coding agents in the **Trybun** repository. The project is b
 1. Read the project memory index [`.ai/memory/MEMORY.md`](.ai/memory/MEMORY.md); open topic files only when relevant.
 2. Read the specification sections your task refers to (index: [`docs/spec/README.md`](docs/spec/README.md)) and the change specification in `.ai/specs/`, if the task has one.
 3. Use the code identifiers from the [glossary](docs/spec/00-glossary.md).
-4. Before writing code, look up its pattern in the [pattern catalogue](docs/spec/18-code-patterns.md) and follow the listed reference implementation.
+4. Before writing code, look up its pattern – and the pattern of every user situation it touches – in the [pattern catalogue](docs/spec/18-code-patterns.md) and follow the listed reference implementation.
 
 ## Where things are
 
@@ -41,7 +41,7 @@ Full text: [`docs/spec/02-agent-rules.md`](docs/spec/02-agent-rules.md). Rules 2
 9. **Phones and tablets first** – every view from 360 px, touch targets ≥ 44 px, no hover-only actions.
 10. **Dependencies secure and current** – latest stable after a 7-day cooldown (security fixes immediately); no new high/critical vulnerabilities.
 11. **Versioning** – SemVer from Conventional Commits via release-please; never set versions or edit `CHANGELOG.md` by hand; mark breaking changes.
-12. **One pattern per problem** – write code with the patterns of [§18](docs/spec/18-code-patterns.md) and its reference implementations; a missing pattern is proposed for approval, a changed one needs an ADR and migrates the existing code.
+12. **One pattern per problem and per user situation** – write code, and design behaviour (feedback after an action, where the focus goes, announcements, errors), with the patterns of [§18](docs/spec/18-code-patterns.md) and its reference implementations; a missing pattern is proposed for approval for every place, a changed one needs an ADR and migrates every place in the same PR or in one plan task that lists them; an exception only for a property of the place (e.g. irreversible), approved and recorded next to the pattern.
 
 ## Never
 
@@ -67,6 +67,7 @@ Full text: [`docs/spec/02-agent-rules.md`](docs/spec/02-agent-rules.md). Rules 2
 - **Talk to the user in Polish**: the conversation in the session is always in Polish; files, commits, PRs, issues and GitHub comments stay in English (Rule 5).
 - **Recommend when offering choices**: a question to the user with answer options always marks one option as recommended (first, labelled, with a one-sentence reason); no preference → say so and what the choice depends on.
 - **Repeated work** → propose a skill in `.ai/skills/`.
+- **Decide for the whole system**: before recommending or asking, name the cross-cutting question, list every place with the same user situation or problem and what happens there now, and say what the solution changes in the whole application; write these steps into the recommendation; with no pattern yet, propose one for every place first ([§2.14](docs/spec/02-agent-rules.md)).
 - **Self-review before the PR**: knowing what you know now, is there a simpler, cleaner solution?
 - Trunk-based, squash merge; Conventional Commits with the closed scope list ([§2.14](docs/spec/02-agent-rules.md)); branch names `<type>/<short-description>` (`feat/`, `fix/issue-123-…`, `docs/`, … as the om-* skills create them) or `S0-01-short-description` (plan tasks); DCO `Signed-off-by` on every commit.
 - New dependency: exists, maintained, widely used, no known vulnerabilities, MIT-compatible licence – and only if really needed; add a stable version with an explicit range, never by dist-tag (`latest` may be a release candidate).
@@ -83,7 +84,7 @@ Checklist (full text: [§2.13](docs/spec/02-agent-rules.md)):
 - [ ] Works on phone, tablet and desktop (Rule 9)
 - [ ] No new vulnerabilities; dependencies current (Rule 10)
 - [ ] Conventional Commits; breaking changes marked (Rule 11)
-- [ ] Code follows the pattern catalogue; new or changed patterns proposed for approval (Rule 12)
+- [ ] Follows the pattern catalogue for code and user situations (or a recorded exception); other places found to differ are listed with a migration task; new or changed patterns proposed for approval (Rule 12)
 - [ ] Tests added and passing; all CI gates green
 - [ ] Reviewed and approved – by a human or the review and QA gates of the workflow (`SDLC.md`); requirement changes by the maintainer
 
