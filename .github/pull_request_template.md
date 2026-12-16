@@ -22,7 +22,7 @@
 - [ ] Works on phone, tablet and desktop (Rule 9)
 - [ ] No new vulnerabilities; dependencies current (Rule 10)
 - [ ] Conventional Commits; breaking changes marked (Rule 11)
-- [ ] Code follows the pattern catalogue, and the app behaves the same wherever the same user situation occurs; new or changed patterns proposed for approval (Rule 12)
+- [ ] Follows the pattern catalogue for code and user situations (or a recorded exception); other places found to differ are listed with a migration task; new or changed patterns proposed for approval (Rule 12)
 - [ ] Tests added and passing; all CI gates green
 - [ ] Every commit has a `Signed-off-by` line (DCO)
 - [ ] Items that do not apply are marked "n/a" with a reason
