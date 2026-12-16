@@ -58,7 +58,7 @@ Option 1, chosen by the maintainer:
 
 - §8.6 loses "Immediate saving with undo" and its six exceptions. The reference implementation "a change saved on selection with Undo" (§18.9) becomes one without Undo.
 - A person who chose a wrong value chooses again. A keyboard Undo of one's last change, as in Linear, would be a command of the command palette (§8.4); it is not proposed until that palette exists.
-- The role, Hide events and the language follow the same pending, queue and failure rules as the ticket fields.
+- The role and Hide events follow the same pending, queue and failure rules as the ticket fields. The language of the account menu follows them except for its failure, which is an untimed error toast (A8 of ADR 0030): the menu closes on selection and the page is drawn again, so no control is left to hold an inline error.
 - The migration is listed in the specification and in task S1-22 of the implementation plan.
 
 ## Pros and cons of the other options

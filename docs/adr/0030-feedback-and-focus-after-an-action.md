@@ -2,7 +2,7 @@
 
 - Status: proposed
 - Date: 2026-12-16
-- Deciders: the maintainer (`@dtk7c2`), who chose rules A and C on 2026-12-16 ([decisions on #783](https://github.com/trybun/trybun/issues/783#issuecomment-7769828871)) and accepted the answers to the open questions of the [change specification](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) (the bulk toast as an exception, the focus staying in an inline add form, "… restored", one polite live region; on the same day questions 7–12: `aria-disabled` next to a pending action, no toast timed, the focus on the arrival banner, the extra regions through `announce()`)
+- Deciders: the maintainer (`@dtk7c2`), who chose rules A and C on 2026-12-16 ([decisions on #783](https://github.com/trybun/trybun/issues/783#issuecomment-7769828871)) and accepted the answers to the open questions of the [change specification](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) (the bulk toast as an exception, the focus staying in an inline add form, "… restored", one polite live region; on the same day questions 7–12: `aria-disabled` next to a pending action, the stale Undo ended in one place scoped by `meta`, no toast timed, the focus on the arrival banner, the Kanban drop announced with its reason, the extra regions through `announce()`; and questions 13–17: one toast at a time, a status said for the person's own action, upload failures in rows, `Alert` without a live role, a drag library that says nothing of its own)
 - Specification: [§8.2](../spec/08-team-views.md#82-kanban-board), [§8.6](../spec/08-team-views.md#86-team-ticket-view), [§18.2](../spec/18-code-patterns.md#182-quick-reference), [§18.5](../spec/18-code-patterns.md#185-web-application)
 - Issues: #783 (questions A and C), #719, #775
 - Supersedes in part:
@@ -46,7 +46,7 @@ The audit #783 found:
 
 ## Decision outcome
 
-Option 1, chosen by the maintainer. The map of user situations in the [change specification](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) (A1–A8 and the focus table) is the decision in full. In short:
+Option 1, chosen by the maintainer. The map of user situations in the [change specification](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) (A1–A9 and the focus table) is the decision in full. In short:
 
 - **Success:**
   - a result on the focused control → nothing;
@@ -55,17 +55,18 @@ Option 1, chosen by the maintainer. The map of user situations in the [change sp
   - an inline editor saved → the updated content, said with `announceChange()`;
   - a record created → its page, with the focus on the `h1`;
   - a record deleted → a banner on the arrival page that takes the focus;
-  - a notice that replaces the control → the notice, which takes the focus.
+  - a notice that replaces the control → the notice, which takes the focus;
+  - a card dropped on `done` that waits for the requester's confirmation → its Waiting for requester column, and `announceChange()` says the move and its reason in the words of the explanation under Status; the drag library says nothing of its own.
 - **Failure:** at the place of the action. A form shows a `FormError`. Every dialog, confirmations included, stays open with the error inside, and the error takes the focus. A control in the page shows an inline error, said with `announce()`.
 - **Toasts** remain only for:
   - Undo (ADR 0025);
   - a failure with no place on the page;
   - the result of a bulk change, whose bar leaves with the selection (a recorded exception for that property).
 
-  No toast is timed: each stays until it is closed or the next toast replaces it.
-- **Pending** is never shown by `disabled`. A control that another pending action makes unavailable takes no press but keeps the focus (`aria-disabled`, with Enter and Space ignored in code, as Show more does while its list is read again, ADR 0023).
-- **One live region:** the polite `Announcer`, errors included. An error in a form or a dialog takes the focus, which is announced anyway. A status shown in a place (an upload, a selection count, a search count) is said through `announce()` with its visible text, only while the focus is in that place (Primer `announceFromElement`, React Aria). The toast viewport and Next.js's route announcer are library regions and stay.
-- **Ending a stale Undo:** a later change ends the Undo of an earlier one, as the next toast does (ADR 0025). Every successful mutation ends it, in one place of the query client, before its own feedback.
+  No toast is timed, and one shows at a time: each stays until it is closed or the next toast of any kind replaces it, a rule kept in one place, the toaster.
+- **Pending** is never shown by `disabled`. A control that another pending action makes unavailable takes no press but keeps the focus (`aria-disabled` through Base UI's `focusableWhenDisabled`, which ignores Enter and Space, as Show more does while its list is read again, ADR 0023).
+- **One live region:** the polite `Announcer`, errors included. An error in a form or a dialog takes the focus, which is announced anyway. A status shown in a place (an upload, a selection count, a search count) is said through `announce()` with its visible text when the person's own action in that place caused it – with the keyboard, the pointer, a drop or a paste – including its later results, and never when someone or something else changed it (Primer `announceFromElement`; Uppy and WordPress for later results of an upload). The toast viewport and Next.js's route announcer are library regions and stay.
+- **Ending a stale Undo:** a later change ends the Undo of an earlier one, as the next toast does (ADR 0025). Every successful mutation that a person's change makes (marked by `meta`) ends it, in the `onSuccess` of the query client's `MutationCache`, before its own feedback; a write in the background does not.
 - **Focus:** where the person continues, never `<body>`. The table of the specification names each event: a dialog cancelled → its opener; a row removed → the next row (`keepFocusInList`); an inline editor closed → its Edit button; a control replaced → its counterpart; a navigation → the new page's `h1`.
 
 ### Consequences
