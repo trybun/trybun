@@ -52,11 +52,11 @@ test.describe('accounts of the Administrator', () => {
     await expect(dialog).toContainText('pending invitations are revoked');
     await dialog.getByRole('button', { name: 'Deactivate' }).click();
 
-    await expect(accounts.toast(`${name} is deactivated.`)).toBeVisible();
+    await expect(page.locator('[data-slot="announcer"]')).toHaveText(`${name} is deactivated.`);
     await expect(accounts.account(name)).toContainText('Deactivated');
 
     await accounts.act(name, 'Reactivate');
-    await expect(accounts.toast(`${name} is reactivated.`)).toBeVisible();
+    await expect(page.locator('[data-slot="announcer"]')).toHaveText(`${name} is reactivated.`);
     // Without a Keycloak user the account is invited again (§7.4).
     await expect(accounts.account(name)).toContainText('Invited');
     await expect(accounts.account(name)).not.toContainText('Deactivated');
@@ -193,7 +193,7 @@ test.describe('accounts of the Administrator', () => {
       .getByRole('dialog', { name: `Revoke the invitation of ${email}?` })
       .getByRole('button', { name: 'Revoke' })
       .click();
-    await expect(accounts.toast('Invitation revoked')).toBeVisible();
+    await expect(page.locator('[data-slot="announcer"]')).toHaveText('Invitation revoked');
 
     // Without a working link, the account offers Invite for its address right away (§7.4).
     await expect(pending).toHaveCount(0);
@@ -277,7 +277,7 @@ test.describe('accounts of the Administrator', () => {
       .getByRole('dialog', { name: `Revoke the invitation of ${revoked}?` })
       .getByRole('button', { name: 'Revoke' })
       .click();
-    await expect(accounts.toast('Invitation revoked')).toBeVisible();
+    await expect(page.locator('[data-slot="announcer"]')).toHaveText('Invitation revoked');
     await expect(accounts.invitationsOf(revoked)).toHaveCount(0);
     await expect(
       page.getByRole('button', { name: `Invite ${revoked}` }).filter({ visible: true }),
@@ -329,7 +329,7 @@ test.describe('deactivation of a signed-in person', () => {
       .getByRole('dialog', { name: 'Deactivate Leon Leaver?' })
       .getByRole('button', { name: 'Deactivate' })
       .click();
-    await expect(accounts.toast('Leon Leaver is deactivated.')).toBeVisible();
+    await expect(page.locator('[data-slot="announcer"]')).toHaveText('Leon Leaver is deactivated.');
 
     try {
       // The session row is gone, and the API refuses the account through the BFF.
@@ -337,7 +337,9 @@ test.describe('deactivation of a signed-in person', () => {
       expect((await leaver.page.request.get('/api/v1/users/me')).status()).toBe(401);
     } finally {
       await accounts.act('Leon Leaver', 'Reactivate');
-      await expect(accounts.toast('Leon Leaver is reactivated.')).toBeVisible();
+      await expect(page.locator('[data-slot="announcer"]')).toHaveText(
+        'Leon Leaver is reactivated.',
+      );
       await leaver.context.close();
     }
   });

@@ -114,8 +114,9 @@ test.describe('the language of the account', () => {
     await first.settings.chooseTimeZone('America/New_York');
     await first.settings.save.click();
     await expect(first.settings.heading('Account settings')).toBeVisible();
-    // The toast of the save follows the new language too (#161).
-    await expect(first.page.locator('[data-slot="toast"]')).toContainText('Settings saved.');
+    // "Saved" at Save follows the new language too (#161, ADR 0027), with no toast.
+    await expect(first.page.locator('[data-slot="saved-message"]')).toHaveText('Saved');
+    await expect(first.page.locator('[data-slot="toast"]')).toHaveCount(0);
 
     try {
       const second = await newDevice(browser);
