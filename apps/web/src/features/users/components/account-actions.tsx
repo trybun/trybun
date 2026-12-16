@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@trybun/ui/components/dropdown-menu';
-import { toast } from '@trybun/ui/components/toast';
+import { announceChange, toast } from '@trybun/ui/components/toast';
 import { EllipsisVerticalIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -47,7 +47,7 @@ export function AccountActions({ user, name }: { user: User; name: string }) {
       {
         onSuccess: () => {
           setConfirming(null);
-          toast.add({ title: t(CHANGES[change].done, { name }), type: 'success' });
+          announceChange(t(CHANGES[change].done, { name }));
         },
         onError: (error) => {
           setConfirming(null);

@@ -5,7 +5,7 @@ import type { Organization, OrganizationMember } from '@trybun/contracts/organiz
 import { toast, Toaster } from '@trybun/ui/components/toast';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
-import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
@@ -85,7 +85,7 @@ describe('OrganizationMembers', () => {
       'offers Undo, which adds the person again, when their e-mail address is known',
       'ada@acme.com',
     ],
-    ['confirms without Undo when their e-mail address is unknown', null],
+    ['says the removal, without Undo, when their e-mail address is unknown', null],
   ])('%s', async (_, email) => {
     fake.on('GET /api/v1/organizations/{organizationId}/members', {
       data: {
@@ -101,6 +101,7 @@ describe('OrganizationMembers', () => {
     fake.on('DELETE /api/v1/organizations/{organizationId}/members/{userId}', { data: undefined });
     fake.on('POST /api/v1/organizations/{organizationId}/members', { data: undefined });
     const events = userEvent.setup();
+    renderAnnouncer();
     renderInApp(
       <Toaster>
         <OrganizationMembers organization={ORGANIZATION} />
@@ -108,13 +109,15 @@ describe('OrganizationMembers', () => {
     );
 
     await events.click(await screen.findByRole('button', { name: 'Remove Ada' }));
-    const title = await screen.findByText('Ada removed from the organization');
-    const toastElement = title.closest<HTMLElement>('[data-slot="toast"]')!;
 
     if (email === null) {
-      expect(toastElement.querySelector('[data-slot="toast-action"]')).toBeNull();
+      // Without Undo there is nothing to act on: the removal is said, not a toast (§18.5).
+      await waitFor(() => expect(announced()).toBe('Ada removed from the organization'));
+      expect(document.querySelector('[data-slot="toast"]')).toBeNull();
       return;
     }
+    const title = await screen.findByText('Ada removed from the organization');
+    expect(title.closest('[data-slot="toast"]')).not.toBeNull();
     await events.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() =>
       expect(fake.callsTo('POST /api/v1/organizations/{organizationId}/members')).toHaveLength(1),
@@ -124,5 +127,34 @@ describe('OrganizationMembers', () => {
     ).toMatchObject({
       body: { email },
     });
+  });
+
+  // The new row shows in the list, and an existing member's row is there already: both are said,
+  // not a toast (§18.5).
+  it.each([
+    [201, 'Ada added to the organization'],
+    [200, 'Ada is already a member'],
+  ])('says the answer to Add member (%i)', async (status, message) => {
+    fake.on('GET /api/v1/organizations/{organizationId}/members', {
+      data: { items: [], nextCursor: null },
+    });
+    fake.on('POST /api/v1/organizations/{organizationId}/members', {
+      status,
+      data: member('0199a3f0-0000-7000-8000-000000000001', 'Ada'),
+    });
+    const toasts = vi.spyOn(toast, 'add');
+    const events = userEvent.setup();
+    renderAnnouncer();
+    renderInApp(<OrganizationMembers organization={ORGANIZATION} />);
+
+    await events.type(
+      await screen.findByRole('textbox', { name: 'E-mail address' }),
+      'ada@acme.com',
+    );
+    await events.click(screen.getByRole('button', { name: 'Add member' }));
+
+    await waitFor(() => expect(announced()).toBe(message));
+    expect(toasts).not.toHaveBeenCalled();
+    toasts.mockRestore();
   });
 });

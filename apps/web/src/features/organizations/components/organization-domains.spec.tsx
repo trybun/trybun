@@ -5,6 +5,7 @@ import type { Organization } from '@trybun/contracts/organizations';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -43,6 +44,7 @@ describe('OrganizationDomains', () => {
   it('keeps Add out of the pending state while a domain is removed (§18.5)', async () => {
     const answer = Promise.withResolvers<unknown>();
     fake.client.PATCH.mockImplementationOnce(() => answer.promise as never);
+    renderAnnouncer();
     renderInApp(<OrganizationDomains organization={ORGANIZATION} />);
     const add = screen.getByRole('button', { name: 'Add domain' });
 
@@ -60,11 +62,14 @@ describe('OrganizationDomains', () => {
     expect(add.querySelector('[data-slot="button-spinner"]')).toBeNull();
     answer.resolve(ok);
     await waitFor(() => expect(other.hasAttribute('disabled')).toBe(false));
+    // The row leaves the list, so the removal is said, not a toast (§18.5).
+    expect(announced()).toBe('acme.com removed');
   });
 
   it('shows Add pending, and every Remove disabled, while a domain is added (§18.5)', async () => {
     const answer = Promise.withResolvers<unknown>();
     fake.client.PATCH.mockImplementationOnce(() => answer.promise as never);
+    renderAnnouncer();
     renderInApp(<OrganizationDomains organization={ORGANIZATION} />);
     const add = screen.getByRole('button', { name: 'Add domain' });
 
@@ -79,5 +84,7 @@ describe('OrganizationDomains', () => {
     }
     answer.resolve(ok);
     await waitFor(() => expect(add.hasAttribute('data-pending')).toBe(false));
+    // The new row shows in the list, so the addition is said, not a toast (§18.5).
+    expect(announced()).toBe('acme.net added');
   });
 });

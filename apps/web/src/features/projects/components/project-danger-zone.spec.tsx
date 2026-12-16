@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
-import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 const push = vi.hoisted(() => vi.fn());
@@ -126,6 +126,7 @@ describe('ProjectDangerZone', () => {
           </>
         );
       }
+      renderAnnouncer();
       renderInApp(<Page />);
       return page;
     }
@@ -146,6 +147,8 @@ describe('ProjectDangerZone', () => {
           screen.getByRole('button', { name: 'Archive project' }),
         ),
       );
+      // The zone shows the project active, so the change is said, not a toast (§18.5).
+      expect(announced()).toBe('Project unarchived');
     });
 
     it('leaves the focus where the person moved it meanwhile', async () => {

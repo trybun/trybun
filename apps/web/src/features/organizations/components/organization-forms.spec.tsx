@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Organization } from '@trybun/contracts/organizations';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { findSavedMessage, querySavedMessage } from '../../../../test/dom/saved-message.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 
@@ -63,5 +65,35 @@ describe.each([
 
     expect(await screen.findByText(domainRequired)).toBeDefined();
     expect(fake.calls).toHaveLength(0);
+  });
+});
+
+describe('OrganizationGeneralForm', () => {
+  // "Saved" at Save, said once, with the focus left on Save, until the name changes (ADR 0027);
+  // an unchanged name is saved already, so it is confirmed without a request.
+  it.each([
+    ['en', 'Name', 'Save', 'Saved'],
+    ['pl', 'Nazwa', 'Zapisz', 'Zapisano'],
+  ] as const)('confirms a save at Save (%s)', async (locale, label, saveLabel, saved) => {
+    fake.on('PATCH /api/v1/organizations/{organizationId}', {
+      data: { ...organization, name: 'Acme Ltd' },
+    });
+    const events = userEvent.setup();
+    renderAnnouncer();
+    renderInApp(<OrganizationGeneralForm organization={organization} />, { locale });
+    const save = screen.getByRole('button', { name: saveLabel });
+
+    await events.click(save);
+    expect(await findSavedMessage(saved)).toBeDefined();
+    expect(fake.calls).toHaveLength(0);
+
+    await events.type(screen.getByRole('textbox', { name: label }), ' Ltd');
+    expect(querySavedMessage()).toBeNull();
+    await events.click(save);
+
+    await waitFor(() => expect(fake.calls).toHaveLength(1));
+    expect(await findSavedMessage(saved)).toBeDefined();
+    expect(announced()).toMatch(new RegExp(`^${saved}`));
+    expect(document.activeElement).toBe(save);
   });
 });

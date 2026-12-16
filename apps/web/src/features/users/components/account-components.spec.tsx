@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { User, UserAction } from '@trybun/contracts/users';
@@ -14,6 +14,8 @@ import {
 } from '../../../lib/query-client/query-client-config.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { findSavedMessage, querySavedMessage } from '../../../../test/dom/saved-message.js';
+import { TestIntlProvider } from '../../../../test/dom/intl.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
 import {
@@ -104,6 +106,7 @@ describe('AccountActions', () => {
 
   it('reactivates at once, without a confirmation', async () => {
     fake.on('POST /api/v1/users/{userId}/reactivation', { status: 200, data: {} });
+    renderAnnouncer();
     const events = await open(['reactivate']);
 
     await events.click(await screen.findByRole('menuitem', { name: 'Reactivate' }));
@@ -111,13 +114,14 @@ describe('AccountActions', () => {
     await waitFor(() =>
       expect(fake.callsTo('POST /api/v1/users/{userId}/reactivation')).toHaveLength(1),
     );
-    await waitFor(() =>
-      expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' })),
-    );
+    // The state of the row shows the change, so it is said, not a toast (§18.5).
+    await waitFor(() => expect(announced()).toBe('Anna is reactivated.'));
+    expect(toasts).not.toHaveBeenCalled();
   });
 
   it('grants the Administrator role at once', async () => {
     fake.on('PUT /api/v1/users/{userId}/administrator-role', { status: 200, data: {} });
+    renderAnnouncer();
     const events = await open(['grant_admin']);
 
     await events.click(await screen.findByRole('menuitem', { name: 'Grant Administrator role' }));
@@ -125,6 +129,7 @@ describe('AccountActions', () => {
     await waitFor(() =>
       expect(fake.callsTo('PUT /api/v1/users/{userId}/administrator-role')).toHaveLength(1),
     );
+    await waitFor(() => expect(announced()).toBe('Anna is an Administrator now.'));
   });
 
   it('deactivates only after the confirmation with its effects', async () => {
@@ -152,6 +157,7 @@ describe('AccountActions', () => {
       confirm: 'Deactivate',
       method: 'POST',
       message: 'Deactivating…',
+      done: 'Anna is deactivated.',
     },
     {
       action: 'revoke_admin',
@@ -159,10 +165,11 @@ describe('AccountActions', () => {
       confirm: 'Revoke role',
       method: 'DELETE',
       message: 'Revoking the role…',
+      done: 'Anna is no longer an Administrator.',
     },
   ] as const)(
     'keeps $confirm with the focus while it is sent, and says so (§18.5)',
-    async ({ action, item, confirm, method, message }) => {
+    async ({ action, item, confirm, method, message, done }) => {
       const answer = Promise.withResolvers<unknown>();
       fake.client[method].mockImplementationOnce(() => answer.promise as never);
       const events = userEvent.setup();
@@ -185,9 +192,8 @@ describe('AccountActions', () => {
       expect(button).toHaveProperty('textContent', confirm);
       expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe(message);
       answer.resolve({ data: {}, response: new Response(null, { status: 200 }) });
-      await waitFor(() =>
-        expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' })),
-      );
+      await waitFor(() => expect(announced()).toBe(done));
+      expect(toasts).not.toHaveBeenCalled();
     },
   );
 
@@ -653,12 +659,20 @@ describe('AccountSettingsForm', () => {
     fake.on('GET /api/v1/users/me', { data: me() });
     fake.on('PATCH /api/v1/users/me', (init) => ({ data: me((init as { body: object }).body) }));
     const events = userEvent.setup();
-    renderInApp(<AccountSettingsForm systemTimeZone="Europe/Warsaw" />);
+    const client = new QueryClient();
+    const { rerender } = renderInApp(
+      <>
+        <AccountSettingsForm systemTimeZone="Europe/Warsaw" />
+        <Announcer />
+      </>,
+      { client },
+    );
 
     await events.click(screen.getByRole('combobox', { name: 'Language' }));
     await events.click(await screen.findByRole('option', { name: 'Polski' }));
     await events.click(await screen.findByRole('button', { name: /Use this device/ }));
-    await events.click(screen.getByRole('button', { name: 'Save' }));
+    const save = screen.getByRole('button', { name: 'Save' });
+    await events.click(save);
 
     await waitFor(() => expect(fake.callsTo('PATCH /api/v1/users/me')).toHaveLength(1));
     const body = (fake.callsTo('PATCH /api/v1/users/me')[0]!.init as { body: { language: string } })
@@ -666,11 +680,62 @@ describe('AccountSettingsForm', () => {
     expect(body.language).toBe('pl');
     await waitFor(() => expect(changeLanguage).toHaveBeenCalledWith('pl'));
     expect(changeTimeZone).toHaveBeenCalled();
-    expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
-    // The toast is still shown when the page switches to the new language, and follows it.
-    cleanup();
-    renderInApp(<>{toasts.mock.calls[0]![0].title}</>, { locale: 'pl' });
-    expect(screen.getByText('Ustawienia zapisane.')).toBeDefined();
+    // "Saved" at Save, said once, with the focus left on Save (ADR 0027) – no toast.
+    expect(await findSavedMessage()).toBeDefined();
+    expect(announced()).toBe('Saved');
+    expect(document.activeElement).toBe(save);
+    expect(toasts).not.toHaveBeenCalled();
+    // The page switches to the new language: the message follows it, and is not said again.
+    rerender(
+      <TestIntlProvider locale="pl">
+        <QueryClientProvider client={client}>
+          <AccountSettingsForm systemTimeZone="Europe/Warsaw" />
+          <Announcer />
+        </QueryClientProvider>
+      </TestIntlProvider>,
+    );
+    expect(querySavedMessage()?.textContent).toBe('Zapisano');
+    expect(announced()).toBe('Saved');
+  });
+
+  it('hides "Saved" while a save again is sent, and says it again after it', async () => {
+    fake.on('GET /api/v1/users/me', { data: me() });
+    fake.on('PATCH /api/v1/users/me', { data: me() });
+    const events = userEvent.setup();
+    renderInApp(
+      <>
+        <AccountSettingsForm systemTimeZone="UTC" />
+        <Announcer />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    await events.click(save);
+    expect(await findSavedMessage()).toBeDefined();
+    expect(announced()).toBe('Saved');
+
+    const answer = Promise.withResolvers<unknown>();
+    fake.client.PATCH.mockImplementationOnce(() => answer.promise as never);
+    await events.click(save);
+    await waitFor(() => expect(save.getAttribute('aria-disabled')).toBe('true'));
+    expect(querySavedMessage()).toBeNull();
+    expect(announced()).toBe('Saving…');
+    answer.resolve({ data: me(), response: new Response(null, { status: 200 }) });
+    expect(await findSavedMessage()).toBeDefined();
+    expect(announced()).toBe('Saved');
+  });
+
+  it('takes "Saved" away at the first change of a value', async () => {
+    fake.on('GET /api/v1/users/me', { data: me() });
+    fake.on('PATCH /api/v1/users/me', { data: me() });
+    const events = userEvent.setup();
+    renderInApp(<AccountSettingsForm systemTimeZone="UTC" />);
+    await events.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await findSavedMessage()).toBeDefined();
+
+    await events.click(screen.getByRole('combobox', { name: 'Language' }));
+    await events.click(await screen.findByRole('option', { name: 'Polski' }));
+
+    expect(querySavedMessage()).toBeNull();
   });
 
   it('picks a time zone from the searchable list', async () => {
@@ -726,6 +791,7 @@ describe('AccountSettingsForm', () => {
     await waitFor(() => expect(fake.callsTo('PATCH /api/v1/users/me')).toHaveLength(1));
     expect(changeLanguage).not.toHaveBeenCalled();
     expect(toasts).not.toHaveBeenCalled();
+    expect(querySavedMessage()).toBeNull();
   });
 
   it('shows an error without a field above the button', async () => {

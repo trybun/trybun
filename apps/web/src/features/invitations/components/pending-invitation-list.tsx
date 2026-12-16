@@ -3,7 +3,7 @@
 import { INVITATION_VALIDITY_DAYS, type Invitation } from '@trybun/contracts/invitations';
 import { Button } from '@trybun/ui/components/button';
 import { DATE } from '@trybun/ui/components/timestamp';
-import { toast } from '@trybun/ui/components/toast';
+import { announceChange, toast } from '@trybun/ui/components/toast';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useFormatter, useTranslations } from 'next-intl';
 import { lazy, Suspense, useState, type Ref } from 'react';
@@ -119,7 +119,7 @@ export function PendingInvitationList({
     }
     revoke.mutateAsync(invitation.id).then(() => {
       close();
-      toast.add({ title: t('revoked'), type: 'success' });
+      announceChange(t('revoked'));
     }, refuse);
   };
 

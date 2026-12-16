@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@trybun/ui/components/select';
-import { toast } from '@trybun/ui/components/toast';
+import { announceChange, toast } from '@trybun/ui/components/toast';
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
@@ -70,7 +70,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
       { organization, input: { projectIds: ids } },
       {
         onSuccess: () => {
-          toast.add({ title: message, type: 'success' });
+          announceChange(message);
           onSuccess?.();
         },
         onError: showError,

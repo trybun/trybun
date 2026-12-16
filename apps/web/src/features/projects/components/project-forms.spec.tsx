@@ -3,9 +3,13 @@ import { cleanup, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Project } from '@trybun/contracts/projects';
 import { Announcer } from '@trybun/ui/components/announcer';
+import { toast } from '@trybun/ui/components/toast';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { findFocusedFormError } from '../../../../test/dom/form-error.js';
+import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { findSavedMessage, querySavedMessage } from '../../../../test/dom/saved-message.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 
@@ -86,5 +90,66 @@ describe('ProjectGeneralForm', () => {
       response: new Response(null, { status: 200 }),
     });
     await waitFor(() => expect(save.hasAttribute('aria-disabled')).toBe(false));
+  });
+
+  // The saved values are not shown anywhere else on the page: "Saved" at Save, said once, with
+  // the focus left on Save, until the first change of a value (ADR 0027).
+  it('confirms a save with "Saved" at Save until a value changes', async () => {
+    const toasts = vi.spyOn(toast, 'add');
+    fake.on('PATCH /api/v1/projects/{projectId}', { data: { ...project, name: 'Portal' } });
+    const events = userEvent.setup();
+    renderAnnouncer();
+    renderInApp(<ProjectGeneralForm project={project} />);
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    const save = screen.getByRole('button', { name: 'Save changes' });
+
+    await events.clear(name);
+    await events.type(name, 'Portal');
+    await events.click(save);
+
+    const message = await findSavedMessage();
+    expect(message.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(message.hasAttribute('role')).toBe(false);
+    expect(message.hasAttribute('aria-live')).toBe(false);
+    expect(announced()).toBe('Saved');
+    expect(document.activeElement).toBe(save);
+    expect(toasts).not.toHaveBeenCalled();
+
+    await events.click(screen.getByRole('switch'));
+    expect(querySavedMessage()).toBeNull();
+    // A value changed back does not bring back a message about a save.
+    await events.click(screen.getByRole('switch'));
+    expect(querySavedMessage()).toBeNull();
+    toasts.mockRestore();
+  });
+
+  // The values are saved already: Save confirms them without a request.
+  it('confirms Save without changes, without a request', async () => {
+    const events = userEvent.setup();
+    renderAnnouncer();
+    renderInApp(<ProjectGeneralForm project={project} />);
+
+    await events.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await findSavedMessage()).toBeDefined();
+    expect(announced()).toBe('Saved');
+    expect(fake.calls).toHaveLength(0);
+    // Saved again, it is said again.
+    await events.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(announced()).toBe('Saved\u00A0'));
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it('shows no "Saved" after a refusal', async () => {
+    fake.on('PATCH /api/v1/projects/{projectId}', { status: 500, error: {} });
+    const events = userEvent.setup();
+    renderInApp(<ProjectGeneralForm project={project} />);
+
+    await events.type(screen.getByRole('textbox', { name: 'Name' }), ' 2');
+    await events.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(fake.calls).toHaveLength(1));
+    await findFocusedFormError();
+    expect(querySavedMessage()).toBeNull();
   });
 });

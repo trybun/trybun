@@ -30,7 +30,6 @@
     "administration": "Administration",
     "projects": "Projects",
     "accountSettings": "Account settings",
-    "accountSettingsSaved": "Settings saved.",
     "myTickets": "My tickets",
     "newTicket": "New ticket",
     "tickets": "Tickets"
@@ -161,7 +160,7 @@
       "confirmResolutionDescription": "Ask the requester to confirm that the problem is solved.",
       "save": "Save changes",
       "saving": "Saving…",
-      "saved": "Changes saved"
+      "saved": "Saved"
     },
     "members": {
       "title": "Members",
@@ -276,7 +275,7 @@
       "nameRequired": "Enter the name of the organization",
       "save": "Save",
       "saving": "Saving…",
-      "saved": "Changes saved"
+      "saved": "Saved"
     },
     "domains": {
       "title": "E-mail domains",
@@ -898,7 +897,8 @@
       "timeZones": "Time zones",
       "useDeviceTimeZone": "Use this device's time zone ({timeZone})",
       "save": "Save",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "saved": "Saved"
     }
   },
   "userStates": {

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 import { createRef } from 'react';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
@@ -141,15 +142,13 @@ describe('InviteDialog', () => {
       data: { outcome: 'access_granted', user: personReference({ id: PROJECT_ID }) },
     });
     const events = userEvent.setup();
+    renderAnnouncer();
     await inviteAdministrator(events);
 
     await events.click(await screen.findByRole('button', { name: 'Add' }));
 
-    await waitFor(() =>
-      expect(toasts).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Access granted to Anna' }),
-      ),
-    );
+    await waitFor(() => expect(announced()).toBe('Access granted to Anna'));
+    expect(toasts).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
   });
 
   it('shows a refusal of the API under the form', async () => {
@@ -371,6 +370,7 @@ describe('AddMemberDialog', () => {
     });
     fake.on('POST /api/v1/projects/{projectId}/members', { status: 201, data: {} });
     const events = userEvent.setup();
+    renderAnnouncer();
     renderInApp(<AddMemberDialog projectId={PROJECT_ID} />);
 
     await events.click(screen.getByRole('button', { name: 'Add member' }));
@@ -383,11 +383,8 @@ describe('AddMemberDialog', () => {
     expect(fake.callsTo('POST /api/v1/projects/{projectId}/members')[0]!.init).toMatchObject({
       body: { userId: candidate.id, role: 'developer' },
     });
-    await waitFor(() =>
-      expect(toasts).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Dev Eloper added to the project' }),
-      ),
-    );
+    await waitFor(() => expect(announced()).toBe('Dev Eloper added to the project'));
+    expect(toasts).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
   });
 
   it('says so when no team account is left to add, and searches by text', async () => {
@@ -507,6 +504,29 @@ describe('AddMemberDialog', () => {
     await events.click(await screen.findByRole('button', { name: 'Invite' }));
 
     expect(await screen.findByDisplayValue(LINK)).toBeTruthy();
+  });
+
+  // The new row shows in the members, so the access granted is said, not a toast (§18.5).
+  it('says the access granted at once to an existing account by e-mail address', async () => {
+    fake.on('GET /api/v1/projects/{projectId}/member-candidates', {
+      data: { items: [], nextCursor: null },
+    });
+    fake.on('POST /api/v1/invitation-previews', { data: { outcome: 'grant', organization: null } });
+    fake.on('POST /api/v1/invitations', {
+      data: { outcome: 'access_granted', user: personReference({ id: PROJECT_ID }) },
+    });
+    const events = userEvent.setup();
+    renderAnnouncer();
+    renderInApp(<AddMemberDialog projectId={PROJECT_ID} />);
+
+    await events.click(screen.getByRole('button', { name: 'Add member' }));
+    await events.click(await screen.findByRole('radio', { name: 'By e-mail address' }));
+    await events.click(await screen.findByRole('textbox', { name: 'E-mail address' }));
+    await events.paste('new@acme.com');
+    await events.click(await screen.findByRole('button', { name: 'Add' }));
+
+    await waitFor(() => expect(announced()).toBe('Anna added to the project'));
+    expect(toasts).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
   });
 });
 
@@ -691,17 +711,16 @@ describe('AccountInvitations', () => {
 
 describe('PendingInvitationList', () => {
   function renderList() {
+    // The announcer of the root layout outlives the list.
+    renderAnnouncer();
     return renderInApp(
-      <>
-        <PendingInvitationList
-          aria-label="Pending"
-          invitations={[invitation()] as never}
-          titleOf={(item) => item.user.email ?? ''}
-          detailOf={() => 'Developer'}
-          listRef={createRef()}
-        />
-        <Announcer />
-      </>,
+      <PendingInvitationList
+        aria-label="Pending"
+        invitations={[invitation()] as never}
+        titleOf={(item) => item.user.email ?? ''}
+        detailOf={() => 'Developer'}
+        listRef={createRef()}
+      />,
     );
   }
 
@@ -731,9 +750,9 @@ describe('PendingInvitationList', () => {
     const dialog = await screen.findByRole('dialog');
     await events.click(within(dialog).getByRole('button', { name: 'Revoke' }));
 
-    await waitFor(() =>
-      expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ title: 'Invitation revoked' })),
-    );
+    // The row leaves the list, so the revocation is said, not a toast (§18.5).
+    await waitFor(() => expect(announced()).toBe('Invitation revoked'));
+    expect(toasts).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
   });
 
   it('confirms a revocation that removed the list meanwhile', async () => {
@@ -752,9 +771,9 @@ describe('PendingInvitationList', () => {
     unmount();
     answer.resolve({ data: {}, response: new Response(null, { status: 200 }) });
 
-    await waitFor(() =>
-      expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ title: 'Invitation revoked' })),
-    );
+    // The row leaves the list, so the revocation is said, not a toast (§18.5).
+    await waitFor(() => expect(announced()).toBe('Invitation revoked'));
+    expect(toasts).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
   });
 
   const actions = [
@@ -801,7 +820,7 @@ describe('PendingInvitationList', () => {
       const answer = Promise.withResolvers<unknown>();
       fake.client.POST.mockImplementationOnce(() => answer.promise as never);
       const events = userEvent.setup();
-      const { container } = renderList();
+      renderList();
 
       await events.click(screen.getByRole('button', { name: open }));
       const button = within(await screen.findByRole('dialog')).getByRole('button', {
@@ -812,7 +831,7 @@ describe('PendingInvitationList', () => {
       await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'));
       expect(document.activeElement).toBe(button);
       expect(button).toHaveProperty('textContent', confirm);
-      expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe(pendingMessage);
+      expect(announced()).toBe(pendingMessage);
       answer.resolve({
         error: problem(500, 'server.internal_error').error,
         response: new Response(null, { status: 500 }),
@@ -832,6 +851,7 @@ describe('PendingInvitationList', () => {
       user: { id: '0199a3f0-0000-7000-8000-000000000002', email: 'b@acme.com', displayName: null },
     });
     const events = userEvent.setup();
+    renderAnnouncer();
     renderInApp(
       <PendingInvitationList
         aria-label="Pending"
@@ -857,9 +877,9 @@ describe('PendingInvitationList', () => {
     });
     expect(confirm.hasAttribute('aria-disabled')).toBe(false);
     answer.resolve({ data: {}, response: new Response(null, { status: 200 }) });
-    await waitFor(() =>
-      expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ title: 'Invitation revoked' })),
-    );
+    // The row leaves the list, so the revocation is said, not a toast (§18.5).
+    await waitFor(() => expect(announced()).toBe('Invitation revoked'));
+    expect(toasts).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
   });
 
   describe.each(actions)('a refused $action', (action) => {

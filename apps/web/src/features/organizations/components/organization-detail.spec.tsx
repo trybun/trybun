@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { notFoundResult } from '../../../../test/factories/not-found.factory.js';
 import { BROWSER_QUERY_CLIENT_CONFIG } from '../../../lib/query-client/query-client-config.js';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
-import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 vi.mock('client-only', () => ({}));
 vi.mock('next/link', () => ({ default: (props: ComponentProps<'a'>) => <a {...props} /> }));
@@ -100,5 +100,7 @@ describe('OrganizationDetail of an archived organization', () => {
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Acme' })),
     );
+    // The page shows the organization active, so the change is said, not a toast (§18.5).
+    expect(announced()).toBe('Organization unarchived');
   });
 });

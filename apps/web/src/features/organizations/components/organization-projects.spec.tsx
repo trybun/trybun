@@ -6,6 +6,7 @@ import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -78,6 +79,7 @@ describe('OrganizationProjects', () => {
     });
     const answer = Promise.withResolvers<unknown>();
     fake.client.PATCH.mockImplementationOnce(() => answer.promise as never);
+    renderAnnouncer();
     renderInApp(<OrganizationProjects organization={ORGANIZATION} />);
     const add = await screen.findByRole('button', { name: 'Add project' });
 
@@ -104,5 +106,22 @@ describe('OrganizationProjects', () => {
         screen.getByRole('button', { name: 'Remove Project DD' }).hasAttribute('disabled'),
       ).toBe(false),
     );
+    // The row leaves the list, so the removal is said, not a toast (§18.5).
+    expect(announced()).toBe('Project AA removed');
+  });
+
+  it('says a project added, as the list shows it (§18.5)', async () => {
+    fake.on('GET /api/v1/projects', {
+      data: { items: [project('AA'), project('BB')], nextCursor: null },
+    });
+    fake.on('PATCH /api/v1/organizations/{organizationId}', { data: ORGANIZATION });
+    renderAnnouncer();
+    renderInApp(<OrganizationProjects organization={ORGANIZATION} />);
+
+    await userEvent.click(await screen.findByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: /Project BB/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add project' }));
+
+    await waitFor(() => expect(announced()).toBe('Project BB added'));
   });
 });

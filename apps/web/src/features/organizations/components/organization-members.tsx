@@ -13,7 +13,7 @@ import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/
 import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
 import { DATE } from '@trybun/ui/components/timestamp';
-import { toast, undoToast } from '@trybun/ui/components/toast';
+import { announceChange, toast, undoToast } from '@trybun/ui/components/toast';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { UserPlusIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -76,12 +76,9 @@ export function OrganizationMembers({ organization }: { organization: Organizati
 
   const add = async (email: string, move: boolean) => {
     const { member, isNew } = await addMember.mutateAsync({ email, move });
-    toast.add({
-      title: isNew
-        ? t('added', { name: nameOf(member) })
-        : t('alreadyMember', { name: nameOf(member) }),
-      type: 'success',
-    });
+    announceChange(
+      isNew ? t('added', { name: nameOf(member) }) : t('alreadyMember', { name: nameOf(member) }),
+    );
     form.reset();
   };
 
@@ -112,7 +109,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
         // Undo adds the person again, without a move: if another Administrator has added them to a
         // different organization meanwhile, the error is shown instead (§7.3).
         if (email === null) {
-          toast.add({ title, type: 'success' });
+          announceChange(title);
         } else {
           undoToast({
             title,

@@ -12,7 +12,7 @@ import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/
 import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
 import { Text } from '@trybun/ui/components/text';
-import { toast } from '@trybun/ui/components/toast';
+import { announceChange, toast } from '@trybun/ui/components/toast';
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -55,7 +55,7 @@ export function OrganizationDomains({ organization }: { organization: Organizati
         organization,
         input: { domains: [...organization.domains, domain] },
       });
-      toast.add({ title: t('added', { domain }), type: 'success' });
+      announceChange(t('added', { domain }));
       form.reset();
     } catch (error) {
       // The messages of the form hold error codes, translated where they are shown.
@@ -77,7 +77,7 @@ export function OrganizationDomains({ organization }: { organization: Organizati
         input: { domains: organization.domains.filter((value) => value !== domain) },
       },
       {
-        onSuccess: () => toast.add({ title: t('removed', { domain }), type: 'success' }),
+        onSuccess: () => announceChange(t('removed', { domain })),
         onError: showError,
         onSettled: () => setRemoving(null),
       },

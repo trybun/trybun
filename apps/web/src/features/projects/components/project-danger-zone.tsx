@@ -6,7 +6,7 @@ import { DangerAction } from '@trybun/ui/components/danger-action';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
-import { toast, undoToast } from '@trybun/ui/components/toast';
+import { announceChange, toast, undoToast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { isFocusLost } from '@trybun/ui/lib/keep-focus-in-list';
@@ -93,7 +93,7 @@ export function ProjectDangerZone({ project }: { project: Project }) {
             onClick={() => {
               isUnarchiving.current = true;
               unarchive.mutate(project, {
-                onSuccess: () => toast.add({ title: t('unarchived'), type: 'success' }),
+                onSuccess: () => announceChange(t('unarchived')),
                 onError: (error) => {
                   isUnarchiving.current = false;
                   showError(error);

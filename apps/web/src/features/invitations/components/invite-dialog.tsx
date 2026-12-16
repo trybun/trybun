@@ -10,8 +10,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@trybun/ui/components/dialog';
-import { toast } from '@trybun/ui/components/toast';
 import { UserPlusIcon } from 'lucide-react';
+import { announceChange } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { InvitationForm, type IssuedInvitation } from './invitation-form.js';
@@ -65,7 +65,7 @@ export function InviteDialog({ email, kind }: { email?: string; kind?: UserKind 
               kind={kind}
               defaultEmail={email}
               onGranted={(name) => {
-                toast.add({ title: t('granted', { name }), type: 'success' });
+                announceChange(t('granted', { name }));
                 close();
               }}
               onInvited={setIssued}

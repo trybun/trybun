@@ -30,7 +30,6 @@
     "administration": "Administracja",
     "projects": "Projekty",
     "accountSettings": "Ustawienia konta",
-    "accountSettingsSaved": "Ustawienia zapisane.",
     "myTickets": "Moje zgłoszenia",
     "newTicket": "Nowe zgłoszenie",
     "tickets": "Zgłoszenia"
@@ -161,7 +160,7 @@
       "confirmResolutionDescription": "Proś zgłaszającego o potwierdzenie, że problem został rozwiązany.",
       "save": "Zapisz zmiany",
       "saving": "Zapisywanie…",
-      "saved": "Zmiany zapisane"
+      "saved": "Zapisano"
     },
     "members": {
       "title": "Członkowie",
@@ -276,7 +275,7 @@
       "nameRequired": "Podaj nazwę organizacji",
       "save": "Zapisz",
       "saving": "Zapisywanie…",
-      "saved": "Zmiany zapisane"
+      "saved": "Zapisano"
     },
     "domains": {
       "title": "Domeny e-mail",
@@ -898,7 +897,8 @@
       "timeZones": "Strefy czasowe",
       "useDeviceTimeZone": "Użyj strefy czasowej tego urządzenia ({timeZone})",
       "save": "Zapisz",
-      "saving": "Zapisywanie…"
+      "saving": "Zapisywanie…",
+      "saved": "Zapisano"
     }
   },
   "userStates": {
