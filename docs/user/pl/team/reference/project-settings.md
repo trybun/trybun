@@ -14,7 +14,7 @@ Ustawienia projektu otwierasz z **Projektów**. Strona ma trzy zakładki.
 | **Klucz** | Prefiks identyfikatorów zgłoszeń, np. `ERP-12` | Tylko Administrator i tylko do utworzenia pierwszego zgłoszenia w projekcie: klucz jest częścią identyfikatorów zgłoszeń, więc później nie można go zmienić. Dla pozostałych tylko do odczytu |
 | **Potwierdzanie rozwiązania** | Przełącznik: prosi zgłaszającego o potwierdzenie, że problem jest rozwiązany | Kierownicy projektu i Administrator |
 
-Wybierz **Zapisz zmiany**, aby je zastosować.
+Wybierz **Zapisz zmiany**, aby je zastosować. Obok przycisku pojawi się „Zapisano” i zostanie, dopóki nie zmienisz żadnej wartości.
 
 ## Członkowie
 
