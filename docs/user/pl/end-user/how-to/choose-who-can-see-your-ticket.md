@@ -16,7 +16,7 @@ Każde zgłoszenie zaczyna się jako **Tylko dla mnie**: widzisz je tylko Ty i z
 1. Otwórz zgłoszenie z **Moich zgłoszeń**.
 2. W polu **Widoczność** wybierz **Moja organizacja**.
 
-Komunikat potwierdzi zmianę. Aby zgłoszenie znów było prywatne, wybierz **Tylko dla mnie**.
+Pole **Widoczność** od razu pokaże nowy wybór. Aby zgłoszenie znów było prywatne, wybierz **Tylko dla mnie**.
 
 ## Poproś o udostępnienie zgłoszenia wszystkim klientom
 

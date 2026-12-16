@@ -10,7 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@trybun/ui/components/dialog';
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useOpenerFocus } from '@trybun/ui/hooks/use-opener-focus';
+import type { ReactNode, RefObject } from 'react';
 
 /**
  * While the confirmed change is made, the confirmation is pending (§18.5): what is under way is
@@ -56,24 +57,8 @@ function ConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
-  // The control that had the focus when the dialog opened: read before Base UI moves the focus into
-  // the dialog, which it does after the layout effects of the commit.
-  const opener = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && active !== document.body) {
-      opener.current = active;
-    }
-  }, []);
-  const returnFocus =
-    finalFocus ??
-    (() => {
-      const control = opener.current;
-      if (control === null) {
-        return true;
-      }
-      return control.isConnected ? control : false;
-    });
+  const openerFocus = useOpenerFocus();
+  const returnFocus = finalFocus ?? openerFocus;
   // The pending state of `Button`, under the names of a dialog's state.
   const confirmPending =
     pending.isPending === undefined

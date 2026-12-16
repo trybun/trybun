@@ -2,7 +2,7 @@
 
 import type { TicketResponse, TicketVisibility } from '@trybun/contracts/tickets';
 import { Text } from '@trybun/ui/components/text';
-import { toast } from '@trybun/ui/components/toast';
+import { announce } from '@trybun/ui/lib/announce';
 import { useTranslations } from 'next-intl';
 import { useSetTicketVisibility } from '../mutations.js';
 import { shownVisibility, ticketVisibilityOptions } from '../visibility.js';
@@ -13,7 +13,8 @@ import { VisibilityChoice } from './visibility-choice.js';
  * The visibility of a ticket in the portal (§5.1–§5.3, S1-11): "Visible to" with the state of a
  * sharing request, and – when the ticket's `allowedActions` permit a change – the same control as
  * the form. A pending request shows **All customers**; choosing **Only me** or **My organization**
- * withdraws it. The change saves on selection with a toast; a choice made while one is pending
+ * withdraws it. The change saves on selection, and the choice and the text above it show the
+ * outcome (#719 step 4b2a); a choice made while one is pending
  * waits for it (#775).
  */
 export function PortalVisibility({ ticket }: { ticket: TicketResponse }) {
@@ -30,15 +31,13 @@ export function PortalVisibility({ ticket }: { ticket: TicketResponse }) {
     if (visibility === shown) {
       return;
     }
-    const title =
-      visibility === 'all_customers'
-        ? t('visibility.requested')
-        : ticket.sharingRequest === 'pending'
-          ? t('visibility.withdrawn')
-          : t('visibility.changed', { visibility: t(`visibilities.${visibility}`) });
-    void setVisibility
-      .mutateAsync({ ticket, input: { visibility } })
-      .then(() => toast.add({ title, type: 'success' }), showError);
+    // The choice keeps the focus and shows the outcome (#719 step 4b2a). A choice of All customers
+    // only asks the team: the waiting text that says so appears away from the focus, so it is said.
+    void setVisibility.mutateAsync({ ticket, input: { visibility } }).then(() => {
+      if (visibility === 'all_customers') {
+        announce(t('visibility.pending'));
+      }
+    }, showError);
   };
 
   return (

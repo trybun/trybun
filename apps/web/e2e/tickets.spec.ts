@@ -251,11 +251,10 @@ test.describe('assignment in the team ticket view', () => {
       }).toPass();
       expect((await saved).status()).toBe(200);
       await expect(ticket.details).toContainText('Dorota Developer');
-      // Its inverse would assign someone else, which the Developer may not: no Undo (Q10).
-      await expect(ticket.toast('Assigned to you')).toBeVisible();
-      await expect(
-        ticket.toast('Assigned to you').getByRole('button', { name: 'Undo' }),
-      ).toHaveCount(0);
+      // Its inverse would assign someone else, which the Developer may not: no Undo (Q10), so no
+      // toast – the take-over is said, as its button only changes its label (#719 step 4b2a).
+      await expect(page.locator('[data-slot="announcer"]')).toHaveText('Assigned to you');
+      await expect(ticket.toast('Assigned to you')).toHaveCount(0);
       expect((await ticketOf(developer, identifier)).assignee?.id).toBe(developerId);
 
       // The API refuses the Developer any other assignee, while the same requests may unassign

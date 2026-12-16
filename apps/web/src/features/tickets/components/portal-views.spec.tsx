@@ -11,7 +11,7 @@ import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
-import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -496,6 +496,28 @@ describe('TicketView', () => {
   });
 
   // S1-11: the visibility, the state of a sharing request and its withdrawal (§5.2, §5.3).
+  it('says that a choice of All customers only asks the team (#719 step 4b2a)', async () => {
+    const events = userEvent.setup();
+    const own = ticket({
+      visibility: 'my_organization',
+      sharingRequest: 'none',
+      allowedActions: ['read', 'update', 'set_visibility_only_me', 'set_visibility_all_customers'],
+    });
+    answerTicket(own);
+    fake.on('PUT /api/v1/tickets/{ticketId}/visibility', {
+      data: { ...own, sharingRequest: 'pending', version: 4 },
+    });
+    renderInApp(<TicketView attachmentMaxSizeMb={25} identifier="CP-7" />);
+    renderAnnouncer();
+
+    await events.click(await screen.findByRole('radio', { name: 'All customers' }));
+
+    await waitFor(() =>
+      expect(announced()).toBe('Waiting for the team to share this ticket with all customers.'),
+    );
+    expect(toastAdd).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+  });
+
   it('shows a pending request as All customers and withdraws it', async () => {
     const events = userEvent.setup();
     const pending = ticket({
@@ -524,15 +546,19 @@ describe('TicketView', () => {
     await events.click(screen.getByRole('radio', { name: 'Only me' }));
 
     await waitFor(() =>
-      expect(toastAdd).toHaveBeenCalledWith({
-        title: 'Request to share withdrawn',
-        type: 'success',
+      expect(fake.callsTo('PUT /api/v1/tickets/{ticketId}/visibility')[0]?.init).toMatchObject({
+        body: { visibility: 'only_me' },
+        headers: { 'If-Match': 'W/"3"' },
       }),
     );
-    expect(fake.callsTo('PUT /api/v1/tickets/{ticketId}/visibility')[0]?.init).toMatchObject({
-      body: { visibility: 'only_me' },
-      headers: { 'If-Match': 'W/"3"' },
-    });
+    // The choice keeps the focus, and the waiting text leaves: no toast (#719 step 4b2a).
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Waiting for the team to share this ticket with all customers.'),
+      ).toBeNull(),
+    );
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Only me' }));
+    expect(toastAdd).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
   });
 
   it('shows a refusal without a control, and that the organization still sees the ticket', async () => {

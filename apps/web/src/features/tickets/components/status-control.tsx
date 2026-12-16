@@ -9,7 +9,7 @@ import {
 } from '@trybun/contracts/tickets';
 import { toast, undoToast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useChangeTicketStatus } from '../mutations.js';
 import type { PickerGroup } from './field-sheet.js';
 import { FieldPicker } from './field-picker.js';
@@ -65,6 +65,7 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
   const t = useTranslations('tickets');
   const changeStatus = useChangeTicketStatus(ticket.id);
   const [dialog, setDialog] = useState<DialogStatus | null>(null);
+  const picker = useRef<HTMLButtonElement>(null);
   const showError = useShowTicketChangeError();
   const waitingReason = ticket.waitingReason !== null && (
     <span className="block text-muted-foreground">
@@ -114,9 +115,9 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
             .mutateAsync({ ticket: updated, input: { status: previous } })
             .catch(showError),
       });
-    } else {
-      toast.add({ title, type: 'success' });
     }
+    // Without Undo the picker, which keeps the focus, shows the new status: no message (#719
+    // step 4b2a).
   };
 
   const choose = (value: string) => {
@@ -136,17 +137,13 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
     options: statuses.map((status) => ({ value: status, label: t(`statuses.${status}`) })),
   }));
   const close = () => setDialog(null);
-  const done = (status: DialogStatus) => {
-    setDialog(null);
-    toast.add({
-      title: t('status.changed', { status: t(`statuses.${status}`) }),
-      type: 'success',
-    });
-  };
+  // The dialog gives the focus back to the picker, which shows the new status (#719 step 4b2a).
+  const done = () => setDialog(null);
 
   return (
     <div className="flex flex-col gap-1">
       <FieldPicker
+        ref={picker}
         label={t('view.fields.status')}
         value={shown}
         placeholder={t(`statuses.${ticket.status}`)}
@@ -155,10 +152,10 @@ export function StatusControl({ ticket }: { ticket: Ticket }) {
       />
       {waitingReason}
       {dialog === 'rejected' && (
-        <LazyRejectDialog ticket={ticket} onDone={() => done('rejected')} onClose={close} />
+        <LazyRejectDialog ticket={ticket} finalFocus={picker} onDone={done} onClose={close} />
       )}
       {dialog === 'duplicate' && (
-        <LazyDuplicateDialog ticket={ticket} onDone={() => done('duplicate')} onClose={close} />
+        <LazyDuplicateDialog ticket={ticket} finalFocus={picker} onDone={done} onClose={close} />
       )}
     </div>
   );

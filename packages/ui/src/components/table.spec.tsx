@@ -88,3 +88,47 @@ describe('the label reserve of Table (§18.6)', () => {
     expect(setProperty).not.toHaveBeenCalled();
   });
 });
+
+describe('TableBody (#775, #719 step 4b2a)', () => {
+  let root: Root;
+  let container: HTMLDivElement;
+
+  beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  });
+
+  function Rows({ names }: { names: string[] }) {
+    return (
+      <Table>
+        <TableBody>
+          {names.map((name) => (
+            <TableRow key={name}>
+              <td>
+                <a href={`/tickets/${name}`}>{name}</a>
+              </td>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    );
+  }
+
+  it('gives the focus to the same control of the next row when the focused row leaves', async () => {
+    act(() => root.render(<Rows names={['ERP-1', 'ERP-2']} />));
+    container.querySelector<HTMLAnchorElement>('a[href="/tickets/ERP-1"]')!.focus();
+
+    act(() => root.render(<Rows names={['ERP-2']} />));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    expect(document.activeElement).toBe(container.querySelector('a[href="/tickets/ERP-2"]'));
+  });
+});

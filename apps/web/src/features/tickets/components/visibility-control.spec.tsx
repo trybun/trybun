@@ -8,7 +8,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { problem, ticketResponse } from '../../../../test/factories/ticket.factory.js';
-import { expectNotPending, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import {
+  announced,
+  expectNotPending,
+  expectPending,
+  renderAnnouncer,
+} from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -84,6 +89,7 @@ describe('VisibilityControl', () => {
       data: { ...PENDING, visibility: 'all_customers', sharingRequest: 'none', version: 4 },
     });
     renderView();
+    renderAnnouncer();
 
     expect(await screen.findByText('Sharing requested')).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Share with all customers' }));
@@ -95,12 +101,12 @@ describe('VisibilityControl', () => {
     ).toBeDefined();
     await user.click(within(dialog).getByRole('button', { name: 'Share with all customers' }));
 
-    await waitFor(() =>
-      expect(toastAdd).toHaveBeenCalledWith({
-        title: 'Shared with all customers',
-        type: 'success',
-      }),
-    );
+    // No toast (#719 step 4b2a): the outcome is said, and the picker that shows it takes the focus
+    // from the actions that leave with the request.
+    await waitFor(() => expect(announced()).toBe('Shared with all customers'));
+    // Without set_visibility there is no picker: the field's value takes the focus.
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('All customers'));
+    expect(toastAdd).not.toHaveBeenCalled();
     expect(fake.callsTo('POST /api/v1/tickets/{ticketId}/sharing/approve')[0]?.init).toMatchObject({
       headers: { 'If-Match': 'W/"3"' },
     });
@@ -173,6 +179,7 @@ describe('VisibilityControl', () => {
       },
     });
     renderView();
+    renderAnnouncer();
 
     await user.click(await screen.findByRole('button', { name: 'Refuse' }));
     const dialog = await screen.findByRole('dialog', { name: 'Refuse to share ERP-12?' });
@@ -184,13 +191,38 @@ describe('VisibilityControl', () => {
     );
     await user.click(within(dialog).getByRole('button', { name: 'Refuse' }));
 
-    await waitFor(() =>
-      expect(toastAdd).toHaveBeenCalledWith({ title: 'Sharing refused', type: 'success' }),
-    );
+    await waitFor(() => expect(announced()).toBe('Sharing refused'));
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('My organization'));
+    expect(toastAdd).not.toHaveBeenCalled();
     expect(fake.callsTo('POST /api/v1/tickets/{ticketId}/sharing/reject')[0]?.init).toMatchObject({
       body: { reason: 'Names a customer.' },
     });
   });
+
+  it.each(['Cancel', 'Escape'])(
+    'gives the focus back to Share after %s, and says nothing (#719 step 4b2a)',
+    async (way) => {
+      const user = userEvent.setup();
+      answer(PENDING);
+      renderView();
+      renderAnnouncer();
+
+      const share = await screen.findByRole('button', { name: 'Share with all customers' });
+      await user.click(share);
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Share ERP-12 with all customers?',
+      });
+      if (way === 'Cancel') {
+        await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      } else {
+        await user.keyboard('{Escape}');
+      }
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(share));
+      expect(announced()).toBe('');
+    },
+  );
 
   it('shows a colleague’s earlier decision in the dialog', async () => {
     const user = userEvent.setup();
@@ -234,14 +266,15 @@ describe('VisibilityControl', () => {
     await user.click(await screen.findByRole('option', { name: 'Only me' }));
 
     await waitFor(() =>
-      expect(toastAdd).toHaveBeenCalledWith({
-        title: 'Visibility changed: Only me',
-        type: 'success',
+      expect(fake.callsTo('PUT /api/v1/tickets/{ticketId}/visibility')[0]?.init).toMatchObject({
+        body: { visibility: 'only_me' },
       }),
     );
-    expect(fake.callsTo('PUT /api/v1/tickets/{ticketId}/visibility')[0]?.init).toMatchObject({
-      body: { visibility: 'only_me' },
-    });
+    // The picker keeps the focus and shows the new value: no toast (#719 step 4b2a).
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Visibility' }).textContent).toContain('Only me'),
+    );
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
   it('shows the refusal and points to its reason in the timeline (S1-12)', async () => {

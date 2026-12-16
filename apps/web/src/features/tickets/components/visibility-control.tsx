@@ -7,9 +7,10 @@ import {
 } from '@trybun/contracts/tickets';
 import { Badge } from '@trybun/ui/components/badge';
 import { Button } from '@trybun/ui/components/button';
-import { toast } from '@trybun/ui/components/toast';
+import { announce } from '@trybun/ui/lib/announce';
+import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSetTicketVisibility } from '../mutations.js';
 import { ticketVisibilityOptions } from '../visibility.js';
 import { FieldPicker } from './field-picker.js';
@@ -21,8 +22,8 @@ type SharingDialog = 'share' | 'approve' | 'refuse';
 /**
  * The visibility of an end user's ticket in the team's field panel (§5.1–§5.3, S1-11): the
  * current value, and a select of the permitted changes from the ticket's `allowedActions`.
- * **All customers** opens the confirmation of sharing; the other values save on selection with a
- * toast. A pending request shows the badge "Sharing requested" with **Share with all customers**
+ * **All customers** opens the confirmation of sharing; the other values save on selection, shown by
+ * the picker itself. A pending request shows the badge "Sharing requested" with **Share with all customers**
  * and **Refuse**, a refused one the badge and its reason, which only the team sees until S1-12.
  * Tickets of the team and of integrations have no visibility (Q6), so the panel leaves the field
  * out for them.
@@ -48,25 +49,41 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
       setDialog('share');
       return;
     }
-    void setVisibility.mutateAsync({ ticket, input: { visibility } }).then(
-      () =>
-        toast.add({
-          title: t('visibility.changed', { visibility: t(`visibilities.${visibility}`) }),
-          type: 'success',
-        }),
-      showError,
-    );
+    // The picker keeps the focus and shows the new value: no message (#719 step 4b2a).
+    void setVisibility.mutateAsync({ ticket, input: { visibility } }).catch(showError);
   };
   const close = () => setDialog(null);
-  const done = (title: string) => {
+  // A decided request takes its actions with it: the dialog gives the focus to the picker, which
+  // shows the outcome – or, for a person who may not set the visibility, to its value – and the
+  // outcome is said (#719 step 4b2a). A dialog cancelled or closed with Escape gives the focus back
+  // to the control that opened it.
+  const picker = useRef<HTMLButtonElement>(null);
+  const value = useRef<HTMLSpanElement>(null);
+  const isDecided = useRef(false);
+  const focusOutcome = () => {
+    if (!isDecided.current) {
+      return null;
+    }
+    isDecided.current = false;
+    if (picker.current !== null) {
+      return picker.current;
+    }
+    if (value.current !== null) {
+      moveFocusTo(value.current);
+    }
+    return false;
+  };
+  const done = (message: string) => {
+    isDecided.current = true;
     setDialog(null);
-    toast.add({ title, type: 'success' });
+    announce(message);
   };
 
   return (
     <div className="flex flex-col items-start gap-2">
       {options.length > 1 ? (
         <FieldPicker
+          ref={picker}
           label={t('view.fields.visibility')}
           value={shown}
           placeholder={t(`visibilities.${ticket.visibility}`)}
@@ -82,7 +99,7 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
           onValueChange={choose}
         />
       ) : (
-        t(`visibilities.${ticket.visibility}`)
+        <span ref={value}>{t(`visibilities.${ticket.visibility}`)}</span>
       )}
       {ticket.sharingRequest === 'pending' && (
         <>
@@ -114,6 +131,7 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
         <LazyShareDialog
           ticket={ticket}
           approve={dialog === 'approve'}
+          finalFocus={focusOutcome}
           onDone={() => done(t('visibility.shared'))}
           onClose={close}
         />
@@ -121,6 +139,7 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
       {dialog === 'refuse' && (
         <LazyRefuseSharingDialog
           ticket={ticket}
+          finalFocus={focusOutcome}
           onDone={() => done(t('visibility.refused'))}
           onClose={close}
         />

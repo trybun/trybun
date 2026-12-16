@@ -10,7 +10,7 @@ import { problem, ticketResponse } from '../../../../test/factories/ticket.facto
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 import type { PersonReference } from '@trybun/contracts/users';
 import { personReference } from '../../../../test/factories/person.factory.js';
-import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -172,9 +172,12 @@ describe('type and priority', () => {
     await user.click(await screen.findByRole('combobox', { name: 'Type' }));
     await user.click(await screen.findByRole('option', { name: 'Bug' }));
 
+    // No Undo, so no toast: the picker keeps the focus and shows the type (#719 step 4b2a).
+    await waitFor(() => expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(1));
     await waitFor(() =>
-      expect(lastToast()).toEqual({ title: 'Type changed to Bug', type: 'success' }),
+      expect(screen.getByRole('combobox', { name: 'Type' }).textContent).toContain('Bug'),
     );
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
   it('opens the choices in a bottom sheet on phones (§18.6)', async () => {
@@ -893,9 +896,13 @@ describe('assignee', () => {
     });
     renderView();
 
+    renderAnnouncer();
     await user.click(await screen.findByRole('button', { name: 'Assign to me' }));
 
-    await waitFor(() => expect(lastToast()).toEqual({ title: 'Assigned to you', type: 'success' }));
+    // No Undo and no toast: the take-over is said, as its focused button only changes its label
+    // (#719 step 4b2a, §18.5).
+    await waitFor(() => expect(announced()).toBe('Assigned to you'));
+    expect(toastAdd).not.toHaveBeenCalled();
     expect(screen.queryByRole('combobox', { name: 'Assignee' })).toBeNull();
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[0]?.init).toMatchObject({
       body: { assigneeId: ANNA.id },

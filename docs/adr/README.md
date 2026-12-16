@@ -36,3 +36,4 @@ Significant technical decisions of Trybun, in the [MADR](https://adr.github.io/m
 | [0024](0024-skip-link-and-temporary-focus.md) | The skip link focuses the main content for a moment, and no container keeps a tabindex | accepted |
 | [0025](0025-undo-toast-stays-until-acted-on.md) | The Undo toast stays until the person acts on it | accepted |
 | [0026](0026-ticket-changes-are-queued-not-held.md) | The changes of a ticket are queued, and no field waits | accepted |
+| [0027](0027-success-messages-only-where-the-outcome-is-not-visible.md) | A success message only where the outcome is not visible | accepted |

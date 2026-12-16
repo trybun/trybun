@@ -22,6 +22,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
 import { Text } from '@trybun/ui/components/text';
 import { toast } from '@trybun/ui/components/toast';
+import { announce } from '@trybun/ui/lib/announce';
 import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { cn } from '@trybun/ui/lib/utils';
 import { SearchXIcon, TicketIcon } from 'lucide-react';
@@ -143,6 +144,9 @@ function SharingActions({ ticket }: { ticket: TicketListItem }) {
   const t = useTranslations('tickets.list.sharing');
   const [dialog, setDialog] = useState<'approve' | 'refuse' | null>(null);
   const version: TicketVersion = ticket;
+  // A decided request leaves Pending sharing approvals with its row: the outcome is said, and the
+  // list gives the focus to the same action of the next request (`TableBody`, §18.5; #719 step
+  // 4b2a).
   return (
     <div className="flex flex-wrap gap-2">
       {ticket.allowedActions.includes('approve_sharing') && (
@@ -173,7 +177,7 @@ function SharingActions({ ticket }: { ticket: TicketListItem }) {
           viewHref={ticketHref(ticket)}
           onDone={() => {
             setDialog(null);
-            toast.add({ title: t('approved', { identifier: ticket.identifier }), type: 'success' });
+            announce(t('approved', { identifier: ticket.identifier }));
           }}
           onClose={() => setDialog(null)}
         />
@@ -183,7 +187,7 @@ function SharingActions({ ticket }: { ticket: TicketListItem }) {
           ticket={version}
           onDone={() => {
             setDialog(null);
-            toast.add({ title: t('refused', { identifier: ticket.identifier }), type: 'success' });
+            announce(t('refused', { identifier: ticket.identifier }));
           }}
           onClose={() => setDialog(null)}
         />

@@ -1,5 +1,7 @@
 'use client';
 
+import type { RefObject } from 'react';
+
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type Ticket, ticketRejectionReasonSchema } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
@@ -34,12 +36,15 @@ type RejectValues = z.infer<typeof rejectSchema>;
 export function RejectDialog({
   ticket,
   onDone,
+  finalFocus,
   onClose,
 }: {
   ticket: Ticket;
   /** After the ticket is rejected. */
   onDone: () => void;
   onClose: () => void;
+  /** Where the focus goes when the dialog closes: the status picker that shows the outcome. */
+  finalFocus?: RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations('tickets.status');
   const errorMessage = useErrorMessage();
@@ -73,7 +78,7 @@ export function RejectDialog({
         }
       }}
     >
-      <DialogContent>
+      <DialogContent {...(finalFocus === undefined ? {} : { finalFocus })}>
         <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>{t('rejectTitle', { identifier: ticket.identifier })}</DialogTitle>
