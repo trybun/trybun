@@ -427,7 +427,7 @@ Questions to the maintainer (Rule 12 "ask"): Revoke Administrator role – any l
 
 ## 11. Questions 7–12 (second search, 2026-12-16)
 
-A second search checked the proposed answers to questions 7–12 of the specification. Marks: **[P]** primary source or code read, **[T]** own test. No screen-reader test was run; the QA of each implementation PR does it.
+A second search checked the proposed answers to questions 7–12 of the specification (full report with quotes and URLs: Appendix A). Marks: **[P]** primary source or code read, **[T]** own test. No screen-reader test was run; the QA of each implementation PR does it.
 
 | Q | Proposed answer | Verdict | Strongest sources | Refinement taken into the answer |
 |---|---|---|---|---|
@@ -448,7 +448,7 @@ A second search checked the proposed answers to questions 7–12 of the specific
 
 ## 12. Questions 13–17 (third search, after the second review, 2026-12-16)
 
-Full report with quotes: the session file `research-review2.md` (not committed); the sources below were read as primary sources unless marked. No test was run.
+Full report with quotes and URLs: Appendix B. The sources below were read as primary sources unless marked there. No test was run.
 
 - **13, several toasts.** One at a time: Material (M1, M3; MDC-Android `Snackbar`: "Showing a new snackbar will dismiss any previous ones first"), eBay, Canva. Stacking: Atlassian flags (3 visible), Carbon, Salesforce (at most 3), Fluent 2, React Spectrum 3/S2, sonner, Base UI – all with timers. Adobe left its one-at-a-time priority queue in 2025 because queued toasts could not be seen. Base UI 1.9.0 keeps toasts past `limit` but `inert` and hidden until a newer one closes (`store.js`, `applyLimited`). Against stacking untimed toasts: Primer, Red Hat, Ian Lloyd (toasts that pile up cover content).
 - **14, when a status of a place is said.** `markdown-editor.tsx` `addFiles` focuses the editor when an upload starts (drop, paste, Attach files), so the problem is the later states. Uppy, WordPress and ARIA25 / WCAG 4.1.3 say a later result wherever the focus is; the focus conditions found (React Aria `isFocused`, GOV.UK accessible-autocomplete `isInFocus`) guard only an immediate answer. `AttachmentItem` today announces state changes of lists read again in the background, so others' files are said.
@@ -456,3 +456,847 @@ Full report with quotes: the session file `research-review2.md` (not committed);
 - **16, the live role of `Alert`.** No live role on banners: GOV.UK notification banner (`region`), Primer Banner, Atlassian section message. With a role and an opt-out: Carbon, Polaris, shadcn. O'Hara: a region inserted with its content is announced least reliably. The warning of `visibility-choice.tsx` appears after a choice; that of `redaction-dialog.tsx` is static.
 - **17, the drag library.** `@dnd-kit/core` 6.3.1 always renders an assertive region; a callback returning `undefined` leaves the previous text. `@hello-pangea/dnd` 18.0.1 always renders an assertive region; its `announce` must be called synchronously. `@dnd-kit/react` 0.5.4 renders none without its `Accessibility` plugin (open bug #2210 against silencing only the drop). Atlassian pragmatic-drag-and-drop renders none; its live-region package is optional.
 - **Search log:** design-system docs and their code (Material, MDC-Android, Atlassian, Carbon, SLDS, Fluent, React Spectrum, Primer, GOV.UK, Polaris, shadcn, Base UI), library code (Base UI, dnd-kit, hello-pangea, pragmatic-drag-and-drop, Uppy, react-dropzone), WCAG techniques, practitioners (O'Hara, Roselli, Lloyd). Not reached: Sheri Byrne-Haber (paywall), the Material 3 snackbar page (empty render). Stopped when further wordings returned the same sources.
+
+## Appendix A. Report of the second search (questions 7–12)
+
+
+Date: 2026-12-16. Researcher: Claude (subagent). Scope: verify or refute six proposed answers.
+Marking: **[P]** = primary source read (page fetched, or source code read); **[S]** = seen only as a
+search-engine summary, not opened; **[T]** = own test run here.
+
+Corrections to the brief found while checking the repository (read only):
+
+- The toasts are **Base UI Toast** (`@base-ui/react` 1.9.0, `packages/ui/src/components/toast.tsx`),
+  not sonner; sonner is not a dependency. Base UI's default `timeout` is 5000 ms
+  (`toast/provider/ToastProvider.d.ts`, `@default 5000`); `undoToast` sets `timeout: 0`. **[P]**
+- The page already has **three** live regions, not one: Trybun's `Announcer` (polite,
+  `packages/ui/src/components/announcer.tsx`), the Base UI toast viewport (`role="region"`,
+  `aria-live="polite"`, `aria-atomic=false`, `toast/viewport/ToastViewport.js:180`), and Next.js's
+  route announcer (`role="alert"`, `aria-live="assertive"`, in a shadow root, announces
+  `document.title` or the `h1` after each client navigation;
+  `next/dist/esm/client/components/app-router-announcer.js`, Next 16.4.6). **[P]**
+- The Q11 situation already exists outside drag and drop: `status-control.tsx` shows an info toast
+  `status.confirmationRequested` when "done" was requested and the ticket went to
+  waiting-for-confirmation (lines ~99–101). No drag-and-drop library is installed yet. **[P]**
+
+---
+
+### Q7. Other rows' Remove while one row's action is pending: `aria-disabled`, not `disabled`
+
+#### Spec and browser behaviour
+
+- WHATWG HTML, "update the rendering" step (focus fixup): "For each doc of docs, if the focused area
+  of doc is not a focusable area, then run the focusing steps for doc's viewport … It might also
+  happen to an input element when the element gets disabled. This will usually fire blur events …
+  In addition to this asynchronous fixup, if the focused area of the document is removed, there is a
+  synchronous fixup. That one will not fire blur or change events."
+  https://html.spec.whatwg.org/ (Living Standard, fetched 2026-12-16) **[P]**
+- Own test **[T]** (Playwright 1.65.1; Chromium 159.0.8154.6 and WebKit 27.2; Firefox binary not
+  installed, so not tested), script in the scratchpad:
+  - focused `<button>` set `disabled`: still `activeElement` synchronously; after the next frame
+    `activeElement` = `BODY`, `blur` and `focusout` fired — in both engines.
+  - same with `aria-disabled="true"`: focus stays on the button.
+  - `element.focus()` on a `disabled` button: does nothing (focus stays on `BODY` after the focused
+    row was removed); on an `aria-disabled` button: focus moves to it.
+  - Tab from the previous button skips a `disabled` button.
+  So the proposal's premise holds twice over: a focus helper that moves focus to the next row's
+  Remove fails if that button is `disabled` at that moment (`focus()` is ignored), and a button
+  that is focused when it becomes `disabled` loses focus to `<body>` at the next frame.
+- Older bug reports disagreed on Chrome/Firefox behaviour (Firefox shipped the fixup behind
+  `dom.focus.fixup`, fixed in Fx 110; a WebKit bug run reported Chrome 106 keeping focus):
+  https://bugzilla.mozilla.org/show_bug.cgi?id=1810077, https://bugs.webkit.org/show_bug.cgi?id=119713
+  **[S]**. The current engines tested above follow the spec.
+
+#### Guidance and practice
+
+- WAI-ARIA APG, "Focusability of disabled controls": `disabled` removes from the tab sequence;
+  `aria-disabled="true"` keeps it focusable; use `disabled` when presence can be inferred, keep it
+  focusable (aria-disabled) when it must stay discoverable (toolbar Copy/Cut/Paste, menu items, tabs,
+  options). https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/ (W3C, current) **[P]**
+- Primer Button accessibility (GitHub): loading buttons — "don't remove them from the DOM or add
+  disabled to avoid disrupting focus and keyboard navigation. Instead, add aria-disabled="true"";
+  "An inactive Button may be conveyed as disabled with aria-disabled if it does not perform an action
+  when activated." https://primer.style/product/components/button/accessibility **[P]**
+- React Aria Button `isPending`: "Pending buttons remain focusable, but are otherwise disabled";
+  "disables press and hover events while retaining focusability". https://react-aria.adobe.com/Button
+  (Adobe, current) **[P]**
+- Base UI (the library Trybun uses) Button `focusableWhenDisabled`: "to ensure focus remains on the
+  button when it becomes disabled". https://unpkg.com/@base-ui/react@1.6.0/docs/react/components/button.md
+  **[P]**
+- Fluent UI v9 / Microsoft CoreAI `disabledFocusable`; Semrush Intergalactic uses aria-disabled for
+  disabled buttons; GitLab issue gitlab-ui#1044 asks for focusable loading buttons. **[S]**
+- Smashing (Vitaly Friedman, 2021-08-05): recommends `aria-disabled` + blocking click in JS,
+  "avoiding the temporary loss of the keyboard focus while the form is submitting".
+  https://smashingmagazine.com/2021/08/frustrating-design-patterns-disabled-buttons/ **[P]**;
+  Sandrina Pereira, CSS-Tricks 2021 "Making Disabled Buttons More Inclusive" (same advice) **[S]**
+  (page blocked by a bot check).
+- GOV.UK Button: "Disabled buttons have poor contrast and can confuse some users, so avoid them if
+  possible"; for double submit it offers `data-prevent-double-click` (ignore the second click — the
+  button is not disabled). https://design-system.service.gov.uk/components/button/ **[P]**
+- Carbon, Atlassian: no button-focus guidance found in this search (searched once, not found). Radix
+  has no Button primitive.
+
+#### Criticism
+
+- Adrian Roselli, "Don't Disable Form Controls" (2024-02-10, upd. 2026-07-22): "disabling the
+  control would cause the focus to be lost. That is not good"; prefers not disabling at all
+  (submit: `preventDefault()` + message); aria-disabled mainly for ARIA-only controls.
+  https://adrianroselli.com/dont-disable-form-controls **[P]**
+- `aria-disabled` disables nothing by itself: Enter/Space and form submit still fire; JS must ignore
+  presses (Polaris PR #6461 found keyboard activation of aria-disabled buttons) **[S]**; ARIA-in-HTML
+  purists argue native `disabled` should be used (public-aria-practices 2023-04) **[S]**.
+- APG's own trade-off: focusable disabled controls add Tab stops.
+
+#### Options
+
+1. `disabled` — rejected: loses focus (spec + test), helper `focus()` fails.
+2. `aria-disabled` + ignore press, no message (proposal) — supported by APG, Primer, React Aria, Base
+   UI, Smashing, and by the existing §18.5 rule "pending control keeps the focus".
+3. Leave other rows' Remove enabled (each row independent, concurrent removals) — Roselli's
+   "don't disable" line; valid only if concurrent mutations are safe server- and cache-side. This is
+   the alternative the decision should name; it is a product/data question, not an a11y one.
+4. `aria-disabled` + a short message on press ("Wait until … is removed") — Primer's "inactive"
+   (performs an action); adds text for a sub-second state; not found as practice for this case.
+
+**Verdict: supported.** Conditions: use Base UI `focusableWhenDisabled` (or the same mechanism the
+pending button uses) so it is one pattern; block press/Enter/Space in code; tests for keyboard press.
+
+---
+
+### Q8. End a stale Undo toast in `MutationCache` `onSuccess`
+
+- Source, `@tanstack/query-core` 5.108.1 `src/mutation.ts` `execute()` **[P]**: order on success is
+  `mutationCache.config.onSuccess` → `options.onSuccess` (useMutation) →
+  `mutationCache.config.onSettled` → `options.onSettled` → `dispatch({type:'success'})` → return data.
+  Each is `await`ed. The doc comment says: "On success, the cache's onSuccess/onSettled callbacks run
+  before the mutation's own onSuccess/onSettled options".
+- `src/mutationObserver.ts` **[P]**: per-call `mutate(vars, {onSuccess})` callbacks run from
+  `#notify` on the `success` action, i.e. **after** both of the above; only if the observer still has
+  listeners and only for the last `mutate` call. `mutateAsync().then(...)` resolves after
+  `execute` returns, so also after them. Trybun shows Undo toasts in `mutateAsync().then` (e.g.
+  `use-field-change.ts`, `status-control.tsx`) **[P]** → the global handler closes the old toast
+  before the new one is added.
+- `src/mutationCache.ts` **[P]** and the docs page
+  https://tanstack.com/query/latest/docs/framework/react/reference/interfaces/MutationCacheConfig
+  **[P]**: "Global callbacks that fire for every mutation handled by a MutationCache, regardless of
+  which component or observer triggered it … defaultOptions can be overridden by each mutation,
+  while these callbacks are always called … If a callback returns a promise, it will be awaited".
+- Guides **[P]**: useMutation reference — per-call callbacks "fire only for the latest call … and
+  only while the component is still mounted"
+  (https://tanstack.com/query/latest/docs/framework/react/reference/useMutation); Mutations guide
+  example shows useMutation callbacks before mutate callbacks
+  (https://tanstack.com/query/latest/docs/framework/react/guides/mutations).
+- TkDodo (maintainer): "Automatic Query Invalidation after Mutations" (2024-05-25, upd. 2025-11-25):
+  global callbacks "are invoked for every Mutation"; "callbacks on the MutationCache run before
+  callbacks on useMutation"; uses `meta` to scope them.
+  https://tkdodo.eu/blog/automatic-query-invalidation-after-mutations **[P]**. "React Query Error
+  Handling" (2021-09-10, upd. 2023-10-21): global cache callbacks for toasts, run once per request and
+  cannot be overwritten. https://tkdodo.eu/blog/react-query-error-handling **[P]**
+- Criticism / limits (own reading of the source, verified in code):
+  - It fires for **every** mutation, including ones that are not a user's change (background
+    writes such as marking read, drafts/uploads if any). Those would silently end an Undo. Practice
+    (TkDodo) is to scope global callbacks with `mutation.meta`; so either opt-out meta for
+    non-change mutations or opt-in meta for "changes".
+  - It does not see changes made outside TanStack mutations (plain `fetch`, server actions,
+    navigation). Each such path needs the same call, or must be shown not to exist.
+  - If an Undo toast were ever shown in `onMutate` (optimistic), its own mutation's global
+    `onSuccess` would close it; today all Undo toasts are added after success, so this holds only
+    as long as that stays the rule (worth a test).
+  - Not found: any criticism of using the global callback for this purpose; nor a library
+    "dismiss on next mutation" feature.
+
+**Verdict: supported** (documented, intended "global callbacks"; order confirmed in source), with
+the `meta` scoping above as part of the solution, not an afterthought.
+
+---
+
+### Q9. No timed toasts at all (incl. the bulk-change result toast)
+
+#### Standards
+
+- WCAG 2.2 Understanding 2.2.1: a time limit is "Any process that happens without user initiation
+  after a set time"; a toast that disappears after 5 s is acceptable **if** the user can discover
+  the same information another way; otherwise it must be turned off / adjusted / extended.
+  https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html **[P]**
+- 2.2.4 Interruptions (AAA) is not decisive here; not used by the sources below.
+
+#### Practice and voices
+
+| Source | Position |
+|---|---|
+| Primer, Accessible notifications **[P]** https://primer.style/accessibility/patterns/accessible-notifications-and-messages/ | Toasts "not recommended for use"; 2.2.1 needs a mechanism to keep them "indefinitely until manually dismissed"; use banners (persistent) instead |
+| Roselli, Defining "Toast" Messages (2020-01-14, upd. 2026-08-21) **[P]** https://adrianroselli.com/2020/01/defining-toast-messages.html | If they "go away after a few seconds, then you are in violation" (2.2.1); "Do not use toasts, at least not the animated timed version" |
+| O'Hara, A toast to a11y toasts (2019-07-08) **[P]** https://www.scottohara.me/blog/2019/07/08/a-toast-to-a11y-toasts.html | Toast = status message; "Time your toast appropriately"; Undo should also exist outside the toast; keep a history |
+| Chrome modern-web-guidance (Google, undated) **[P]** https://developer.chrome.com/docs/modern-web-guidance/guides/ui-components/persistent-toast-notifications.md.txt | "Prefer persistent toast notifications that remain present until they are dismissed", except frequent low-importance events |
+| React Spectrum Toast **[P]** https://react-spectrum.adobe.com/Toast | Timeout optional; minimum 5 s; "actionable toasts will not auto dismiss"; pause on hover/focus |
+| Spectrum guidelines / Spectrum Web Components **[S]** | min 5 s / 6 s; design guide allows actionable auto-dismiss if action exists elsewhere (disagrees with React Spectrum) |
+| Carbon Notification usage **[P]** https://carbondesignsystem.com/components/notification/usage/ | Toasts persist by default; may time out after 5 s; actionable ones remain until dismissed |
+| Atlassian Flag usage **[P]** https://atlassian.design/components/flag/usage | Auto-dismiss flags exist; "Never use auto dismiss flags for any critical warning or error messages"; "Some people require more time" |
+| Material: MDC Web snackbar 4–10 s, default 5 s, -1 = none **[S]**; Flutter 3.38 (2025): SnackBar with action no longer auto-dismisses, "aligns with the Material 3 design specification" **[P]** https://docs.flutter.dev/release/breaking-changes/snackbar-with-action-behavior-update |
+| GOV.UK Design System | Has no toast component; success = notification banner (persistent on the page) **[P]** |
+| Base UI default 5 s, sonner default 4 s (`duration 4000`, https://sonner.emilkowal.ski/toast **[P]**) | Libraries default to timed |
+| W3C WAI-IG thread (Michael Livesey, 2025-06-26) **[P]** https://lists.w3.org/Archives/Public/w3c-wai-ig/2025AprJun/0076.html | Informational toasts are not a 2.2.1 failure if the information is available elsewhere |
+| Sheri Byrne-Haber (2023-12-11) | Article paywalled; content not read |
+
+#### Disagreement
+
+Many systems and all libraries time informational toasts (4–10 s); the WCAG Understanding text and
+the WAI-IG thread allow it when the information is available elsewhere. The accessibility
+specialists (Primer, Roselli, Chrome guidance) prefer no timer; everyone agrees **toasts with an
+action never time out**, and Atlassian/Carbon say errors/critical messages never time out.
+
+#### For the bulk-change result
+
+A bulk result (e.g. "12 changed, 2 not changed") is the kind of information that is usually not
+available elsewhere in that form, so a timer would need 2.2.1 compliance; if it has a link or
+action ("Show the 2") it is actionable → no timer everywhere. So no timer is required for it by
+most sources, not only allowed.
+
+**Verdict: supported.** Rule "no toast is timed" is stricter than the median system but is the
+position of Primer, Roselli, Chrome guidance, and the only one that needs no per-toast judgement
+about "available elsewhere". Note for the whole system: a persistent toast must be closable by keyboard
+(Close/Escape) and replaced by the next toast (already in `toast.tsx`), otherwise stacking becomes
+the new problem.
+
+---
+
+### Q10. After a deletion that navigates away: focus the arrival page's success banner, not the `h1`
+
+- GOV.UK notification banner docs **[P]** https://design-system.service.gov.uk/components/notification-banner/:
+  success banner when something "they're expecting to happen has happened"; "add role="alert" so focus
+  shifts to the notification banner on page load"; "Position a notification banner immediately
+  before the page h1"; open research question about AT users "who might skip straight to the h1".
+- govuk-frontend source (main) **[P]**: `notification-banner.mjs` — if `role="alert"` and not
+  `disableAutoFocus`, `setFocus(this.$root)`; comment: "focus the element to help some assistive
+  technologies prioritise announcing it"; `data-disable-auto-focus` to avoid "a clash with another
+  element which should be focused when the page loads". `template.njk`: success → `role="alert"`,
+  otherwise `role="region"`. `common/index.mjs` `setFocus` adds `tabindex="-1"` and removes it on blur.
+- govuk-frontend issue #1999 (2020-10/11, accessibility clinic) **[P]**
+  https://github.com/alphagov/govuk-frontend/issues/1999: both `role="alert"` and focus kept "due to
+  a bug with some screenreader" (thought VoiceOver); cannot Tab back to the banner (accepted);
+  tabindex removed on blur; risk of two auto-focused things (error summary + banner).
+- GOV.UK publishing components "Success alert" **[P]**
+  https://components.publishing.service.gov.uk/component-guide/success_alert: "should be focused on
+  page load"; role alert.
+- MoJ "Confirm an action" **[P]**: banner shown "above the updated page content or the next page in
+  the user journey"; no focus guidance; no accessibility findings recorded.
+- Gatsby/Fable user testing (Marcy Sutton, 2019-07-11; 5 participants, NVDA/JAWS/magnifier/Dragon/
+  switch) **[P]** https://www.gatsbyjs.com/blog/2019-07-11-user-testing-accessible-client-routing/:
+  after a route change, focusing a heading was "the best experience"; later advice: skip link
+  focused on route change + live announcement of the page. Magnification: wide focus targets cut off
+  text.
+- **Disagreeing**: Primer Banner accessibility **[P]**
+  https://primer.style/product/components/banner/accessibility — for non-critical info "(e.g. a
+  success banner)" a live region is enough, no focus; its focus guidance "does not apply to
+  scenarios where the user is navigated to a completely new route". USWDS: success alert = 
+  `role="status"` (not alert), no focus **[S]**. WebAIM list: focusing the message bypasses the menu
+  and H1 **[S]**. WordPress Trac #63985 (2025): reloaded success message not announced; fix =
+  focus the message **[S]**.
+- Next.js already announces the new page title assertively on each client navigation (repo source,
+  **[P]**). Moving focus to the banner at the same time may produce: title (assertive) + focused
+  banner; order and whether one cuts off the other differ by screen reader — not tested here.
+
+#### Options
+
+1. Focus `h1` (route-change practice; Gatsby) — the deletion result is then not announced unless a
+   live region speaks it; the h1 follows the banner in reading order, so the banner is skipped.
+2. Focus the banner placed directly before the `h1` (GOV.UK, GOV.UK publishing; proposal) — the
+   result is read first, the next element read is the `h1`; same "where am I" information; cost:
+   non-interactive focus target (tabindex −1, removed on blur as govuk-frontend does).
+3. Focus `h1`, announce the result via the polite Announcer (Primer-style) — two messages competing
+   with Next's assertive route announcer; polite text may be dropped/queued.
+4. `role="alert"` without focus — GOV.UK found it unreliable alone (#1999); and alert content
+   present at insertion is often not announced (MDN) **[S]**.
+
+**Verdict: supported, with a recorded disagreement (Primer, USWDS).** Strongest support: GOV.UK
+docs + source + #1999, GOV.UK publishing success alert, Gatsby/Fable (focus a meaningful element
+near the top, not wrapper/body). Conditions: banner immediately before `h1`; `tabindex="-1"` removed
+on blur; only one auto-focused element per page (banner vs error summary); test with NVDA+Chrome and
+VoiceOver+Safari how Next's route announcer and the focused banner combine (if doubled, the banner
+text should not duplicate the title).
+
+---
+
+### Q11. Card dropped on "Done" lands in "Waiting for requester": toast, or new position + announcement with the reason
+
+- dnd-kit Accessibility guide **[P]** https://dndkit.com/guides/accessibility: one off-screen live
+  region per `DndContext`; default drop text "Draggable item X was dropped over droppable area Y";
+  "we highly recommend that you customize these".
+- Atlassian Pragmatic drag and drop accessibility guidelines **[P]**
+  https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines: "Live regions
+  should provide real-time feedback both during and after an interaction"; "Messages should contain
+  the name of the item being moved, as well as its old and new position"; example
+  `announce('Task "Clean dishes" moved to list "Doing" from "Todo".')`; focus returns to the trigger
+  (drag handle) after the move. Failed/redirected moves: not addressed.
+- @hello-pangea/dnd (react-beautiful-dnd) screen-reader guide **[P]**: announces source and
+  destination list/position on drop; for a drop outside a target it says so and where the item
+  returned — i.e. when the result differs from the drag, the announcement explains what happened.
+- Primer drag-and-drop pattern **[P]** https://primer.style/accessibility/patterns/drag-and-drop:
+  announce successful moves; prefers "Saved between X and Y" over a bare "saved"; requires a
+  non-drag way to do the same move (dialog).
+- GitHub engineering blog on sortable lists (2023) **[S]**; React Aria drag-and-drop blog **[S]**:
+  drop success/cancel announced via live region.
+- Jira: board drops follow workflow transitions; blocked drops snap back without a reason, which
+  community threads describe as confusing; Workfront users report cards "move itself to another …
+  column" without explanation **[S]** (community forums only).
+- **Not found**: any source that announces a *redirected* drop with its business reason; searched
+  library docs (dnd-kit, pragmatic-dnd, hello-pangea, React Aria), Primer, Atlassian, Jira/Trello/
+  Workfront community, generic "drop not allowed reason" wordings.
+
+#### Options
+
+1. Toast — duplicates what the board shows, sits away from the card, a second live region (toast
+   viewport) speaks; Primer advises against toasts for this; inconsistent with the round-1 map
+   (no toast for success).
+2. Card in its real column, focus on its drag handle there (Atlassian), live announcement naming
+   item, from, to (all libraries) **and the reason** (proposal). The reason part extends the
+   libraries' rule "announce where it actually is" (hello-pangea for returned items) — own
+   reasoning, consistent with NN/g "visibility of system status".
+3. Also a visible cue on the card (e.g. its new status label shows "Waiting for requester —
+   confirmation") — sighted users otherwise see only a column change, not why; not found as
+   practice; own reasoning.
+
+**Verdict: supported (announcement part = established; reason part = own reasoning, no counter-
+source).** For the whole system: the same situation exists today in the status picker, which shows an **info
+toast** (`status.confirmationRequested`). Whatever is chosen for the board must also replace that
+toast (picker keeps focus → announce from the picker), or both stay toasts; a split would be two
+patterns for one situation.
+
+---
+
+### Q12. One polite app-wide Announcer vs component-local `role="status"` regions
+
+#### For one (or few) global regions
+
+- Sara Soueidan, Live Regions Part 2 (2024-01-15) **[P]**
+  https://www.sarasoueidan.com/blog/accessible-notifications-with-aria-live-regions-part-2/: "A good
+  practice is to have only two live regions on the page: one assertive region and one polite
+  region"; empty the region between messages; cites ARIA: AT "MAY choose to clear queued changes
+  when an assertive change occurs".
+- Primer `live-region-element` README **[P]** https://github.com/primer/live-region-element: "Having
+  multiple live regions on a page is discouraged so we recommend having a single global live
+  region"; must be in the initial HTML; `announce()` and `announceFromElement()`; default polite;
+  `clear()` on route change.
+- React Aria `LiveAnnouncer` source (main) **[P]**: one global pair of `role="log"` regions
+  (assertive, polite); each message appended as its own node and removed after 7 s (so identical
+  repeated text is a new node); a 100 ms delay for Safari. React Aria announces grid **selection
+  counts** through it ("N items selected"), only while the collection is focused
+  (`useGridSelectionAnnouncement.ts`) **[P]**.
+- Scott O'Hara, "Are we live?" (2022-02-05, upd. 2022-08-22) **[P]**: regions must exist before
+  content; limit the number of regions ("none being the ideal"), many regions announcing at once
+  overwhelm.
+- ariaNotify (Edge/Chrome; native "announce" API, Chrome Intent to Ship M140) — motivation is the
+  fragility of DOM live regions **[S]**; support data conflicting (caniuse vs web-features), not a
+  replacement today.
+
+#### For local regions next to the visible text
+
+- WCAG technique ARIA22 **[P]** https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22 and
+  Understanding 4.1.3 **[P]**: the visible "5 results returned" element itself has `role="status"`;
+  extra off-screen text is allowed "for added context". (Sufficient technique, not the only one.)
+- Soueidan Part 1 (2024-01-15) **[P]**: "if the update or message is visible to all users and the
+  conveyed text is equivalent to the visible text … you might as well use the same element";
+  named regions tell users where an update came from (cart example).
+- GOV.UK accessible-autocomplete `src/status.js` (main) **[P]**: its **own** two alternating
+  visually-hidden `role="status"` regions (A/B, to re-announce identical text), debounced, and
+  **silenced when the input is not focused**.
+- O'Hara, "Dynamic results" (2022) **[P]**: counts while typing are of doubtful value; put the count
+  in the results heading that takes focus on Enter.
+
+#### Known screen-reader problems
+
+- Hidden regions never announce (Roselli, "Live Region Support", 2026-01) **[P]**; role alert/status
+  behaviour varies by AT; Orca ignored `alert`, Narrator ignored `<output>`.
+- Identical text: VoiceOver/Narrator may skip a repeat; WordPress `wp.a11y.speak` clears and appends
+  a no-break space; alternating regions alone failed in a WebKit report **[S]** (Trac #36853, WebKit
+  222189). React Aria's per-message nodes avoid it **[P]**.
+- Many regions: compete; queued polite messages can be dropped by an assertive one (ARIA spec via
+  Soueidan) **[P]**.
+- Live region outside an `aria-modal="true"` dialog is dropped (WebKit 276553, Dominic Mazzoni,
+  2024-07-12, NEW; "repros in Chrome too") **[P]**. Base UI dialogs do not set `aria-modal` and keep
+  `[aria-live]` out of their `aria-hidden` (`floating-ui-react/utils/markOthers.js`) **[P]** — so
+  Trybun's global Announcer is not affected today; it would be if a dialog ever used `aria-modal`.
+
+#### Synthesis
+
+Sources do not say a local visible region is *worse*; they say: few regions, existing before text,
+same element when the visible text equals the message, and speak only when relevant to the person's
+focus (autocomplete silenced when not focused; React Aria selection only when focused). The two
+practices meet in Primer's `announceFromElement` and React Aria: **one global region, text taken
+from (or equal to) the visible element, spoken only when the change concerns where the person is**.
+
+#### Options
+
+1. One global polite Announcer, `announce(text)` for all (proposal) — Soueidan/Primer/React Aria/
+   O'Hara; fixes count and queueing; needs: identical-text handling (new node per message or clear
+   + delay), and a "only when focused/relevant" rule at the call site.
+2. Local `role="status"` on the visible text (ARIA22) — fine alone, but N regions on one page (upload
+   status, selection count, search count, toast viewport, route announcer) is what O'Hara/Soueidan
+   warn against.
+3. Hybrid: visible text stays plain (no role), and the component calls the global announcer with the
+   same text (Primer `announceFromElement`) — keeps one source of truth for wording.
+
+**Verdict: supported**, best as option 1 with option 3's "announce the visible text" rule. For the whole system:
+the toast viewport (polite) and Next's route announcer (assertive) are further regions that stay;
+the spec should say that the "one region" rule covers component messages, and record those two as
+platform/library regions.
+
+---
+
+### Summary
+
+| Q | Proposal | Verdict | Strongest sources | Better option / condition |
+|---|---|---|---|---|
+| 7 | `aria-disabled` for other rows' Remove while pending | **Supported** | WHATWG focus fixup + own test (Chromium 159, WebKit 27.2); APG; Primer Button; React Aria `isPending`; Base UI `focusableWhenDisabled` | Name option "don't block other rows" (Roselli) as the alternative; block Enter/Space in code |
+| 8 | Close stale Undo in `MutationCache.onSuccess` | **Supported** | query-core 5.108.1 `mutation.ts` (cache → hook → mutate order); MutationCacheConfig docs; TkDodo 2024 | Scope with `mutation.meta` so background mutations don't close Undo; cover non-TanStack writes |
+| 9 | No toast is timed | **Supported** (stricter than median) | WCAG 2.2.1 Understanding; Primer; Roselli; Chrome guidance; React Spectrum/Carbon/Flutter-M3 (actions never time out) | Disagreement: most libraries/systems time informational toasts 4–10 s |
+| 10 | Focus the arrival page's success banner | **Supported, recorded disagreement** | GOV.UK docs + govuk-frontend source + issue #1999; GOV.UK publishing success alert; Gatsby/Fable | Primer/USWDS: status, no focus. Test with Next's assertive route announcer |
+| 11 | New position + announcement with reason, no toast | **Supported** (reason = own reasoning) | Atlassian pragmatic-dnd guidelines; dnd-kit; hello-pangea; Primer DnD | Same rule must replace today's info toast in the status picker |
+| 12 | One global polite Announcer | **Supported** | Soueidan 2024; Primer live-region-element; React Aria LiveAnnouncer; O'Hara 2022 | Announce the visible text (announceFromElement); only when relevant to focus; handle identical text |
+
+### Search log
+
+- Kinds searched: specs (WHATWG HTML, WCAG 2.2 Understanding/Techniques, WAI-ARIA APG); official
+  docs (TanStack, Base UI, React Aria, Primer, GOV.UK, Carbon, Atlassian, React Spectrum, Flutter,
+  sonner, dnd-kit, pragmatic-dnd, hello-pangea); source code (query-core, Base UI, Next.js,
+  govuk-frontend, accessible-autocomplete, React Aria); issues/bugs (govuk-frontend #1999, WebKit,
+  Bugzilla, WordPress Trac, Jira); practitioners (Roselli, O'Hara, Soueidan, TkDodo, Friedman,
+  Sutton); mailing lists (W3C WAI-IG, public-aria-practices); a user study (Gatsby/Fable).
+- Left out / not reached: Sheri Byrne-Haber (paywall), CSS-Tricks Pereira (bot check), Material 3
+  snackbar page (empty render; used Flutter's M3-alignment note instead), Spectrum design site
+  (404), Carbon/Atlassian button focus guidance (not found), NHS design system, Deque (not opened),
+  Firefox (binary not installed for the test), screen-reader tests (none run).
+- Wordings used per question: 2–5 (e.g. "focused button disabled blur", "aria-disabled criticism",
+  "toast auto-dismiss WCAG", "success banner focus after redirect", "drop not allowed reason
+  announcement", "identical live region message", "live region aria-modal").
+- Stopped when further wordings returned the same sources (Q7, Q9, Q12) or no source at all for the
+  specific sub-question (Q11 reason in announcement; Q8 criticism of the global callback).
+
+## Appendix B. Report of the third search (questions 13–17)
+
+
+Tags: **[P]** primary source opened and read (page, spec or source code); **[S]** seen only in a
+search-result or fetch summary; **[T]** own test. **No [T] tests were run for any question**:
+behaviour comes from reading the source of the libraries and of Trybun. Screen-reader behaviour was
+not checked and stays for QA.
+
+Code of Trybun read for this review [P]: `packages/ui/src/components/{toast,announcer,attachment-list,markdown-editor,alert}.tsx`,
+`packages/ui/src/lib/announce.ts`, `apps/web/src/features/attachments/use-attachment-drafts.ts`,
+`apps/web/src/features/attachments/queries.ts`, `apps/web/src/features/tickets/components/{ticket-bulk-action-bar,visibility-choice}.tsx`,
+`apps/web/src/features/help/components/help-search.tsx`, `apps/web/src/features/comments/components/redaction-dialog.tsx`,
+`apps/web/src/features/organizations/components/organization-detail.tsx`, `docs/spec/13-non-functional.md` §13.3,
+`node_modules/.pnpm/@base-ui+react@1.9.0…/toast/{store.js,provider/ToastProvider.d.ts,root/ToastRoot.js}`.
+
+---
+
+### Q-A. Untimed toasts: replace or stack?
+
+#### Trybun today [P]
+- `toast.tsx` `createToastManager().add`: every new toast closes the **Undo** toast (ADR 0025). Other
+  toasts (errors, the bulk-change result) are not closed: they **stack** under Base UI's defaults.
+- Base UI 1.9.0 `ToastProvider`: `limit` default 3, `timeout` default 5000. `store.js` `applyLimited()`:
+  "the newest `limit` toasts stay visible and the rest are flagged" `limited`; `ToastRoot.js:434`
+  makes a limited toast `inert`; `toast.tsx` gives it `opacity-0`. `closeToast` re-runs `applyLimited`
+  (store.js:236), so a hidden older toast **comes back** when a newer one closes (a hidden LIFO queue).
+- With no timer, stacking means: errors and bulk results pile up until each is closed; a fourth one
+  hides the oldest, which is inert (not reachable by F6/Tab) yet still pending.
+
+#### Practice
+One at a time:
+- Material 3 Snackbar guidelines (Google, live page) [P] https://m3.material.io/components/snackbar/guidelines –
+  "Consecutive snackbars must appear one at a time"; "Don't stack snackbars"; actionable ones "remain on
+  the screen until the user takes an action … or dismisses it"; "a snackbar with updated information can
+  immediately replace an outdated snackbar". Says nothing on an unrelated snackbar arriving over an action one.
+- Material 1 (archive, 2014–2016) [P] https://m1.material.io/components/snackbars-toasts.html – "Only one
+  snackbar may be displayed at a time"; the first contracts before the second appears (replace).
+- MDC-Android `Snackbar.md` (master) [P] https://github.com/material-components/material-components-android/blob/master/docs/components/Snackbar.md –
+  "Only one snackbar will be shown at a time. Showing a new snackbar will dismiss any previous ones first";
+  `LENGTH_INDEFINITE`: "until it's either dismissed or another snackbar is shown" (the source of ADR 0025).
+- Jetpack Compose `SnackbarHostState` [P] https://developer.android.com/reference/kotlin/androidx/compose/material3/SnackbarHostState –
+  "at most one snackbar at a time"; a later call "will be suspended until this snackbar is shown and
+  subsequently addressed" (FIFO queue; with Indefinite action snackbars an error waits behind the Undo).
+- Flutter `ScaffoldMessengerState.showSnackBar` [P] https://api.flutter.dev/flutter/material/ScaffoldMessengerState/showSnackBar.html –
+  "at most one snack bar at a time", others queued; Flutter 3.38 breaking change [P]
+  https://docs.flutter.dev/release/breaking-changes/snackbar-with-action-behavior-update – action snackbars are
+  non-dismissible until acted on (same blocking as Compose).
+- Adobe Spectrum v1 guideline, Toast (Wayback 2024-06 and 2026-07-08; live page 404) [P] – "Don't show multiple
+  toasts at the same time"; a **priority queue**: an actionable error overrides; actionable toasts "placed in
+  queue… Can be pushed back in queue" (an error over an Undo pushes the Undo back, not lost).
+- GNOME libadwaita `AdwToastOverlay` / `AdwToastPriority` [P] – one at a time; NORMAL queued, HIGH "displayed
+  immediately, pushing the previous toast into the queue".
+- eBay Playbook snackbar [P] – "Snackbars do not stack"; "Do replace existing snackbar messages with newer ones".
+- Canva Apps toasts [P] – "Only one toast can be shown at a time"; "Avoid stacking or queuing… new toasts should
+  replace the previous one".
+- GOV.UK Design System – no toast [P]; Notification banner [P]
+  https://design-system.service.gov.uk/components/notification-banner/ – "Avoid showing more than one
+  notification banner"; else "only show the highest priority".
+
+Stacking:
+- React Spectrum: beta (2023) implemented Spectrum v1's priority queue with `maxVisibleToasts: 1` and the code
+  TODO "if a lower priority toast comes in, no way to know until you dismiss the higher priority one" [P]; PR
+  #5933 "Show all toasts" (2024-02) and PR #7805 "remove toast priority queue" (merged 2025-02-21: "Spectrum
+  doesn't use it anymore and it's not part of Toast aria patterns") [P]; 3.0.0 (2025-03-06) stacks all;
+  docs [P] https://react-spectrum.adobe.com/react-spectrum/Toast.html – order added, F6/Shift+F6, actionable
+  toasts never auto-dismiss. S2 (main 2026) [P]: collapsed stack, 3 visible, "Show all", "Clear all".
+- React Aria `useToastState` (main) [P]: default `maxVisibleToasts = 1`, newest shown, older kept and shown
+  again in LIFO order; docs [P] https://react-aria.adobe.com/Toast – "When a toast is closed, focus moves to the next toast".
+- Base UI Toast docs [P] https://base-ui.com/react/components/toast – limit 3, older toasts `data-limited`
+  "rather than removed", F6 to the viewport landmark; `priority` only changes politeness, not order.
+- Atlassian Flag [P] https://atlassian.design/components/flag/usage and `@atlaskit/flag` 19.0.15 – stack,
+  newest on top, "any older flags below will come to the top"; code: 3 visible, only the top dismissible.
+- Carbon Notification (updated 2026-09-30) [P] https://carbondesignsystem.com/components/notification/usage/ –
+  toasts stack, new on top, "persist by default", no maximum stated.
+- Salesforce `lightning/toastContainer` [P] – `maxToasts` 3, newest on top, Ctrl/Cmd+F6 between toasts; SLDS
+  docs [P] – with several toasts use `role="status"`, as alerts would override each other in speech.
+- Fluent UI v9 `react-toast` (master) [P] – `limit` default infinite; over the limit "queued and rendered when
+  a toast has been dismissed"; docs: Don't "Render too many toasts at once".
+- Polaris 13.9.5 ToastManager [P] – collapsed stack, no limit (component deprecated).
+- sonner 2.0.8 [P] – `VISIBLE_TOASTS_AMOUNT = 3`, the rest invisible but kept.
+- Chakra (max + queue), Mantine (limit 5 + queue + priority), Ant `message` maxCount drops oldest, notistack
+  drops oldest but never a persistent one [P except notistack default 3 = S].
+- Chrome modern-web-guidance "persistent toast notifications" (Google, a11y edit 2026-11-09) [P] – persistent
+  toasts, a container that manages "stacking of multiple toasts", on dismiss "move focus to the next remaining toast".
+
+Accessibility practitioners:
+- Primer, Toasts [P] https://primer.style/accessibility/toasts/ – "not recommended"; obscuring "more pronounced
+  if multiple toasts stack".
+- Red Hat UX [P] – "Stacked toasts can obscure primary actions such as submit buttons".
+- Ian Lloyd, "Celebrating with the perfect toast" (2025-05-20) [P] – against stacking ("the whole page could be
+  plastered"); with 3+ add "close all".
+- Adrian Roselli, "Defining 'Toast' Messages" (2020-01-14, upd. 2026-08-21) [P]
+  https://adrianroselli.com/2020/01/defining-toast-messages.html – timed toasts fail 2.2.1; warns about "too many
+  messages"; no stack-vs-queue position.
+- Scott O'Hara, "A toast to a11y toasts" (2019-07-08, upd. 2025-05-01) [P]
+  https://www.scottohara.me/blog/2019/07/08/a-toast-to-a11y-toasts.html – Undo must also exist in the document; nothing on stacking.
+- Sheri Byrne-Haber [S] – paywalled; nothing found on stacking. NN/g, Baymard: no article on toast stacking found.
+
+#### Disagreements
+- One-at-a-time (Material all versions, Android, Flutter, Spectrum v1, GNOME, eBay, Canva, GOV.UK banners) vs
+  stacking (Atlassian, Carbon, Salesforce, Fluent, React Spectrum 3/S2, Base UI, sonner, Chrome guidance).
+  Adobe moved from one-at-a-time with priority queue to stacking (2024–2025) because hidden queued toasts were
+  invisible to users.
+- Within one-at-a-time: replace (MDC-Android, M1, eBay, Canva) vs FIFO queue (Compose, Flutter) vs priority queue (Spectrum v1, GNOME).
+- Error over Undo: Undo lost (MDC-Android); error waits behind Undo (Compose, Flutter); error in front, Undo
+  pushed back (Spectrum v1, GNOME); both visible (stacking systems).
+- No source rests on user research; all are design-system docs and code.
+
+#### Options
+1. **Replace: one toast at a time; every new toast closes every current one** (extends today's Undo rule to all
+   toasts; Base UI `limit` stays irrelevant). Support: MDC-Android, M1, eBay, Canva; M3 "one at a time".
+   Cost: an error with no place that arrives while an Undo is shown closes the Undo.
+2. **One visible, queue (FIFO or priority)** – Compose, Flutter, Spectrum v1, GNOME. Rejected: with untimed
+   toasts a queued toast is hidden until the person deals with the front one and nothing shows it is waiting
+   (React Spectrum's own TODO; Adobe dropped it). Base UI `limit: 1` would give exactly this hidden LIFO queue.
+3. **Stack with limit 3 (Base UI default)** – Atlassian, Carbon, Salesforce, React Spectrum, sonner. Rejected:
+   untimed toasts accumulate and cover content (Primer, Red Hat, Lloyd); past the limit an Undo is kept but
+   `inert` and unreachable; and it contradicts the Undo rule "the next toast replaces it" (two rules for one surface).
+4. **Hybrid: replace, except an error does not close an Undo (both shown, or Undo pushed back)** – nearest
+   support Spectrum v1/GNOME (push back) and notistack (never evicts persistent). No source prescribes it;
+   own reasoning. Rejected: a second rule for a rare case (an error with no place while an Undo is open; a
+   failed Undo has already closed its own toast), and every change an Undo reverses has a way back without the
+   toast (ADR 0025, WCAG 2.2.1 note in `undoToast`), so the loss is of a shortcut, not of data.
+
+#### Verdict
+**Option 1.** One toast at a time; the next toast – of any kind – closes the current one. It is the oldest,
+most widespread one-at-a-time rule (Material/Android), the rule ADR 0025 already applies to Undo, and the only
+option where an untimed toast can never pile up or hide. Implementation note: generalise the `add`/`promise`
+override in `toast.tsx` to close all current and pending toasts (not only `undoToastId`); an `add` with the id
+of the current toast still updates it. The bulk-result exception fits: a new bulk change replaces the old result.
+
+---
+
+### Q-B. When to announce a place's status caused by a pointer, drop or paste
+
+#### Trybun today [P]
+- `markdown-editor.tsx`: `handleDrop` and `handlePaste` sit on the textarea; both and the hidden file input
+  call `addFiles()`, which calls `replaceRange()`, which calls **`textarea.focus()`** before inserting the
+  "Uploading…" placeholder. So a drop, a paste or a file chosen with **Attach files** puts keyboard focus in the
+  editor at the moment the upload starts. Paste already needs focus in the textarea.
+- The status changes come **later and asynchronously**: uploading → checking → available / infected / rejected
+  (`use-attachment-drafts.ts`, polling in `attachments/queries.ts` while any item is `quarantine`). By then the
+  person may be in another field. The drafts list (`AttachmentDrafts`) is not inside the textarea, so "focus in
+  the list" is false even right after a drop.
+- `AttachmentItem` announces every state change through the list's own `role="status"` region – in the drafts
+  list **and** in `ticket-attachments.tsx` and `comment-item.tsx`, whose states change by polling, also for an
+  attachment another person uploaded. Today a viewer hears "file.png: Available" for someone else's file.
+- Bulk bar: "{count} selected" in an `aria-live` `Text`; selection changes come from row checkboxes in the
+  list (pointer clicks focus the checkbox), select-all and **Clear**. Help search: count changes only by typing in the input.
+
+#### Practice
+- React Aria `useGridSelectionAnnouncement` (main, last change 2026-06-02) [P]
+  https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/grid/useGridSelectionAnnouncement.ts –
+  `if (!state.selectionManager.isFocused …) return` – selection announced only while the collection has focus.
+  In React Aria a pointer press also focuses the item, so focus here equals "the person's own action".
+- GOV.UK accessible-autocomplete v3.0.2 `src/status.js` [P] – `shouldSilence = !isInFocus || validChoiceMade`:
+  silent when the input is not focused (results then are not a reply to typing).
+- React Aria DnD `DragManager.ts` (main) [P] – announces "Drop complete" only for virtual (keyboard / screen
+  reader) drags; `useDrop.ts` (pointer and OS file drops) announces nothing itself.
+- Uppy 6.0.9 Dashboard [P] – upload status in `role="status"` (StatusBar) and errors in a `role="alert"` Informer,
+  spoken whatever the focus; `superFocusOnEachUpdate` moves focus into Uppy only if focus is already there or
+  nowhere, "to avoid focus jumps if we do something else on the page" – focus decides focus moves, not announcements.
+- WordPress Gutenberg v24.6.0 `components/src/notice` [P] – `useSpokenMessage` speaks every notice on mount via
+  `speak()`; image upload errors are `createErrorNotice(…, { type: 'snackbar', explicitDismiss: true })`
+  (`block-library/src/image/edit.tsx`) – spoken regardless of focus.
+- `github/file-attachment-element` 3.2.0 (2026-08-03) [P] – handles drop/paste, dispatches events, no ARIA and no
+  announcement: the host page owns it. github.com itself not checked (needs a session).
+- W3C technique ARIA25 (updated 2026-03-09) [P] https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA25 – upload
+  progress through a polite live region, conveyed "without focus being moved"; no focus condition.
+- WCAG 2.2 Understanding 4.1.3 (updated 2026-10-04) [P] https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html –
+  status message = result of an action; examples follow a user action ("After a user presses…"); no focus
+  condition; warns not to be "too 'chatty'" / "unnecessarily interrupt".
+- Wix Design System LiveRegion [S], Sara Soueidan Parts 1–2 [S] – live region when focus stays put and the user
+  must know about changes; nothing about pointer-only actions.
+- Primer, Atlassian media picker, GitLab, react-dropzone: no rule found on announcing upload status by focus
+  (searched; Atlassian code is private). GitLab and react-dropzone announce nothing [P via Q-D agent].
+
+#### Finding
+No source uses "focus in the place" as the rule for an **asynchronous result of the person's own action**:
+ARIA25, Uppy, WordPress and WCAG 4.1.3 speak such results wherever the focus is. The two focus conditions found
+(React Aria, GOV.UK autocomplete) guard **synchronous** feedback, where focus in the place is the same as "the
+person just did it", and they exist to stay silent about changes the person did not cause. So focus is a proxy
+for "own action", and it fails for uploads (the result arrives after focus moved on). The pointer/drop start
+itself is not the problem in Trybun: the editor takes focus on drop.
+
+#### Options
+1. Keep "only while the focus is in the place". Rejected: silences the person's own upload failure or scan
+   result once they move to the next field; no source does this for async results.
+2. **"Announce when the person's own action in that place caused it – by keyboard, pointer, drop or paste –
+   including its later results; stay silent when someone or something else changed it."** Support: WCAG 4.1.3
+   examples, ARIA25, Uppy, WordPress (async results spoken), React Aria / GOV.UK (silence for changes not
+   caused by the person). For selection and search it gives the same result as today's focus rule.
+3. Announce every change of every place. Rejected: the "chatty" warning of 4.1.3; today's polled attachment
+   lists already do this for other people's files.
+
+#### Verdict
+**Option 2**, phrased as above. Consequences: the drafts list (the person's own uploads in the open form)
+announces its state changes through `announce()` with the row's visible text; the attachment lists of a ticket
+and of a comment, which change by polling, stay silent (an infected/rejected own file is already reported by
+the in-app notification, §13.3); the bulk bar announces the count after the person's selection actions; help
+search after typing. Own reasoning, marked: where "own action" ends for a file already posted with a comment
+(still "Checking…") – I propose silent, relying on the in-app notification.
+
+---
+
+### Q-C. Kanban drop announcement and drag libraries
+
+Detailed source reading (npm tarballs and GitHub at tags; nothing executed). All [P] unless marked.
+
+| Library | Own live region | Instructions element | Silence / replace | Second region avoidable? |
+|---|---|---|---|---|
+| `@dnd-kit/core` 6.3.1 (2024-12-05) + `@dnd-kit/accessibility` 3.1.1 | Always: `<div role="status" aria-live="assertive" aria-atomic="true">` per `DndContext` (`Accessibility.tsx`, `LiveRegion.tsx`); `accessibility.container` only portals it | `display:none` div, `aria-describedby` | `useAnnouncement`: `if (value != null) setAnnouncement(value)` – a callback returning `undefined` says nothing new but **leaves the previous text** (issue #1750, closed "legacy"). All four callbacks returning `undefined` → region stays empty | **No** – the empty region cannot be removed. Issue #2220 (open, 2026-12-06) asks for an exposed `announce()` |
+| `@dnd-kit/dom` / `@dnd-kit/react` 0.5.4 (0.6.0-beta 2026-12-12) | `Accessibility` default plugin appends `role="status" aria-live="polite" aria-atomic` to `document.body`; no container option (issue #2185 / PR #2196 open) | hidden div + sets `role`, `aria-roledescription`, `aria-describedby`, `aria-pressed`, `tabindex` on activators | `Accessibility.configure({announcements…})`; or filter the plugin out of `defaultPreset.plugins` | **Yes** by removing the plugin – the app must then supply role, roledescription, instructions (i18n) and pressed state. Bug #2210 (open, 2026-11-30): with `dragend` → `undefined`, a debounced drag-over text is spoken ~500 ms after the drop – so "silence only the drop" is unsafe |
+| Atlassian pragmatic-drag-and-drop core 4.0.1; live-region 2.1.0 (2026-08-29) | Core: **none**. Optional `announce()` creates one `role="status"` div on `body`, written after 1000 ms | none | Just don't use the package; call the app's `announce()` | **Yes**, by construction. Docs say `role="alert"`, code says `role="status"` ("with role="alert" the message was not reliably read when focus changed") |
+| `@hello-pangea/dnd` 18.0.1 (2025-02-09) | Always: `<div aria-live="assertive" aria-atomic="true">` per context (`use-announcer.ts`) | hidden div with `dragHandleUsageInstructions` | `provided.announce` must be called **synchronously** (expires after `setTimeout(0)`, one call only, `expiring-announce.ts`); otherwise the default English message is spoken. `announce('')` as a silencer is undocumented, unverified | **No** |
+
+Default drop texts: dnd-kit "Draggable item {id} was dropped over droppable area {over.id}" (names the target,
+wrong for a redirected card); hello-pangea "You have moved the item from position X in list {source} to list
+{destination}…". Focus after a keyboard drop: dnd-kit (`RestoreFocus` / `Feedback`) and hello-pangea (focus
+marshal) refocus the card **by id**, so a card re-mounted in another column gets focus; pragmatic leaves focus
+to the app and its guidelines tell the app to restore it.
+
+Reference systems: Atlassian pragmatic-dnd guidelines (commit of 2026-12-16) [P] – no keyboard dragging in core,
+a "move to…" menu as alternative, "Tell the user what they achieved" naming item, old and new list. Primer
+drag-and-drop pattern [S] – announces moves ("Saved between X and Y"), nothing on redirected drops. React Aria
+`DragManager` [P] – one global `LiveAnnouncer`, generic "Drop complete." (never names a target, so never wrong,
+never explains). No source found that announces a drop redirected for a business reason (searched again; same as P11).
+
+Timing: the redirect must be known **at the drop, on the client** (the "needs requester confirmation" fact is
+ticket data), with optimistic placement as hello-pangea's docs prescribe; a server failure afterwards is an
+error situation of its own. A text known only after the server answers cannot go through hello-pangea's
+`announce` (expires) or dnd-kit's callbacks (synchronous).
+
+#### Options
+1. **The library's drop announcement is silenced or absent; the app says the one sentence through `announce()`.**
+   Clean in pragmatic-dnd (no library region) and in `@dnd-kit/react` with the `Accessibility` plugin removed;
+   partial in `@dnd-kit/core` (one message, but an empty extra region remains); poor in hello-pangea (region
+   always present, silencing undocumented).
+2. **The library's region speaks the drop text with the reason.** Keeps a second region in dnd-kit and
+   hello-pangea (breaking the one-region rule), uses assertive politeness in `@dnd-kit/core` and hello-pangea
+   (the app's region is polite), and does not exist in pragmatic-dnd.
+
+#### Verdict
+**Option 1.** It is the only option that keeps one announcement and one region, and it makes the library choice
+part of the decision: **pragmatic-drag-and-drop** fits without exceptions, **`@dnd-kit/react`** fits if its
+`Accessibility` plugin is removed and the app supplies the ARIA attributes and instructions; `@dnd-kit/core`
+6.3.1 and `@hello-pangea/dnd` 18.0.1 cannot meet the one-region rule (a recorded exception would be needed).
+During-drag messages (picked up, over column) go through the same `announce()`.
+
+---
+
+### Q-D. Where attachment upload failures are shown
+
+#### Trybun today [P]
+`use-attachment-drafts.ts`: a file over the size limit → `reject()` = error toast, no row (l. ~107–110); a
+failed upload → row removed + error toast (l. ~120–131); over 10 files → one error toast listing the extra
+names, no rows (l. ~136–147); a draft gone while the form is open → removed from the form's ids and from the
+text + toast "File {name} is no longer available" (l. ~178–186; spec §13.3 line 85). `markdown-editor.tsx`
+replaces a failed upload's "Uploading…" placeholder with nothing.
+
+#### Practice (all [P] unless marked; read by a research agent and summarised here)
+Row per file with its error:
+- Carbon `FileUploaderItem` (React main) and story `drag-and-drop-single` – a refused file (size/type) gets a row
+  with `invalid`, subject "File size exceeds limit", body, delete X; error `role="alert"` in the row, tied to the
+  delete button by `aria-describedby`. Usage https://carbondesignsystem.com/components/file-uploader/usage/:
+  "When a specific file cannot be uploaded successfully it will show an error state".
+- Visa Product Design System, File upload (2026) https://design.visa.com/patterns/file-upload/task-flows/ –
+  wrong type/size: inline error; several failures: a section message **plus** "an error state and inline message
+  for each file"; "Replace the progress indicator with an inline action enabling the user to retry"; `role="status"`
+  for upload results; "Retry uploading [File name]", "Delete [File name]".
+- Uppy 6.0.9 – a failed upload **keeps its row** with error and retry; restrictions (size, count, type) are refused
+  before a row exists and reported in the timed `role="alert"` Informer (toast-like).
+- MOJ multi-file upload (2021, "to be reviewed") – row per file, error in the row + polite status; error rows have
+  no Delete (a gap).
+- react-dropzone 20.2.3 – "Rejected files" list with each file's errors; only the surplus over `maxFiles` is rejected.
+- Ant Design Upload – failed upload keeps its row (`status: 'error'`); refusals in demos via toast (counter-example).
+- GOV.UK #5813 (practitioner, DWP, 2026-04-14) – "inline, per-file error states with clear recovery actions, not
+  toast notifications". Opinion, not guidance.
+
+One message at the control:
+- GitHub classic comment box (Primer CSS `form-validation.scss` until 2023-03-28; saved markup 2021) – one bar
+  under the textarea: "Yowza, that's a big file. Try again with a file smaller than 10MB.", "We don't support that
+  file type…", "Something went really wrong… Try again"; no aria-live.
+- Primer React MarkdownEditor (drafts, v36) `_useFileHandling.ts` / `Footer.tsx` – a failed upload's placeholder
+  is **replaced in the text** by `<!-- Failed to upload "name" -->` (seen in real github.com content, alphagov
+  #5813, 2025-02-28); refused types → one footer message with `aria-live="polite"`.
+- GitLab `dropzone_input.js` / `_hints.html.haml` – one "Attaching the file failed. Try again or attach a new file."
+  under the textarea; no live region.
+- GOV.UK File upload (5.9.0 / 5.13.0) https://design-system.service.gov.uk/components/file-upload/ – one field,
+  standard error message ("The selected file must be smaller than 2MB", "…could not be uploaded – try again",
+  "You can only select up to [n] files at the same time").
+- Polaris DropZone – one Banner above the drop zone listing each refused file. eBay Playbook – size error above
+  the input; failed upload in a retry snackbar (counter-example).
+
+Toasts are advised against: Primer Toasts page ("not recommended"), DWP file upload research (2026-03-17:
+feedback "too subtle, disappears too fast, or is too far from the upload control"), Roselli. WordPress
+Gutenberg uses an untimed snackbar for image upload errors [P, see Q-B] – a counter-example.
+
+Material 3, Fluent 2: no upload guidance [S]. Atlassian: no public guidance [S]; Jira reports over-limit files
+only at save (JRACLOUD-70142, a bug) [P]. NN/g, Baymard: no upload-specific article; NN/g (Flaherty, 2024-01-17)
+[P]: validation "is contextual and applies to a specific user input".
+
+Unavailable draft (gone after the fact): only Uppy Golden Retriever [P] – unrecoverable files stay as "ghost" rows
+with "Re-select", plus a message over the list. Thunderbird bug 494415 and Jira (error only at send) are
+recorded as poor UX; silent removal with the reference left behind is a recorded Mozilla bug (750254) [S].
+Evidence is thin; the rest is own reasoning.
+
+#### Disagreements
+Refused file: row (Carbon, Visa, react-dropzone) vs one message at the control (GitHub, GitLab, GOV.UK, Polaris)
+vs toast (Uppy, Ant). The one-message systems have **no per-file list**; Trybun has one, which is where Carbon
+and Visa put the error. Failed upload: almost everyone keeps the item (row or text marker); nobody found deletes
+it silently as Trybun does. Announcement: Carbon `role="alert"` per row, Visa/MOJ polite status, GitHub/GitLab none.
+
+#### Options
+1. **A refused or failed file keeps (or gets) a row in the drafts list with its error text and Remove; Retry
+   when the failure is transient (network, 5xx).** The row's text is said through `announce()` (rule A: inline
+   error + announce; Q-B: the person's own action). Over-count: each surplus file gets a row "Not added: at
+   most 10 files at once" (react-dropzone rejects each surplus file) – or one message at the list naming them
+   (Visa, Polaris); I prefer rows, one pattern for every refusal (own reasoning on that detail).
+2. **One inline error at the attach control / under the editor** (GitHub, GitLab, GOV.UK) – right for editors
+   without a file list; in Trybun it would put the error away from the file's row that already shows its state.
+3. **Toast (today)** – contradicts rule A; advised against by Primer, DWP, Roselli.
+
+Unavailable draft: (a) **row stays with the error "no longer available" and Remove, text references and the id
+removed from the form as now, error said through `announce()`** (rule A: the error has a place – the row);
+(b) announcement only, row removed – the place disappears with the error; (c) toast – rejected by rule A.
+
+#### Verdict
+**Option 1** for refused and failed files, and **(a)** for an unavailable draft. The failed placeholder in the
+text may then be removed as today, because the row carries the trace (Primer instead keeps a comment in the
+text; with a row this would say it twice – own reasoning). Spec §13.3 line 85 and the toast text change with it.
+Gap: evidence for the unavailable-draft case is one system (Uppy); the rest is rule A applied.
+
+---
+
+### Q-E. `Alert` and its built-in `role="status"`
+
+#### Trybun today [P]
+`alert.tsx` always renders `role="status"`. Uses:
+- Archived banners – `organization-detail.tsx`, `project-settings.tsx`, `team-ticket-view.tsx`, `ticket-view.tsx`,
+  portal projects page: rendered with the page when the record is archived; after **Archive** the banner is
+  inserted by a re-render and focus moves to **Unarchive** inside it (ADR 0030).
+- `visibility-choice.tsx`: the warning is **dynamic** – rendered only when `value === 'all_customers'`, i.e. right
+  after the person picks that radio (focus on the radio).
+- `redaction-dialog.tsx`: **static** – rendered with the dialog's content when the dialog opens.
+
+#### Practice and documentation
+- Live regions speak **changes**, not content present when the region appears: MDN alert role [S] ("for content
+  that is dynamically displayed, not for content that appears on page load"); APG quoted in WordPress Trac
+  #47111 [S] ("screen readers do not inform users of alerts that are present on the page before page load
+  completes"); TPGi older test [S] saw alerts read during load (flagged as outdated).
+- Scott O'Hara, "Are we live?" (2022-02-05, upd. 2022-08-22) [P]
+  https://www.scottohara.me/blog/2022/02/05/are-we-live.html – "Dynamically injecting a live region node" is
+  "consistently the least supported way"; keep few live regions so they don't all start "barking".
+- Adrian Roselli, "Live Region Support" (2026-01-14) [P] https://adrianroselli.com/2026/01/live-region-support.html –
+  tests pre-existing regions only (not injection, not `role="status"`); warns that a focus move can be mistaken
+  for the live announcement; VoiceOver macOS 26 announces `<output>` twice.
+- Double reading when focus moves to an alert: Nick Bromley on w3c-wai-ig (2023-08) [P]
+  https://lists.w3.org/Archives/Public/w3c-wai-ig/2023JulSep/0146.html – "once due to the alert and once due to the
+  shift in focus… may read the message more than twice"; Michael Livesey disagrees with moving focus to an alert at all.
+- Design systems' banner/alert roles:
+  - GOV.UK notification banner, govuk-frontend v6.6.0 `template.njk` [P] – `role="region"` + `aria-labelledby`
+    by default; `role="alert"` only for the success type, which is also focused on page load.
+  - Primer `Banner`, @primer/react 38.49.0 [P] – `<section>` with `aria-labelledby` (title), `tabIndex={-1}`, **no
+    live role**; accessibility page [P] https://primer.style/product/components/banner/accessibility/ – a dynamic
+    banner is announced "via a live region, without moving focus", or focus moves to it if essential.
+  - Atlassian `SectionMessage` 10.3.1 [P] – plain `<section>`, **no role**.
+  - Carbon `InlineNotification` (React main) [P] – `role` prop, default `'status'` (`'alert' | 'log' | 'status'`).
+  - Polaris `Banner` (main, 2026-09) [P] – `role` alert for warning/critical, else status, `aria-live` polite, and a
+    `stopAnnouncements` prop ("Disables screen reader announcements…").
+  - shadcn/ui `Alert` (new-york-v4) [P] – always `role="alert"` (the origin of Trybun's Alert, changed to status).
+- GOV.UK radios conditional reveal, govuk-frontend v6.6.0 `radios.mjs` [P] – revealed content gets only
+  `aria-controls`; nothing is announced.
+
+#### Findings
+- On page load the role does nothing useful (not announced) but makes the banner a live region.
+- After Archive, the banner is a **newly inserted** live region with content: unreliable to announce (O'Hara),
+  and where it is announced, the focus move to Unarchive reads again – the double reading Bromley describes. ADR
+  0030 already gives this situation focus; the role only adds a second, unpredictable channel.
+- The visibility warning is a change caused by the person's choice in that place: under Q12 / Q-B it is said
+  through `announce()` with its visible text. As an injected `role="status"` it may or may not be spoken today.
+- The redaction warning is static content of a dialog that has just opened: no announcement is due.
+- Systems split: no live role (GOV.UK default, Primer, Atlassian) vs live role with opt-out (Carbon, Polaris,
+  shadcn). The ones without a live role pair the banner with a live region or focus – Trybun's model.
+
+#### Options
+1. **Drop the role: `Alert` is static.** Dynamic cases speak through `announce()` (visibility warning) or focus
+   (archived banner, ADR 0030). Matches GOV.UK default, Primer, Atlassian, and the one-region rule.
+2. **A prop (`role`/`live`) defaulting to static** (Carbon / Polaris model). Rejected now: no consumer needs a live
+   `Alert` once the visibility warning uses `announce()` – a capability for a presumed need (project rule), and
+   a second way to speak on the page.
+3. Keep `role="status"` – rejected: second region per banner, double reading after Archive, unreliable on insertion.
+
+#### Verdict
+**Option 1.** Remove `role="status"` from `Alert`; `visibility-choice.tsx` calls `announce()` with the warning's
+visible text when the person picks "All customers"; archived banners rely on the focus move (ADR 0030);
+`redaction-dialog.tsx` needs nothing. Related, not decided here (own reasoning): Primer and GOV.UK make a banner
+a named landmark (`section`/`region` + `aria-labelledby`); that is a separate question for the banner component.
+
+---
+
+### Sources and tests (all questions)
+- **Practice:** as listed per question (Material/Android/Flutter, Spectrum, React Aria, Base UI, Atlassian,
+  Carbon, Salesforce, Fluent, Polaris, sonner, GOV.UK, Primer, GitHub, GitLab, Uppy, WordPress, react-dropzone,
+  MOJ, Visa, dnd-kit, pragmatic-dnd, hello-pangea), checked in docs and source.
+- **Documentation:** WCAG 2.2 Understanding 4.1.3, technique ARIA25, MDN (summary), library docs above.
+- **Tests:** none. Screen-reader behaviour (injected `role="status"`, double reading, drop announcements) to be
+  checked in QA with NVDA/JAWS/VoiceOver.
+- **Search:** standards, official docs, library source and issues, design systems, practitioners' posts and
+  mailing lists. Left out or blocked: github.com live UI (needs a session), Fluent 2 and Spectrum 2 design sites
+  (404), Queensland DS and Salesforce file selector (403), Byrne-Haber (paywall), Atlassian media picker (private).
+  Summary-only: MDN alert role, APG quote via WordPress Trac, TPGi, Primer drag-and-drop page, Soueidan, Wix.
+  Searches stopped when new wordings returned the same sources.
+- **Own reasoning (marked in the text):** Q-A option 4; Q-B the end of "own action" for posted files; Q-D rows for
+  over-count files and the unavailable-draft handling; Q-E the landmark remark.
+
+### The whole system
+- Q-A: one surface (toast region) gets one rule, the one ADR 0025 already uses for Undo.
+- Q-B: one rule for all three places of P12, and it decides the polled attachment lists too.
+- Q-C: the board follows P11's single announcement and the one-region rule; it constrains the library choice.
+- Q-D: upload failures move from toasts to the place (rule A), the drafts list, same as other inline errors.
+- Q-E: removes per-component live regions, consistent with P12 (one `Announcer`).
+
+### Remaining gaps
+- No screen-reader test was possible here; behaviour of live regions on insertion and after focus moves comes
+  from practitioners' tests, not ours – to be confirmed in QA.
+- Q-D unavailable draft: practice is thin (one system); the recommendation is rule A applied.
+- Q-C: `@dnd-kit/core` and `@hello-pangea/dnd` cannot satisfy one region; choosing one of them would need a recorded exception.
