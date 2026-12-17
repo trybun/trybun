@@ -38,6 +38,17 @@ const PAGE_NAVIGATIONS = [
 ].map((selector) => ({ selector, message: LEAVE_THROUGH_MODULE }));
 
 /**
+ * A mutation that does not say whether it is a change of the person (§18.5): the query client ends
+ * a stale Undo only for one (ADR 0030), so a forgotten mark would leave an Undo that reverses an
+ * older state.
+ */
+const MUTATION_WITHOUT_META = {
+  selector: "CallExpression[callee.name='useMutation']:not(:has(Property[key.name='meta']))",
+  message:
+    'Declare meta: { personChange } on every useMutation: the query client ends a stale Undo for a change of the person (§18.5, ADR 0030).',
+};
+
+/**
  * @param {{ allowedPackages: string[], root: string }} options `root` is the application folder
  */
 export function nextjs({ allowedPackages, root }) {
@@ -133,11 +144,18 @@ export function nextjs({ allowedPackages, root }) {
     },
     {
       name: 'trybun/next-page-navigation',
-      // The rule replaces the one of `trybun/react`, so it keeps its selectors.
+      // The rule replaces the one of `trybun/react`, so it keeps its selectors; it also holds the
+      // mark of every mutation (ADR 0030).
       files: ['src/**/*.{ts,tsx}'],
       ignores: [PAGE_NAVIGATION_MODULE, '**/*.spec.{ts,tsx}', '**/*.stories.tsx'],
       rules: {
-        'no-restricted-syntax': ['error', ...JSX_TEXT_LITERALS, NO_AS_CHILD, ...PAGE_NAVIGATIONS],
+        'no-restricted-syntax': [
+          'error',
+          ...JSX_TEXT_LITERALS,
+          NO_AS_CHILD,
+          ...PAGE_NAVIGATIONS,
+          MUTATION_WITHOUT_META,
+        ],
       },
     },
     {

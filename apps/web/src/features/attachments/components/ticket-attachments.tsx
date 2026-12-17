@@ -32,7 +32,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
   const errorMessage = useErrorMessage();
   const options = ticketAttachmentsQueryOptions(browserApiClient, ticketId);
   const attachments = useInfiniteQuery(options);
-  const deleteAttachment = useDeleteAttachment();
+  const deleteAttachment = useDeleteAttachment({ draft: false });
   const [pending, setPending] = useState<Attachment | null>(null);
   // The Delete button of a deleted file is gone when the dialog closes: the list keeps the focus.
   const heading = useRef<HTMLHeadingElement>(null);

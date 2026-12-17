@@ -29,7 +29,6 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
 const toastAdd = vi.hoisted(() => vi.fn());
 vi.mock('@trybun/ui/components/toast', () => ({
   toast: { add: toastAdd },
-  closeUndoToast: vi.fn(),
 }));
 const replace = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation.js', () => ({

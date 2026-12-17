@@ -17,6 +17,8 @@ export function useRecordProductTourProgress() {
   const queryClient = useQueryClient();
   const { queryKey } = productTourProgressQueryOptions(browserApiClient);
   return useMutation({
+    // The progress of a tour is written in the background: no change of the person (ADR 0030).
+    meta: { personChange: false },
     mutationFn: ({ tourId, ...body }: RecordProductTourProgressDto & { tourId: ProductTourId }) =>
       dataOf(
         browserApiClient.PUT('/api/v1/users/me/product-tours/{tourId}', {

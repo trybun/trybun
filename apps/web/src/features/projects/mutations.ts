@@ -36,6 +36,7 @@ export function useCreateProject() {
   const queryClient = useQueryClient();
   const invalidateProjects = useInvalidateProjects();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (input: CreateProjectDto) =>
       dataOf(browserApiClient.POST('/api/v1/projects', { body: input })),
     onSuccess: async () => {
@@ -53,6 +54,7 @@ export function useCreateProject() {
 export function useUpdateProject() {
   const invalidateProjects = useInvalidateProjects();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: ({ project, input }: { project: ProjectVersion; input: UpdateProjectDto }) =>
       dataOf(
         browserApiClient.PATCH('/api/v1/projects/{projectId}', {
@@ -69,6 +71,7 @@ export function useUpdateProject() {
 export function useArchiveProject() {
   const invalidateProjects = useInvalidateProjects();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (project: ProjectVersion) =>
       dataOf(
         browserApiClient.PUT('/api/v1/projects/{projectId}/archive', {
@@ -84,6 +87,7 @@ export function useArchiveProject() {
 export function useUnarchiveProject() {
   const invalidateProjects = useInvalidateProjects();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (project: ProjectVersion) =>
       dataOf(
         browserApiClient.DELETE('/api/v1/projects/{projectId}/archive', {
@@ -99,6 +103,7 @@ export function useUnarchiveProject() {
 export function useDeleteProject() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (project: ProjectVersion) =>
       dataOf(
         browserApiClient.DELETE('/api/v1/projects/{projectId}', {
@@ -118,6 +123,7 @@ export function useDeleteProject() {
 export function useAddProjectMember(projectId: string) {
   const invalidateProjects = useInvalidateProjects();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (input: AddProjectMemberDto) =>
       dataOf(
         browserApiClient.POST('/api/v1/projects/{projectId}/members', {
@@ -134,6 +140,7 @@ export function useAddProjectMember(projectId: string) {
 export function useChangeProjectMemberRole(projectId: string) {
   const invalidateProjects = useInvalidateProjects();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: ({ userId, role }: { userId: string; role: ProjectRole }) =>
       dataOf(
         browserApiClient.PATCH('/api/v1/projects/{projectId}/members/{userId}', {
@@ -149,6 +156,7 @@ export function useChangeProjectMemberRole(projectId: string) {
 export function useRemoveProjectMember(projectId: string) {
   const invalidateProjects = useInvalidateProjects();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (userId: string) =>
       dataOf(
         browserApiClient.DELETE('/api/v1/projects/{projectId}/members/{userId}', {

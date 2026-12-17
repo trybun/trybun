@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from './dialog.js';
+import { closeUndoToastIfShown, shownUndoToastId } from '../lib/undo-toast-state.js';
 import { announceChange, createToastManager, toast, Toaster, undoToast } from './toast.js';
 
 const TYPES = [
@@ -279,8 +280,32 @@ function UndoToastDemo() {
         >
           Archive project
         </Button>
-        <Button variant="outline" onClick={() => announceChange('Project unarchived')}>
+        <Button
+          variant="outline"
+          onClick={() => {
+            // As the query client of the app does for a person's change (ADR 0030): it ends the
+            // Undo that showed when the change started.
+            const undoAtStart = shownUndoToastId();
+            if (undoAtStart !== undefined) {
+              closeUndoToastIfShown(undoAtStart);
+            }
+            announceChange('Project unarchived');
+          }}
+        >
           Unarchive project
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => {
+            // A change that started before a newer Undo and succeeds after it.
+            const undoAtStart = shownUndoToastId();
+            undoToast({ title: 'Domain removed', onUndo: () => setUndone((n) => n + 1) });
+            if (undoAtStart !== undefined) {
+              closeUndoToastIfShown(undoAtStart);
+            }
+          }}
+        >
+          Remove domain during a change
         </Button>
         <Button
           variant="outline"
@@ -372,9 +397,9 @@ export const UndoClosedByTheNextToast: Story = {
   },
 };
 
-// A change confirmed in place, without a toast (`announceChange`), closes the undo toast too:
-// Unarchive is another way back, after which Undo would be stale (ADR 0025, ADR 0027).
-export const UndoClosedByAChangeSaidInPlace: Story = {
+// A later change a person makes ends the Undo that showed when it started: Unarchive is another way
+// back, after which Undo would be stale (ADR 0025, ADR 0030). The change is said in place.
+export const UndoEndedByALaterChange: Story = {
   render: () => <UndoToastDemo />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Archive project' }));
@@ -388,5 +413,17 @@ export const UndoClosedByAChangeSaidInPlace: Story = {
     await expect(
       screen.queryByText('Project unarchived', { selector: '[data-slot="toast"] *' }),
     ).toBeNull();
+  },
+};
+
+// A change that started before a newer Undo appeared never ends that newer Undo (ADR 0030).
+export const NewerUndoKeptByAnEarlierChange: Story = {
+  render: () => <UndoToastDemo />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove domain during a change' }));
+    await screen.findByText('Domain removed');
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove domain during a change' }));
+    await expect(await screen.findByText('Domain removed')).toBeInTheDocument();
+    await expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
   },
 };

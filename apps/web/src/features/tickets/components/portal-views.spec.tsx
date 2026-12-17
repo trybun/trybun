@@ -36,7 +36,6 @@ vi.mock('next/navigation.js', () => ({
 const toastAdd = vi.hoisted(() => vi.fn());
 vi.mock('@trybun/ui/components/toast', () => ({
   toast: { add: toastAdd },
-  closeUndoToast: vi.fn(),
 }));
 
 const { MyTicketsList } = await import('./my-tickets-list.js');

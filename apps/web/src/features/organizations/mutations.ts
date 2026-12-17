@@ -34,6 +34,7 @@ export function useCreateOrganization() {
   const queryClient = useQueryClient();
   const invalidateOrganizations = useInvalidateOrganizations();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (input: CreateOrganizationDto) =>
       dataOf(browserApiClient.POST('/api/v1/organizations', { body: input })),
     onSuccess: async () => {
@@ -51,6 +52,7 @@ export function useCreateOrganization() {
 export function useUpdateOrganization() {
   const invalidateOrganizations = useInvalidateOrganizations();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: ({
       organization,
       input,
@@ -73,6 +75,7 @@ export function useUpdateOrganization() {
 export function useArchiveOrganization() {
   const invalidateOrganizations = useInvalidateOrganizations();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (organization: OrganizationVersion) =>
       dataOf(
         browserApiClient.PUT('/api/v1/organizations/{organizationId}/archive', {
@@ -88,6 +91,7 @@ export function useArchiveOrganization() {
 export function useUnarchiveOrganization() {
   const invalidateOrganizations = useInvalidateOrganizations();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (organization: OrganizationVersion) =>
       dataOf(
         browserApiClient.DELETE('/api/v1/organizations/{organizationId}/archive', {
@@ -103,6 +107,7 @@ export function useUnarchiveOrganization() {
 export function useDeleteOrganization() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (organization: OrganizationVersion) =>
       dataOf(
         browserApiClient.DELETE('/api/v1/organizations/{organizationId}', {
@@ -126,6 +131,7 @@ export function useDeleteOrganization() {
 export function useAddOrganizationMember(organizationId: string) {
   const invalidateOrganizations = useInvalidateOrganizations();
   return useMutation({
+    meta: { personChange: true },
     // `isNew` is `false` when the API answers `200`: the person was a member already (§7.3).
     mutationFn: async (input: AddOrganizationMemberDto) => {
       const result = browserApiClient.POST('/api/v1/organizations/{organizationId}/members', {
@@ -144,6 +150,7 @@ export function useAddOrganizationMember(organizationId: string) {
 export function useRemoveOrganizationMember(organizationId: string) {
   const invalidateOrganizations = useInvalidateOrganizations();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (userId: string) =>
       dataOf(
         browserApiClient.DELETE('/api/v1/organizations/{organizationId}/members/{userId}', {

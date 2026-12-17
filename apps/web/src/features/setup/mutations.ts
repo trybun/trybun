@@ -9,6 +9,7 @@ import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
 export function useCreateAdministrator() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (input: CreateAdministratorDto) =>
       dataOf(browserApiClient.POST('/api/v1/setup/administrator', { body: input })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['setup'] }),

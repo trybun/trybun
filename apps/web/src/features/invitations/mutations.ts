@@ -23,6 +23,7 @@ function useInvalidateInvitations() {
 export function useCreateInvitation() {
   const invalidate = useInvalidateInvitations();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (input: CreateInvitationDto) =>
       dataOf(browserApiClient.POST('/api/v1/invitations', { body: input })),
     onSettled: () => invalidate(),
@@ -33,6 +34,7 @@ export function useCreateInvitation() {
 export function useResendInvitation() {
   const invalidate = useInvalidateInvitations();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (invitationId: string) =>
       dataOf(
         browserApiClient.POST('/api/v1/invitations/{invitationId}/resending', {
@@ -47,6 +49,7 @@ export function useResendInvitation() {
 export function useRevokeInvitation() {
   const invalidate = useInvalidateInvitations();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (invitationId: string) =>
       dataOf(
         browserApiClient.POST('/api/v1/invitations/{invitationId}/revocation', {
@@ -60,6 +63,7 @@ export function useRevokeInvitation() {
 /** Accepts an invitation with a password or with the session of a provider sign-in (ADR 0009). */
 export function useAcceptInvitation() {
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (input: AcceptInvitationDto) =>
       dataOf(browserApiClient.POST('/api/v1/invitations/acceptance', { body: input })),
   });

@@ -69,7 +69,7 @@ export function useAttachmentDrafts<Values extends FieldValues & { attachmentIds
   const format = useFormatter();
   const errorMessage = useErrorMessage();
   const uploadAttachment = useUploadAttachment();
-  const deleteAttachment = useDeleteAttachment();
+  const deleteAttachment = useDeleteAttachment({ draft: true });
   const [added, setAdded] = useState<AddedDraft[]>([]);
   const ids = added.flatMap((draft) => (draft.id === undefined ? [] : [draft.id]));
   const attachments = useQuery(attachmentsQueryOptions(browserApiClient, ids));

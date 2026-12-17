@@ -11,6 +11,8 @@ import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
  */
 export function useUploadAttachment() {
   return useMutation({
+    // A draft is part of composing a text, not yet a change (ADR 0030).
+    meta: { personChange: false },
     mutationFn: async (file: File): Promise<Attachment> => {
       const page = await dataOf(
         browserApiClient.POST('/api/v1/attachments', {
@@ -36,11 +38,13 @@ export function useUploadAttachment() {
 /**
  * Deletes an attachment (§13.3): a draft of the person, or an attachment of a ticket when its
  * `allowedActions` contain `delete`. The lists of attachments are read again, and the timeline of
- * the ticket, which records the deletion.
+ * the ticket, which records the deletion. Removing a `draft` is part of composing a text, not a
+ * change of the person that ends an Undo (ADR 0030).
  */
-export function useDeleteAttachment() {
+export function useDeleteAttachment({ draft }: { draft: boolean }) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { personChange: !draft },
     mutationFn: (attachment: Pick<Attachment, 'id' | 'ticketId'>) =>
       dataOf(
         browserApiClient.DELETE('/api/v1/attachments/{attachmentId}', {
@@ -63,6 +67,7 @@ export function useDeleteAttachment() {
 export function useAddTicketAttachments() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: ({ ticketId, attachmentIds }: { ticketId: string; attachmentIds: string[] }) =>
       dataOf(
         browserApiClient.POST('/api/v1/tickets/{ticketId}/attachments', {

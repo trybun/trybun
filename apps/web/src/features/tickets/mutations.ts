@@ -11,7 +11,6 @@ import type {
   TicketResponse,
   UpdateTicketDto,
 } from '@trybun/contracts/tickets';
-import { closeUndoToast } from '@trybun/ui/components/toast';
 import { dataOf } from '../../lib/api-client/api-client.js';
 import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
 import { timelineQueryOptions } from '../comments/queries.js';
@@ -91,6 +90,7 @@ function useTicketChange<TInput>(
   const queryClient = useQueryClient();
   const { onSuccess, onError } = useTicketChangeCallbacks();
   return useMutation({
+    meta: { personChange: true },
     mutationKey: TICKET_CHANGE_KEY,
     scope: { id: `tickets.change.${ticketId}` },
     onMutate: (variables: TicketChange<TInput>) => {
@@ -118,11 +118,11 @@ function useTicketChange<TInput>(
 }
 
 /**
- * What a change of a ticket in the view does (§18.5): it ends the undo toast of an earlier
- * change, and the ticket the API returns replaces the cached one – so a following change, or its
- * Undo, sends the new version – and its timeline and the lists are read again. A refused change (`412` after someone else's change,
- * `403`, `422`) reads the ticket again, so the view shows what the server holds; it is never
- * retried.
+ * What a change of a ticket in the view does (§18.5): the ticket the API returns replaces the
+ * cached one – so a following change, or its Undo, sends the new version – and its timeline and
+ * the lists are read again. A refused change (`412` after someone else's change, `403`, `422`)
+ * reads the ticket again, so the view shows what the server holds; it is never retried. The query
+ * client ends the Undo of an earlier change (ADR 0030).
  */
 function useTicketChangeCallbacks() {
   const queryClient = useQueryClient();
@@ -135,10 +135,6 @@ function useTicketChangeCallbacks() {
     ]);
   return {
     onSuccess: (updated: TicketResponse) => {
-      // A later change ends the Undo of an earlier one, as its toast did before the view confirmed
-      // changes in place (ADR 0025, ADR 0027): In progress, then Done, would leave an Undo that
-      // reopens the ticket. A change with Undo adds its own toast after this.
-      closeUndoToast();
       queryClient.setQueryData(
         ticketQueryOptions(browserApiClient, updated.identifier).queryKey,
         updated,
@@ -177,6 +173,7 @@ export function useUpdateTicket(ticketId: string) {
 export function useCreateTicket() {
   const invalidateTickets = useInvalidateTickets();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (input: CreateTicketDto) =>
       dataOf(browserApiClient.POST('/api/v1/tickets', { body: input })),
     onSuccess: () => invalidateTickets(),
@@ -210,6 +207,7 @@ export function useConfirmResolution() {
   const queryClient = useQueryClient();
   const invalidateTickets = useInvalidateTickets();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: ({ ticketId, answer }: { ticketId: string; answer: ResolutionAnswer }) =>
       dataOf(
         browserApiClient.POST('/api/v1/tickets/{ticketId}/resolution-confirmation', {
@@ -272,6 +270,7 @@ export function useDecideSharing(ticketId: string) {
 export function useBulkChangeTickets() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: ({ tickets, change }: { tickets: TicketVersion[]; change: BulkTicketChange }) =>
       dataOf(
         browserApiClient.POST('/api/v1/tickets/bulk-changes', {

@@ -19,10 +19,8 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
 const toastAdd = vi.hoisted(() => vi.fn());
 // An undo toast is recorded with the same calls, with its `onUndo`: its label and the rest of its
 // behaviour are tested with the real toaster (`undo-toast.spec.tsx`, the stories of the toast).
-const closeUndoToast = vi.hoisted(() => vi.fn());
 vi.mock('@trybun/ui/components/toast', () => ({
   toast: { add: toastAdd },
-  closeUndoToast,
   undoToast: (options: { title: string; onUndo: () => void }) => {
     toastAdd({ ...options, type: 'success' });
   },

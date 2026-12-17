@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { notifyToastQueued } from '@trybun/ui/lib/toast-queued';
+import { clearShownUndoToast, setShownUndoToast } from '@trybun/ui/lib/undo-toast-state';
 import { useEffect, type ReactNode } from 'react';
 
 type ToastManager = BaseToastManager<object>;
@@ -81,10 +82,14 @@ function createToastManager(): ToastManager {
       }
       const id = addToToaster(options);
       queue.undoToastId = isUndoToast(options.data) ? id : undefined;
+      if (queue.undoToastId !== undefined) {
+        setShownUndoToast(id, () => queued.close(id));
+      }
       return id;
     },
     close: (id) => {
-      if (id === undefined || id === queue.undoToastId) {
+      if (queue.undoToastId !== undefined && (id === undefined || id === queue.undoToastId)) {
+        clearShownUndoToast(queue.undoToastId);
         queue.undoToastId = undefined;
       }
       queue.pending =
@@ -149,24 +154,12 @@ function undoToast({ title, description, onUndo }: UndoToastOptions): string {
 }
 
 /**
- * Ends the undo toast of `toast`, as a new toast would: a change confirmed in place, without a
- * toast (ADR 0027), comes after the change that Undo would reverse, and its Undo would be stale –
- * Unarchive in a banner after Archive (ADR 0025).
- */
-function closeUndoToast(): void {
-  const undoToastId = queues.get(toast)?.undoToastId;
-  if (undoToastId !== undefined) {
-    toast.close(undoToastId);
-  }
-}
-
-/**
- * Confirms a change that the page shows in place – a row added or removed, a record unarchived –
- * without a toast: it ends the undo toast, as the toast it replaces did, and says `message`
- * through the announcer of the page (`announce()`, §18.5, ADR 0027).
+ * Says a change that the page shows in place – a row added or removed, a record unarchived –
+ * without a toast, through the announcer of the page (`announce()`, §18.5, ADR 0030). The one API
+ * for such a change; the change itself ends a stale Undo, in the query client of the application
+ * (`undo-toast-state`, ADR 0030).
  */
 function announceChange(message: string): void {
-  closeUndoToast();
   announce(message);
 }
 
@@ -417,7 +410,6 @@ const useToastManager = ToastPrimitive.useToastManager;
 export {
   Toaster,
   announceChange,
-  closeUndoToast,
   Toast,
   ToastAction,
   ToastClose,

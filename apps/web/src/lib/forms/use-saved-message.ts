@@ -1,6 +1,5 @@
 'use client';
 
-import { closeUndoToast } from '@trybun/ui/components/toast';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
@@ -52,8 +51,6 @@ export function useSavedMessage<Values extends FieldValues>(
 
   const markSaved = useCallback(
     (values: Values) => {
-      // The save replaces a toast, which ended the Undo of an earlier change (ADR 0025).
-      closeUndoToast();
       // A value changed while the save was sent is not saved: no "Saved" beside it.
       if (JSON.stringify(form.getValues()) !== JSON.stringify(values)) {
         return;
