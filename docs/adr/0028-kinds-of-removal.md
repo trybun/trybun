@@ -1,6 +1,6 @@
 # 0028 – Undo replaces a confirmation only where the inverse restores everything
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-16
 - Deciders: the maintainer (`@dtk7c2`), who chose rule B on 2026-12-16 ([decisions on #783](https://github.com/trybun/trybun/issues/783#issuecomment-7769828871)) and, the same day, moved the removal of an organization member and of an organization's project to B2 and kept the warning of the last Project manager as an exception (decisions in the session, recorded in the [change specification](../../.ai/specs/2026-12-16-user-situation-map-round-1.md))
 - Specification: [§2.2](../spec/02-agent-rules.md#22-rule-2--minimum-number-of-user-steps-uxui), [§7.3](../spec/07-users-organizations-permissions.md#73-organizations), [§7.4](../spec/07-users-organizations-permissions.md#74-accounts-and-authentication), [§18.2](../spec/18-code-patterns.md#182-quick-reference), [§18.5](../spec/18-code-patterns.md#185-web-application)

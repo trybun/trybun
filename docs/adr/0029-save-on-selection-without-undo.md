@@ -1,6 +1,6 @@
 # 0029 – A choice that saves on selection is its own way back, and every record queues its changes
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-16
 - Deciders: the maintainer (`@dtk7c2`), who chose D-B on 2026-12-16 ([decisions on #783](https://github.com/trybun/trybun/issues/783#issuecomment-7769828871)), accepted the spinner after about 1 s, and kept the warning before demoting the last Project manager as a recorded exception (decisions in the session, recorded in the [change specification](../../.ai/specs/2026-12-16-user-situation-map-round-1.md))
 - Specification: [§7.4](../spec/07-users-organizations-permissions.md#74-accounts-and-authentication), [§8.6](../spec/08-team-views.md#86-team-ticket-view), [§18.5](../spec/18-code-patterns.md#185-web-application), [§18.9](../spec/18-code-patterns.md#189-enforcement-and-changes)

@@ -1,12 +1,12 @@
 # 0030 – Feedback and focus after an action follow what the person can see
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-16
 - Deciders: the maintainer (`@dtk7c2`), who chose rules A and C on 2026-12-16 ([decisions on #783](https://github.com/trybun/trybun/issues/783#issuecomment-7769828871)) and accepted the answers to the open questions of the [change specification](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) (the bulk toast as an exception, the focus staying in an inline add form, "… restored", one polite live region; on the same day questions 7–12: `aria-disabled` next to a pending action, the stale Undo ended in one place scoped by `meta`, no toast timed, the focus on the arrival banner, the Kanban drop announced with its reason, the extra regions through `announce()`; and questions 13–17: one toast at a time, a status said for the person's own action, upload failures in rows, `Alert` without a live role, a drag library that says nothing of its own)
 - Specification: [§8.2](../spec/08-team-views.md#82-kanban-board), [§13.3](../spec/13-non-functional.md#133-attachments), [§14.2](../spec/14-architecture.md#142-technology-stack), [§8.6](../spec/08-team-views.md#86-team-ticket-view), [§18.2](../spec/18-code-patterns.md#182-quick-reference), [§18.5](../spec/18-code-patterns.md#185-web-application)
 - Issues: #783 (questions A and C), #719, #775
 - Supersedes in part:
-  - [ADR 0027](0027-success-messages-only-where-the-outcome-is-not-visible.md) – the toasts it keeps for "an outcome that is not visible in place (… a deletion that leaves the page)", for "information (a requested confirmation)" and for "errors", and its steps 4b2a-2 to 4c of #719, which the migration task replaces. Its rule – no visible message where the outcome is visible in place – stands;
+  - [ADR 0027](0027-success-messages-only-where-the-outcome-is-not-visible.md) – the toasts it keeps for "an outcome that is not visible in place (… a deletion that leaves the page)", for "information (a requested confirmation)" and for "errors", and its steps 4b2b to 4c of #719, which the migration task replaces. Its rule – no visible message where the outcome is visible in place – stands;
   - [ADR 0025](0025-undo-toast-stays-until-acted-on.md) – "Toasts without an action keep closing after 5 s".
 
 ## Context and problem statement

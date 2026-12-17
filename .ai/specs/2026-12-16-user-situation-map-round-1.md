@@ -139,12 +139,12 @@ So:
 
 Six pull requests, in this order, each with its items of the [migration list](#appendix-migration-list). Each updates its rows of the system specification as the table below says, removes its deprecation marks in §18, and updates the user documentation. QA includes a screen-reader check of every focus and announcement row it touches.
 
-1. **#781 aligned with the map, and the map in §18:** items 18, 19, 12a, 38, 39, 40, 41, 45, 48, 49.
+1. **#781 aligned with the map, and the map in §18:** items 18, 19, 12a, 38, 39, 40, 41, 45, 48, 49, 53, 54, 55 and the `successFocus` of item 33.
 2. **`ConfirmDialog`:** items 13, 24, 25, 33.
 3. **Kinds of removal:** items 43, 50, 20, 21, 16 (moot), 31, 51, 44, 22, 23, 26, 27.
 4. **Focus and navigation:** items 2, 3, 8, 9, 28, 29, 30, 32, 34, 46.
 5. **Changes that save on selection:** items 35, 36, 37, 15, 12b.
-6. **The rest of A:** items 1, 4, 5, 6, 7, 10, 11, 12c, 52, 14, 17, 47.
+6. **The rest of A:** items 1, 4, 5, 6, 7, 10, 11, 12c, 52, 14, 17, 47, 56.
 
 The last PR also moves this specification to `.ai/specs/implemented/` with the status `implemented`, updates the links to it from ADRs 0025–0030, and marks S1-22 as done.
 
@@ -193,6 +193,9 @@ The research found no source that settles questions 1–6; each answer rests on 
 16. **The live role of `Alert`** (finding 3). — **Answer (maintainer, accepted):** removed. A banner is said by the focus; the one warning that appears after a choice (Share with all customers) says its text through `announce()` (GOV.UK, Primer Banner and Atlassian section message have no live role; O'Hara: a region inserted with its content is announced least reliably).
 17. **The drag library of the board** (finding 6). `@dnd-kit/core` 6.3.1, named in §14, always renders an assertive region of its own and says by default the column a card was dropped over. — **Answer (maintainer, accepted):** the library says nothing of its own and the one sentence goes through `announceChange()`; §14 names Atlassian pragmatic-drag-and-drop (no region of its own) or `@dnd-kit/react` without its Accessibility plugin, and S1-14 chooses between them (`@hello-pangea/dnd` also always renders a region).
 
+18. **The error of a control outside a form** (gap found when PR 1 was proposed). No shared part existed; Rule 6 asks for one. — **Answer (maintainer, accepted, 2026-12-16):** `ControlError` and `useControlError()` of `@trybun/ui`: the error icon and the text under the control, linked by `aria-describedby` only while it shows (WAI-ARIA allows neither `aria-invalid` nor `aria-errormessage` on a button; VoiceOver with Safari does not support `aria-errormessage`; React Aria links its Select trigger the same way), no live role, said once with `announce()`, the focus left on the control, cleared at the next attempt. `FieldError` gets the same icon, so the error at a field and at a control look alike. `SignOutButton` and the failed redirect of an invitation's offer, which show the same situation with `ErrorText` (`role="alert"`), are added to PR 6 (item 56).
+19. **Which mutations are a person's change** (gap). — **Answer (maintainer, accepted):** every write a person starts, their own settings included, is marked `meta: { personChange: true }`; the progress of a tour, a draft upload and the removal of a draft are not (a background write; a part of composing). Only the Undo that showed when a change started is ended, so an earlier change never ends a newer Undo, and the lint requires `meta` on every `useMutation` (Material: an action snackbar stays "until the user performs another action"; TkDodo's scoping of global callbacks).
+20. **The focus at the edges of an inline add** (gap). — **Answer (maintainer, accepted):** at the limit (50 domains, 100 projects of an organization) a text stands in for the form and takes the focus after the addition that reached it; a confirmed move of a member gives the focus to the e-mail field, Cancel and Escape to the opener – `successFocus` of `ConfirmDialog` (item 33) is brought forward to PR 1. The addition of an organization's project gives the focus back to its picker, as the other inline adds do.
 ## Acceptance criteria
 
 Process:
@@ -215,7 +218,7 @@ For every pull request:
 
 ## Appendix: migration list
 
-The places are on `origin/main` at cc5d9c85. #781 will move some lines of the files it changes; its own changes (the settings "Saved", `announceChange()` for the administration lists) are not repeated here. Audit ids (C1, T13, O4…) are those of #783. Paths are under `apps/web/src/features/` unless they start with `apps/`, `packages/` or `docs/`. Items 1–37 are the list of the research; items 38–52 were added by the reviews and the decisions of 2026-12-16 (there is no item 42). Each item belongs to one PR; an item split between PRs has a letter.
+The places are on `origin/main` at cc5d9c85. #781 will move some lines of the files it changes; its own changes (the settings "Saved", `announceChange()` for the administration lists) are not repeated here. Audit ids (C1, T13, O4…) are those of #783. Paths are under `apps/web/src/features/` unless they start with `apps/`, `packages/` or `docs/`. Items 1–37 are the list of the research; items 38–56 were added by the reviews and the decisions of 2026-12-16 (there is no item 42). Each item belongs to one PR; an item split between PRs has a letter.
 
 ### PR 1 – #781 aligned with the map, and the map in §18
 
@@ -223,12 +226,17 @@ The places are on `origin/main` at cc5d9c85. #781 will move some lines of the fi
 - **19.** Revoking the Administrator role: confirmation → Undo (B1) – `users/components/account-actions.tsx:27–28, 91, 113`; granting it: the success toast → `announceChange()` (A2) – `users/components/account-actions.tsx:50`.
 - **12a.** Failures in the administration, toast → at the place: removing a domain, at its row (`organizations/components/organization-domains.tsx:81`); adding a domain or an organization member, which are forms → their `FormError` (`organizations/components/organization-domains.tsx:50`, `organizations/components/organization-members.tsx:73`); adding an organization's project (`organizations/components/organization-projects.tsx:51, 76`); the direct actions of the account actions menu, U1, at its trigger (`users/components/account-actions.tsx:54`).
 - **38.** Never `disabled`: the account actions trigger – `users/components/account-actions.tsx:83`.
-- **39.** The siblings of a pending removal `aria-disabled` (question 7) – `organizations/components/organization-domains.tsx:155`, `organizations/components/organization-members.tsx:201`, `organizations/components/organization-projects.tsx:170` (the `removeProject.isPending` part).
+- **39.** The siblings of a pending removal `aria-disabled` (question 7) – `organizations/components/organization-domains.tsx:108, 155`, `organizations/components/organization-projects.tsx:105`, `organizations/components/organization-members.tsx:201`, `organizations/components/organization-projects.tsx:170` (the `removeProject.isPending` part).
 - **40.** "… restored" after Undo (open question 4): the Undo of a domain and of the Administrator role.
 - **41.** One way to end a stale Undo (question 8): the `onSuccess` of the `MutationCache` in `apps/web/src/lib/query-client`; the calls of `closeUndoToast()` that #781 adds in `packages/ui/src/components/toast.tsx` (`announceChange`), `apps/web/src/lib/forms/use-saved-message.ts` and `tickets/mutations.ts` go.
 - **45.** An inline add keeps the focus in its field (open question 3): a domain (`organizations/components/organization-domains.tsx:58`), an organization member by e-mail (`organizations/components/organization-members.tsx:79`).
 - **49.** The map into §18.2 and §18.5, with the replaced rules marked deprecated (S1-22); ADRs 0028–0030 `accepted`. The amendment of ADR 0027 that #781 proposes (when "Saved" goes) refines a part that ADR 0030 keeps, and stays.
 - **48.** The Kanban drop on `done` (questions 11 and 17): §8.2 line 47 and §14 line 28; S1-14 builds it so.
+
+- **53.** `ControlError` and `useControlError()` in `@trybun/ui`, with the error icon in `FieldError` too (question 18).
+- **54.** The focus after an inline add of an organization's project goes back to its picker, or to the text that stands in for it; at the limit of 100 projects a text replaces the picker (question 20) – `organizations/components/organization-projects.tsx`.
+- **55.** At the limit of 50 domains a text replaces the add form and takes the focus after the last addition (question 20) – `organizations/components/organization-domains.tsx`.
+- **33 (part).** `successFocus` of `ConfirmDialog`, used by the confirmed move of an organization member (question 20) – `packages/ui/src/components/confirm-dialog.tsx`, `organizations/components/organization-members.tsx`; the rest of item 33 stays in PR 2.
 
 ### PR 2 – `ConfirmDialog`
 
@@ -286,6 +294,7 @@ The places are on `origin/main` at cc5d9c85. #781 will move some lines of the fi
 - **52.** The toaster shows one toast at a time and none is timed (open question 13): every new toast closes the current and pending ones, not only an Undo – `packages/ui/src/components/toast.tsx:73–82` and its `ToastProvider` (`timeout` 0).
 - **14.** Failures with no place keep an untimed toast (A8): the Undo failures, Sign out (`app-shell/components/user-menu.tsx:52–53, 87`), the language (`app-shell/components/user-menu.tsx:100`, silent today).
 - **17.** One shared error helper for A8 instead of the copies of `showError` (Rule 6), for what remains of them after items 12a–12c and 13.
+- **56.** The failure of `SignOutButton` and of the redirect of an invitation's offer: `ErrorText` (`role="alert"`) → `ControlError` (question 18) – `sessions/components/sign-out-button.tsx:43`, `invitations/components/invitation-offer.tsx:143`.
 - **47.** The extra live regions through `announce()` of their visible text, when the person's own action in their place caused it, including its later results (questions 12 and 14); the attachment lists of a ticket and of its comments, read again in the background, no longer say the status of files others uploaded – `packages/ui/src/components/attachment-list.tsx:136`, `tickets/components/ticket-bulk-action-bar.tsx:134`, `help/components/help-search.tsx:44`.
 
 ## Changelog
@@ -297,3 +306,4 @@ The places are on `origin/main` at cc5d9c85. #781 will move some lines of the fi
 - 2026-12-16 – Second review (afaa81e6) addressed: ADR 0030 carries questions 8 and 11; the language of the account menu fails as A8, a recorded exception within D; Grant of the Administrator role in A2; §8.2 and the Kanban item moved to PR 1; criteria for the refinements; live regions left to round 2 named. Questions 13–17 accepted by the maintainer: one toast at a time, a status said for the person's own action and its later results, upload failures in rows (§13.3), `Alert` without a live role, a drag library that says nothing of its own (§14).
 - 2026-12-16 – Third review (ca65dcf4) addressed: S1-14 requires S1-22 PR 1 and names the shared translation entry; the drop said with `announceChange()` and the other drag announcements with `announce()`; the combobox status regions left to round 2; the full research reports in the research note (Appendices A and B); the focus after a toast, the section lists, the item numbering, criteria and user-documentation paths aligned.
 - 2026-12-16 – Approved by the maintainer (merge at their word in the session): status `approved`.
+- 2026-12-16 – Implementation PR 1 (#781): questions 18–20 accepted by the maintainer (`ControlError` with the icon in `FieldError` too; the `meta` of a person's change; the focus at the limit and after a confirmed move); items 53–56 added, item 39 completed, `successFocus` of item 33 brought forward to PR 1. Research: `research-pr1-gaps.md` of the session (summarised in the answers).

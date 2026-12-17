@@ -34,9 +34,9 @@ Significant technical decisions of Trybun, in the [MADR](https://adr.github.io/m
 | [0022](0022-skeletons-of-route-loads.md) | A page that reads data shows a skeleton while its route loads | accepted |
 | [0023](0023-show-more-pending.md) | Show more keeps its label and its alert while it reads a page | accepted |
 | [0024](0024-skip-link-and-temporary-focus.md) | The skip link focuses the main content for a moment, and no container keeps a tabindex | accepted |
-| [0025](0025-undo-toast-stays-until-acted-on.md) | The Undo toast stays until the person acts on it | accepted; in part superseded by [0028](0028-kinds-of-removal.md), [0029](0029-save-on-selection-without-undo.md) and [0030](0030-feedback-and-focus-after-an-action.md) once accepted |
-| [0026](0026-ticket-changes-are-queued-not-held.md) | The changes of a ticket are queued, and no field waits | accepted; in part superseded by [0029](0029-save-on-selection-without-undo.md) once accepted |
-| [0027](0027-success-messages-only-where-the-outcome-is-not-visible.md) | A success message only where the outcome is not visible | accepted; in part superseded by [0030](0030-feedback-and-focus-after-an-action.md) once accepted |
-| [0028](0028-kinds-of-removal.md) | Undo replaces a confirmation only where the inverse restores everything | proposed |
-| [0029](0029-save-on-selection-without-undo.md) | A choice that saves on selection is its own way back, and every record queues its changes | proposed |
-| [0030](0030-feedback-and-focus-after-an-action.md) | Feedback and focus after an action follow what the person can see | proposed |
+| [0025](0025-undo-toast-stays-until-acted-on.md) | The Undo toast stays until the person acts on it | accepted; in part superseded by [0028](0028-kinds-of-removal.md), [0029](0029-save-on-selection-without-undo.md) and [0030](0030-feedback-and-focus-after-an-action.md) |
+| [0026](0026-ticket-changes-are-queued-not-held.md) | The changes of a ticket are queued, and no field waits | accepted; in part superseded by [0029](0029-save-on-selection-without-undo.md) |
+| [0027](0027-success-messages-only-where-the-outcome-is-not-visible.md) | A success message only where the outcome is not visible | accepted; in part superseded by [0030](0030-feedback-and-focus-after-an-action.md) |
+| [0028](0028-kinds-of-removal.md) | Undo replaces a confirmation only where the inverse restores everything | accepted |
+| [0029](0029-save-on-selection-without-undo.md) | A choice that saves on selection is its own way back, and every record queues its changes | accepted |
+| [0030](0030-feedback-and-focus-after-an-action.md) | Feedback and focus after an action follow what the person can see | accepted |

@@ -1,7 +1,7 @@
 # 0027 – A success message only where the outcome is not visible
 
 - Status: accepted
-- Superseded in part, once accepted, by the ADRs proposed with the [situation map, round 1](../../.ai/specs/2026-12-16-user-situation-map-round-1.md): the toasts kept for a deletion that leaves the page, for information and for errors, and the steps 4b2a-2 to 4c, by [0030](0030-feedback-and-focus-after-an-action.md)
+- Superseded in part by the ADRs accepted with the [situation map, round 1](../../.ai/specs/2026-12-16-user-situation-map-round-1.md): the toasts kept for a deletion that leaves the page, for information and for errors, and the steps 4b2b to 4c, by [0030](0030-feedback-and-focus-after-an-action.md)
 - Date: 2026-12-15
 - Deciders: the maintainer (`@dtk7c2`), who chose the options of step 4b2 on 2026-12-15 ([decisions on #719](https://github.com/trybun/trybun/issues/719), Q1–Q5, on the [research](https://github.com/trybun/trybun/issues/719#issuecomment-7733205053)) and accepted the plan of step 4b2a, and accepted this record after the QA of #780 on 2026-12-15
 - Specification: [§18.5](../spec/18-code-patterns.md#185-web-application)
@@ -85,6 +85,6 @@ Option 1 (Q1 of 4b2):
   - never on a timer (Carbon's 1.5 s and GitLab's "brief" were rejected: Roselli, Silver, WCAG 2.2.1).
 - **The form stays mounted across its save:** keyed on the record's `id`, not its version, with new values from the server through `values` of `useForm` (`resetOptions: { keepDirtyValues: true }`, as React Hook Form documents for server data). A form keyed on the version was replaced by the refetch of its own save, with the message and the focus (review of #781). A reset by new values is no change of the person's and keeps the message; a value changed while the save was sent shows no "Saved".
 - **Save without changes** stays enabled (Primer, GOV.UK; Plane and Polaris disable it) and confirms the saved values without a request (own reasoning: silence reads as a failure).
-- **A change confirmed without a toast ends the undo toast**, as the toast it replaces did (ADR 0025, one Undo at a time, and Unarchive in a banner must not leave the Undo of Archive stale): `announceChange()` of `@trybun/ui` closes it and says the message; a saved form closes it with `closeUndoToast()`, and so does every change of a ticket in the view, whose in-place confirmations since 4b2a-1 had left the Undo of an earlier change open (review of #781).
+- **A change confirmed without a toast ends the undo toast**, as the toast it replaces did (ADR 0025, one Undo at a time, and Unarchive in a banner must not leave the Undo of Archive stale). How it ends is decided by [ADR 0030](0030-feedback-and-focus-after-an-action.md): in one place, the mutation cache of the query client, for every change of the person – a saved form and every change of a ticket in the view included; `announceChange()` only says the message.
 - **The administration lists** say an added row ("acme.com added", "Ada is already a member", "Access granted to Anna"), a removed one, an unarchived organization or project and a changed account state with `announceChange()`, with no toast. A removal with Undo keeps its `undoToast`.
 
