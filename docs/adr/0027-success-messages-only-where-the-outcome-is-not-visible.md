@@ -1,7 +1,7 @@
 # 0027 – A success message only where the outcome is not visible
 
 - Status: accepted
-- Superseded in part, once accepted, by the ADRs proposed with the [situation map, round 1](../../.ai/specs/2026-12-16-user-situation-map-round-1.md): the toasts kept for a deletion that leaves the page, for information and for errors, and the steps 4b2a-2 to 4c, by [0030](0030-feedback-and-focus-after-an-action.md)
+- Superseded in part by the ADRs accepted with the [situation map, round 1](../../.ai/specs/2026-12-16-user-situation-map-round-1.md): the toasts kept for a deletion that leaves the page, for information and for errors, and the steps 4b2b to 4c, by [0030](0030-feedback-and-focus-after-an-action.md)
 - Date: 2026-12-15
 - Deciders: the maintainer (`@dtk7c2`), who chose the options of step 4b2 on 2026-12-15 ([decisions on #719](https://github.com/trybun/trybun/issues/719), Q1–Q5, on the [research](https://github.com/trybun/trybun/issues/719#issuecomment-7733205053)) and accepted the plan of step 4b2a, and accepted this record after the QA of #780 on 2026-12-15
 - Specification: [§18.5](../spec/18-code-patterns.md#185-web-application)
@@ -63,3 +63,28 @@ Option 1 (Q1 of 4b2):
 
 - **2: keep the toasts.** Bad, because they duplicate what the page shows, and they were the only feedback where the focus was lost.
 - **3: no message anywhere.** Bad, because a screen-reader user would miss an outcome that moves no focus (WCAG 4.1.3 where the change happens away from the focus).
+
+## Amendment 1 – the inline "Saved" of the settings forms (step 4b2a-2)
+
+- Status: accepted
+- Date: 2026-12-16
+- Deciders: the maintainer, who accepted the design on 2026-12-16 ([#719](https://github.com/trybun/trybun/issues/719#issuecomment-7766110139)), and accepted this amendment after the QA of #781 on 2026-12-17
+
+**Correction.** The plan of 4b2a named Primer's Saving pattern for a message "cleared by the next edit". Primer's Saving pattern (`content/ui-patterns/saving.mdx`, last changed 2024-07-11) says only to use an InlineMessage when the page stays and a Banner after a redirect; it says nothing about when the message goes. Clearing it on the next change comes from WordPress Gutenberg's `PostSavedState`, which shows "Saved" only while there are no unsaved edits, and from our own reasoning.
+
+**Decision.**
+
+- **`SavedMessage` of `@trybun/ui`:**
+  - a check (`aria-hidden`) and "Saved", both in `--success-text`, at body size, as the success variant of Primer's InlineMessage; `--success-text` keeps 4.5:1 on every surface in both themes, `--success` does not (4.42:1 on `--muted`);
+  - plain text, not a live region: a region rendered with its text is not announced reliably (ARIA22; O'Hara, Roselli). It says its message once, when it appears, through `announce()`; a later message – the same text in a new language – only shows;
+  - after Save in `FormActions` of `@trybun/ui`: in one row from `md`, under the full-width Save on a phone (own reasoning).
+- **Save keeps its label and the focus.** No "Save" → "Saved" (Material 3, Carbon, Gutenberg), as the changed name of a focused button is not announced reliably (Primer's Button), the reason the pending Button keeps its label.
+- **Lifetime, through `useSavedMessage` of `lib/forms`:**
+  - shown until the first change of a value, also one changed back, or until a new save starts;
+  - a refusal shows the error of the form, which takes the focus, never together with "Saved";
+  - never on a timer (Carbon's 1.5 s and GitLab's "brief" were rejected: Roselli, Silver, WCAG 2.2.1).
+- **The form stays mounted across its save:** keyed on the record's `id`, not its version, with new values from the server through `values` of `useForm` (`resetOptions: { keepDirtyValues: true }`, as React Hook Form documents for server data). A form keyed on the version was replaced by the refetch of its own save, with the message and the focus (review of #781). A reset by new values is no change of the person's and keeps the message; a value changed while the save was sent shows no "Saved".
+- **Save without changes** stays enabled (Primer, GOV.UK; Plane and Polaris disable it) and confirms the saved values without a request (own reasoning: silence reads as a failure).
+- **A change confirmed without a toast ends the undo toast**, as the toast it replaces did (ADR 0025, one Undo at a time, and Unarchive in a banner must not leave the Undo of Archive stale). How it ends is decided by [ADR 0030](0030-feedback-and-focus-after-an-action.md): in one place, the mutation cache of the query client, for every change of the person – a saved form and every change of a ticket in the view included; `announceChange()` only says the message.
+- **The administration lists** say an added row ("acme.com added", "Ada is already a member", "Access granted to Anna"), a removed one, an unarchived organization or project and a changed account state with `announceChange()`, with no toast. A removal with Undo keeps its `undoToast`.
+

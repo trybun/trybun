@@ -5,7 +5,7 @@ import type { Attachment } from '@trybun/contracts/attachments';
 import { AttachmentItem, AttachmentList } from '@trybun/ui/components/attachment-list';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Heading } from '@trybun/ui/components/heading';
-import { toast } from '@trybun/ui/components/toast';
+import { announceChange, toast } from '@trybun/ui/components/toast';
 import { attachmentContentPath } from '@trybun/ui/lib/attachment-path';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
@@ -32,7 +32,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
   const errorMessage = useErrorMessage();
   const options = ticketAttachmentsQueryOptions(browserApiClient, ticketId);
   const attachments = useInfiniteQuery(options);
-  const deleteAttachment = useDeleteAttachment();
+  const deleteAttachment = useDeleteAttachment({ draft: false });
   const [pending, setPending] = useState<Attachment | null>(null);
   // The Delete button of a deleted file is gone when the dialog closes: the list keeps the focus.
   const heading = useRef<HTMLHeadingElement>(null);
@@ -41,8 +41,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
 
   function confirmDelete(attachment: Attachment) {
     deleteAttachment.mutate(attachment, {
-      onSuccess: () =>
-        toast.add({ title: t('deleted', { name: attachment.fileName }), type: 'success' }),
+      onSuccess: () => announceChange(t('deleted', { name: attachment.fileName })),
       onError: (error) => toast.add({ title: errorMessage(error), type: 'error' }),
       onSettled: () => setPending(null),
     });

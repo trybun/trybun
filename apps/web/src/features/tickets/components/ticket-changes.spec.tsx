@@ -3,6 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Ticket } from '@trybun/contracts/tickets';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
+import { clearShownUndoToast, setShownUndoToast } from '@trybun/ui/lib/undo-toast-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
@@ -178,6 +179,38 @@ describe('type and priority', () => {
       expect(screen.getByRole('combobox', { name: 'Type' }).textContent).toContain('Bug'),
     );
     expect(toastAdd).not.toHaveBeenCalled();
+  });
+
+  // A change without Undo still ends the Undo of an earlier change, as its toast did (ADR 0025):
+  // In progress, then Done, must not leave an Undo that reopens the ticket (review of #781). The
+  // query client ends it, before a change with Undo adds its own toast (ADR 0030).
+  it('ends the Undo of an earlier change with every later change', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse({ type: null }));
+    fake.on('PATCH /api/v1/tickets/{ticketId}', (init) => {
+      const { body } = init as { body: Partial<Ticket> };
+      const version = fake.callsTo('PATCH /api/v1/tickets/{ticketId}').length + 3;
+      return { data: ticketResponse({ ...body, version }) };
+    });
+    renderView();
+    // The undo toast of an earlier change, as the toaster records it (`undo-toast-state`).
+    const closeEarlier = vi.fn(() => clearShownUndoToast('undo-of-an-earlier-change'));
+    setShownUndoToast('undo-of-an-earlier-change', closeEarlier);
+
+    await user.click(await screen.findByRole('combobox', { name: 'Type' }));
+    await user.click(await screen.findByRole('option', { name: 'Bug' }));
+    await waitFor(() => expect(closeEarlier).toHaveBeenCalledOnce());
+    expect(toastAdd).not.toHaveBeenCalled();
+
+    const closeOfType = vi.fn(() => clearShownUndoToast('undo-of-the-type'));
+    setShownUndoToast('undo-of-the-type', closeOfType);
+    await user.click(await screen.findByRole('combobox', { name: 'Priority' }));
+    await user.click(await screen.findByRole('option', { name: 'Critical' }));
+    await waitFor(() => expect(lastToast()?.title).toBe('Priority changed to Critical'));
+    expect(closeOfType).toHaveBeenCalledOnce();
+    expect(closeOfType.mock.invocationCallOrder[0]).toBeLessThan(
+      toastAdd.mock.invocationCallOrder[0]!,
+    );
   });
 
   it('opens the choices in a bottom sheet on phones (§18.6)', async () => {

@@ -13,6 +13,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from '@trybun/ui/components/combobox';
+import { FormActions } from '@trybun/ui/components/form-actions';
 import {
   Field,
   FieldDescription,
@@ -27,7 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@trybun/ui/components/select';
-import { toast } from '@trybun/ui/components/toast';
+import { SavedMessage } from '@trybun/ui/components/saved-message';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, useSyncExternalStore, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -37,6 +38,7 @@ import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
 import { changeLanguage } from '../../../lib/i18n/change-language.js';
+import { useSavedMessage } from '../../../lib/forms/use-saved-message.js';
 import { changeTimeZone } from '../../../lib/i18n/change-time-zone.js';
 import { useUpdateCurrentUser } from '../mutations.js';
 import { currentUserQueryOptions } from '../queries.js';
@@ -71,17 +73,6 @@ function useDeviceTimeZone(): string | null {
 }
 
 /**
- * The title of the toast after saving, translated when it renders: a new language replaces the
- * messages of the page while the toast is shown, so the toast says it in the new language too. It
- * renders in the toast region of the shell (`AccountShell`, #425), under the texts of the shell,
- * so its text is in `appShell`.
- */
-function SettingsSavedTitle() {
-  const t = useTranslations('appShell');
-  return t('accountSettingsSaved');
-}
-
-/**
  * The Account settings form (§13.1): the language and a searchable list of IANA time zones with
  * "Use this device's time zone". Saving writes the account and, for a new language, switches the
  * language of the web application, so the page renders in it at once (§18.5).
@@ -104,12 +95,26 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
       timeZone: user?.timeZone ?? null,
     },
   });
+  // Rendered with the messages of the page, "Saved" shows in a new language at once.
+  const { savedId, markSaved, clearSaved } = useSavedMessage(form);
 
   const submit = form.handleSubmit(async (values) => {
     const previousTimeZone = user?.timeZone ?? null;
+    // Unchanged settings, in the language the page shows, are saved already: they are confirmed
+    // without a request.
+    if (
+      user !== undefined &&
+      values.language === user.language &&
+      values.language === locale &&
+      values.timeZone === previousTimeZone
+    ) {
+      markSaved(values);
+      return;
+    }
+    clearSaved();
     try {
       await updateCurrentUser.mutateAsync(values);
-      toast.add({ title: <SettingsSavedTitle />, type: 'success' });
+      markSaved(values);
       if (values.language !== locale) {
         startTransition(() => changeLanguage(values.language));
       }
@@ -209,14 +214,17 @@ export function AccountSettingsForm({ systemTimeZone }: { systemTimeZone: string
           </Field>
         )}
       />
-      <Button
-        type="submit"
-        className="w-full md:w-fit"
-        pending={updateCurrentUser.isPending}
-        pendingMessage={t('saving')}
-      >
-        {t('save')}
-      </Button>
+      <FormActions>
+        <Button
+          type="submit"
+          className="w-full md:w-fit"
+          pending={updateCurrentUser.isPending}
+          pendingMessage={t('saving')}
+        >
+          {t('save')}
+        </Button>
+        {savedId !== null && <SavedMessage key={savedId} message={t('saved')} />}
+      </FormActions>
       {form.formState.errors.root !== undefined && (
         <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
       )}

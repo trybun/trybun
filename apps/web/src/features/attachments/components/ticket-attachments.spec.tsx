@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachmentResponse } from '../../../../test/factories/attachment.factory.js';
 import { createFakeApiClient, laterPagesFail } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
 
@@ -21,7 +22,10 @@ vi.mock('next/navigation.js', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 const toastAdd = vi.hoisted(() => vi.fn());
-vi.mock('@trybun/ui/components/toast', () => ({ toast: { add: toastAdd } }));
+vi.mock('@trybun/ui/components/toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@trybun/ui/components/toast')>()),
+  toast: { add: toastAdd },
+}));
 
 const { TicketAttachments } = await import('./ticket-attachments.js');
 const { ticketAttachmentsQueryOptions } = await import('../queries.js');
@@ -275,6 +279,7 @@ describe('TicketAttachments', () => {
       answerAttachments(ATTACHMENTS.slice(1));
       return { status: 204 };
     });
+    renderAnnouncer();
     const { client } = renderInApp(<TicketAttachments ticketId={TICKET_ID} />);
     const invalidate = vi.spyOn(client, 'invalidateQueries');
 
@@ -283,12 +288,9 @@ describe('TicketAttachments', () => {
     expect(fake.callsTo('DELETE /api/v1/attachments/{attachmentId}')).toHaveLength(0);
     await events.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
-    await waitFor(() =>
-      expect(toastAdd).toHaveBeenCalledWith({
-        title: 'File screenshot.png deleted',
-        type: 'success',
-      }),
-    );
+    // The file leaves the list, so the deletion is said, not a toast (§18.5).
+    await waitFor(() => expect(announced()).toBe('File screenshot.png deleted'));
+    expect(toastAdd).not.toHaveBeenCalled();
     expect(fake.callsTo('DELETE /api/v1/attachments/{attachmentId}')[0]?.init).toMatchObject({
       params: { path: { attachmentId: OWN_ID } },
     });

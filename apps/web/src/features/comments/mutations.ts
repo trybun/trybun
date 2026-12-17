@@ -36,6 +36,7 @@ function useRefreshComments() {
 export function useAddComment() {
   const refresh = useRefreshComments();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: ({ ticketId, input }: { ticketId: string; input: CreateCommentDto }) =>
       dataOf(
         browserApiClient.POST('/api/v1/tickets/{ticketId}/comments', {
@@ -51,6 +52,7 @@ export function useAddComment() {
 export function useUpdateComment() {
   const refresh = useRefreshComments();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: ({ comment, input }: { comment: CommentResponse; input: UpdateCommentDto }) =>
       dataOf(
         browserApiClient.PATCH('/api/v1/comments/{commentId}', {
@@ -67,6 +69,7 @@ export function useUpdateComment() {
 export function useDeleteComment() {
   const refresh = useRefreshComments();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: ({ comment }: { comment: CommentResponse }) =>
       dataOf(
         browserApiClient.DELETE('/api/v1/comments/{commentId}', {
@@ -82,6 +85,7 @@ export function useDeleteComment() {
 export function useRedactComment() {
   const refresh = useRefreshComments();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: ({ comment, input }: { comment: CommentResponse; input: RedactCommentDto }) =>
       dataOf(
         browserApiClient.POST('/api/v1/comments/{commentId}/redaction', {
@@ -98,6 +102,7 @@ export function useRedactComment() {
 export function useRedactDescription() {
   const refresh = useRefreshComments();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: ({ ticket, input }: { ticket: TicketResponse; input: RedactDescriptionDto }) =>
       dataOf(
         browserApiClient.POST('/api/v1/tickets/{ticketId}/description-redaction', {

@@ -8,6 +8,7 @@ import type * as React from 'react';
 
 import { Label } from '@trybun/ui/components/label';
 import { Separator } from '@trybun/ui/components/separator';
+import { ErrorLineContent, errorLineClass } from '@trybun/ui/components/error-line';
 
 // The parts of Base UI need its Field; outside one (e.g. the description or the error of a
 // `FieldSet`, the label of a choice card) they render the plain elements of shadcn/ui.
@@ -206,7 +207,8 @@ function errorContent(children: React.ReactNode, errors: FieldErrorProps['errors
     return uniqueErrors[0]?.message;
   }
   return (
-    <ul className="ml-4 flex list-disc flex-col gap-1">
+    // The error icon of the line stands before them, so the list has no markers of its own.
+    <ul className="flex flex-col gap-1">
       {uniqueErrors.map((error, index) => error?.message && <li key={index}>{error.message}</li>)}
     </ul>
   );
@@ -217,7 +219,8 @@ type FieldErrorProps = React.ComponentProps<'div'> & {
   errors?: Array<{ message?: string } | undefined>;
 };
 
-// Shown whenever it has content, so the form library decides when (`match` of Base UI). It is no
+// Shown whenever it has content, so the form library decides when (`match` of Base UI), as the
+// error line of `error-line.tsx`, shared with `ControlError`. It is no
 // live region (#591): inside a `Field`, Base UI links it to the control (`aria-describedby`), and
 // the form moves focus to the first invalid control, so a screen reader reads the error with the
 // name of the field once, as in GOV.UK, Primer, Polaris and Base UI. Outside a `Field` (a
@@ -232,15 +235,17 @@ function FieldError({ className, children, errors, ...props }: FieldErrorProps) 
 
   const errorProps = {
     'data-slot': 'field-error',
-    className: cn('text-sm font-normal text-destructive', className),
+    className: errorLineClass(className),
     ...props,
   };
   return isInField ? (
     <FieldPrimitive.Error match {...errorProps}>
-      {content}
+      <ErrorLineContent>{content}</ErrorLineContent>
     </FieldPrimitive.Error>
   ) : (
-    <div {...errorProps}>{content}</div>
+    <div {...errorProps}>
+      <ErrorLineContent>{content}</ErrorLineContent>
+    </div>
   );
 }
 

@@ -38,6 +38,28 @@ const PAGE_NAVIGATIONS = [
 ].map((selector) => ({ selector, message: LEAVE_THROUGH_MODULE }));
 
 /**
+ * A mutation that does not say whether it is a change of the person (§18.5): the query client ends
+ * a stale Undo only for one (ADR 0030), so a forgotten mark would leave an Undo that reverses an
+ * older state.
+ */
+const MUTATION_META_MESSAGE =
+  'Declare meta: { personChange } in the options of every useMutation: the query client ends a stale Undo for a change of the person (§18.5, ADR 0030).';
+const MUTATION_WITHOUT_META = [
+  // Options whose own properties have no `meta` – a `meta` deeper inside, e.g. of a query that
+  // `onSuccess` invalidates, does not count.
+  {
+    selector:
+      "CallExpression[callee.name='useMutation'] > ObjectExpression.arguments:not(:has(> Property[key.name='meta']))",
+    message: MUTATION_META_MESSAGE,
+  },
+  // Options that are not written in place cannot be checked.
+  {
+    selector: "CallExpression[callee.name='useMutation'][arguments.0.type!='ObjectExpression']",
+    message: MUTATION_META_MESSAGE,
+  },
+];
+
+/**
  * @param {{ allowedPackages: string[], root: string }} options `root` is the application folder
  */
 export function nextjs({ allowedPackages, root }) {
@@ -133,11 +155,18 @@ export function nextjs({ allowedPackages, root }) {
     },
     {
       name: 'trybun/next-page-navigation',
-      // The rule replaces the one of `trybun/react`, so it keeps its selectors.
+      // The rule replaces the one of `trybun/react`, so it keeps its selectors; it also holds the
+      // mark of every mutation (ADR 0030).
       files: ['src/**/*.{ts,tsx}'],
       ignores: [PAGE_NAVIGATION_MODULE, '**/*.spec.{ts,tsx}', '**/*.stories.tsx'],
       rules: {
-        'no-restricted-syntax': ['error', ...JSX_TEXT_LITERALS, NO_AS_CHILD, ...PAGE_NAVIGATIONS],
+        'no-restricted-syntax': [
+          'error',
+          ...JSX_TEXT_LITERALS,
+          NO_AS_CHILD,
+          ...PAGE_NAVIGATIONS,
+          ...MUTATION_WITHOUT_META,
+        ],
       },
     },
     {

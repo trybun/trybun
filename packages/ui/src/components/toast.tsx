@@ -4,6 +4,7 @@ import {
   Toast as ToastPrimitive,
   type ToastManager as BaseToastManager,
 } from '@base-ui/react/toast';
+import { announce } from '@trybun/ui/lib/announce';
 import { cn } from '@trybun/ui/lib/utils';
 
 import { Button } from '@trybun/ui/components/button';
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { notifyToastQueued } from '@trybun/ui/lib/toast-queued';
+import { clearShownUndoToast, setShownUndoToast } from '@trybun/ui/lib/undo-toast-state';
 import { useEffect, type ReactNode } from 'react';
 
 type ToastManager = BaseToastManager<object>;
@@ -80,10 +82,14 @@ function createToastManager(): ToastManager {
       }
       const id = addToToaster(options);
       queue.undoToastId = isUndoToast(options.data) ? id : undefined;
+      if (queue.undoToastId !== undefined) {
+        setShownUndoToast(id, () => queued.close(id));
+      }
       return id;
     },
     close: (id) => {
-      if (id === undefined || id === queue.undoToastId) {
+      if (queue.undoToastId !== undefined && (id === undefined || id === queue.undoToastId)) {
+        clearShownUndoToast(queue.undoToastId);
         queue.undoToastId = undefined;
       }
       queue.pending =
@@ -137,14 +143,28 @@ interface UndoToastOptions {
  * toaster, so every Undo says the same.
  */
 function undoToast({ title, description, onUndo }: UndoToastOptions): string {
-  return toast.add({
+  const id: string = toast.add({
     title,
     description,
     type: 'success',
     timeout: 0,
     data: { undo: true } satisfies UndoToastData,
     actionProps: { onClick: onUndo },
+    // Close, Escape, a swipe and Undo close it through Base UI, not through `toast.close`: the
+    // shown Undo is forgotten here as well.
+    onClose: (): void => clearShownUndoToast(id),
   });
+  return id;
+}
+
+/**
+ * Says a change that the page shows in place – a row added or removed, a record unarchived –
+ * without a toast, through the announcer of the page (`announce()`, §18.5, ADR 0030). The one API
+ * for such a change; the change itself ends a stale Undo, in the query client of the application
+ * (`undo-toast-state`, ADR 0030).
+ */
+function announceChange(message: string): void {
+  announce(message);
 }
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
@@ -393,6 +413,7 @@ const useToastManager = ToastPrimitive.useToastManager;
 
 export {
   Toaster,
+  announceChange,
   Toast,
   ToastAction,
   ToastClose,

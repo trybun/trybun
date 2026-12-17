@@ -44,7 +44,7 @@ The list (`/tickets`, **Tickets** – PL: „Zgłoszenia” – in the main navi
 - The `done` column shows only tickets that reached `done` within the last **14 days**, so the board does not grow forever.
 - `rejected` and `duplicate` have no columns. They are set from the card menu, because they require a reason or a link ([§4.3](04-ticket-lifecycle.md)).
 - Status is changed by dragging the card, respecting permissions ([§7.5](07-users-organizations-permissions.md)). Every drag action also has a keyboard/menu alternative ([§13.4](13-non-functional.md)).
-- If the project uses resolution confirmation ([§4.3](04-ticket-lifecycle.md)), dropping a card from an end user onto `done` places it in the `waiting_for_requester` column and shows a toast explaining that the requester is asked to confirm.
+- If the project uses resolution confirmation ([§4.3](04-ticket-lifecycle.md)), dropping a card from an end user onto `done` places it in the `waiting_for_requester` column, and one announcement (`announceChange()`) says where the card went and why, in the words of the explanation under Status; there is no toast (§18 situation map, A2).
 - Cards within a column are sorted by priority (`critical` first), then by the last update (most recent first). There is no manual ordering of cards.
 - Cards show: identifier, title, assignee, priority, SLA state badge ([§9.5](09-sla.md)) and a "blocked" marker.
 - Optional work-in-progress (WIP) limits, set per project and status by the Project manager, e.g. for `in_progress`. Exceeding a limit is signalled visually but never blocks moving a card.

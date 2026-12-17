@@ -7,12 +7,14 @@ import {
   organizationDomainInputSchema,
 } from '@trybun/contracts/organizations';
 import { Button } from '@trybun/ui/components/button';
+import { ControlError, useControlError } from '@trybun/ui/components/control-error';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
 import { Text } from '@trybun/ui/components/text';
-import { toast } from '@trybun/ui/components/toast';
+import { announceChange, toast, undoToast } from '@trybun/ui/components/toast';
+import { useFocusWhenShown } from '@trybun/ui/hooks/use-focus-when-shown';
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -30,7 +32,9 @@ type AddDomainValues = z.infer<typeof addDomainSchema>;
 /**
  * The e-mail domains of an organization (§7.3): each with Remove, and a field to add one, both
  * with `update`. The whole set is sent; the error of the new domain – e.g. `gmail.com` – is shown
- * at the field.
+ * at the field. Removing one restores everything when undone (B1 of the situation map, ADR 0028):
+ * Undo instead of a confirmation; its failure shows at its row (ADR 0030). After an addition the
+ * focus stays in the field for the next one; at the limit a text takes the form's place.
  */
 export function OrganizationDomains({ organization }: { organization: Organization }) {
   const t = useTranslations('organizations.domains');
@@ -47,7 +51,13 @@ export function OrganizationDomains({ organization }: { organization: Organizati
     resolver: zodResolver(addDomainSchema, FORM_ERROR_MAP),
     defaultValues: { domain: '' },
   });
-  const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
+  // A failed Undo has no place on the page (A8 of the situation map).
+  const showUndoError = (error: unknown) =>
+    toast.add({ title: errorMessage(error), type: 'error' });
+  const isAtLimit = organization.domains.length >= ORGANIZATION_MAX_DOMAINS;
+  // The addition that reached the limit hands the focus to the text that replaces the form, when
+  // it appears – once the page has read the organization again.
+  const { request: focusLimitText, target: limitText } = useFocusWhenShown<HTMLParagraphElement>();
 
   const submit = form.handleSubmit(async ({ domain }) => {
     try {
@@ -55,7 +65,14 @@ export function OrganizationDomains({ organization }: { organization: Organizati
         organization,
         input: { domains: [...organization.domains, domain] },
       });
-      toast.add({ title: t('added', { domain }), type: 'success' });
+      announceChange(t('added', { domain }));
+      if (organization.domains.length + 1 >= ORGANIZATION_MAX_DOMAINS) {
+        focusLimitText();
+      } else {
+        // The person goes on adding (open question 3 of the situation map). Before `reset`, which
+        // drops the references of the fields that `setFocus` uses (React Hook Form).
+        form.setFocus('domain');
+      }
       form.reset();
     } catch (error) {
       // The messages of the form hold error codes, translated where they are shown.
@@ -69,7 +86,7 @@ export function OrganizationDomains({ organization }: { organization: Organizati
     }
   });
 
-  const remove = (domain: string) => {
+  const remove = (domain: string, showRowError: (message: string) => void) => {
     setRemoving(domain);
     removeDomain.mutate(
       {
@@ -77,8 +94,21 @@ export function OrganizationDomains({ organization }: { organization: Organizati
         input: { domains: organization.domains.filter((value) => value !== domain) },
       },
       {
-        onSuccess: () => toast.add({ title: t('removed', { domain }), type: 'success' }),
-        onError: showError,
+        // The title of the Undo toast says the removal; the toast region reads it.
+        onSuccess: (updated) =>
+          undoToast({
+            title: t('removed', { domain }),
+            // Undo sends the version the removal returned, adding the domain back.
+            onUndo: () =>
+              addDomain.mutate(
+                { organization: updated, input: { domains: [...updated.domains, domain] } },
+                {
+                  onSuccess: () => announceChange(t('restored', { domain })),
+                  onError: showUndoError,
+                },
+              ),
+          }),
+        onError: (error) => showRowError(errorMessage(error)),
         onSettled: () => setRemoving(null),
       },
     );
@@ -97,28 +127,24 @@ export function OrganizationDomains({ organization }: { organization: Organizati
       ) : (
         <RowList>
           {organization.domains.map((domain) => (
-            <ListRow key={domain} compact>
-              <Text render={<span />} className="min-w-0 flex-1 truncate">
-                {domain}
-              </Text>
-              {canUpdate && (
-                <Button
-                  variant="outline"
-                  aria-label={t('removeOf', { domain })}
-                  disabled={isChanging}
-                  // Pending only in the row of the domain that is removed.
-                  pending={removeDomain.isPending && removing === domain}
-                  pendingMessage={t('removing')}
-                  onClick={() => remove(domain)}
-                >
-                  {t('remove')}
-                </Button>
-              )}
-            </ListRow>
+            <DomainRow
+              key={domain}
+              domain={domain}
+              canUpdate={canUpdate}
+              isChanging={isChanging}
+              // Pending only in the row of the domain that is removed.
+              isRemoving={removeDomain.isPending && removing === domain}
+              onRemove={(showRowError) => remove(domain, showRowError)}
+            />
           ))}
         </RowList>
       )}
-      {canUpdate && organization.domains.length < ORGANIZATION_MAX_DOMAINS && (
+      {canUpdate && isAtLimit && (
+        <EmptyText ref={limitText}>
+          {t('limitReached', { max: ORGANIZATION_MAX_DOMAINS })}
+        </EmptyText>
+      )}
+      {canUpdate && !isAtLimit && (
         <form
           noValidate
           onSubmit={(event) => void submit(event)}
@@ -152,7 +178,9 @@ export function OrganizationDomains({ organization }: { organization: Organizati
           <Button
             type="submit"
             className="w-full md:mt-6 md:w-fit"
+            // Takes no press while a removal runs, but keeps the focus (§18 situation map, A).
             disabled={removeDomain.isPending}
+            focusableWhenDisabled
             pending={addDomain.isPending}
             pendingMessage={t('adding')}
           >
@@ -165,5 +193,52 @@ export function OrganizationDomains({ organization }: { organization: Organizati
         </form>
       )}
     </Section>
+  );
+}
+
+/** A domain with Remove, whose failure shows under the row (ADR 0030). */
+function DomainRow({
+  domain,
+  canUpdate,
+  isChanging,
+  isRemoving,
+  onRemove,
+}: {
+  domain: string;
+  canUpdate: boolean;
+  isChanging: boolean;
+  isRemoving: boolean;
+  onRemove: (showRowError: (message: string) => void) => void;
+}) {
+  const t = useTranslations('organizations.domains');
+  const error = useControlError();
+  return (
+    <ListRow compact className="flex-wrap">
+      <Text render={<span />} className="min-w-0 flex-1 truncate">
+        {domain}
+      </Text>
+      {canUpdate && (
+        <>
+          <Button
+            variant="outline"
+            aria-label={t('removeOf', { domain })}
+            aria-describedby={error.describedBy}
+            // Takes no press while another change runs, but keeps the focus: the next row's
+            // Remove takes it when a row leaves (§18 situation map, A; question 7).
+            disabled={isChanging}
+            focusableWhenDisabled
+            pending={isRemoving}
+            pendingMessage={t('removing')}
+            onClick={() => {
+              error.clear();
+              onRemove(error.show);
+            }}
+          >
+            {t('remove')}
+          </Button>
+          <ControlError {...error.props} className="basis-full" />
+        </>
+      )}
+    </ListRow>
   );
 }

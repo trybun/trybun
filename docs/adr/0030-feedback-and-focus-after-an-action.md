@@ -1,12 +1,12 @@
 # 0030 – Feedback and focus after an action follow what the person can see
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-16
 - Deciders: the maintainer (`@dtk7c2`), who chose rules A and C on 2026-12-16 ([decisions on #783](https://github.com/trybun/trybun/issues/783#issuecomment-7769828871)) and accepted the answers to the open questions of the [change specification](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) (the bulk toast as an exception, the focus staying in an inline add form, "… restored", one polite live region; on the same day questions 7–12: `aria-disabled` next to a pending action, the stale Undo ended in one place scoped by `meta`, no toast timed, the focus on the arrival banner, the Kanban drop announced with its reason, the extra regions through `announce()`; and questions 13–17: one toast at a time, a status said for the person's own action, upload failures in rows, `Alert` without a live role, a drag library that says nothing of its own)
 - Specification: [§8.2](../spec/08-team-views.md#82-kanban-board), [§13.3](../spec/13-non-functional.md#133-attachments), [§14.2](../spec/14-architecture.md#142-technology-stack), [§8.6](../spec/08-team-views.md#86-team-ticket-view), [§18.2](../spec/18-code-patterns.md#182-quick-reference), [§18.5](../spec/18-code-patterns.md#185-web-application)
 - Issues: #783 (questions A and C), #719, #775
 - Supersedes in part:
-  - [ADR 0027](0027-success-messages-only-where-the-outcome-is-not-visible.md) – the toasts it keeps for "an outcome that is not visible in place (… a deletion that leaves the page)", for "information (a requested confirmation)" and for "errors", and its steps 4b2a-2 to 4c of #719, which the migration task replaces. Its rule – no visible message where the outcome is visible in place – stands;
+  - [ADR 0027](0027-success-messages-only-where-the-outcome-is-not-visible.md) – the toasts it keeps for "an outcome that is not visible in place (… a deletion that leaves the page)", for "information (a requested confirmation)" and for "errors", and its steps 4b2b to 4c of #719, which the migration task replaces. Its rule – no visible message where the outcome is visible in place – stands;
   - [ADR 0025](0025-undo-toast-stays-until-acted-on.md) – "Toasts without an action keep closing after 5 s".
 
 ## Context and problem statement
@@ -66,7 +66,7 @@ Option 1, chosen by the maintainer. The map of user situations in the [change sp
   No toast is timed, and one shows at a time: each stays until it is closed or the next toast of any kind replaces it, a rule kept in one place, the toaster.
 - **Pending** is never shown by `disabled`. A control that another pending action makes unavailable takes no press but keeps the focus (`aria-disabled` through Base UI's `focusableWhenDisabled`, which ignores Enter and Space, as Show more does while its list is read again, ADR 0023).
 - **One live region:** the polite `Announcer`, errors included. An error in a form or a dialog takes the focus, which is announced anyway. A status shown in a place (an upload, a selection count, a search count) is said through `announce()` with its visible text when the person's own action in that place caused it – with the keyboard, the pointer, a drop or a paste – including its later results, and never when someone or something else changed it (Primer `announceFromElement`; Uppy and WordPress for later results of an upload). The toast viewport and Next.js's route announcer are library regions and stay.
-- **Ending a stale Undo:** a later change ends the Undo of an earlier one, as the next toast does (ADR 0025). Every successful mutation that a person's change makes (marked by `meta`) ends it, in the `onSuccess` of the query client's `MutationCache`, before its own feedback; a write in the background does not.
+- **Ending a stale Undo:** a later change ends the Undo of an earlier one, as the next toast does (ADR 0025). Every successful mutation that a person's change makes (marked by `meta`) ends it, in the `onSuccess` of the query client's `MutationCache`, before its own feedback: the Undo of every change that started before it – also of one still running when it started –, never the Undo of a change that started after it; a write in the background does not.
 - **Focus:** where the person continues, never `<body>`. The table of the specification names each event: a dialog cancelled → its opener; a row removed → the next row (`keepFocusInList`); an inline editor closed → its Edit button; a control replaced → its counterpart; a navigation → the new page's `h1`.
 
 ### Consequences

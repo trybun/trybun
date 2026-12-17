@@ -61,10 +61,12 @@ test.describe('organizations of the Administrator', () => {
     ).toBeVisible();
     await expect(organizations.domainField).toHaveAttribute('aria-invalid', 'true');
     await organizations.addDomain(`shop.e2e-${stamp}.example.org`);
-    // The domain is listed in its section; its toast repeats the text.
+    // The domain is listed in its section, and the focus stays in the field for the next one
+    // (open question 3 of the situation map).
     await expect(
       organizations.domains.getByText(`shop.e2e-${stamp}.example.org`, { exact: true }),
     ).toBeVisible();
+    await expect(organizations.domainField).toBeFocused();
     // A removed row gives the focus to the same control of another row, never to <body> (#775).
     await page.getByRole('button', { name: `Remove shop.e2e-${stamp}.example.org` }).focus();
     await page.keyboard.press('Enter');
@@ -74,6 +76,15 @@ test.describe('organizations of the Administrator', () => {
     await expect(
       page.getByRole('button', { name: `Remove e2e-${stamp}.example.org` }),
     ).toBeFocused();
+    // Removing a domain restores everything when undone, so it offers Undo (B1, ADR 0028), which
+    // adds it back and says so.
+    await organizations.undo(`shop.e2e-${stamp}.example.org removed`).click();
+    await expect(
+      organizations.domains.getByText(`shop.e2e-${stamp}.example.org`, { exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('[data-slot="announcer"]')).toHaveText(
+      `shop.e2e-${stamp}.example.org restored`,
+    );
 
     await page.getByLabel('Project', { exact: true }).click();
     await page.getByRole('option', { name: /Customer portal/ }).click();
@@ -112,7 +123,8 @@ test.describe('organizations of the Administrator', () => {
     await expect(organizations.archivedBanner).toBeHidden();
     // The banner and its button have left: the focus is on the page's heading (#775).
     await expect(organizations.heading).toBeFocused();
-    // The Undo of archiving would be stale now: the toast of unarchiving closes it (ADR 0025).
+    // The Undo of archiving would be stale now: Unarchive, a later change, ends it (ADR 0025,
+    // ADR 0030).
     await expect(organizations.undo('Organization archived')).toHaveCount(0);
 
     // Deleting keeps the account of the member, who can join another organization again. The

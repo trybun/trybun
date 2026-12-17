@@ -15,6 +15,7 @@ export function useUpdateCurrentUser() {
   const queryClient = useQueryClient();
   const { queryKey } = currentUserQueryOptions(browserApiClient);
   return useMutation({
+    meta: { personChange: true },
     mutationFn: (input: UpdateCurrentUserDto) =>
       dataOf(browserApiClient.PATCH('/api/v1/users/me', { body: input })),
     onMutate: async (input) => {
@@ -62,6 +63,7 @@ function changeAccount(change: AccountChange, userId: string): Promise<unknown> 
 export function useChangeAccount() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { personChange: true },
     mutationFn: ({ change, userId }: { change: AccountChange; userId: string }) =>
       changeAccount(change, userId),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['users', 'list'] }),

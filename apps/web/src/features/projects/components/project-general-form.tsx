@@ -16,15 +16,17 @@ import {
   FieldLabel,
   FormError,
 } from '@trybun/ui/components/field';
+import { FormActions } from '@trybun/ui/components/form-actions';
 import { Input } from '@trybun/ui/components/input';
+import { SavedMessage } from '@trybun/ui/components/saved-message';
 import { Switch } from '@trybun/ui/components/switch';
-import { toast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { useSavedMessage } from '../../../lib/forms/use-saved-message.js';
 import { normalizeKeyInput } from '../key-suggestion.js';
 import { useUpdateProject } from '../mutations.js';
 
@@ -47,12 +49,16 @@ export function ProjectGeneralForm({ project }: { project: Project }) {
   const canUpdateSettings = project.allowedActions.includes('update_settings');
   const form = useForm<GeneralValues>({
     resolver: zodResolver(generalSchema, FORM_ERROR_MAP),
-    defaultValues: {
+    // New values from the server – after a save, or another person's change – reach the form
+    // without replacing it, so its message and its focus stay; typed text is kept.
+    values: {
       name: project.name,
       key: project.key,
       confirmResolution: project.confirmResolution,
     },
+    resetOptions: { keepDirtyValues: true },
   });
+  const { savedId, markSaved, clearSaved } = useSavedMessage(form);
 
   const submit = form.handleSubmit(async (values) => {
     const input: UpdateProjectDto = {
@@ -62,12 +68,15 @@ export function ProjectGeneralForm({ project }: { project: Project }) {
         ? { confirmResolution: values.confirmResolution }
         : {}),
     };
+    // Unchanged values are saved already: they are confirmed without a request.
     if (Object.keys(input).length === 0) {
+      markSaved(values);
       return;
     }
+    clearSaved();
     try {
       await updateProject.mutateAsync({ project, input });
-      toast.add({ title: t('general.saved'), type: 'success' });
+      markSaved(values);
     } catch (error) {
       // The messages of the form hold error codes, translated where they are shown.
       const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
@@ -159,14 +168,17 @@ export function ProjectGeneralForm({ project }: { project: Project }) {
         <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
       )}
       {(canUpdate || canUpdateSettings) && (
-        <Button
-          type="submit"
-          className="w-full md:w-fit"
-          pending={updateProject.isPending}
-          pendingMessage={t('general.saving')}
-        >
-          {t('general.save')}
-        </Button>
+        <FormActions>
+          <Button
+            type="submit"
+            className="w-full md:w-fit"
+            pending={updateProject.isPending}
+            pendingMessage={t('general.saving')}
+          >
+            {t('general.save')}
+          </Button>
+          {savedId !== null && <SavedMessage key={savedId} message={t('general.saved')} />}
+        </FormActions>
       )}
     </form>
   );

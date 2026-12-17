@@ -20,7 +20,7 @@ Otwórz działania dezaktywowanego konta i wybierz **Aktywuj ponownie**. Osoba z
 
 ## Nadaj lub odbierz rolę Administratora
 
-Otwórz działania konta członka zespołu i wybierz **Nadaj rolę Administratora** albo **Odbierz rolę Administratora** (potwierdź, wybierając **Odbierz rolę**). Administratorami mogą być tylko członkowie zespołu.
+Otwórz działania konta członka zespołu i wybierz **Nadaj rolę Administratora** albo **Odbierz rolę Administratora**. Zmiana działa od razu. Po odebraniu roli komunikat oferuje **Cofnij**, które nadaje ją z powrotem, dopóki go nie zamkniesz, nie pojawi się kolejny komunikat albo nie wprowadzisz kolejnej zmiany. Administratorami mogą być tylko członkowie zespołu.
 
 ## Czego nie można zrobić
 

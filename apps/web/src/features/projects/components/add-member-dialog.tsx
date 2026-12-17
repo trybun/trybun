@@ -30,8 +30,8 @@ import {
 } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { RadioGroup, RadioGroupItem } from '@trybun/ui/components/radio-group';
-import { toast } from '@trybun/ui/components/toast';
 import { UserPlusIcon } from 'lucide-react';
+import { announceChange } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useId, useRef, useState } from 'react';
 import {
@@ -145,7 +145,7 @@ export function AddMemberDialog({ projectId }: { projectId: string }) {
                 key={opening}
                 projectId={projectId}
                 onGranted={(name) => {
-                  toast.add({ title: t('members.added', { name }), type: 'success' });
+                  announceChange(t('members.added', { name }));
                   close();
                 }}
                 onInvited={setIssued}
@@ -205,7 +205,7 @@ export function AccountForm({
     return addMember
       .mutateAsync(input)
       .then(() => {
-        toast.add({ title: t('members.added', { name }), type: 'success' });
+        announceChange(t('members.added', { name }));
         onDone();
       })
       .catch((error: unknown) => showRequestError(form, error, ['userId', 'role']));

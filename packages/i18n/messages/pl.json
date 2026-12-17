@@ -30,7 +30,6 @@
     "administration": "Administracja",
     "projects": "Projekty",
     "accountSettings": "Ustawienia konta",
-    "accountSettingsSaved": "Ustawienia zapisane.",
     "myTickets": "Moje zgłoszenia",
     "newTicket": "Nowe zgłoszenie",
     "tickets": "Zgłoszenia"
@@ -161,7 +160,7 @@
       "confirmResolutionDescription": "Proś zgłaszającego o potwierdzenie, że problem został rozwiązany.",
       "save": "Zapisz zmiany",
       "saving": "Zapisywanie…",
-      "saved": "Zmiany zapisane"
+      "saved": "Zapisano"
     },
     "members": {
       "title": "Członkowie",
@@ -276,7 +275,7 @@
       "nameRequired": "Podaj nazwę organizacji",
       "save": "Zapisz",
       "saving": "Zapisywanie…",
-      "saved": "Zmiany zapisane"
+      "saved": "Zapisano"
     },
     "domains": {
       "title": "Domeny e-mail",
@@ -290,7 +289,9 @@
       "removing": "Usuwanie…",
       "removeOf": "Usuń: {domain}",
       "added": "Dodano: {domain}",
-      "removed": "Usunięto: {domain}"
+      "removed": "Usunięto: {domain}",
+      "restored": "Przywrócono: {domain}",
+      "limitReached": "Organizacja ma już maksymalną liczbę domen ({max}). Usuń jedną, aby dodać inną."
     },
     "projects": {
       "title": "Projekty",
@@ -308,7 +309,8 @@
       "added": "Dodano: {name}",
       "removed": "Usunięto: {name}",
       "loadMore": "Pokaż więcej projektów",
-      "loading": "Wczytywanie projektów…"
+      "loading": "Wczytywanie projektów…",
+      "limitReached": "Organizacja ma już maksymalną liczbę projektów ({max}). Usuń jeden, aby dodać inny."
     },
     "members": {
       "title": "Członkowie",
@@ -877,15 +879,13 @@
       "deactivateDescription": "Ta osoba zostanie od razu wylogowana na wszystkich urządzeniach i nie zaloguje się ponownie, dopóki konto nie zostanie aktywowane. Jej oczekujące zaproszenia zostaną odwołane. Dostęp do projektów i organizacji zostanie zachowany.",
       "deactivateConfirm": "Dezaktywuj",
       "deactivating": "Dezaktywowanie…",
-      "revokeAdminTitle": "Odebrać rolę Administratora: {name}?",
-      "revokeAdminDescription": "Ta osoba nie otworzy już panelu Administratora ani nie będzie zarządzać wszystkimi projektami.",
-      "revokeAdminConfirm": "Odbierz rolę",
       "revokingAdmin": "Odbieranie roli…",
       "cancel": "Anuluj",
       "deactivated": "Konto {name} jest dezaktywowane.",
       "reactivated": "Konto {name} jest znowu aktywne.",
       "adminGranted": "{name} jest teraz Administratorem.",
-      "adminRevoked": "{name} nie jest już Administratorem."
+      "adminRevoked": "{name} nie jest już Administratorem.",
+      "adminRestored": "Przywrócono rolę Administratora: {name}."
     },
     "settings": {
       "title": "Ustawienia konta",
@@ -898,7 +898,8 @@
       "timeZones": "Strefy czasowe",
       "useDeviceTimeZone": "Użyj strefy czasowej tego urządzenia ({timeZone})",
       "save": "Zapisz",
-      "saving": "Zapisywanie…"
+      "saving": "Zapisywanie…",
+      "saved": "Zapisano"
     }
   },
   "userStates": {

@@ -1,7 +1,7 @@
 # 0025 – The Undo toast stays until the person acts on it
 
 - Status: accepted
-- Superseded in part, once accepted, by the ADRs proposed with the [situation map, round 1](../../.ai/specs/2026-12-16-user-situation-map-round-1.md): the Undo of archiving and of removing an organization member by [0028](0028-kinds-of-removal.md); the Undo of a ticket's type, priority, assignee and status by [0029](0029-save-on-selection-without-undo.md); "Toasts without an action keep closing after 5 s" by [0030](0030-feedback-and-focus-after-an-action.md)
+- Superseded in part by the ADRs accepted with the [situation map, round 1](../../.ai/specs/2026-12-16-user-situation-map-round-1.md): the Undo of archiving and of removing an organization member by [0028](0028-kinds-of-removal.md); the Undo of a ticket's type, priority, assignee and status by [0029](0029-save-on-selection-without-undo.md); "Toasts without an action keep closing after 5 s" by [0030](0030-feedback-and-focus-after-an-action.md)
 - Date: 2026-12-14
 - Deciders: the maintainer (`@dtk7c2`), who chose the options on 2026-12-14 ([decisions of step 4b of #719](https://github.com/trybun/trybun/issues/719#issuecomment-7714229232), on the [inventory](https://github.com/trybun/trybun/issues/719#issuecomment-7697517372) and the research summed up in that comment; every new toast closes the Undo toast, [decision 7715199761](https://github.com/trybun/trybun/issues/719#issuecomment-7715199761)), and accepted this record after the QA of #769 on 2026-12-14
 - Specification: [§8.6](../spec/08-team-views.md), [§18.5](../spec/18-code-patterns.md#185-web-application)

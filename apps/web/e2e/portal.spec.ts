@@ -124,7 +124,8 @@ test.describe('the portal of an end user with one project', () => {
 
     await portal.deleteAttachment('screenshot.png');
 
-    await expect(page.getByText('File screenshot.png deleted')).toBeVisible();
+    // The file leaves the list, so its deletion is said, not a toast (§18.5).
+    await expect(page.locator('[data-slot="announcer"]')).toHaveText('File screenshot.png deleted');
     // The section stays with its empty text, its heading taking the focus of the confirmation
     // (#747).
     await expect(portal.attachments.getByText('There are no attachments.')).toBeVisible();

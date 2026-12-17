@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@trybun/ui/components/select';
-import { toast } from '@trybun/ui/components/toast';
+import { announceChange, toast } from '@trybun/ui/components/toast';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { UsersIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -94,10 +94,7 @@ export function ProjectMembers({ project }: { project: Project }) {
     }
     removeMember.mutate(change.member.user.id, {
       onSuccess: () => {
-        toast.add({
-          title: t('members.removed', { name: nameOf(change.member) }),
-          type: 'success',
-        });
+        announceChange(t('members.removed', { name: nameOf(change.member) }));
         setPending(null);
       },
       onError: showError,

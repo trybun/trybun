@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from '@trybun/ui/components/dialog';
 import { useOpenerFocus } from '@trybun/ui/hooks/use-opener-focus';
-import type { ReactNode, RefObject } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 
 /**
  * While the confirmed change is made, the confirmation is pending (§18.5): what is under way is
@@ -35,6 +35,7 @@ function ConfirmDialog({
   isConfirmDisabled = false,
   children,
   finalFocus,
+  successFocus,
   onConfirm,
   onClose,
   ...pending
@@ -54,11 +55,27 @@ function ConfirmDialog({
    * page – `RowList` gives it a place (#775) – instead of Base UI's fallback to an older element.
    */
   finalFocus?: RefObject<HTMLElement | null>;
-  onConfirm: () => void;
+  /**
+   * Where the focus goes when the dialog closes after its confirmed change succeeded, when the
+   * outcome lives in another control than the opener – e.g. the field of an inline add form that
+   * goes on (§18 situation map, the focus table). The caller says the success by calling the
+   * `succeeded` that `onConfirm` receives, before it closes the dialog; Cancel, Escape and a
+   * failure still return to the opener. The dialog sets it as it closes, as Base UI moves the
+   * focus after a caller's own `focus()` would run.
+   */
+  successFocus?: RefObject<HTMLElement | null>;
+  onConfirm: (succeeded: () => void) => void;
   onClose: () => void;
 }) {
   const openerFocus = useOpenerFocus();
-  const returnFocus = finalFocus ?? openerFocus;
+  const hasSucceeded = useRef(false);
+  const returnFocus = () => {
+    const success = hasSucceeded.current ? successFocus?.current : null;
+    if (success !== null && success !== undefined && success.isConnected) {
+      return success;
+    }
+    return finalFocus === undefined ? openerFocus() : finalFocus.current;
+  };
   // The pending state of `Button`, under the names of a dialog's state.
   const confirmPending =
     pending.isPending === undefined
@@ -85,7 +102,11 @@ function ConfirmDialog({
             variant={isDestructive ? 'destructive' : 'default'}
             disabled={isConfirmDisabled}
             {...confirmPending}
-            onClick={onConfirm}
+            onClick={() =>
+              onConfirm(() => {
+                hasSucceeded.current = true;
+              })
+            }
           >
             {confirmLabel}
           </Button>

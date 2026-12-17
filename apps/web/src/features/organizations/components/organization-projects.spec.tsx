@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { Organization } from '@trybun/contracts/organizations';
+import { ORGANIZATION_MAX_PROJECTS, type Organization } from '@trybun/contracts/organizations';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -72,23 +73,24 @@ describe('OrganizationProjects', () => {
     expect(screen.queryByRole('button', { name: /Show more/ })).toBeNull();
   });
 
+  // The other actions take no press while a change runs, but keep the focus (§18 situation map,
+  // A; question 7).
   it('keeps Add out of the pending state while a project is removed (§18.5)', async () => {
     fake.on('GET /api/v1/projects', {
       data: { items: [project('AA'), project('BB')], nextCursor: null },
     });
     const answer = Promise.withResolvers<unknown>();
     fake.client.PATCH.mockImplementationOnce(() => answer.promise as never);
+    renderAnnouncer();
     renderInApp(<OrganizationProjects organization={ORGANIZATION} />);
     const add = await screen.findByRole('button', { name: 'Add project' });
 
     const removed = screen.getByRole('button', { name: 'Remove Project AA' });
     await userEvent.click(removed);
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Remove Project DD' }).hasAttribute('disabled'),
-      ).toBe(true),
-    );
+    const other = screen.getByRole('button', { name: 'Remove Project DD' });
+    await waitFor(() => expect(other.getAttribute('aria-disabled')).toBe('true'));
+    expect(other.hasAttribute('disabled')).toBe(false);
     expect(add.hasAttribute('data-pending')).toBe(false);
     expect(add.querySelector('[data-slot="button-spinner"]')).toBeNull();
     // Only the pressed Remove is pending, and it keeps the focus.
@@ -99,10 +101,67 @@ describe('OrganizationProjects', () => {
       screen.getByRole('button', { name: 'Remove Project DD' }).hasAttribute('data-pending'),
     ).toBe(false);
     answer.resolve({ data: ORGANIZATION, response: new Response(null, { status: 200 }) });
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Remove Project DD' }).hasAttribute('disabled'),
-      ).toBe(false),
+    // Base UI keeps `aria-disabled="false"` on a control that can be unavailable.
+    await waitFor(() => expect(other.getAttribute('aria-disabled')).toBe('false'));
+    // The row leaves the list, so the removal is said, not a toast (§18.5).
+    expect(announced()).toBe('Project AA removed');
+  });
+
+  it('says a project added, as the list shows it (§18.5)', async () => {
+    fake.on('GET /api/v1/projects', {
+      data: { items: [project('AA'), project('BB')], nextCursor: null },
+    });
+    fake.on('PATCH /api/v1/organizations/{organizationId}', { data: ORGANIZATION });
+    renderAnnouncer();
+    renderInApp(<OrganizationProjects organization={ORGANIZATION} />);
+
+    await userEvent.click(await screen.findByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: /Project BB/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add project' }));
+
+    await waitFor(() => expect(announced()).toBe('Project BB added'));
+    // The person goes on adding: the focus is back on the picker (open question 3).
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox')));
+  });
+
+  // A failed addition shows under Add, linked to it, said once; Add keeps the focus (ADR 0030).
+  it('shows a failed addition under Add', async () => {
+    fake.on('GET /api/v1/projects', {
+      data: { items: [project('AA'), project('BB')], nextCursor: null },
+    });
+    fake.on('PATCH /api/v1/organizations/{organizationId}', {
+      status: 412,
+      error: {
+        type: 'about:blank',
+        title: 'Precondition Failed',
+        status: 412,
+        code: 'request.precondition_failed',
+      },
+    });
+    renderAnnouncer();
+    renderInApp(<OrganizationProjects organization={ORGANIZATION} />);
+
+    await userEvent.click(await screen.findByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: /Project BB/ }));
+    const add = screen.getByRole('button', { name: 'Add project' });
+    await userEvent.click(add);
+
+    await waitFor(() => expect(add.getAttribute('aria-describedby')).not.toBeNull());
+    const error = document.getElementById(add.getAttribute('aria-describedby')!)!;
+    expect(error.textContent).not.toBe('');
+    expect(announced()).toBe(error.textContent);
+    expect(document.activeElement).toBe(add);
+  });
+
+  // At the limit a text stands in for the picker (§18 situation map, the focus edge cases of an
+  // inline add).
+  it('shows a text in place of the picker at the limit', () => {
+    const projects = Array.from({ length: ORGANIZATION_MAX_PROJECTS }, (_, index) =>
+      project(`P${index}`),
     );
+    renderInApp(<OrganizationProjects organization={{ ...ORGANIZATION, projects }} />);
+
+    expect(screen.getByText(/maximum number of projects \(100\)/)).toBeTruthy();
+    expect(screen.queryByRole('combobox')).toBeNull();
   });
 });
