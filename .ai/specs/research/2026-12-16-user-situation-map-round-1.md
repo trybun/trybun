@@ -469,6 +469,14 @@ Three searches, run in parallel by research agents on 2026-12-17; their full rep
 
 Own reasoning, marked: the semantics of Cancel during a sent request (Q22); a single error rather than a summary (Q25).
 
+## 14. Questions 26–28 (fifth search, the review of #785, 2026-12-17)
+
+The fresh-context review of #785 found three cross-cutting questions; the review is in Appendix D.0, the two searches in D.1 and D.2.
+
+- **Q26 – a refusal no retry can overcome.** No search: the rule of §7.4 for invitations (only Close, the list read again on Close), made general for every confirmation and every dialog that decides with a form. Verified in the code: the confirmation of a sharing request in Pending sharing approvals lives in its row, and the refresh of `onError` took the row away with the dialog. Own reasoning, marked.
+- **Q27 – the close button in the corner (D.1).** No close button in an alert dialog: APG Alert Dialog example (only the two answers), Fluent 2 ("Alert dialogs can only be dismissed by selecting one of the available buttons in the footer"), Spectrum S2 (`AlertDialog` renders no close button; a close button replaces the buttons in a dismissable dialog), Material (basic dialogs). Always a close button: Primer (`ConfirmationDialog` renders the header close button; "The close button is required"), Carbon, Atlassian, Polaris. WCAG 3.2.4 allows two controls with the same name and function. Disagreement 4:4; the answer follows APG, as `ConfirmDialog` is its alert dialog.
+- **Q28 – a change made offline (D.2).** TanStack Query's default (`online`) pauses a mutation offline; a test of query-core 5.108.7 showed it pending until the network returns, and a reset of the UI does not cancel it. SWR, RTK Query and Apollo fail at once by default; queueing belongs to offline-first apps with a visible queue (Gmail Offline, Linear). Primer: a failed save keeps the data and says so; never hide it. The message: GOV.UK one generic message; Material and web.dev name the connection, in words about the action – a disagreement; the answer names the connection, as the cause is known when no answer came.
+
 ## Appendix A. Report of the second search (questions 7–12)
 
 
@@ -1566,3 +1574,421 @@ Research only, no code changes. Pages fetched 2026-12-17.
 For openers repeated in every row, the only explicit primary-source guidance (GitLab) says use a neutral or default style, and Primer says keep row deletes low-weight or in menus. For a single danger-zone action, Primer, Carbon and Polaris allow a red but lower-emphasis opener. GOV.UK and Atlassian still keep it neutral. No source recommends a filled-red opener in rows.
 
 Primary URLs: design.gitlab.com/components/button; primer.style/product/scenario-patterns/delete; primer.style/product/components/button; carbondesignsystem.com/components/button/usage and /style; atlassian.design/components/button/examples; design-system.service.gov.uk/components/button; raw.githubusercontent.com/Shopify/polaris/main/polaris.shopify.com/content/components/actions/button.mdx; shopify.dev/docs/api/app-home/polaris-web-components/actions/button; fluent2.microsoft.design/components/web/react/core/button/usage; github.com/shadcn-ui/ui apps/v4/registry/styles/*.css.
+
+## Appendix D. The review of #785 and the reports of the fifth search (questions 26–28)
+
+The fresh-context review of #785 (posted as comment 7808579017) and the reports of the two research agents of 2026-12-17, verbatim (headings demoted).
+
+### D.0 The review of #785
+
+#### Review of #785 (S1-22 PR 2, `ConfirmDialog`), fresh context
+
+Branch `feat/s1-22-pr2-confirm-dialog` against `main` (`git diff main...HEAD`, 5 commits, 65 files).
+I read the PR body, questions 21–25 and the migration list of
+`.ai/specs/2026-12-16-user-situation-map-round-1.md`, the §18 map rows, §7.4, the ADR 0028 amendment and
+the user docs. I also ran
+`pnpm --filter @trybun/web exec vitest run src/features/app-shell/components/lazy-confirm-dialog.spec.tsx src/features/invitations/components/inviting-flows.spec.tsx`
+(72 tests, all passed). I did not run E2E.
+
+Severity: **must-fix** = breaks a rule the PR states as done; **should-fix** = a real gap or risk;
+**nit** = small.
+
+#### 1. Correctness
+
+#### 1.1 must-fix: a sharing decision refused in *Pending sharing approvals* loses its error when the list refreshes
+- Where: `apps/web/src/features/tickets/components/ticket-list.tsx:143–191` (`SharingActions` renders
+  `LazyShareDialog` / `LazyRefuseSharingDialog` inside the row) with
+  `apps/web/src/features/tickets/mutations.ts:144–149` (`onError` of a ticket change starts `void refresh(ticket)`).
+- What happens: in the view `pending_sharing_approvals`, a colleague decides the request first.
+  1. Approve, or Refuse, returns `409 ticket.sharing_not_pending`.
+  2. `mutateAsync` rejects, and the `FormError` appears and takes the focus.
+  3. The refresh that `onError` started without waiting (the list) answers without the ticket, so the row
+     leaves the list.
+  4. `SharingActions` unmounts, and the dialog and its error go with it. The error shows for a moment and
+     disappears. The focus goes to the next row (or to `<body>`).
+  The same happens with a `412` or `403` that takes the ticket out of the view.
+- What it breaks:
+  - the acceptance criterion "every confirmation … stays open on a failure with the error inside";
+  - §18.5 "A confirmation whose action can no longer be done … says why and offers only Close".
+  `sharing_not_pending` is the same situation as `invitation.not_pending`. The PR solved it for invitations
+  (deferred invalidation, `isFinalError`) but not here. Retry is also offered, and it can only fail again.
+- Not a regression: the old `ShareDialog` had the same lifetime problem. But this PR moves `ShareDialog`
+  onto the map's `ConfirmDialog` and states the rule as done.
+- Suggested fix:
+  - lift the dialog state of `SharingActions` above the rows (to the list, as `PendingInvitationList`
+    and `ProjectMembers` keep their dialog outside the rows);
+  - pass `isFinalError` for `ticket.sharing_not_pending` to `ShareDialog`, and the same treatment in
+    `RefuseSharingDialog`;
+  - read the list again when such a confirmation closes, the way invitations do.
+  - Add a test: the refusal with `409 sharing_not_pending` in the pending view keeps the dialog with only Close.
+
+#### 1.2 should-fix: other confirmations rendered inside what their own refresh removes
+The same lifetime problem as 1.1 exists in these places. Neither is a regression, and the outcome is
+mostly what the person wanted, but the map's rule does not hold:
+- **Comment deletion.** `apps/web/src/features/comments/components/comment-item.tsx:157–167` renders the
+  dialog inside the `<li>` of the comment. `useDeleteComment` has `onSettled: refresh`
+  (`comments/mutations.ts:80`), which runs before `mutateAsync` settles.
+  - On a `404` (comment deleted meanwhile): the timeline is read again, `CommentItem` unmounts, and the
+    refusal is never shown (the toast is gone too).
+  - On success: the dialog unmounts before `succeeded()`/`onClose`, so the focus lands on `<body>`.
+    The success focus is PR 4 item 29 (`keepFocusInList` for the timeline). The lost refusal is not
+    covered by any PR.
+- **Last attachment.** In `attachments/components/ticket-attachments.tsx:40–49`, `useSectionShown`
+  hides the whole section once the last file is gone. A `404` on deleting the last attachment therefore
+  unmounts the dialog with its error. On success the `finalFocus={heading}` target is gone too. The focus
+  part is PR 4 item 28.
+- Suggested fix: decide one rule for "the place that holds the confirmation leaves with the refresh".
+  Either:
+  - keep such confirmations above what the refresh can remove, or
+  - treat `request.not_found` on a delete or remove as "done/final" with only Close.
+  Record the rule in §18. A common `isFinalError` for `request.not_found` would also cover project member
+  removal: today, after a `404`, the dialog stays and offers "Remove member" again, which can only fail again.
+
+#### 1.3 should-fix: a dialog becomes impossible to close when a mutation is paused offline
+- Where:
+  - `packages/ui/src/components/dialog.tsx:22–33` (`closesUnlessBusy`);
+  - every `isBusy` consumer and `LazyConfirmDialog` (`lazy-confirm-dialog.tsx:54–69`);
+  - the add and invite dialogs through `useIsMutating`.
+- What happens: TanStack Query 5.108 mutations default to `networkMode: 'online'`. I checked
+  `query-core/build/modern/retryer.js:19–20` (`canFetch`), and the app sets no mutation defaults
+  (`apps/web/src/lib/query-client/query-client-config.ts`).
+  - If the browser is offline when the person confirms, the mutation is **paused**: `isPending` stays
+    true and `mutateAsync` does not settle until the connection returns.
+  - The dialog then refuses Cancel, Escape and the corner close for as long as the device is offline.
+    The person is caught in a modal with no way out except navigating away.
+  - Before this PR, Cancel still worked.
+- Suggested fix, either of:
+  - set `mutations: { networkMode: 'always' }` in `QUERY_CLIENT_CONFIG`, so an offline send fails with a
+    network error that the dialog shows (the app already treats a refusal as an answer);
+  - or count a paused mutation (`isPaused` / `useMutationState`) as not busy.
+  Test it with `onlineManager.setOnline(false)`.
+
+#### 1.4 nit: a hook's JSDoc is detached by the new key constants
+`apps/web/src/features/projects/mutations.ts:122–126` and `apps/web/src/features/invitations/mutations.ts:44–48`
+each place two `/** … */` blocks in a row, then the constant, then the hook. The hook's own doc
+("Adds an active team account…", "Issues an invitation…") now belongs to the constant, so the editor
+tooltip of the hook shows nothing. Move the constant above the hook's doc comment.
+
+#### 1.5 nit: `useIsMutating` keys are global
+- `ADD_PROJECT_MEMBER_KEY` is not scoped to the project, and `CREATE_INVITATION_KEY` is shared by every
+  `InviteDialog`. The Accounts page renders one per account row without a link, plus the global one.
+- Because the dialogs are modal, no wrong state is visible today.
+- Scoping the key by project (`[...ADD_PROJECT_MEMBER_KEY, projectId]`) would be exact.
+- The current behaviour is correct, so this is optional.
+
+#### 1.6 Checked, no finding
+- **`succeeded()` and `onClose()` order:** `LazyConfirmDialog` calls `succeeded()` and then `onClose()`.
+  `RefuseSharingDialog` sets `hasSucceeded` before `onClose()`. `ShareDialog` calls `onDone()` inside
+  `onConfirm` before both.
+- **Double close:** none found. While pending, `onOpenChange(false)` is cancelled. In the final state,
+  Close goes through `onOpenChange` once. On success, `onClose` is called once directly.
+- **`leavesPage`:** pending until unmount, and closing is blocked while waiting. That is intended. If the
+  navigation never happens, the dialog stays stuck, but `router.push` does not reject.
+- **Synchronous discard path** (`lazy-confirm-dialog.tsx:55–58`):
+  - no pending state, no `isBusy`, and `succeeded` is never called, so the focus goes to the opener;
+  - `onClose` is not called, which is correct because `onClose` means "stay";
+  - tested at spec line 162.
+- **The `isBusy` cancel:** `details.cancel()` is used for Escape and outside press. `DialogCancel` and the
+  corner X are `aria-disabled` and focusable, and they keep one element across states.
+- **Deferred invalidation of invitations:** `invalidateUnlessFinal` and `isStale` are correct.
+  - A final refusal leaves the cache alone.
+  - Close (by button or Escape) runs `close()` and then `invalidate()`.
+  - A retryable error refreshes as before.
+  - Well tested by `ProjectInvitations … drops the invitation on Close`.
+  - The only remaining way to lose the dialog is a refetch of the list from another source (window
+    focus) while the final message shows. This is rare and acceptable.
+- **`ShareDialog` / `RefuseSharingDialog` focus** in `VisibilityControl`: `successFocus` returns the
+  picker, or moves the focus to the value text and returns `false`. Cancel goes to the opener (tests
+  updated).
+- **`project-members` demote:** it now waits in the confirmation with "Changing role…", its error stays
+  inside, and it is not destructive. This is PR 5 item 15, done early. It is not a bug, but the migration
+  list still places it in PR 5 (see 5.3).
+
+#### 2. Consistency across the system
+
+#### 2.1 should-fix: `BulkChangeResultDialog` can be closed while its retry is sent
+`apps/web/src/features/tickets/components/bulk-change-result-dialog.tsx:110–125, 144` has a "Reload and
+retry" button that is `pending={isRetrying}`. Close (`onClick={onClose}`), Escape and an outside press all
+still work during the retry. Question 22 says "no dialog can be closed while its change is sent", and the
+PR body says the same. This dialog is not in item 58's list, nor in PR 6 item 7 (which covers
+`bulk-reject-dialog` only).
+Suggested fix: either give it `isBusy={isRetrying}` and a `DialogCancel`-style Close (and the same in its
+`Drawer` branch), or record it as an exception in the specification's migration list (PR 6 item 7).
+
+#### 2.2 nit: `RefuseSharingDialog` submit "Refuse" is not verb + object
+`tickets.visibility.refuse` = "Refuse" / "Odmów" (`sharing-dialogs.tsx:209`). Its siblings are now verb +
+object: "Reject ticket", "Mark as duplicate", "Redact comment", "Reject tickets". The opener in the list
+is already "Refuse sharing" (`tickets.list.sharing.refuse`).
+Suggested fix: "Refuse sharing" / "Odmów udostępnienia".
+
+#### 2.3 nit: the success-focus logic is written twice
+`ConfirmDialog.returnFocus` (`confirm-dialog.tsx:90–101`, which checks `isConnected`) and
+`RefuseSharingDialog`'s `finalFocus` (`sharing-dialogs.tsx:161`, which does not) do the same job. Rule 6
+asks for one shared helper, e.g. a `useSuccessFocus(successFocus, finalFocus)` hook in `@trybun/ui`.
+
+#### 2.4 Left to later PRs by the specification (not bugs)
+- PR 3:
+  - the archive opener now uses `danger`, but its Undo and missing confirmation stay (items 21, 31, 44);
+  - removing organization members and organization projects with Undo and toasts (items 43, 50, 20).
+- PR 4: focus after a deleted comment or attachment, and attachments `finalFocus={heading}` on Cancel
+  (items 28–29); the success toasts of project and organization deletion (item 9).
+- PR 5: role and visibility failures through toasts (item 12b); the demote confirmation (item 15) is
+  already done here.
+- PR 6:
+  - `BulkRejectDialog` with `DialogClose` and no pending state (item 7);
+  - `invitation-link.tsx` / `team-ticket-view.tsx` copy toasts (item 5);
+  - `resolution-confirmation-panel.tsx` toast (item 10);
+  - `activity-timeline.tsx` Hide events toast (item 12b, PR 5).
+- `InvitationIssued` and `InvitationLinkDialog` still use `DialogClose`. That is correct: they send nothing.
+- No `window.confirm` and no other confirmation outside `ConfirmDialog` was found in `apps/web`.
+
+#### 3. Accessibility
+
+#### 3.1 should-fix: two buttons named "Close" in the final state, and an X in every alertdialog
+- Where: `confirm-dialog.tsx:117` uses `DialogContent` with the default `showCloseButton = true`.
+- What happens: every confirmation has the corner X ("Close") next to Cancel. After a final refusal
+  (`canRetry` false), the footer button is also "Close", so the dialog contains two buttons with the same
+  accessible name, and a screen reader's button list shows "Close, Close".
+- The tests had to bypass this: `inviting-flows.spec.tsx:713` `closeOf()` and `lazy-confirm-dialog.spec.tsx:142`
+  select by `[data-slot="dialog-cancel"]`, because `getByRole('button', { name: 'Close' })` is ambiguous.
+- The APG alert dialog example and Base UI's AlertDialog demos have no corner close; the answers are the
+  buttons.
+- Suggested fix: `showCloseButton={false}` in `ConfirmDialog`, then update the tests to
+  `getByRole('button', { name: 'Close' })`. Check `ShareDialog` the same way, since it is now a `ConfirmDialog`.
+
+#### 3.2 Checked, no finding
+- **`alertdialog` role:** it comes from Base UI `AlertDialog.Root`. The parts are Dialog's, and the tests
+  find `role="alertdialog"` with its name.
+- **Initial focus on Cancel.**
+- **No outside-press close:** covered by the `NotClosedByAnOutsidePress` story.
+- **`aria-disabled`, not `disabled`, on Cancel and X while busy:** verified in the spec (Enter, Space and
+  click are ignored, and the focus stays).
+- **`FormError`:** focused on mount and on each change of its text; the icon comes from `ErrorLineContent`.
+- **Focus after Close in the final state:** `returnFocus` falls back to the opener. In the invitations it
+  is then moved by `RowList`'s `keepFocusInList`, or by the heading effect of `ProjectInvitations`.
+- **Contrast of `danger`, computed from `globals.css`:**
+
+  | Theme | Surface | Text | Text dimmed to 80 % |
+  |---|---|---|---|
+  | Light (`#8c2d28`) | white | 8.33:1 | 5.19:1 |
+  | Light | neutral-4 | 6.98:1 | 4.63:1 |
+  | Dark (`#feb5b1`) | all surfaces | ≥ 9.09:1 | ≥ 6.33:1 |
+
+  Hover (filled) is 6.42:1 in the light theme and 6.62:1 in the dark one. The comment's 4.63:1 claim is
+  correct. The border (`#f2a89e` on white, 1.93:1) is below 3:1. That is acceptable, because the label
+  identifies the button (1.4.11 Understanding), as with `outline`.
+
+#### 4. Tests
+
+#### 4.1 should-fix: no consumer test that a dialog with a form cannot be closed while sending
+- The `useIsMutating` wiring of `InviteDialog` and `AddMemberDialog`, and `isBusy` of `NewProjectDialog`,
+  `NewOrganizationDialog`, `RejectDialog`, `DuplicateDialog`, `RedactionDialog` and `RefuseSharingDialog`,
+  are only covered by the generic `Dialog` `Busy` story.
+- If the key were wrong, the dialog would silently stay closable. For example,
+  `inviting-flows.spec.tsx:114` ("keeps Invite with the focus while the invitation is sent") never tries
+  Cancel or Escape.
+- Suggested fix: add a Cancel/Escape check to that test, to the add-member test, and to one ticket-change
+  dialog.
+
+#### 4.2 should-fix: no test of the focus after a confirmation closes
+In `lazy-confirm-dialog.spec.tsx` there is:
+- no assertion that Cancel, Escape or Close in the final state returns the focus to the opener
+  (`<button>Remove</button>` is rendered but never checked);
+- no test of `successFocus`, either as a ref or as a function returning `false`.
+Item 33 makes both normative. Two short tests would pin them.
+
+#### 4.3 nit: the outside-press check of the `Busy` story is weak
+`dialog.stories.tsx:131` clicks `document.body`, which may never be treated as an outside press while
+the backdrop covers the page. Click the backdrop (`[data-slot="dialog-overlay"]`) instead.
+
+#### 4.4 Missing for findings 1.1–1.3
+- the refused sharing decision in the pending view;
+- a `404` on deleting a comment;
+- a paused (offline) mutation.
+
+#### 5. Docs
+
+#### 5.1 Checked, consistent
+- **§18.2:**
+  - the `ConfirmDialog` row (no longer deprecated);
+  - the `FormError` row;
+  - the B table opener and confirm styles;
+  - "Keep editing" as a recorded exception;
+  - the new "cannot be closed while its change is sent" bullet in §18.5.
+- **§7.4:** "stays open with the message inside and offers only Close; the list, read again when it
+  closes" matches `pending-invitation-list.tsx` and `invitations/mutations.ts`.
+- **ADR 0028 amendment 1:** `proposed`, and matches question 23 and the code: `danger` on Archive,
+  Delete project and Delete organization; row openers `outline`; the comment menu item `destructive`;
+  all B2–B4 confirm buttons `destructive`, including Create new link.
+- **User docs EN/PL** (deactivation, invitations): the same meaning in both languages, and the labels
+  match `en.json`/`pl.json` ("Deactivate account" / "Dezaktywuj konto", "Close" / "Zamknij").
+
+#### 5.2 nit: the specification's PR 3 item 22 contradicts question 23
+`.ai/specs/2026-12-16-user-situation-map-round-1.md:268` still says, for removing a project member,
+"the opener is destructive". Question 23 and §18 say a row opener is neutral, and the code keeps it
+`outline`. Drop "the opener is destructive" from item 22.
+
+#### 5.3 nit: the migration list does not say item 15 is partly done
+The demote confirmation's own pending state and its error inside (PR 5 item 15) are implemented here.
+Mark item 15 as "(pending and error done in PR 2)", so PR 5 does not redo it or think it is missing.
+
+#### 5.4 nit: user docs on unsaved text name only one button
+`docs/user/en/team/reference/ticket-view.md:19` and `docs/user/en/team/how-to/create-a-ticket.md:35`
+name "Discard your changes?" and "Keep editing", but not the new "Discard changes" answer. This is
+optional, and the Polish pages would need the same.
+
+#### Summary
+
+| Severity | Findings |
+|---|---|
+| must-fix | 1.1 |
+| should-fix | 1.2, 1.3, 2.1, 3.1, 4.1, 4.2 |
+| nit | 1.4, 1.5, 2.2, 2.3, 4.3, 5.2, 5.3, 5.4 |
+
+### D.1 The close button in the corner of a confirmation (question 27)
+
+Report: should a confirmation / alert dialog have a corner X? (sources read 2026-12-17)
+
+**Two camps in practice**
+
+A. No X. The alert dialog closes only through its footer buttons, plus Escape.
+- **WAI-ARIA APG, Alert Dialog example** (w3.org/WAI/ARIA/apg/patterns/alertdialog/examples/alertdialog/): no X. Only "No" (gets initial focus as the least destructive action) and "Yes". "Activating the 'no' button or pressing escape closes the dialog."
+- **APG Modal Dialog pattern, note 3**: it "strongly recommends" a visible close button "such as a close icon or cancel button". A Cancel button meets it, so an X is not required.
+- **Fluent 2** (fluent2.microsoft.design/components/web/react/core/dialog/usage): "Alert dialogs can only be dismissed by selecting one of the available buttons in the footer." For modal dialogs the top-right Close is optional and suits the case "if there is no Cancel button". Source matches the docs (microsoft/fluentui `useDialogTitle.tsx`): the title `action` slot (the X) is shown by default only for `modalType === 'non-modal'`.
+- **Adobe Spectrum**:
+  - React Spectrum v3 AlertDialog has no `isDismissable` prop.
+  - S2 source `packages/@react-spectrum/s2/src/AlertDialog.tsx` (main) renders `role="alertdialog"` with cancel, secondary and confirm buttons only, no close button.
+  - Spectrum Web Components alert-dialog has no X either.
+  - In the general Dialog, `isDismissable` means "forgoes its ButtonGroup in favor of rendering a close button". So the X replaces the buttons, it is not added to them.
+- **Material**:
+  - Android docs (material-components-android `Dialog.md`, linking the M3 spec): the basic dialog anatomy has no close icon, while the full-screen dialog has "Icon (close affordance)".
+  - Material Web `md-dialog type="alert"` example: Cancel + Delete only.
+  - `@material/dialog` (seen only in a search summary): a close icon "is mutually exclusive with" action buttons.
+
+B. X always present, also on confirmations.
+- **GitHub Primer**:
+  - In `ConfirmationDialog.tsx` (primer/react main, last commit 2026-12-10), `role="alertdialog"` is passed to `Dialog` with no `renderHeader`.
+  - The `DefaultHeader` in `Dialog.tsx` always renders `Dialog.CloseButton` (an `IconButton` with `XIcon`, `aria-label="Close"`). `onClose` gestures include `'close-button'`.
+  - Dialog guidelines: "The close button is required and may not be visually hidden."
+- **IBM Carbon**:
+  - Usage page: the header "Includes a title, optional label, and the close icon". This is described for passive, transactional and acknowledgment modals. Danger is a kind of transactional modal and has no exception.
+  - Source `Modal.tsx`: the close `IconButton` (default label "Close") is rendered in both the passive and non-passive branches, with no prop to hide it.
+  - I found no Carbon guidance that the X may be omitted.
+- **Atlassian** (atlassian.design/components/modal-dialog/usage, undated): "A close button in the header should always be used, except in extremely rare circumstances", and an exception must be confirmed by their accessibility team. Ways to close: X, Esc, clicking outside, footer Cancel/Close.
+- **Shopify Polaris Modal** (deprecated; `modal.mdx` in the Shopify/polaris repo): closes on "the X button, the Cancel button, the Esc key" and clicking outside.
+
+**GOV.UK**: the Design System has no modal component; it exists only as a community backlog item. The MOJ Design System modal (Experimental, Dec 2025) has an X (`aria-label="close"`) and a "Go back" link, and no guidance about the X.
+
+**NN/g, "Cancel vs Close" (Aurora Harley, 2019-09-01)**
+- An X is ambiguous: does it close the view or abandon the process? Prefer explicit text buttons, and if an X is used, pair it with a text Cancel.
+- It does not say to remove the X when Cancel exists, and it does not discuss alert dialogs.
+- I found no NN/g text on duplicate controls with the same name.
+
+**WCAG / naming of two "Close" controls**
+- **3.2.4 Consistent Identification** (Understanding, WCAG 2.2): "same functionality" means "same result when used". Repeated components may appear "multiple times on the same page" (example: "Search" in both header and footer). Two "Close" buttons that do the same thing therefore meet 3.2.4; it forbids nothing here.
+- **Primer descriptive-buttons guidance**: "When buttons perform the same action, they have the same name." Here both close the dialog, so the same name is allowed.
+- I found no WCAG failure technique for redundant same-name controls. Duplicates are verbose for screen-reader users, but that is a usability issue, not a conformance one (supported only by secondary sources: the evinced knowledge base and a Drupal issue).
+- **2.4.6 / 2.4.4**: not fetched individually. My own reading: both require names to describe purpose, which "Close" does, so they do not apply.
+
+**Disagreement**
+- Primer, Carbon, Atlassian and Polaris treat the X as a fixed part of every dialog header, alert dialogs included.
+- APG, Fluent 2, Spectrum and Material treat alert/basic dialogs as closed only through their action buttons (plus Escape), and the X as an alternative to footer buttons, not an addition.
+- In camp B, the reasons for the X are general to all modals: consistent header, several ways to close. None of them argues for it in alert dialogs specifically.
+- In camp A, the reason against is that an alert dialog requires an explicit decision (Fluent: "forceful interruptions").
+
+**Seen only as a search summary (original not reached)**
+- m3.material.io guidelines and m2.material.io: the pages rendered empty, so I used the Android/Web docs instead.
+- spectrum.adobe.com/page/alert-dialog: 404.
+- The `@material/dialog` "mutually exclusive" line.
+- The Home Assistant discussion claiming M3 windowed dialogs have an X (it conflicts with the Android anatomy).
+- The W3C cognitive task-force list posts on cancel vs close.
+
+**Source kinds not reached**
+- Baymard.
+- Primer ConfirmationDialog guidelines/accessibility subpages (truncated).
+- GitHub issues/PRs debating the X in Primer or Carbon (not searched).
+- Polaris' current web-components / App Bridge modal.
+- User studies: none found on an X in confirmation dialogs.
+
+**Options found**
+1. Remove the X from confirmation/alert dialogs (APG, Fluent, Spectrum, Material).
+2. Keep the X on every dialog (Primer, Carbon, Atlassian, Polaris). The case with only one footer button then shows two "Close" buttons, which is allowed under 3.2.4 and Primer's naming rule.
+3. Keep the X but drop the footer "Close" when the dialog is in its terminal state. No source describes this case specifically.
+4. The Spectrum model: an X instead of the footer buttons only in a dismiss-only state (`isDismissable` replaces the ButtonGroup). My own analogy, not documented for alert dialogs.
+
+
+### D.2 A change made without a connection (question 28)
+
+#### Report: writes attempted offline or when the network fails, in an app that is not offline-first
+
+**Bottom line.** For an app that is not offline-first, the sources I reached do not settle the question. TanStack's default (pause the mutation and run it when the connection returns) only suits apps that queue writes on purpose: Gmail Offline, Linear, web.dev's queue advice. SWR, Apollo and RTK Query do none of this by default; the write fails right away. Design-system guidance (Primer, GOV.UK) treats a failed save as a reported error: keep the user's input, show feedback in place, and say whether the data was saved. No source I found recommends leaving a control pending until the connection returns.
+
+#### 1. TanStack Query (primary sources plus a real test)
+- **Network Mode docs (v5, latest)** say: "In this mode [online], Queries and Mutations will not fire unless you have network connection." They also warn that "it might not be enough to check for `pending` state to show a loading spinner."
+  - `always`: "Retries will also not pause – your Query will go to `error` state."
+  - The page does not describe what the `always` and `offlineFirst` modes do for mutations.
+- **Mutations guide** says: "If mutations fail because the device is offline, they will be retried in the same order when the device reconnects." Mutations are not retried on error by default. Persisting and resuming paused mutations needs a default `mutationFn`.
+- **v5 migration guide:** the library now "always start[s] with `online: true` and only listen[s] to `online` and `offline` events." The reason given is false negatives from `navigator.onLine` in Chromium. So a mutation is paused only after the browser fires an `offline` event. In other network failures ("lie-fi", a dropped request) the fetch fails and goes straight to error.
+- **TkDodo, "Offline React Query" (5 Feb 2022, maintainer):** network mode came in v4. On the paused state he writes "What you do with that new status is up to you." He calls `always` "most useful if you use React Query for something other than data fetching." The post does not cover mutations offline.
+- **Discussion #5048 (TkDodo, 28 Feb 2023, accepted answer):** to react to a pause, subscribe to the cache and show a toast on the `pause` action. It is a user-land pattern and gives no UX opinion.
+- **GitHub issues about mutations stuck paused:**
+  - #6825: mutations stuck paused after a failed retry (v5.25). A maintainer says he is not happy with how paused mutations resume and wants to rethink it.
+  - #8999: `isPaused` stays true after a resume.
+  - #11642: scoped mutations stay paused while the tab is hidden, even with `always` (v5.103).
+  - #5847: v4 paused mutations not resuming.
+  - PR #11788 is a related fix. I saw these only as search summaries, not opened.
+- **Test I ran on @tanstack/query-core 5.108.7 (Node), offline, with the request failing with `TypeError: Failed to fetch`:**
+  - `online` (default): the mutation stays `pending` with `isPaused=true` and the `mutate` promise does not settle. When the connection returns it runs, fails, and the promise rejects.
+  - `always` and `offlineFirst`: the mutation goes to `error` at once and the promise rejects, so the existing error path shows the message.
+  - **Key finding:** calling `observer.reset()` while a mutation is paused sets the UI back to idle, but the mutation stays in the cache as `pending/paused`. It still ran when the connection returned (ran=1).
+  - **Consequence:** making a paused "Saving…" button or dialog cancellable by resetting it would show "cancelled" while the write still goes through later. I found no public API to cancel a single paused mutation.
+
+#### 2. Other libraries (default behaviour offline)
+- **SWR `useSWRMutation`:** the docs say nothing about offline, pausing or retries. `trigger` simply fails and calls `onError` or throws.
+- **RTK Query:** `setupListeners` uses `online`/`offline` events only for `refetchOnReconnect`. The docs say nothing about pausing or queuing mutations.
+- **Apollo Client:** `RetryLink` ("retry operations that fail due to network errors") is opt-in, imported separately. Offline queues are third-party (apollo-link-offline).
+- **Relay:** not verified. That it has no built-in offline queue comes from my memory only.
+- **Summary:** among the five libraries, TanStack is the only one whose default pauses a write offline. The others fail fast.
+
+#### 3. UX practice
+- **GOV.UK "There is a problem with the service" pattern:**
+  - one generic page for all unexpected problems;
+  - "try again later";
+  - no jargon and no red text;
+  - say what happened to the user's answers ("We have not saved your answers…").
+  - It does not ask for the cause to be named. Its open research questions include whether users understand whether the problem affects only them.
+- **Primer Saving pattern:** "If there is an error saving the data, the user's data should be preserved in the form and they should be given feedback about the failure." InlineMessage when there is no redirect; no toast on github.com.
+- **Primer Degraded experiences:** "Never disable an interactive control that is non-functional due to availability issues." "Don't try to conceal or downplay that something is wrong." For a CLI: "If a command fails, immediately return an error message."
+- **web.dev Offline UX guidelines (Kurtuldu and Steiner, 2016):**
+  - tell the user the app state and what they can still do;
+  - queue tasks to sync later, which is aimed at offline-capable apps;
+  - "The word 'offline' often isn't clear enough", so use words about the action.
+  - Its example disables Buy while offline.
+- **Material:** M1 "Offline states" marks features that do not work offline with a "cloud off" icon and the label "No internet". The M2 page did not render. Snackbar for offline status appears in Android docs (search summary only).
+- **NN/g:** I found only general advice in search summaries ("save state", "show clear indicators of sync status", detect going offline and notify). No NN/g article on writes that fail offline turned up.
+- **Real products:**
+  - Gmail Offline (opt-in, Chrome only) puts mail in an Outbox and sends it on reconnect (Google support page).
+  - Linear queues writes in IndexedDB and syncs them later. This is from third-party analyses, not Linear's own docs.
+  - GitHub and Jira behaviour: not found.
+
+#### 4. Cancellable vs fail fast, specific vs generic message
+- **Fail fast:** supported by Primer's CLI rule ("immediately return an error"), the defaults of SWR, RTK Query and Apollo, and TanStack's `always` mode.
+- **Queue:** supported by web.dev, Gmail Offline and Linear. All of these are offline-capable apps that show queue or sync status.
+- **Cancelling:** I found no source that recommends a cancellable pending write. My test shows that cancelling a paused TanStack mutation in the UI does not cancel the write.
+- **Specific vs generic message:**
+  - WCAG 3.3.1 defines an "input error" as "information provided by the user that is not accepted". A network failure is arguably outside it; the Understanding page neither includes nor excludes it.
+  - GOV.UK uses one generic message.
+  - Material ("No internet") and web.dev favour naming the connectivity state, in words about the action.
+  - **This is a disagreement.** No source contradicts a specific message when the cause is known for certain (a browser `offline` event). With lie-fi the cause is not known.
+
+#### Disagreements
+- Queue vs fail: they split along offline-capable vs not offline-capable.
+- Generic (GOV.UK) vs specific (Material, web.dev) message.
+- Disable controls while offline (web.dev example) vs never disable (Primer).
+
+#### Seen only as search summaries
+NN/g snippets, TanStack issues #8999, #11642, #5847 and PR #11788, Android snackbar docs, Linear's sync engine, and Gmail details beyond the support-page summary.
+
+#### Not reached
+Carbon, Polaris, Atlassian and Fluent guidance on offline; Baymard; actual GitHub and Jira behaviour (no hands-on test); Relay docs; the M2 Material page; studies with data.
+
