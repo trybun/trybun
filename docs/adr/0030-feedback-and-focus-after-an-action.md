@@ -87,9 +87,9 @@ Option 1, chosen by the maintainer. The map of user situations in the [change sp
 
 ## Amendment 1 – dialogs that send a change (S1-22 PR 2)
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-17
-- Deciders: the maintainer, who accepted questions 21–28 of the [specification of the map](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) on 2026-12-17, on the research of its [note, §13–§14](../../.ai/specs/research/2026-12-16-user-situation-map-round-1.md)
+- Deciders: the maintainer, who accepted questions 21–28 of the [specification of the map](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) on 2026-12-17, on the research of its [note, §13–§14](../../.ai/specs/research/2026-12-16-user-situation-map-round-1.md), and accepted this amendment after the QA of #785 on 2026-12-17
 
 **Decision.**
 

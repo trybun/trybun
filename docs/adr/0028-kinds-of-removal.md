@@ -79,9 +79,9 @@ Option 1, chosen by the maintainer:
 
 ## Amendment 1 – the style of the opener (S1-22 PR 2)
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-17
-- Deciders: the maintainer, who accepted question 23 of the [specification of the map](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) on 2026-12-17, on the research of its [note, §13](../../.ai/specs/research/2026-12-16-user-situation-map-round-1.md)
+- Deciders: the maintainer, who accepted question 23 of the [specification of the map](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) on 2026-12-17, on the research of its [note, §13](../../.ai/specs/research/2026-12-16-user-situation-map-round-1.md), and accepted this amendment after the QA of #785 on 2026-12-17
 
 **Correction.** The table gave B2–B4 a destructive opener, read as the filled red `destructive` of `Button`. No design system checked fills a repeated row action with red:
 
