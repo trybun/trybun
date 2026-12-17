@@ -15,7 +15,7 @@ Organizacja to firma klienta: jej domeny e-mail, projekty, do których ma dostę
 
 ## Domeny e-mail
 
-W sekcji **Domeny e-mail** wpisz domenę i wybierz **Dodaj domenę** albo wybierz **Usuń** obok domeny.
+W sekcji **Domeny e-mail** wpisz domenę i wybierz **Dodaj domenę** albo wybierz **Usuń** obok domeny. Po dodaniu domeny pole czeka na kolejną. Po usunięciu domeny komunikat oferuje **Cofnij**, które dodaje ją z powrotem, dopóki go nie zamkniesz, nie pojawi się kolejny komunikat albo nie wprowadzisz kolejnej zmiany. Organizacja może mieć najwyżej 50 domen.
 
 Domeny wskazują, które adresy e-mail należą do firmy. Domena pasuje dokładnie – `firma.pl` nie obejmuje `oddzial.firma.pl`; subdomenę dodaj jako osobną domenę. Domena należy tylko do jednej organizacji, także gdy ta organizacja jest zarchiwizowana. Nie można dodać publicznych domen poczty, takich jak `gmail.com`, bo ich użytkownicy nie są jedną firmą.
 
@@ -30,12 +30,12 @@ W sekcji **Projekty** dodaj projekty, do których organizacja ma dostęp, albo j
 1. W sekcji **Członkowie** wpisz adres e-mail istniejącego użytkownika końcowego i wybierz **Dodaj członka**.
 2. Jeśli osoba należy już do innej organizacji, Trybun najpierw pyta: użytkownik końcowy należy tylko do jednej organizacji, a przeniesienie zmienia, które zgłoszenia widzi. Potwierdź, aby ją przenieść.
 
-Członkowie zespołu nigdy nie należą do organizacji. Aby usunąć członka, wybierz **Usuń** obok niego; komunikat oferuje **Cofnij**, dopóki go nie zamkniesz albo nie pojawi się kolejny komunikat. Usunięcie z organizacji zachowuje konto osoby i projekty, do których dodano ją osobiście.
+Członkowie zespołu nigdy nie należą do organizacji. Aby usunąć członka, wybierz **Usuń** obok niego; komunikat oferuje **Cofnij**, dopóki go nie zamkniesz, nie pojawi się kolejny komunikat albo nie wprowadzisz kolejnej zmiany. Usunięcie z organizacji zachowuje konto osoby i projekty, do których dodano ją osobiście.
 
 ## Zarchiwizuj, przywróć i usuń
 
 Otwórz organizację:
 
 - **Zarchiwizuj organizację** w **Strefie niebezpiecznej** sprawia, że jest tylko do odczytu, dopóki jej nie przywrócisz: nie można zmienić jej nazwy, domen, projektów ani członków. Jej domeny pozostają zarezerwowane.
-- **Przywróć organizację z archiwum** w banerze zarchiwizowanej organizacji przywraca ją. Po zarchiwizowaniu komunikat także oferuje **Cofnij**, dopóki go nie zamkniesz albo nie pojawi się kolejny komunikat.
+- **Przywróć organizację z archiwum** w banerze zarchiwizowanej organizacji przywraca ją. Po zarchiwizowaniu komunikat także oferuje **Cofnij**, dopóki go nie zamkniesz, nie pojawi się kolejny komunikat albo nie wprowadzisz kolejnej zmiany.
 - **Usuń organizację** w **Strefie niebezpiecznej** usuwa ją razem z domenami, dostępem do projektów i członkostwami; członkowie zachowują konta. Tego nie można cofnąć. Organizacji ze zgłoszeniami nie można usunąć – zamiast tego ją zarchiwizuj.

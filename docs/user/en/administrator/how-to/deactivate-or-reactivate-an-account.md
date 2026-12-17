@@ -20,7 +20,7 @@ Open the actions of a deactivated account and select **Reactivate**. The person 
 
 ## Grant or revoke the Administrator role
 
-Open the actions of a team member's account and select **Grant Administrator role** or **Revoke Administrator role** (confirm with **Revoke role**). Only team members can be Administrators.
+Open the actions of a team member's account and select **Grant Administrator role** or **Revoke Administrator role**. The change takes effect at once. After revoking the role, a message offers **Undo**, which grants it again, until you close it, another message appears or you make another change. Only team members can be Administrators.
 
 ## What you cannot do
 
