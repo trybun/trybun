@@ -885,7 +885,7 @@
       "reactivated": "{name} is reactivated.",
       "adminGranted": "{name} is an Administrator now.",
       "adminRevoked": "{name} is no longer an Administrator.",
-      "adminRestored": "Administrator role of {name} restored"
+      "adminRestored": "Administrator role of {name} restored."
     },
     "settings": {
       "title": "Account settings",

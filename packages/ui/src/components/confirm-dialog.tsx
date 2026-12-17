@@ -56,19 +56,21 @@ function ConfirmDialog({
    */
   finalFocus?: RefObject<HTMLElement | null>;
   /**
-   * Where the focus goes when the dialog closes after its confirmation, when the outcome lives in
-   * another control than the opener – e.g. the field of an inline add form that goes on (§18
-   * situation map, the focus table). Cancel and Escape still return to the opener. The dialog
-   * sets it as it closes, as Base UI moves the focus after a caller's own `focus()` would run.
+   * Where the focus goes when the dialog closes after its confirmed change succeeded, when the
+   * outcome lives in another control than the opener – e.g. the field of an inline add form that
+   * goes on (§18 situation map, the focus table). The caller says the success by calling the
+   * `succeeded` that `onConfirm` receives, before it closes the dialog; Cancel, Escape and a
+   * failure still return to the opener. The dialog sets it as it closes, as Base UI moves the
+   * focus after a caller's own `focus()` would run.
    */
   successFocus?: RefObject<HTMLElement | null>;
-  onConfirm: () => void;
+  onConfirm: (succeeded: () => void) => void;
   onClose: () => void;
 }) {
   const openerFocus = useOpenerFocus();
-  const isConfirmed = useRef(false);
+  const hasSucceeded = useRef(false);
   const returnFocus = () => {
-    const success = isConfirmed.current ? successFocus?.current : null;
+    const success = hasSucceeded.current ? successFocus?.current : null;
     if (success !== null && success !== undefined && success.isConnected) {
       return success;
     }
@@ -100,10 +102,11 @@ function ConfirmDialog({
             variant={isDestructive ? 'destructive' : 'default'}
             disabled={isConfirmDisabled}
             {...confirmPending}
-            onClick={() => {
-              isConfirmed.current = true;
-              onConfirm();
-            }}
+            onClick={() =>
+              onConfirm(() => {
+                hasSucceeded.current = true;
+              })
+            }
           >
             {confirmLabel}
           </Button>

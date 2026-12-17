@@ -3,6 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Ticket } from '@trybun/contracts/tickets';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
+import { clearShownUndoToast, setShownUndoToast } from '@trybun/ui/lib/undo-toast-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
@@ -26,15 +27,6 @@ vi.mock('@trybun/ui/components/toast', () => ({
   undoToast: (options: { title: string; onUndo: () => void }) => {
     toastAdd({ ...options, type: 'success' });
   },
-}));
-// The undo toast on the screen, as the toaster records it; the query client ends it (ADR 0030).
-const undoState = vi.hoisted(() => ({
-  shown: undefined as string | undefined,
-  closed: vi.fn<(id: string) => void>(),
-}));
-vi.mock('@trybun/ui/lib/undo-toast-state', () => ({
-  shownUndoToastId: () => undoState.shown,
-  closeUndoToastIfShown: undoState.closed,
 }));
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation.js', () => ({
@@ -104,8 +96,6 @@ afterEach(() => {
   cleanup();
   fake.reset();
   toastAdd.mockClear();
-  undoState.shown = undefined;
-  undoState.closed.mockClear();
   push.mockClear();
   viewport.isTablet = true;
 });
@@ -203,21 +193,22 @@ describe('type and priority', () => {
       return { data: ticketResponse({ ...body, version }) };
     });
     renderView();
-    undoState.shown = 'undo-of-an-earlier-change';
+    // The undo toast of an earlier change, as the toaster records it (`undo-toast-state`).
+    const closeEarlier = vi.fn(() => clearShownUndoToast('undo-of-an-earlier-change'));
+    setShownUndoToast('undo-of-an-earlier-change', closeEarlier);
 
     await user.click(await screen.findByRole('combobox', { name: 'Type' }));
     await user.click(await screen.findByRole('option', { name: 'Bug' }));
-    await waitFor(() =>
-      expect(undoState.closed).toHaveBeenCalledExactlyOnceWith('undo-of-an-earlier-change'),
-    );
+    await waitFor(() => expect(closeEarlier).toHaveBeenCalledOnce());
     expect(toastAdd).not.toHaveBeenCalled();
 
-    undoState.shown = 'undo-of-the-type';
+    const closeOfType = vi.fn(() => clearShownUndoToast('undo-of-the-type'));
+    setShownUndoToast('undo-of-the-type', closeOfType);
     await user.click(await screen.findByRole('combobox', { name: 'Priority' }));
     await user.click(await screen.findByRole('option', { name: 'Critical' }));
     await waitFor(() => expect(lastToast()?.title).toBe('Priority changed to Critical'));
-    expect(undoState.closed).toHaveBeenLastCalledWith('undo-of-the-type');
-    expect(undoState.closed.mock.invocationCallOrder[1]).toBeLessThan(
+    expect(closeOfType).toHaveBeenCalledOnce();
+    expect(closeOfType.mock.invocationCallOrder[0]).toBeLessThan(
       toastAdd.mock.invocationCallOrder[0]!,
     );
   });

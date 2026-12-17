@@ -17,10 +17,10 @@ import {
   SelectValue,
 } from '@trybun/ui/components/select';
 import { announceChange, toast } from '@trybun/ui/components/toast';
-import { moveFocusTo } from '@trybun/ui/lib/move-focus';
+import { useFocusWhenShown } from '@trybun/ui/hooks/use-focus-when-shown';
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
@@ -58,23 +58,17 @@ export function OrganizationProjects({ organization }: { organization: Organizat
   // After an addition the focus goes where the person continues: the picker, or the text that
   // stands in for it once every project is added or the limit is reached (open question 3 and the
   // focus edge cases of an inline add of the situation map).
-  const [shouldFocusPicker, setShouldFocusPicker] = useState(false);
+  const focusAfterAdd = useFocusWhenShown();
 
   const projectIds = organization.projects.map((project) => project.id);
   const activeItems = activeProjects.data?.pages.flatMap((page) => page.items) ?? [];
   const candidates = activeItems.filter((project) => !projectIds.includes(project.id));
   // The picker, or the text that stands in for it: what the last page leaves the focus on.
   const picker = useRef<HTMLElement>(null);
-  const setPicker = useCallback(
-    (element: HTMLElement | null) => {
-      picker.current = element;
-      if (element !== null && shouldFocusPicker) {
-        moveFocusTo(element);
-        setShouldFocusPicker(false);
-      }
-    },
-    [shouldFocusPicker],
-  );
+  const setPicker = (element: HTMLElement | null) => {
+    picker.current = element;
+    focusAfterAdd.target(element);
+  };
   const isAtLimit = projectIds.length >= ORGANIZATION_MAX_PROJECTS;
   const chosen = candidates.find((project) => project.id === projectId);
 
@@ -212,7 +206,7 @@ export function OrganizationProjects({ organization }: { organization: Organizat
                             {
                               onSuccess: () => {
                                 setProjectId(null);
-                                setShouldFocusPicker(true);
+                                focusAfterAdd.request();
                               },
                               onError: (error) => addError.show(errorMessage(error)),
                             },

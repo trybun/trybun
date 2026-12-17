@@ -885,7 +885,7 @@
       "reactivated": "Konto {name} jest znowu aktywne.",
       "adminGranted": "{name} jest teraz Administratorem.",
       "adminRevoked": "{name} nie jest już Administratorem.",
-      "adminRestored": "Przywrócono rolę Administratora: {name}"
+      "adminRestored": "Przywrócono rolę Administratora: {name}."
     },
     "settings": {
       "title": "Ustawienia konta",

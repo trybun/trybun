@@ -207,7 +207,8 @@ function errorContent(children: React.ReactNode, errors: FieldErrorProps['errors
     return uniqueErrors[0]?.message;
   }
   return (
-    <ul className="ml-4 flex list-disc flex-col gap-1">
+    // The error icon of the line stands before them, so the list has no markers of its own.
+    <ul className="flex flex-col gap-1">
       {uniqueErrors.map((error, index) => error?.message && <li key={index}>{error.message}</li>)}
     </ul>
   );

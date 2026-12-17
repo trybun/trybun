@@ -1,5 +1,5 @@
 import { MutationCache, QueryClient, type QueryClientConfig } from '@tanstack/react-query';
-import { closeUndoToastIfShown, shownUndoToastId } from '@trybun/ui/lib/undo-toast-state';
+import { startChange, succeedChange } from '@trybun/ui/lib/undo-toast-state';
 import { BROWSER_QUERY_CLIENT_CONFIG } from './query-client-config.js';
 
 /**
@@ -17,27 +17,27 @@ declare module '@tanstack/react-query' {
   }
 }
 
-/** The undo toast that showed when a person's change started, by the mutation of that change. */
-const undoAtStart = new WeakMap<object, string>();
+/** The number of a person's change, in the order the changes started, by its mutation. */
+const changeNumbers = new WeakMap<object, number>();
 
 /**
  * The mutation cache of the browser: the one place that ends a stale Undo (ADR 0030). When a
- * person's change succeeds, it ends the Undo that showed when the change started – never one a
- * later change has shown since. TanStack Query runs these callbacks before those of the mutation
- * and of `mutate()`, so a removal with Undo adds its own toast after this.
+ * person's change succeeds, it ends the Undo of every change that started before it – also of one
+ * still running when it started – never the Undo of a change that started after it
+ * (`undo-toast-state`). TanStack Query runs these callbacks before those of the mutation and of
+ * `mutate()`, so a removal with Undo adds its own toast after this.
  */
 function createMutationCache(): MutationCache {
   return new MutationCache({
     onMutate: (_variables, mutation) => {
-      const shown = shownUndoToastId();
-      if (mutation.meta?.personChange === true && shown !== undefined) {
-        undoAtStart.set(mutation, shown);
+      if (mutation.meta?.personChange === true) {
+        changeNumbers.set(mutation, startChange());
       }
     },
     onSuccess: (_data, _variables, _onMutateResult, mutation) => {
-      const shown = undoAtStart.get(mutation);
-      if (shown !== undefined) {
-        closeUndoToastIfShown(shown);
+      const change = changeNumbers.get(mutation);
+      if (change !== undefined) {
+        succeedChange(change);
       }
     },
   });

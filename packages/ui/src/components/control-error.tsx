@@ -2,7 +2,7 @@
 
 import { ErrorLineContent, errorLineClass } from '@trybun/ui/components/error-line';
 import { announce } from '@trybun/ui/lib/announce';
-import { useCallback, useEffect, useId, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 
 /** What `ControlError` shows: the message of the last failure, or nothing. */
 interface ControlErrorState {
@@ -25,12 +25,12 @@ function useControlError() {
   const [message, setMessage] = useState<string | null>(null);
   const [failure, setFailure] = useState(0);
 
-  const show = useCallback((text: string) => {
+  const show = (text: string) => {
     failures.current += 1;
     setFailure(failures.current);
     setMessage(text);
-  }, []);
-  const clear = useCallback(() => setMessage(null), []);
+  };
+  const clear = () => setMessage(null);
 
   return {
     describedBy: message === null ? undefined : id,

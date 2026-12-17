@@ -42,11 +42,22 @@ const PAGE_NAVIGATIONS = [
  * a stale Undo only for one (ADR 0030), so a forgotten mark would leave an Undo that reverses an
  * older state.
  */
-const MUTATION_WITHOUT_META = {
-  selector: "CallExpression[callee.name='useMutation']:not(:has(Property[key.name='meta']))",
-  message:
-    'Declare meta: { personChange } on every useMutation: the query client ends a stale Undo for a change of the person (§18.5, ADR 0030).',
-};
+const MUTATION_META_MESSAGE =
+  'Declare meta: { personChange } in the options of every useMutation: the query client ends a stale Undo for a change of the person (§18.5, ADR 0030).';
+const MUTATION_WITHOUT_META = [
+  // Options whose own properties have no `meta` – a `meta` deeper inside, e.g. of a query that
+  // `onSuccess` invalidates, does not count.
+  {
+    selector:
+      "CallExpression[callee.name='useMutation'] > ObjectExpression.arguments:not(:has(> Property[key.name='meta']))",
+    message: MUTATION_META_MESSAGE,
+  },
+  // Options that are not written in place cannot be checked.
+  {
+    selector: "CallExpression[callee.name='useMutation'][arguments.0.type!='ObjectExpression']",
+    message: MUTATION_META_MESSAGE,
+  },
+];
 
 /**
  * @param {{ allowedPackages: string[], root: string }} options `root` is the application folder
@@ -154,7 +165,7 @@ export function nextjs({ allowedPackages, root }) {
           ...JSX_TEXT_LITERALS,
           NO_AS_CHILD,
           ...PAGE_NAVIGATIONS,
-          MUTATION_WITHOUT_META,
+          ...MUTATION_WITHOUT_META,
         ],
       },
     },

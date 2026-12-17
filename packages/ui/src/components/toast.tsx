@@ -143,14 +143,18 @@ interface UndoToastOptions {
  * toaster, so every Undo says the same.
  */
 function undoToast({ title, description, onUndo }: UndoToastOptions): string {
-  return toast.add({
+  const id: string = toast.add({
     title,
     description,
     type: 'success',
     timeout: 0,
     data: { undo: true } satisfies UndoToastData,
     actionProps: { onClick: onUndo },
+    // Close, Escape, a swipe and Undo close it through Base UI, not through `toast.close`: the
+    // shown Undo is forgotten here as well.
+    onClose: (): void => clearShownUndoToast(id),
   });
+  return id;
 }
 
 /**

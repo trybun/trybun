@@ -181,7 +181,13 @@ export const FocusAfterClosing: Story = {
 };
 
 /** An inline add form whose addition asks for a confirmation, as a move of a member does. */
-function AddWithConfirmation({ args }: { args: Story['args'] }) {
+function AddWithConfirmation({
+  args,
+  shouldFail = false,
+}: {
+  args: Story['args'];
+  shouldFail?: boolean;
+}) {
   const field = useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   return (
@@ -197,7 +203,15 @@ function AddWithConfirmation({ args }: { args: Story['args'] }) {
           confirmLabel="Move"
           cancelLabel="Cancel"
           successFocus={field}
-          onConfirm={() => setIsOpen(false)}
+          onConfirm={(succeeded) => {
+            if (shouldFail) {
+              // A failed change: the caller closes the dialog without `succeeded`.
+              setIsOpen(false);
+              return;
+            }
+            succeeded();
+            setIsOpen(false);
+          }}
           onClose={() => setIsOpen(false)}
         />
       )}
@@ -217,6 +231,18 @@ export const FocusAfterConfirming: Story = {
     await waitFor(() =>
       expect(canvas.getByRole('textbox', { name: 'E-mail address' })).toHaveFocus(),
     );
+  },
+};
+
+// A failed change returns the focus to the opener, never to the place of a success.
+export const FailedWithSuccessFocus: Story = {
+  render: (args) => <AddWithConfirmation args={args} shouldFail />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Add member' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Add member' })).toHaveFocus());
   },
 };
 

@@ -14,10 +14,10 @@ import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
 import { Text } from '@trybun/ui/components/text';
 import { announceChange, toast, undoToast } from '@trybun/ui/components/toast';
-import { moveFocusTo } from '@trybun/ui/lib/move-focus';
+import { useFocusWhenShown } from '@trybun/ui/hooks/use-focus-when-shown';
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
@@ -57,16 +57,7 @@ export function OrganizationDomains({ organization }: { organization: Organizati
   const isAtLimit = organization.domains.length >= ORGANIZATION_MAX_DOMAINS;
   // The addition that reached the limit hands the focus to the text that replaces the form, when
   // it appears – once the page has read the organization again.
-  const [shouldFocusLimitText, setShouldFocusLimitText] = useState(false);
-  const limitText = useCallback(
-    (element: HTMLParagraphElement | null) => {
-      if (element !== null && shouldFocusLimitText) {
-        moveFocusTo(element);
-        setShouldFocusLimitText(false);
-      }
-    },
-    [shouldFocusLimitText],
-  );
+  const { request: focusLimitText, target: limitText } = useFocusWhenShown<HTMLParagraphElement>();
 
   const submit = form.handleSubmit(async ({ domain }) => {
     try {
@@ -76,7 +67,7 @@ export function OrganizationDomains({ organization }: { organization: Organizati
       });
       announceChange(t('added', { domain }));
       if (organization.domains.length + 1 >= ORGANIZATION_MAX_DOMAINS) {
-        setShouldFocusLimitText(true);
+        focusLimitText();
       } else {
         // The person goes on adding (open question 3 of the situation map). Before `reset`, which
         // drops the references of the fields that `setFocus` uses (React Hook Form).
@@ -149,9 +140,9 @@ export function OrganizationDomains({ organization }: { organization: Organizati
         </RowList>
       )}
       {canUpdate && isAtLimit && (
-        <Text ref={limitText} className="text-muted-foreground">
+        <EmptyText ref={limitText}>
           {t('limitReached', { max: ORGANIZATION_MAX_DOMAINS })}
-        </Text>
+        </EmptyText>
       )}
       {canUpdate && !isAtLimit && (
         <form

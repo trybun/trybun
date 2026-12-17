@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from './dialog.js';
-import { closeUndoToastIfShown, shownUndoToastId } from '../lib/undo-toast-state.js';
+import { startChange, succeedChange } from '../lib/undo-toast-state.js';
 import { announceChange, createToastManager, toast, Toaster, undoToast } from './toast.js';
 
 const TYPES = [
@@ -283,12 +283,9 @@ function UndoToastDemo() {
         <Button
           variant="outline"
           onClick={() => {
-            // As the query client of the app does for a person's change (ADR 0030): it ends the
-            // Undo that showed when the change started.
-            const undoAtStart = shownUndoToastId();
-            if (undoAtStart !== undefined) {
-              closeUndoToastIfShown(undoAtStart);
-            }
+            // As the query client of the app does for a person's change (ADR 0030): its success
+            // ends the Undo of a change that started before it.
+            succeedChange(startChange());
             announceChange('Project unarchived');
           }}
         >
@@ -297,12 +294,11 @@ function UndoToastDemo() {
         <Button
           variant="outline"
           onClick={() => {
-            // A change that started before a newer Undo and succeeds after it.
-            const undoAtStart = shownUndoToastId();
+            // A change that started before another one, whose Undo shows first.
+            const earlier = startChange();
+            succeedChange(startChange());
             undoToast({ title: 'Domain removed', onUndo: () => setUndone((n) => n + 1) });
-            if (undoAtStart !== undefined) {
-              closeUndoToastIfShown(undoAtStart);
-            }
+            succeedChange(earlier);
           }}
         >
           Remove domain during a change
@@ -416,7 +412,7 @@ export const UndoEndedByALaterChange: Story = {
   },
 };
 
-// A change that started before a newer Undo appeared never ends that newer Undo (ADR 0030).
+// A change that started before the change of a newer Undo never ends that Undo (ADR 0030).
 export const NewerUndoKeptByAnEarlierChange: Story = {
   render: () => <UndoToastDemo />,
   play: async ({ canvas, userEvent }) => {

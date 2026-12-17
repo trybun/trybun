@@ -258,7 +258,7 @@ describe('AccountActions', () => {
     await waitFor(() =>
       expect(fake.callsTo('PUT /api/v1/users/{userId}/administrator-role')).toHaveLength(1),
     );
-    await waitFor(() => expect(announced()).toBe('Administrator role of Anna restored'));
+    await waitFor(() => expect(announced()).toBe('Administrator role of Anna restored.'));
   });
 
   it('cancels a confirmation without a request', async () => {

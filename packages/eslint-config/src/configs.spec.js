@@ -873,6 +873,22 @@ describe('lint rules', () => {
       'no-restricted-syntax',
     ],
     [
+      'a mutation whose only meta is deeper than its options (ADR 0030)',
+      web,
+      'web',
+      'src/features/projects/mutations.ts',
+      "import { useMutation } from '@tanstack/react-query';\nexport const useSave = () =>\n  useMutation({ mutationFn: () => Promise.resolve({ meta: 1 }) });\n",
+      'no-restricted-syntax',
+    ],
+    [
+      'a mutation with options not written in place (ADR 0030)',
+      web,
+      'web',
+      'src/features/projects/mutations.ts',
+      "import { useMutation } from '@tanstack/react-query';\nconst options = { meta: { personChange: true }, mutationFn: () => Promise.resolve(1) };\nexport const useSave = () => useMutation(options);\n",
+      'no-restricted-syntax',
+    ],
+    [
       'a string literal in JSX next to the navigation rule of the web app (#730)',
       web,
       'web',

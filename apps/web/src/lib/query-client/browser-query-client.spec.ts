@@ -7,19 +7,30 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBrowserQueryClient } from './browser-query-client.js';
 
-/** An undo toast on the screen; closing it is recorded. */
+/** An undo toast on the screen, as the toaster records it; closing it is recorded. */
 function showUndo(id: string) {
   const close = vi.fn(() => clearShownUndoToast(id));
   setShownUndoToast(id, close);
   return close;
 }
 
-/** A mutation of the query client of the browser, with its mark and its outcome. */
-function mutation(personChange: boolean, outcome: Promise<unknown> = Promise.resolve('saved')) {
-  return new MutationObserver(createBrowserQueryClient(), {
+/** A change sent through the query client of the browser, answered when `answer` is called. */
+function change(personChange: boolean, client = createBrowserQueryClient()) {
+  const outcome = Promise.withResolvers<unknown>();
+  const sent = new MutationObserver(client, {
     meta: { personChange },
-    mutationFn: () => outcome,
-  });
+    mutationFn: () => outcome.promise,
+  }).mutate();
+  return {
+    succeed: async () => {
+      outcome.resolve('saved');
+      await sent;
+    },
+    fail: async () => {
+      outcome.reject(new Error('refused'));
+      await expect(sent).rejects.toThrow('refused');
+    },
+  };
 }
 
 afterEach(() => {
@@ -30,12 +41,12 @@ afterEach(() => {
 });
 
 // ADR 0030: one place ends a stale Undo – a later change of the person ends the Undo of an earlier
-// one, as the next toast does (ADR 0025).
+// one, as the next toast does (ADR 0025). "Earlier" is the order in which the changes started.
 describe('the query client of the browser', () => {
-  it('ends the Undo that showed when a change of the person started, when it succeeds', async () => {
+  it('ends the Undo of an earlier change when a change of the person succeeds', async () => {
     const close = showUndo('undo-1');
 
-    await mutation(true).mutate();
+    await change(true).succeed();
 
     expect(close).toHaveBeenCalledOnce();
     expect(shownUndoToastId()).toBeUndefined();
@@ -44,7 +55,7 @@ describe('the query client of the browser', () => {
   it('leaves the Undo after a write in the background or of composing', async () => {
     const close = showUndo('undo-1');
 
-    await mutation(false).mutate();
+    await change(false).succeed();
 
     expect(close).not.toHaveBeenCalled();
     expect(shownUndoToastId()).toBe('undo-1');
@@ -53,30 +64,41 @@ describe('the query client of the browser', () => {
   it('leaves the Undo after a change that failed', async () => {
     const close = showUndo('undo-1');
 
-    await expect(mutation(true, Promise.reject(new Error('refused'))).mutate()).rejects.toThrow(
-      'refused',
-    );
+    await change(true).fail();
 
     expect(close).not.toHaveBeenCalled();
   });
 
-  // A change that started before a newer Undo appeared never ends that newer Undo.
-  it('never ends an Undo shown after the change started', async () => {
-    const earlier = showUndo('undo-1');
-    let answer: (value: unknown) => void = () => undefined;
-    const pending = mutation(true, new Promise((resolve) => (answer = resolve))).mutate();
-    const newer = showUndo('undo-2');
+  // A change still running when a later one started shows its Undo after that one started: the
+  // later change's success ends it all the same (review of #781).
+  it('ends the Undo of a change that started before, even if it showed later', async () => {
+    const client = createBrowserQueryClient();
+    const earlier = change(true, client);
+    const later = change(true, client);
 
-    answer('saved');
-    await pending;
+    await earlier.succeed();
+    const close = showUndo('undo-of-the-earlier-change');
+    await later.succeed();
 
-    expect(earlier).not.toHaveBeenCalled();
-    expect(newer).not.toHaveBeenCalled();
-    expect(shownUndoToastId()).toBe('undo-2');
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  // A change that started before a newer Undo's change never ends that newer Undo.
+  it('never ends the Undo of a change that started after it', async () => {
+    const client = createBrowserQueryClient();
+    const earlier = change(true, client);
+    const later = change(true, client);
+
+    await later.succeed();
+    const close = showUndo('undo-of-the-later-change');
+    await earlier.succeed();
+
+    expect(close).not.toHaveBeenCalled();
+    expect(shownUndoToastId()).toBe('undo-of-the-later-change');
   });
 
   it('does nothing when no Undo showed', async () => {
-    await mutation(true).mutate();
+    await change(true).succeed();
 
     expect(shownUndoToastId()).toBeUndefined();
   });

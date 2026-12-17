@@ -243,9 +243,9 @@ export function OrganizationMembers({ organization }: { organization: Organizati
           pendingMessage={t('moving')}
           // The addition goes on in the form (§18 situation map, the focus table).
           successFocus={emailField}
-          onConfirm={() =>
+          onConfirm={(succeeded) =>
             void add(pendingMove, true)
-              .catch(showError)
+              .then(succeeded, showError)
               .finally(() => setPendingMove(null))
           }
           onClose={() => setPendingMove(null)}
