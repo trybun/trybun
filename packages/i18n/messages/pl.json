@@ -289,7 +289,9 @@
       "removing": "Usuwanie…",
       "removeOf": "Usuń: {domain}",
       "added": "Dodano: {domain}",
-      "removed": "Usunięto: {domain}"
+      "removed": "Usunięto: {domain}",
+      "restored": "Przywrócono: {domain}",
+      "limitReached": "Organizacja ma już maksymalną liczbę domen ({max}). Usuń jedną, aby dodać inną."
     },
     "projects": {
       "title": "Projekty",

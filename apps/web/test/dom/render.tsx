@@ -17,12 +17,16 @@ export function renderInApp(
     client = createBrowserQueryClient({ defaultOptions: { queries: { retry: false } } }),
   }: { locale?: Locale; client?: QueryClient } = {},
 ) {
+  const inApp = (shown: ReactElement) => (
+    <TestIntlProvider locale={locale}>
+      <QueryClientProvider client={client}>{shown}</QueryClientProvider>
+    </TestIntlProvider>
+  );
+  const result = render(inApp(element));
   return {
     client,
-    ...render(
-      <TestIntlProvider locale={locale}>
-        <QueryClientProvider client={client}>{element}</QueryClientProvider>
-      </TestIntlProvider>,
-    ),
+    ...result,
+    /** Renders `next` in place of the element, with the same providers – new props of a page. */
+    rerenderInApp: (next: ReactElement) => result.rerender(inApp(next)),
   };
 }
