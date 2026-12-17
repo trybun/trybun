@@ -9,7 +9,15 @@ import { Announcer } from './announcer.js';
 import { Button } from './button.js';
 import { Input } from './input.js';
 
-const VARIANTS = ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'] as const;
+const VARIANTS = [
+  'default',
+  'secondary',
+  'outline',
+  'ghost',
+  'danger',
+  'destructive',
+  'link',
+] as const;
 const SIZES = ['sm', 'default', 'lg'] as const;
 const ICON_SIZES = ['icon-sm', 'icon'] as const;
 

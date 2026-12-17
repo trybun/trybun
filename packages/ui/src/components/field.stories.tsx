@@ -124,8 +124,12 @@ export const FormRefused: Story = {
     </form>
   ),
   play: async ({ canvas }) => {
-    const error = canvas.getByText(/changed by someone else/);
+    const error = canvas
+      .getByText(/changed by someone else/)
+      .closest<HTMLElement>('[data-slot="form-error"]')!;
     await expect(error).toHaveFocus();
+    // The error line of a field and a control, with the icon (§18 situation map, question 25).
+    await expect(error.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     await expect(error).toHaveAttribute('tabindex', '-1');
     await expect(canvas.queryByRole('alert')).not.toBeInTheDocument();
     // The error shows the focus it takes, also where the ring is gone.

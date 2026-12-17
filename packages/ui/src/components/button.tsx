@@ -24,6 +24,11 @@ const buttonVariants = cva(
           'bg-secondary text-secondary-foreground not-aria-disabled:hover:bg-accent aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
         ghost:
           'not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-foreground aria-expanded:bg-accent-active aria-expanded:text-foreground',
+        // The opener of a confirmation in the Danger zone (§18 situation map, question 23; Primer's
+        // danger): red text and border on the neutral background, filled on hover. Its text keeps
+        // 4.5:1 on every surface of both themes, also dimmed – 4.63:1 at the least (light, muted).
+        danger:
+          'border-destructive-border bg-transparent text-destructive-text not-aria-disabled:hover:border-transparent not-aria-disabled:hover:bg-destructive not-aria-disabled:hover:text-destructive-foreground aria-expanded:bg-destructive-subtle',
         destructive:
           'bg-destructive text-destructive-foreground not-aria-disabled:hover:bg-destructive-hover focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         link: 'text-link underline-offset-4 not-aria-disabled:hover:underline',
