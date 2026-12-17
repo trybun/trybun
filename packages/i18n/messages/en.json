@@ -309,7 +309,8 @@
       "added": "{name} added",
       "removed": "{name} removed",
       "loadMore": "Show more projects",
-      "loading": "Loading projects…"
+      "loading": "Loading projects…",
+      "limitReached": "This organization has the maximum number of projects ({max}). Remove one to add another."
     },
     "members": {
       "title": "Members",

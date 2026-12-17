@@ -309,7 +309,8 @@
       "added": "Dodano: {name}",
       "removed": "Usunięto: {name}",
       "loadMore": "Pokaż więcej projektów",
-      "loading": "Wczytywanie projektów…"
+      "loading": "Wczytywanie projektów…",
+      "limitReached": "Organizacja ma już maksymalną liczbę projektów ({max}). Usuń jeden, aby dodać inny."
     },
     "members": {
       "title": "Członkowie",
