@@ -180,6 +180,65 @@ export const FocusAfterClosing: Story = {
   },
 };
 
+/** An inline add form whose addition asks for a confirmation, as a move of a member does. */
+function AddWithConfirmation({ args }: { args: Story['args'] }) {
+  const field = useRef<HTMLInputElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <input ref={field} aria-label="E-mail address" />
+      <button type="button" onClick={() => setIsOpen(true)}>
+        Add member
+      </button>
+      {isOpen && (
+        <ConfirmDialog
+          {...args}
+          title="Move ewa@acme.com to this organization?"
+          confirmLabel="Move"
+          cancelLabel="Cancel"
+          successFocus={field}
+          onConfirm={() => setIsOpen(false)}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+// A confirmation whose outcome lives in another control gives it the focus (§18 situation map,
+// the focus table): the field of an inline add form, which goes on.
+export const FocusAfterConfirming: Story = {
+  render: (args) => <AddWithConfirmation args={args} />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Add member' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(canvas.getByRole('textbox', { name: 'E-mail address' })).toHaveFocus(),
+    );
+  },
+};
+
+// Cancel and Escape still return to the opener.
+export const CancelledWithSuccessFocus: Story = {
+  render: (args) => <AddWithConfirmation args={args} />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Add member' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Add member' })).toHaveFocus());
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Add member' }));
+    await screen.findByRole('dialog');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Add member' })).toHaveFocus());
+  },
+};
+
 // On a phone the answers are touch targets of 44 px and the dialog fits the screen.
 export const Phone: Story = {
   globals: viewport('phone'),

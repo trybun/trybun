@@ -51,13 +51,16 @@ function isOfOtherOrganization(error: unknown): boolean {
  * The members of an organization (§7.3): display name, e-mail address, account state and the date
  * they joined, page by page; with `manage_members` also adding an end user by e-mail address and
  * Remove with Undo instead of a confirmation (Rule 2). A person of another organization is moved
- * only after the confirmation of the move – Undo of a removal never moves anyone. While the browser
- * reads the members, a status says so in their place (§18.5, #428).
+ * only after the confirmation of the move – Undo of a removal never moves anyone. After an
+ * addition, also through that confirmation, the focus stays in the field for the next one (open
+ * question 3 of the situation map). While the browser reads the members, a status says so in their
+ * place (§18.5, #428).
  */
 export function OrganizationMembers({ organization }: { organization: Organization }) {
   const t = useTranslations('organizations.members');
   const personName = usePersonName();
   const list = useRef<HTMLUListElement>(null);
+  const emailField = useRef<HTMLInputElement>(null);
   const format = useFormatter();
   const errorMessage = useErrorMessage();
   const canManage = organization.allowedActions.includes('manage_members');
@@ -79,6 +82,9 @@ export function OrganizationMembers({ organization }: { organization: Organizati
     announceChange(
       isNew ? t('added', { name: nameOf(member) }) : t('alreadyMember', { name: nameOf(member) }),
     );
+    // Before `reset`, which drops the references of the fields that `setFocus` uses (React Hook
+    // Form).
+    form.setFocus('email');
     form.reset();
   };
 
@@ -140,7 +146,16 @@ export function OrganizationMembers({ organization }: { organization: Organizati
             render={({ field, fieldState }) => (
               <Field invalid={fieldState.invalid} className="md:flex-1">
                 <FieldLabel>{t('email')}</FieldLabel>
-                <Input {...field} type="email" autoComplete="off" spellCheck={false} />
+                <Input
+                  {...field}
+                  ref={(element) => {
+                    field.ref(element);
+                    emailField.current = element;
+                  }}
+                  type="email"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
                 <FieldError
                   errors={[fieldState.error && { message: errorMessage(fieldState.error.message) }]}
                 />
@@ -195,7 +210,10 @@ export function OrganizationMembers({ organization }: { organization: Organizati
                     <Button
                       variant="outline"
                       aria-label={t('removeOf', { name: nameOf(member) })}
+                      // Takes no press while another removal runs, but keeps the focus: the next
+                      // row's Remove takes it when a row leaves (§18 situation map, A; question 7).
                       disabled={removeMember.isPending}
+                      focusableWhenDisabled
                       // Pending only in the row of the member who is removed.
                       pending={removeMember.isPending && removeMember.variables === member.user.id}
                       pendingMessage={t('removing')}
@@ -223,6 +241,8 @@ export function OrganizationMembers({ organization }: { organization: Organizati
             addMember.variables.move === true
           }
           pendingMessage={t('moving')}
+          // The addition goes on in the form (§18 situation map, the focus table).
+          successFocus={emailField}
           onConfirm={() =>
             void add(pendingMove, true)
               .catch(showError)

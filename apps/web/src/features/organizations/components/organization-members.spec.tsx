@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Organization, OrganizationMember } from '@trybun/contracts/organizations';
 import { toast, Toaster } from '@trybun/ui/components/toast';
@@ -73,11 +73,14 @@ describe('OrganizationMembers', () => {
     await events.click(removed);
 
     await expectPending(removed, 'Remove', 'Removing…');
+    // The other Remove takes no press, but keeps the focus (§18 situation map, A; question 7).
     const other = screen.getByRole('button', { name: 'Remove Bob' });
-    expect(other.hasAttribute('disabled')).toBe(true);
+    expect(other.getAttribute('aria-disabled')).toBe('true');
+    expect(other.hasAttribute('disabled')).toBe(false);
     expect(other.hasAttribute('data-pending')).toBe(false);
     reply({ data: undefined });
-    await waitFor(() => expect(other.hasAttribute('disabled')).toBe(false));
+    // Base UI keeps `aria-disabled="false"` on a control that can be unavailable.
+    await waitFor(() => expect(other.getAttribute('aria-disabled')).toBe('false'));
   });
 
   it.each([
@@ -156,5 +159,46 @@ describe('OrganizationMembers', () => {
     await waitFor(() => expect(announced()).toBe(message));
     expect(toasts).not.toHaveBeenCalled();
     toasts.mockRestore();
+    // The person goes on adding (open question 3 of the situation map).
+    const field = screen.getByRole('textbox', { name: 'E-mail address' });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect((field as HTMLInputElement).value).toBe('');
+  });
+
+  // A person of another organization is moved after the confirmation, which gives the focus back
+  // to the field of the form, which goes on; Cancel returns to Add member (§18 situation map).
+  it('returns the focus to the field after a confirmed move', async () => {
+    fake.on('GET /api/v1/organizations/{organizationId}/members', {
+      data: { items: [], nextCursor: null },
+    });
+    fake.on('POST /api/v1/organizations/{organizationId}/members', (init) =>
+      (init as { body: { move?: boolean } }).body.move === true
+        ? { status: 200, data: member('0199a3f0-0000-7000-8000-000000000001', 'Ada') }
+        : {
+            status: 409,
+            error: {
+              type: 'about:blank',
+              title: 'Conflict',
+              status: 409,
+              code: 'organization.member_of_other_organization',
+            },
+          },
+    );
+    const events = userEvent.setup();
+    renderAnnouncer();
+    renderInApp(<OrganizationMembers organization={ORGANIZATION} />);
+    const field = await screen.findByRole('textbox', { name: 'E-mail address' });
+
+    await events.type(field, 'ada@acme.com');
+    await events.click(screen.getByRole('button', { name: 'Add member' }));
+    const dialog = await screen.findByRole('dialog');
+    await events.click(
+      within(dialog)
+        .getAllByRole('button')
+        .find((button) => button.textContent !== 'Cancel')!,
+    );
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(field));
   });
 });
