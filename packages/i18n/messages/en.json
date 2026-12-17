@@ -878,15 +878,13 @@
       "deactivateDescription": "The person is signed out on every device at once and cannot sign in again until the account is reactivated. Their pending invitations are revoked. Their access to projects and organizations is kept.",
       "deactivateConfirm": "Deactivate",
       "deactivating": "Deactivating…",
-      "revokeAdminTitle": "Revoke the Administrator role of {name}?",
-      "revokeAdminDescription": "The person can no longer open the Administrator panel or manage every project.",
-      "revokeAdminConfirm": "Revoke role",
       "revokingAdmin": "Revoking the role…",
       "cancel": "Cancel",
       "deactivated": "{name} is deactivated.",
       "reactivated": "{name} is reactivated.",
       "adminGranted": "{name} is an Administrator now.",
-      "adminRevoked": "{name} is no longer an Administrator."
+      "adminRevoked": "{name} is no longer an Administrator.",
+      "adminRestored": "Administrator role of {name} restored"
     },
     "settings": {
       "title": "Account settings",

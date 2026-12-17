@@ -209,7 +209,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
             <RowList className="md:hidden" aria-label={t('title')}>
               {rows.map(({ user, pageAccounts }) => (
                 <ListRow key={user.id}>
-                  <div className="flex items-start gap-3">
+                  <div className="flex flex-wrap items-start gap-3">
                     <RowContent>
                       <RowTitle {...loadMoreItem(user.id)}>{titleOf(user)}</RowTitle>
                       {user.email !== null && (
@@ -218,7 +218,7 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
                       <RowDescription>{t(`kinds.${user.kind}`)}</RowDescription>
                       <AccountBadges user={user} />
                     </RowContent>
-                    <AccountActions user={user} name={nameOf(user)} />
+                    <AccountActions user={user} name={nameOf(user)} errorClassName="basis-full" />
                   </div>
                   <AccountInvitations
                     user={user}
@@ -265,7 +265,11 @@ export function AccountList({ kind, state }: AccountsSearchParams) {
                           </span>
                         </TableCell>
                         <TableCell className="text-right">
-                          <AccountActions user={user} name={nameOf(user)} />
+                          <AccountActions
+                            user={user}
+                            name={nameOf(user)}
+                            errorClassName="mt-1 justify-end text-right whitespace-normal"
+                          />
                         </TableCell>
                       </TableRow>
                       <AccountInvitations

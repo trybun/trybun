@@ -159,14 +159,6 @@ describe('AccountActions', () => {
       message: 'Deactivating…',
       done: 'Anna is deactivated.',
     },
-    {
-      action: 'revoke_admin',
-      item: 'Revoke Administrator role',
-      confirm: 'Revoke role',
-      method: 'DELETE',
-      message: 'Revoking the role…',
-      done: 'Anna is no longer an Administrator.',
-    },
   ] as const)(
     'keeps $confirm with the focus while it is sent, and says so (§18.5)',
     async ({ action, item, confirm, method, message, done }) => {
@@ -205,6 +197,12 @@ describe('AccountActions', () => {
       method: 'PUT',
       message: 'Granting the role…',
     },
+    {
+      action: 'revoke_admin',
+      item: 'Revoke Administrator role',
+      method: 'DELETE',
+      message: 'Revoking the role…',
+    },
   ] as const)(
     'keeps the focus on the menu button while $item is sent, and says so (§18.5)',
     async ({ action, item, method, message }) => {
@@ -231,14 +229,42 @@ describe('AccountActions', () => {
       await events.keyboard('{Enter}');
       expect(screen.queryByRole('menu')).toBeNull();
       answer.resolve({ data: {}, response: new Response(null, { status: 200 }) });
-      await waitFor(() => expect(trigger.hasAttribute('aria-disabled')).toBe(false));
+      // Base UI keeps `aria-disabled="false"` on a control that can be unavailable.
+      await waitFor(() => expect(trigger.getAttribute('aria-disabled')).toBe('false'));
     },
   );
 
-  it('cancels a confirmation without a request', async () => {
+  // B1 of the situation map (ADR 0028): granting the role restores everything, so revoking it
+  // takes effect at once with Undo; the title of the Undo toast says the change.
+  it('revokes the Administrator role at once, with Undo, which restores it', async () => {
+    fake.on('DELETE /api/v1/users/{userId}/administrator-role', { status: 200, data: {} });
+    fake.on('PUT /api/v1/users/{userId}/administrator-role', { status: 200, data: {} });
+    renderAnnouncer();
     const events = await open(['revoke_admin']);
 
     await events.click(await screen.findByRole('menuitem', { name: 'Revoke Administrator role' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() =>
+      expect(toasts).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Anna is no longer an Administrator.',
+          data: { undo: true },
+        }),
+      ),
+    );
+    const undo = toasts.mock.calls[0]![0].actionProps as { onClick: () => void };
+    undo.onClick();
+    await waitFor(() =>
+      expect(fake.callsTo('PUT /api/v1/users/{userId}/administrator-role')).toHaveLength(1),
+    );
+    await waitFor(() => expect(announced()).toBe('Administrator role of Anna restored'));
+  });
+
+  it('cancels a confirmation without a request', async () => {
+    const events = await open(['deactivate']);
+
+    await events.click(await screen.findByRole('menuitem', { name: 'Deactivate' }));
     const dialog = await screen.findByRole('dialog');
     await events.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
@@ -246,7 +272,9 @@ describe('AccountActions', () => {
     expect(fake.calls).toHaveLength(0);
   });
 
-  it('shows the refusal of the API, e.g. the last Administrator', async () => {
+  // A change made at the trigger fails there: the error under it, linked to it, said once; the
+  // focus stays on the trigger, and no toast (ADR 0030).
+  it('shows the refusal of the API at the trigger, e.g. the last Administrator', async () => {
     fake.on('DELETE /api/v1/users/{userId}/administrator-role', {
       status: 409,
       error: {
@@ -256,19 +284,18 @@ describe('AccountActions', () => {
         code: 'user.last_administrator',
       },
     });
+    renderAnnouncer();
     const events = await open(['revoke_admin']);
+    const trigger = screen.getByRole('button', { name: 'Actions for Anna' });
 
     await events.click(await screen.findByRole('menuitem', { name: 'Revoke Administrator role' }));
-    const dialog = await screen.findByRole('dialog');
-    await events.click(
-      within(dialog)
-        .getAllByRole('button')
-        .find((b) => /Revoke/.test(b.textContent))!,
-    );
 
-    await waitFor(() =>
-      expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })),
-    );
+    await waitFor(() => expect(trigger.getAttribute('aria-describedby')).not.toBeNull());
+    const error = document.getElementById(trigger.getAttribute('aria-describedby')!)!;
+    expect(error.textContent).not.toBe('');
+    expect(announced()).toBe(error.textContent);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    expect(toasts).not.toHaveBeenCalled();
   });
 });
 
