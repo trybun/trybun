@@ -3,7 +3,9 @@
 import type { ConfirmDialog as ConfirmDialogType } from '@trybun/ui/components/confirm-dialog';
 import { type ComponentProps, lazy, Suspense, useState } from 'react';
 
+import { useHeldRefresh } from '../../../lib/confirmation/use-held-refresh.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
+import { isNoLongerPossible } from '../../../lib/errors/no-longer-possible.js';
 
 // A confirmation opens only on request, so the dialog code loads then (§18.5).
 const ConfirmDialog = lazy(() =>
@@ -19,15 +21,17 @@ type DialogProps = ComponentProps<typeof ConfirmDialogType>;
  * B2–B4). `onConfirm` makes the change; until it settles the dialog is pending and cannot be
  * closed. When it is done the dialog closes through `onClose`, with the focus on `successFocus`
  * where one is given; when it is refused the dialog stays open and shows why inside (C10) – after a
- * refusal that `isFinalError` names (the change can no longer be made) with only Close, and after
- * one that `isSaidError` names (said elsewhere already) without a message. A confirmation whose
+ * refusal no retry can overcome (`isNoLongerPossible`: the thing is gone, decided or archived
+ * meanwhile, question 26) with only Close, and after one that `isSaidError` names (said elsewhere
+ * already) without a message. While it is open, a mutation does not read the page again after such
+ * a refusal (`refreshUnlessConfirming`), which would take the dialog away with its row; the dialog
+ * reads the page again when it closes. A confirmation whose
  * change leaves the page (`leavesPage`) stays pending until the page has left (§18.5). A
  * confirmation that sends nothing – discarding typed text – gives no `pendingMessage`; its
  * `onConfirm` closes it, and `onClose` stays what it is: closing without the change.
  */
 export function LazyConfirmDialog({
   onConfirm,
-  isFinalError,
   isSaidError,
   leavesPage = false,
   pendingMessage,
@@ -39,12 +43,12 @@ export function LazyConfirmDialog({
 > & {
   pendingMessage?: string;
   onConfirm: () => unknown;
-  isFinalError?: (error: unknown) => boolean;
   isSaidError?: (error: unknown) => boolean;
   leavesPage?: boolean;
   onClose: () => void;
 }) {
   const errorMessage = useErrorMessage();
+  const released = useHeldRefresh();
   const [isPending, setIsPending] = useState(false);
   // Cleared before every try, so the same refusal again shows the message anew and focuses it.
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
@@ -71,15 +75,20 @@ export function LazyConfirmDialog({
     onClose();
   };
   const pending = pendingMessage === undefined ? {} : { isPending, pendingMessage };
+  const isFinal = failure !== null && isNoLongerPossible(failure.error);
+  const close = () => {
+    released(failure?.error);
+    onClose();
+  };
   return (
     <Suspense>
       <ConfirmDialog
         {...props}
         {...pending}
         error={failure === null ? undefined : errorMessage(failure.error)}
-        canRetry={failure === null || isFinalError?.(failure.error) !== true}
+        canRetry={!isFinal}
         onConfirm={(succeeded) => void confirm(succeeded)}
-        onClose={onClose}
+        onClose={close}
       />
     </Suspense>
   );

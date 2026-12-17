@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -65,5 +65,33 @@ describe('BulkChangeResultDialog', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toContain('1 ticket no longer matches the list');
     expect(screen.queryByRole('button', { name: 'Reload and retry' })).toBeNull();
+  });
+
+  // §18 situation map, question 22: no closing while the retry is sent.
+  it('cannot be closed while its retry is sent', async () => {
+    const onClose = vi.fn();
+    renderInApp(
+      <BulkChangeResultDialog
+        changed={1}
+        total={2}
+        unchanged={[CONFLICT]}
+        left={0}
+        isRetrying
+        isBusy
+        onRetry={() => undefined}
+        onClose={onClose}
+      />,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const close = within(dialog)
+      .getAllByRole('button', { name: 'Close' })
+      .find((button) => button.textContent === 'Close')!;
+    expect(close.getAttribute('aria-disabled')).toBe('true');
+    close.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(close);
   });
 });

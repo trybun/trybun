@@ -6,14 +6,9 @@ import { DATE } from '@trybun/ui/components/timestamp';
 import { announceChange } from '@trybun/ui/components/toast';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useFormatter, useTranslations } from 'next-intl';
-import { lazy, Suspense, useRef, useState, type Ref } from 'react';
+import { lazy, Suspense, useState, type Ref } from 'react';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
-import {
-  isNoLongerActionable,
-  useInvalidateInvitations,
-  useResendInvitation,
-  useRevokeInvitation,
-} from '../mutations.js';
+import { useResendInvitation, useRevokeInvitation } from '../mutations.js';
 import type { IssuedInvitation } from './invitation-form.js';
 import {
   ListRow,
@@ -69,11 +64,8 @@ export function PendingInvitationList({
   const format = useFormatter();
   const resend = useResendInvitation();
   const revoke = useRevokeInvitation();
-  const invalidate = useInvalidateInvitations();
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [newLink, setNewLink] = useState<IssuedInvitation | null>(null);
-  // A refusal no retry can overcome leaves the list as it was while its confirmation says why.
-  const isStale = useRef(false);
 
   // An invitation is named by its address; an account without one by the person's name.
   const emailOf = (invitation: Invitation) => invitation.user.email ?? personName(invitation.user);
@@ -85,29 +77,17 @@ export function PendingInvitationList({
   // A refusal stays in the confirmation (§18 situation map, C10); one that no retry can overcome –
   // the invitation is no longer pending – offers only Close, and the list is read again then.
   const confirm = async ({ kind, invitation }: PendingAction) => {
-    try {
-      if (kind === 'resend') {
-        const resent = await resend.mutateAsync(invitation.id);
-        setNewLink({
-          email: emailOf(invitation),
-          link: resent.link,
-          expiresAt: resent.invitation.expiresAt,
-        });
-        return;
-      }
-      await revoke.mutateAsync(invitation.id);
-      announceChange(t('revoked'));
-    } catch (error) {
-      isStale.current = isNoLongerActionable(error);
-      throw error;
+    if (kind === 'resend') {
+      const resent = await resend.mutateAsync(invitation.id);
+      setNewLink({
+        email: emailOf(invitation),
+        link: resent.link,
+        expiresAt: resent.invitation.expiresAt,
+      });
+      return;
     }
-  };
-  const close = () => {
-    setPending(null);
-    if (isStale.current) {
-      isStale.current = false;
-      void invalidate();
-    }
+    await revoke.mutateAsync(invitation.id);
+    announceChange(t('revoked'));
   };
 
   return (
@@ -174,9 +154,8 @@ export function PendingInvitationList({
           // Both lose something the inverse cannot restore: the old link, or the invitation (B2).
           isDestructive
           pendingMessage={pending.kind === 'resend' ? t('resending') : t('revoking')}
-          isFinalError={isNoLongerActionable}
           onConfirm={() => confirm(pending)}
-          onClose={close}
+          onClose={() => setPending(null)}
         />
       )}
       {newLink !== null && (

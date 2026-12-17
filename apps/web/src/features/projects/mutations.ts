@@ -119,10 +119,10 @@ export function useDeleteProject() {
   });
 }
 
-/** Adds an active team account to a project (§7.4). */
 /** The key of the additions of members to a project, for the dialog that waits on them. */
 export const ADD_PROJECT_MEMBER_KEY = ['projects', 'members', 'add'];
 
+/** Adds an active team account to a project (§7.4). */
 export function useAddProjectMember(projectId: string) {
   const invalidateProjects = useInvalidateProjects();
   return useMutation({

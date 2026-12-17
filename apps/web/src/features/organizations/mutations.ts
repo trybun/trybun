@@ -8,6 +8,7 @@ import type {
   UpdateOrganizationDto,
 } from '@trybun/contracts/organizations';
 import { dataOf } from '../../lib/api-client/api-client.js';
+import { refreshUnlessConfirming } from '../../lib/confirmation/held-refresh.js';
 import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
 import { currentUserQueryOptions } from '../users/queries.js';
 
@@ -142,7 +143,7 @@ export function useAddOrganizationMember(organizationId: string) {
       return { member, isNew: (await result).response.status === 201 };
     },
     // A conflict means the members changed elsewhere: refresh them too.
-    onSettled: () => invalidateOrganizations(),
+    onSettled: (_data, error) => refreshUnlessConfirming(error, invalidateOrganizations),
   });
 }
 

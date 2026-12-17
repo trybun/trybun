@@ -146,7 +146,7 @@ describe('VisibilityControl', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Refuse' }));
     const dialog = await screen.findByRole('dialog', { name: 'Refuse to share ERP-12?' });
-    const refuse = within(dialog).getByRole('button', { name: 'Refuse' });
+    const refuse = within(dialog).getByRole('button', { name: 'Refuse sharing' });
     await user.click(refuse);
     expect(await within(dialog).findByText('Enter a reason.')).toBeDefined();
     expectNotPending(refuse);
@@ -156,7 +156,7 @@ describe('VisibilityControl', () => {
     );
     await user.click(refuse);
 
-    await expectPending(refuse, 'Refuse', 'Refusing…');
+    await expectPending(refuse, 'Refuse sharing', 'Refusing…');
     reply({ data: { ...PENDING, sharingRequest: 'rejected', version: 4 } });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -189,13 +189,13 @@ describe('VisibilityControl', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Refuse' }));
     const dialog = await screen.findByRole('dialog', { name: 'Refuse to share ERP-12?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Refuse' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Refuse sharing' }));
     expect(await within(dialog).findByText('Enter a reason.')).toBeDefined();
     await user.type(
       await within(dialog).findByRole('textbox', { name: 'Reason' }),
       'Names a customer.',
     );
-    await user.click(within(dialog).getByRole('button', { name: 'Refuse' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Refuse sharing' }));
 
     await waitFor(() => expect(announced()).toBe('Sharing refused'));
     await waitFor(() => expect(document.activeElement?.textContent).toBe('My organization'));

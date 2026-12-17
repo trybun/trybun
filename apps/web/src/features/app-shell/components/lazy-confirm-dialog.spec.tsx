@@ -2,6 +2,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useRef, useState } from 'react';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
@@ -115,10 +116,10 @@ describe('LazyConfirmDialog', () => {
     expect(onConfirm).toHaveBeenCalledTimes(2);
   });
 
+  // §18 situation map, question 26: the thing is gone, decided or archived meanwhile.
   it('offers only Close after a refusal no retry can overcome', async () => {
     const { onClose, events } = renderConfirmation({
       onConfirm: () => Promise.reject(CONFLICT),
-      isFinalError: (error) => error === CONFLICT,
     });
 
     const dialog = await confirmIn(events);
@@ -128,8 +129,33 @@ describe('LazyConfirmDialog', () => {
     );
     expect(within(dialog).queryByRole('button', { name: 'Remove member' })).toBeNull();
     expect(within(dialog).queryByRole('button', { name: 'Cancel' })).toBeNull();
-    await events.click(dialog.querySelector<HTMLElement>('[data-slot="dialog-cancel"]')!);
+    await events.click(within(dialog).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+  });
+
+  it('reads the page again when it closes after a refusal no retry can overcome', async () => {
+    const onClose = vi.fn();
+    const events = userEvent.setup();
+    renderAnnouncer();
+    const { client } = renderInApp(
+      <LazyConfirmDialog
+        title="Remove Ada?"
+        confirmLabel="Remove member"
+        cancelLabel="Cancel"
+        pendingMessage="Removing…"
+        onConfirm={() => Promise.reject(new ApiError(404, 'request.not_found'))}
+        onClose={onClose}
+      />,
+    );
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+
+    const dialog = await confirmIn(events);
+    await findFocusedFormError(dialog);
+    expect(invalidate).not.toHaveBeenCalled();
+    await events.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    expect(invalidate).toHaveBeenCalledWith();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('stays open without a message after a refusal said elsewhere already', async () => {
@@ -170,5 +196,73 @@ describe('LazyConfirmDialog', () => {
 
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  describe('the focus when it closes (§18 situation map, the focus table)', () => {
+    /** A field that goes on after the change, and the button that opens the confirmation. */
+    function Opener({ onConfirm }: { onConfirm: () => Promise<unknown> }) {
+      const field = useRef<HTMLInputElement>(null);
+      const [isOpen, setIsOpen] = useState(false);
+      return (
+        <>
+          <input ref={field} aria-label="E-mail address" />
+          <button type="button" onClick={() => setIsOpen(true)}>
+            Move
+          </button>
+          {isOpen && (
+            <LazyConfirmDialog
+              title="Move Ada?"
+              confirmLabel="Move member"
+              cancelLabel="Cancel"
+              pendingMessage="Moving…"
+              successFocus={field}
+              onConfirm={onConfirm}
+              onClose={() => setIsOpen(false)}
+            />
+          )}
+        </>
+      );
+    }
+
+    async function open(props: Parameters<typeof Opener>[0]) {
+      const events = userEvent.setup();
+      renderAnnouncer();
+      renderInApp(<Opener {...props} />);
+      await events.click(screen.getByRole('button', { name: 'Move' }));
+      return { events, dialog: await screen.findByRole('alertdialog', { name: 'Move Ada?' }) };
+    }
+
+    const opener = () => screen.getByRole('button', { name: 'Move' });
+
+    it('returns to the opener after Cancel and after Escape', async () => {
+      const { events, dialog } = await open({ onConfirm: () => Promise.resolve() });
+      await events.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(document.activeElement).toBe(opener()));
+
+      await events.click(opener());
+      await screen.findByRole('alertdialog');
+      await events.keyboard('{Escape}');
+      await waitFor(() => expect(document.activeElement).toBe(opener()));
+    });
+
+    it('goes to the place of the outcome after the change is done', async () => {
+      const { events, dialog } = await open({ onConfirm: () => Promise.resolve() });
+      await events.click(within(dialog).getByRole('button', { name: 'Move member' }));
+
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole('textbox', { name: 'E-mail address' }),
+        ),
+      );
+    });
+
+    it('returns to the opener after Close of a change that can no longer be made', async () => {
+      const { events, dialog } = await open({ onConfirm: () => Promise.reject(CONFLICT) });
+      await events.click(within(dialog).getByRole('button', { name: 'Move member' }));
+      await findFocusedFormError(dialog);
+      await events.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+      await waitFor(() => expect(document.activeElement).toBe(opener()));
+    });
   });
 });

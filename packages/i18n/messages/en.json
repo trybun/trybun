@@ -432,6 +432,7 @@
       "shareDescription": "Check that the description and attachments contain no data identifying the customer.",
       "shared": "Shared with all customers",
       "refuse": "Refuse",
+      "refuseConfirm": "Refuse sharing",
       "refusing": "Refusing…",
       "refuseTitle": "Refuse to share {identifier}?",
       "refuseDescription": "The ticket stays visible as it is now.",
@@ -1363,6 +1364,9 @@
       "invalid_value": "Choose one of the allowed values",
       "unrecognized": "Unknown field",
       "invalid": "Invalid value"
+    },
+    "client": {
+      "network": "Trybun could not be reached. Check your connection and try again."
     }
   },
   "emails": {

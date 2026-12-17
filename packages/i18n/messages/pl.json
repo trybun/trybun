@@ -432,6 +432,7 @@
       "shareDescription": "Sprawdź, czy opis i załączniki nie zawierają danych identyfikujących klienta.",
       "shared": "Udostępniono wszystkim klientom",
       "refuse": "Odmów",
+      "refuseConfirm": "Odmów udostępnienia",
       "refusing": "Odmawianie…",
       "refuseTitle": "Odmówić udostępnienia {identifier}?",
       "refuseDescription": "Zgłoszenie pozostanie widoczne tak jak teraz.",
@@ -1363,6 +1364,9 @@
       "invalid_value": "Wybierz jedną z dozwolonych wartości",
       "unrecognized": "Nieznane pole",
       "invalid": "Nieprawidłowa wartość"
+    },
+    "client": {
+      "network": "Nie udało się połączyć z Trybunem. Sprawdź połączenie i spróbuj ponownie."
     }
   },
   "emails": {

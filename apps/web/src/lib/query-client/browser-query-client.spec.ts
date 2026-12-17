@@ -1,4 +1,4 @@
-import { MutationObserver } from '@tanstack/react-query';
+import { MutationObserver, onlineManager } from '@tanstack/react-query';
 import {
   clearShownUndoToast,
   setShownUndoToast,
@@ -101,5 +101,23 @@ describe('the query client of the browser', () => {
     await change(true).succeed();
 
     expect(shownUndoToastId()).toBeUndefined();
+  });
+});
+
+// §18 situation map, question 28: a change is sent at once also offline, and a failed connection
+// is a refusal – never a change that waits, pending, for the network.
+describe('a change made offline', () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  it('is sent at once and fails, instead of waiting for the network', async () => {
+    onlineManager.setOnline(false);
+    const failure = new TypeError('Failed to fetch');
+    const observer = new MutationObserver(createBrowserQueryClient(), {
+      meta: { personChange: true },
+      mutationFn: () => Promise.reject(failure),
+    });
+
+    await expect(observer.mutate()).rejects.toBe(failure);
+    expect(observer.getCurrentResult()).toMatchObject({ status: 'error', isPaused: false });
   });
 });

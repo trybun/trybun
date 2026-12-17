@@ -18,6 +18,7 @@ import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/
 import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useFinalRefusal } from '../../../lib/confirmation/use-held-refresh.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP } from '../../../lib/errors/form-errors.js';
@@ -54,6 +55,10 @@ export function RejectDialog({
     defaultValues: { rejectionReason: '' },
   });
 
+  // A refusal no retry can overcome offers only Close (§18 situation map, question 26).
+  const refusal = useFinalRefusal();
+  const tUi = useTranslations('ui');
+
   const submit = form.handleSubmit(async ({ rejectionReason }) => {
     try {
       // The ticket of the latest render: after a refused change, its version is the current one.
@@ -64,6 +69,7 @@ export function RejectDialog({
         // A change before it was refused and has said so; the person can save again (#775).
         return;
       }
+      refusal.refused(error);
       form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
     }
   });
@@ -75,6 +81,7 @@ export function RejectDialog({
       defaultOpen
       onOpenChange={(open) => {
         if (!open) {
+          refusal.closing();
           onClose();
         }
       }}
@@ -114,15 +121,17 @@ export function RejectDialog({
           />
           {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
           <DialogFooter>
-            <DialogCancel>{t('cancel')}</DialogCancel>
-            <Button
-              type="submit"
-              variant="destructive"
-              pending={changeStatus.isPending}
-              pendingMessage={t('rejecting')}
-            >
-              {t('rejectConfirm')}
-            </Button>
+            <DialogCancel>{refusal.isFinal ? tUi('close') : t('cancel')}</DialogCancel>
+            {!refusal.isFinal && (
+              <Button
+                type="submit"
+                variant="destructive"
+                pending={changeStatus.isPending}
+                pendingMessage={t('rejecting')}
+              >
+                {t('rejectConfirm')}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

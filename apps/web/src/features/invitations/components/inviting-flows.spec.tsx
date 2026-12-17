@@ -129,6 +129,12 @@ describe('InviteDialog', () => {
     expect(invite.hasAttribute('disabled')).toBe(false);
     expect(document.activeElement).toBe(invite);
     expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe('Inviting…');
+    // The dialog cannot be closed while it sends (§18 situation map, question 22).
+    const dialog = screen.getByRole('dialog');
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+    expect(cancel.getAttribute('aria-disabled')).toBe('true');
+    await events.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBe(dialog);
     answer.resolve({
       data: { outcome: 'invited', invitation: invitation(), link: LINK },
       response: new Response(null, { status: 201 }),
@@ -709,11 +715,6 @@ describe('AccountInvitations', () => {
   });
 });
 
-/** The Close of a confirmation that can no longer be confirmed – not the close button of its corner. */
-function closeOf(dialog: HTMLElement): HTMLElement {
-  return dialog.querySelector<HTMLElement>('[data-slot="dialog-cancel"]')!;
-}
-
 describe('PendingInvitationList', () => {
   function renderList() {
     // The announcer of the root layout outlives the list.
@@ -877,7 +878,7 @@ describe('PendingInvitationList', () => {
       expect(error.textContent).toBe(message);
       expect(within(dialog).queryByRole('button', { name: action.confirm })).toBeNull();
       expect(toasts).not.toHaveBeenCalled();
-      await events.click(closeOf(dialog));
+      await events.click(within(dialog).getByRole('button', { name: 'Close' }));
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     });
 
@@ -941,7 +942,7 @@ describe('ProjectInvitations', () => {
       // The list stays as it was behind the confirmation until it closes.
       // (Hidden from assistive technologies behind the modal dialog.)
       expect(screen.getByRole('button', { name: open, hidden: true })).toBeTruthy();
-      await events.click(closeOf(dialog));
+      await events.click(within(dialog).getByRole('button', { name: 'Close' }));
 
       // The section stays with its empty text, its heading taking the focus of the confirmation.
       expect(await screen.findByText('There are no pending invitations.')).toBeDefined();

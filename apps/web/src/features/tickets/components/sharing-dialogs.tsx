@@ -14,10 +14,11 @@ import {
 } from '@trybun/ui/components/dialog';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { useOpenerFocus } from '@trybun/ui/hooks/use-opener-focus';
+import { type SuccessFocus, useSuccessFocus } from '@trybun/ui/hooks/use-success-focus';
 import { useTranslations } from 'next-intl';
-import { useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useFinalRefusal } from '../../../lib/confirmation/use-held-refresh.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP } from '../../../lib/errors/form-errors.js';
@@ -30,14 +31,6 @@ import {
 import { LazyMarkdownEditor } from './lazy-markdown-editor.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { TextLink } from '../../app-shell/components/text-link.js';
-
-/**
- * The focus when a dialog closes after its decision: the place that shows the outcome (the
- * request's actions leave with the decision, #719 step 4b2a), given by `successFocus` – an element,
- * or `false` when it moved the focus itself; else, and after Cancel, the control that opened the
- * dialog, or the page when it has left (`useOpenerFocus`).
- */
-type SuccessFocus = () => HTMLElement | false | null;
 
 /**
  * Sharing a ticket with all customers (§5.2): the confirmation reminds the team to check the
@@ -131,10 +124,17 @@ export function RefuseSharingDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('tickets.visibility');
+  const tUi = useTranslations('ui');
   const openerFocus = useOpenerFocus();
-  const hasSucceeded = useRef(false);
+  const success = useSuccessFocus(successFocus);
   const errorMessage = useErrorMessage();
   const decide = useDecideSharing(ticket.id);
+  // A refusal no retry can overcome – a colleague decided first – offers only Close (question 26).
+  const refusal = useFinalRefusal();
+  const close = () => {
+    refusal.closing();
+    onClose();
+  };
   const form = useForm<RefuseValues>({
     resolver: zodResolver(refuseSchema, FORM_ERROR_MAP),
     defaultValues: { reason: '' },
@@ -144,25 +144,27 @@ export function RefuseSharingDialog({
     try {
       await decide.mutateAsync({ ticket, input: { reason } });
       onDone();
-      hasSucceeded.current = true;
+      success.succeeded();
       onClose();
     } catch (error) {
       if (error instanceof DroppedTicketChange) {
         return;
       }
+      refusal.refused(error);
       form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
     }
   };
   const rootError = form.formState.errors.root;
 
   return (
-    <Dialog defaultOpen isBusy={decide.isPending} onOpenChange={onOpenChangeOf(onClose)}>
+    <Dialog defaultOpen isBusy={decide.isPending} onOpenChange={onOpenChangeOf(close)}>
       <DialogContent
-        finalFocus={() => (hasSucceeded.current ? successFocus?.() : null) ?? openerFocus()}
+        // The place of the outcome after the decision (#719 step 4b2a), else the opener.
+        finalFocus={() => success.target() ?? openerFocus()}
       >
         <form
           noValidate
-          // `handleSubmit` in the event, as `refuse` marks the success in a ref.
+          // `handleSubmit` in the event, as `refuse` marks the success for the focus.
           onSubmit={(event) => void form.handleSubmit(refuse)(event)}
           className="flex flex-col gap-4"
         >
@@ -199,15 +201,17 @@ export function RefuseSharingDialog({
           />
           {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
           <DialogFooter>
-            <DialogCancel>{t('cancel')}</DialogCancel>
-            <Button
-              type="submit"
-              variant="destructive"
-              pending={decide.isPending}
-              pendingMessage={t('refusing')}
-            >
-              {t('refuse')}
-            </Button>
+            <DialogCancel>{refusal.isFinal ? tUi('close') : t('cancel')}</DialogCancel>
+            {!refusal.isFinal && (
+              <Button
+                type="submit"
+                variant="destructive"
+                pending={decide.isPending}
+                pendingMessage={t('refusing')}
+              >
+                {t('refuseConfirm')}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>
