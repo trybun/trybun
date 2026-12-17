@@ -255,11 +255,11 @@ describe('the preview of a comment', () => {
     await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
     const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
-    const redact = dialog.getByRole('button', { name: 'Redact' });
+    const redact = dialog.getByRole('button', { name: 'Redact comment' });
     await waitFor(() => expect(redact.hasAttribute('disabled')).toBe(false));
     await user.click(redact);
 
-    await expectPending(redact, 'Redact', 'Redacting…');
+    await expectPending(redact, 'Redact comment', 'Redacting…');
     reply({ data: teamComment() });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -332,8 +332,8 @@ describe('a comment', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Delete this comment?' }));
-    await user.click(dialog.getByRole('button', { name: 'Delete' }));
+    const dialog = within(await screen.findByRole('alertdialog', { name: 'Delete this comment?' }));
+    await user.click(dialog.getByRole('button', { name: 'Delete comment' }));
 
     await waitFor(() =>
       expect(fake.callsTo('DELETE /api/v1/comments/{commentId}')[0]?.init).toMatchObject({
@@ -396,16 +396,20 @@ describe('a comment', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
     const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
     await dialog.findByText(/Version 1|Anna/);
-    expect(dialog.getByRole('button', { name: 'Redact' }).hasAttribute('disabled')).toBe(true);
+    expect(dialog.getByRole('button', { name: 'Redact comment' }).hasAttribute('disabled')).toBe(
+      true,
+    );
     // What **Show more** moves the focus to: the checkbox of a version, in the dialog only.
     const [version] = dialog.getAllByRole('checkbox');
     expect(version?.getAttribute('data-load-more-item')).toBe(revision(1).id);
 
     await user.click(dialog.getByRole('button', { name: 'Show more' }));
     await waitFor(() =>
-      expect(dialog.getByRole('button', { name: 'Redact' }).hasAttribute('disabled')).toBe(false),
+      expect(dialog.getByRole('button', { name: 'Redact comment' }).hasAttribute('disabled')).toBe(
+        false,
+      ),
     );
-    await user.click(dialog.getByRole('button', { name: 'Redact' }));
+    await user.click(dialog.getByRole('button', { name: 'Redact comment' }));
 
     await waitFor(() =>
       expect(fake.callsTo('POST /api/v1/comments/{commentId}/redaction')[0]?.init).toMatchObject({
@@ -450,7 +454,9 @@ describe('when a read is refused with 429 (#433)', () => {
 
     const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
     expectRetriedAlert(await dialog.findByRole('alert'), 3);
-    expect(dialog.getByRole('button', { name: 'Redact' }).hasAttribute('disabled')).toBe(true);
+    expect(dialog.getByRole('button', { name: 'Redact comment' }).hasAttribute('disabled')).toBe(
+      true,
+    );
   });
 
   describe('of a later page', () => {
@@ -643,7 +649,9 @@ describe('the states of the lists (#620, #719 step 3b)', () => {
     await user.click(retry);
 
     await waitFor(() => expect(document.activeElement).toBe(dialog.getByRole('checkbox')));
-    expect(dialog.getByRole('button', { name: 'Redact' }).hasAttribute('disabled')).toBe(false);
+    expect(dialog.getByRole('button', { name: 'Redact comment' }).hasAttribute('disabled')).toBe(
+      false,
+    );
   });
 
   it('moves the focus to the empty text when Try again of the redaction finds no earlier version (#747)', async () => {

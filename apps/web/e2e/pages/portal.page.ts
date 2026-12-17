@@ -48,12 +48,12 @@ export class PortalPage {
    * opens nothing before the hydration, so the press is repeated until the dialog shows.
    */
   async deleteAttachment(fileName: string): Promise<void> {
-    const dialog = this.page.getByRole('dialog', { name: `Delete ${fileName}?` });
+    const dialog = this.page.getByRole('alertdialog', { name: `Delete ${fileName}?` });
     await expect(async () => {
       await this.attachments.getByRole('button', { name: `Delete ${fileName}` }).click();
       await expect(dialog).toBeVisible({ timeout: 2_000 });
     }).toPass();
-    await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Delete attachment' }).click();
   }
 
   /** A ticket of "My tickets" by its title. */

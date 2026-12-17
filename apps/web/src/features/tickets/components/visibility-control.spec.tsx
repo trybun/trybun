@@ -95,7 +95,9 @@ describe('VisibilityControl', () => {
 
     expect(await screen.findByText('Sharing requested')).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Share with all customers' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Share ERP-12 with all customers?' });
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Share ERP-12 with all customers?',
+    });
     expect(
       within(dialog).getByText(
         'Check that the description and attachments contain no data identifying the customer.',
@@ -122,7 +124,9 @@ describe('VisibilityControl', () => {
     renderAnnouncer();
 
     await user.click(await screen.findByRole('button', { name: 'Share with all customers' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Share ERP-12 with all customers?' });
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Share ERP-12 with all customers?',
+    });
     const share = within(dialog).getByRole('button', { name: 'Share with all customers' });
     await user.click(share);
 
@@ -130,7 +134,7 @@ describe('VisibilityControl', () => {
     reply({
       data: { ...PENDING, visibility: 'all_customers', sharingRequest: 'none', version: 4 },
     });
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
   it('refuses pending with the focus, never for a refused empty reason (§18.5)', async () => {
@@ -211,7 +215,7 @@ describe('VisibilityControl', () => {
 
       const share = await screen.findByRole('button', { name: 'Share with all customers' });
       await user.click(share);
-      const dialog = await screen.findByRole('dialog', {
+      const dialog = await screen.findByRole('alertdialog', {
         name: 'Share ERP-12 with all customers?',
       });
       if (way === 'Cancel') {
@@ -220,7 +224,7 @@ describe('VisibilityControl', () => {
         await user.keyboard('{Escape}');
       }
 
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       await waitFor(() => expect(document.activeElement).toBe(share));
       expect(announced()).toBe('');
     },
@@ -236,7 +240,7 @@ describe('VisibilityControl', () => {
     renderView();
 
     await user.click(await screen.findByRole('button', { name: 'Share with all customers' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     await user.click(within(dialog).getByRole('button', { name: 'Share with all customers' }));
 
     expect(
@@ -259,7 +263,7 @@ describe('VisibilityControl', () => {
     await user.click(await screen.findByRole('combobox', { name: 'Visibility' }));
     await user.click(await screen.findByRole('option', { name: 'All customers' }));
     expect(
-      await screen.findByRole('dialog', { name: 'Share ERP-12 with all customers?' }),
+      await screen.findByRole('alertdialog', { name: 'Share ERP-12 with all customers?' }),
     ).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(fake.callsTo('PUT /api/v1/tickets/{ticketId}/visibility')).toHaveLength(0);

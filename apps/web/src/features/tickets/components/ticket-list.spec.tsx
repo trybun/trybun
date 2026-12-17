@@ -743,7 +743,7 @@ describe('TicketList', () => {
       await screen.findAllByRole('link', { name: 'Ticket 1' });
       const table = screen.getByRole('table');
       await events.click(within(table).getAllByRole('button', { name: 'Approve sharing' })[0]!);
-      const dialog = await screen.findByRole('dialog');
+      const dialog = await screen.findByRole('alertdialog');
       // The approved ticket leaves the view when the list is read again.
       answerList([pending(2)]);
       await events.click(within(dialog).getByRole('button', { name: 'Share with all customers' }));
@@ -767,10 +767,10 @@ describe('TicketList', () => {
         name: 'Approve sharing',
       });
       await events.click(approve);
-      await screen.findByRole('dialog');
+      await screen.findByRole('alertdialog');
       await events.keyboard('{Escape}');
 
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       await waitFor(() => expect(document.activeElement).toBe(approve));
     });
   });

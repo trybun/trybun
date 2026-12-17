@@ -413,7 +413,7 @@ describe('TeamTicketForm', () => {
     await events.click(screen.getByRole('link', { name: 'Cancel' }));
 
     expect(await screen.findByText('Discard your changes?')).toBeDefined();
-    await events.click(screen.getByRole('button', { name: 'Discard' }));
+    await events.click(screen.getByRole('button', { name: 'Discard changes' }));
     expect(push).toHaveBeenCalledWith('/');
   });
 
@@ -436,7 +436,7 @@ describe('TeamTicketForm', () => {
     );
 
     window.history.back();
-    await events.click(await screen.findByRole('button', { name: 'Discard' }));
+    await events.click(await screen.findByRole('button', { name: 'Discard changes' }));
     await waitFor(() => expect(window.location.pathname).toBe('/tickets'));
     expect(push).not.toHaveBeenCalled();
   });

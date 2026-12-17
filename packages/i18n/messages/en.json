@@ -183,8 +183,9 @@
       "remove": "Remove",
       "removeOf": "Remove {name}",
       "removeTitle": "Remove {name} from the project?",
-      "removeConfirm": "Remove",
+      "removeConfirm": "Remove member",
       "removing": "Removing…",
+      "changingRole": "Changing role…",
       "demoteTitle": "Make {name} a Developer?",
       "demoteConfirm": "Change role",
       "lastManagerWarning": "This project will have no Project manager. The Administrator covers the role.",
@@ -330,7 +331,7 @@
       "joined": "Joined {date}",
       "moveTitle": "Move {email} to this organization?",
       "moveDescription": "This person already belongs to another organization. Moving them changes which tickets they can see.",
-      "moveConfirm": "Move",
+      "moveConfirm": "Move member",
       "moving": "Moving…",
       "cancel": "Cancel"
     },
@@ -492,7 +493,7 @@
       "discard": {
         "title": "Discard your changes?",
         "description": "The text you typed will be lost.",
-        "confirm": "Discard",
+        "confirm": "Discard changes",
         "cancel": "Keep editing"
       },
       "assignToMe": "Assign to me",
@@ -767,7 +768,7 @@
     "loadMore": "Show more files",
     "deleteTitle": "Delete {name}?",
     "deleteDescription": "The file is deleted for everyone and cannot be restored.",
-    "deleteConfirm": "Delete",
+    "deleteConfirm": "Delete attachment",
     "deleting": "Deleting…",
     "cancel": "Cancel",
     "deleted": "File {name} deleted",
@@ -808,13 +809,13 @@
     "deleteDialog": {
       "title": "Delete this comment?",
       "description": "The comment, its earlier versions and its files are deleted. This cannot be undone.",
-      "confirm": "Delete",
+      "confirm": "Delete comment",
       "deleting": "Deleting…"
     },
     "discard": {
       "title": "Discard your changes?",
       "description": "The text you typed will be lost.",
-      "confirm": "Discard",
+      "confirm": "Discard changes",
       "cancel": "Keep editing"
     },
     "history": {
@@ -831,7 +832,7 @@
       "warning": "The current text is replaced and the selected earlier versions are deleted. This cannot be undone. E-mails already sent and backups keep the earlier text.",
       "text": "New text",
       "versions": "Earlier versions to delete",
-      "confirm": "Redact",
+      "confirm": "Redact comment",
       "redacting": "Redacting…",
       "loadAll": "List every earlier version before redacting, so none is kept by mistake."
     },
@@ -877,7 +878,7 @@
       "revokeAdmin": "Revoke Administrator role",
       "deactivateTitle": "Deactivate {name}?",
       "deactivateDescription": "The person is signed out on every device at once and cannot sign in again until the account is reactivated. Their pending invitations are revoked. Their access to projects and organizations is kept.",
-      "deactivateConfirm": "Deactivate",
+      "deactivateConfirm": "Deactivate account",
       "deactivating": "Deactivating…",
       "revokingAdmin": "Revoking the role…",
       "cancel": "Cancel",
@@ -990,7 +991,7 @@
       "resending": "Creating the link…",
       "revokeTitle": "Revoke the invitation of {email}?",
       "revokeDescription": "The link stops working. You can invite the person again later.",
-      "revokeConfirm": "Revoke",
+      "revokeConfirm": "Revoke invitation",
       "revoking": "Revoking…",
       "revoked": "Invitation revoked",
       "newLinkTitle": "New invitation link",

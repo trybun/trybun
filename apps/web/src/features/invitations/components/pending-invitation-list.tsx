@@ -3,14 +3,17 @@
 import { INVITATION_VALIDITY_DAYS, type Invitation } from '@trybun/contracts/invitations';
 import { Button } from '@trybun/ui/components/button';
 import { DATE } from '@trybun/ui/components/timestamp';
-import { announceChange, toast } from '@trybun/ui/components/toast';
+import { announceChange } from '@trybun/ui/components/toast';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useFormatter, useTranslations } from 'next-intl';
-import { lazy, Suspense, useState, type Ref } from 'react';
-import { ApiError } from '../../../lib/errors/api-error.js';
-import { useErrorMessage } from '../../../lib/errors/error-message.js';
+import { lazy, Suspense, useRef, useState, type Ref } from 'react';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
-import { useResendInvitation, useRevokeInvitation } from '../mutations.js';
+import {
+  isNoLongerActionable,
+  useInvalidateInvitations,
+  useResendInvitation,
+  useRevokeInvitation,
+} from '../mutations.js';
 import type { IssuedInvitation } from './invitation-form.js';
 import {
   ListRow,
@@ -31,17 +34,6 @@ const InvitationLinkDialog = lazy(() =>
 
 /** An action on an invitation that needs a confirmation first. */
 type PendingAction = { kind: 'resend' | 'revoke'; invitation: Invitation };
-
-/**
- * Whether the API refused an action that no retry can make succeed: the invitation is no longer
- * pending (§7.4) – accepted or revoked by someone else – or no longer visible (`404`, §17.2).
- */
-function isNoLongerActionable(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    (error.code === 'invitation.not_pending' || error.code === 'request.not_found')
-  );
-}
 
 /**
  * Pending invitations (§7.4) – of a project in its Members tab, of an account on the Accounts page
@@ -75,13 +67,13 @@ export function PendingInvitationList({
   const t = useTranslations('invitations.pending');
   const personName = usePersonName();
   const format = useFormatter();
-  const errorMessage = useErrorMessage();
   const resend = useResendInvitation();
   const revoke = useRevokeInvitation();
+  const invalidate = useInvalidateInvitations();
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [newLink, setNewLink] = useState<IssuedInvitation | null>(null);
-  // The mutation the open confirmation sends.
-  const confirming = pending?.kind === 'resend' ? resend : revoke;
+  // A refusal no retry can overcome leaves the list as it was while its confirmation says why.
+  const isStale = useRef(false);
 
   // An invitation is named by its address; an account without one by the person's name.
   const emailOf = (invitation: Invitation) => invitation.user.email ?? personName(invitation.user);
@@ -89,38 +81,33 @@ export function PendingInvitationList({
   // No inviting person: the system issued the invitation (§7.4).
   const invitedByOf = ({ invitedBy }: Invitation) =>
     invitedBy === null ? t('invitedBySystem') : t('invitedBy', { name: personName(invitedBy) });
-  const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
 
-  const confirm = ({ kind, invitation }: PendingAction) => {
-    // Closes the confirmation of this invitation, not one opened for another while it was sent.
-    const close = () =>
-      setPending((current) => (current?.invitation.id === invitation.id ? null : current));
-    // A refusal no retry can overcome closes the confirmation, the list then refreshing without the
-    // invitation; any other error keeps it open to try again. The message is shown either way.
-    const refuse = (error: unknown) => {
-      if (isNoLongerActionable(error)) {
-        close();
-      }
-      showError(error);
-    };
-    // Not the callbacks of `mutate`: they never run for an unmounted component, and the refreshed
-    // list removes this one when the invitation was the last – revoked, or refused as no longer
-    // pending – of an account (`pendingInvitationCount` becomes 0) or of a project.
-    if (kind === 'resend') {
-      resend.mutateAsync(invitation.id).then((resent) => {
-        close();
+  // A refusal stays in the confirmation (§18 situation map, C10); one that no retry can overcome –
+  // the invitation is no longer pending – offers only Close, and the list is read again then.
+  const confirm = async ({ kind, invitation }: PendingAction) => {
+    try {
+      if (kind === 'resend') {
+        const resent = await resend.mutateAsync(invitation.id);
         setNewLink({
           email: emailOf(invitation),
           link: resent.link,
           expiresAt: resent.invitation.expiresAt,
         });
-      }, refuse);
-      return;
-    }
-    revoke.mutateAsync(invitation.id).then(() => {
-      close();
+        return;
+      }
+      await revoke.mutateAsync(invitation.id);
       announceChange(t('revoked'));
-    }, refuse);
+    } catch (error) {
+      isStale.current = isNoLongerActionable(error);
+      throw error;
+    }
+  };
+  const close = () => {
+    setPending(null);
+    if (isStale.current) {
+      isStale.current = false;
+      void invalidate();
+    }
   };
 
   return (
@@ -184,12 +171,12 @@ export function PendingInvitationList({
           }
           confirmLabel={pending.kind === 'resend' ? t('resendConfirm') : t('revokeConfirm')}
           cancelLabel={t('cancel')}
-          isDestructive={pending.kind === 'revoke'}
-          // Pending only for its own invitation: one cancelled while sent may still be under way.
-          isPending={confirming.isPending && confirming.variables === pending.invitation.id}
+          // Both lose something the inverse cannot restore: the old link, or the invitation (B2).
+          isDestructive
           pendingMessage={pending.kind === 'resend' ? t('resending') : t('revoking')}
+          isFinalError={isNoLongerActionable}
           onConfirm={() => confirm(pending)}
-          onClose={() => setPending(null)}
+          onClose={close}
         />
       )}
       {newLink !== null && (

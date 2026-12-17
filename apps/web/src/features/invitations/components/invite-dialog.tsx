@@ -14,6 +14,8 @@ import { UserPlusIcon } from 'lucide-react';
 import { announceChange } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useIsMutating } from '@tanstack/react-query';
+import { CREATE_INVITATION_KEY } from '../mutations.js';
 import { InvitationForm, type IssuedInvitation } from './invitation-form.js';
 import { InvitationIssued } from './invitation-issued.js';
 
@@ -31,6 +33,8 @@ export function InviteDialog({ email, kind }: { email?: string; kind?: UserKind 
   // A new key per opening resets the form.
   const [opening, setOpening] = useState(0);
 
+  const isInviting = useIsMutating({ mutationKey: CREATE_INVITATION_KEY });
+
   const close = () => {
     setIsOpen(false);
     setIssued(null);
@@ -38,7 +42,12 @@ export function InviteDialog({ email, kind }: { email?: string; kind?: UserKind 
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => (open ? setIsOpen(true) : close())}>
+    <Dialog
+      open={isOpen}
+      // An invitation on its way keeps the dialog open (§18 situation map, question 22).
+      isBusy={isInviting > 0}
+      onOpenChange={(open) => (open ? setIsOpen(true) : close())}
+    >
       {email === undefined ? (
         <DialogTrigger render={<Button className="w-full md:w-fit" />}>
           <UserPlusIcon aria-hidden />

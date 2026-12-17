@@ -8,7 +8,7 @@ import { Button } from '@trybun/ui/components/button';
 import { Checkbox } from '@trybun/ui/components/checkbox';
 import {
   Dialog,
-  DialogClose,
+  DialogCancel,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -99,6 +99,7 @@ export function RedactionDialog({
 
   return (
     <Dialog
+      isBusy={isPending}
       defaultOpen
       onOpenChange={(open) => {
         if (!open) {
@@ -183,9 +184,7 @@ export function RedactionDialog({
           </InfiniteListState>
           {error !== null && <FormError>{errorMessage(error.code)}</FormError>}
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>
-              {t('cancel')}
-            </DialogClose>
+            <DialogCancel>{t('cancel')}</DialogCancel>
             <Button
               type="submit"
               variant="destructive"

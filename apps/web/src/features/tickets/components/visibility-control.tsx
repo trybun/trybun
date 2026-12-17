@@ -59,12 +59,9 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
   // to the control that opened it.
   const picker = useRef<HTMLButtonElement>(null);
   const value = useRef<HTMLSpanElement>(null);
-  const isDecided = useRef(false);
+  // A decided request's actions leave with it: the place that shows the outcome takes the focus
+  // (#719 step 4b2a) – the picker, or the visibility as text, which is not focusable by itself.
   const focusOutcome = () => {
-    if (!isDecided.current) {
-      return null;
-    }
-    isDecided.current = false;
     if (picker.current !== null) {
       return picker.current;
     }
@@ -72,11 +69,6 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
       moveFocusTo(value.current);
     }
     return false;
-  };
-  const done = (message: string) => {
-    isDecided.current = true;
-    setDialog(null);
-    announce(message);
   };
 
   return (
@@ -131,16 +123,16 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
         <LazyShareDialog
           ticket={ticket}
           approve={dialog === 'approve'}
-          finalFocus={focusOutcome}
-          onDone={() => done(t('visibility.shared'))}
+          successFocus={focusOutcome}
+          onDone={() => announce(t('visibility.shared'))}
           onClose={close}
         />
       )}
       {dialog === 'refuse' && (
         <LazyRefuseSharingDialog
           ticket={ticket}
-          finalFocus={focusOutcome}
-          onDone={() => done(t('visibility.refused'))}
+          successFocus={focusOutcome}
+          onDone={() => announce(t('visibility.refused'))}
           onClose={close}
         />
       )}

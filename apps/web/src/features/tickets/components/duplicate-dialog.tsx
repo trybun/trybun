@@ -5,7 +5,7 @@ import { type Ticket, ticketIdentifierSchema } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
 import {
   Dialog,
-  DialogClose,
+  DialogCancel,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -114,6 +114,7 @@ export function DuplicateDialog({
 
   return (
     <Dialog
+      isBusy={changeStatus.isPending}
       defaultOpen
       onOpenChange={(open) => {
         if (!open) {
@@ -173,9 +174,7 @@ export function DuplicateDialog({
           )}
           {error !== null && !error.isField && <FormError>{errorMessage(error.code)}</FormError>}
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>
-              {t('cancel')}
-            </DialogClose>
+            <DialogCancel>{t('cancel')}</DialogCancel>
             <Button
               type="submit"
               disabled={found === undefined || found === null}

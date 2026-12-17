@@ -47,7 +47,7 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
       {can('archive') && (
         <DangerAction headingLevel={4} title={t('archive')} description={t('archiveDescription')}>
           <Button
-            variant="outline"
+            variant="danger"
             pending={archive.isPending}
             pendingMessage={t('archiving')}
             onClick={archiveOrganization}
@@ -63,7 +63,7 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
           description={organization.hasTickets ? t('deleteHasTickets') : t('deleteDescription')}
         >
           <Button
-            variant="destructive"
+            variant="danger"
             disabled={organization.hasTickets}
             onClick={() => setIsDeleting(true)}
           >
@@ -78,22 +78,16 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
           confirmLabel={t('deleteConfirm')}
           cancelLabel={t('cancel')}
           isDestructive
-          // The page changes after the deletion: pending until it has (§18.5).
-          isPending={deleteOrganization.isPending || deleteOrganization.isSuccess}
           pendingMessage={t('deleting')}
-          onConfirm={() =>
-            deleteOrganization.mutate(organization, {
-              onSuccess: () => {
-                toast.add({ title: t('deleted'), type: 'success' });
-                router.push(ORGANIZATIONS_HREF);
-              },
-              onError: showError,
-            })
-          }
-          onClose={() => {
-            setIsDeleting(false);
-            deleteOrganization.reset();
+          // The page changes after the deletion: pending until it has (§18.5).
+          leavesPage
+          // A refusal stays in the confirmation (§18 situation map, C10).
+          onConfirm={async () => {
+            await deleteOrganization.mutateAsync(organization);
+            toast.add({ title: t('deleted'), type: 'success' });
+            router.push(ORGANIZATIONS_HREF);
           }}
+          onClose={() => setIsDeleting(false)}
         />
       )}
     </Section>

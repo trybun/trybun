@@ -5,7 +5,7 @@ import type { Attachment } from '@trybun/contracts/attachments';
 import { AttachmentItem, AttachmentList } from '@trybun/ui/components/attachment-list';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Heading } from '@trybun/ui/components/heading';
-import { announceChange, toast } from '@trybun/ui/components/toast';
+import { announceChange } from '@trybun/ui/components/toast';
 import { attachmentContentPath } from '@trybun/ui/lib/attachment-path';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
@@ -39,12 +39,10 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
   const itemCount = attachments.data?.pages.reduce((count, page) => count + page.items.length, 0);
   const isShown = useSectionShown(attachments, itemCount ?? 0);
 
-  function confirmDelete(attachment: Attachment) {
-    deleteAttachment.mutate(attachment, {
-      onSuccess: () => announceChange(t('deleted', { name: attachment.fileName })),
-      onError: (error) => toast.add({ title: errorMessage(error), type: 'error' }),
-      onSettled: () => setPending(null),
-    });
+  // A refusal stays in the confirmation (§18 situation map, C10).
+  async function confirmDelete(attachment: Attachment) {
+    await deleteAttachment.mutateAsync(attachment);
+    announceChange(t('deleted', { name: attachment.fileName }));
   }
 
   if (!isShown) {
@@ -103,8 +101,6 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
           confirmLabel={t('deleteConfirm')}
           cancelLabel={t('cancel')}
           isDestructive
-          // Pending only for its own file: one cancelled while sent may still be under way.
-          isPending={deleteAttachment.isPending && deleteAttachment.variables.id === pending.id}
           pendingMessage={t('deleting')}
           finalFocus={heading}
           onConfirm={() => confirmDelete(pending)}

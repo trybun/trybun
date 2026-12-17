@@ -419,7 +419,7 @@ test.describe('sharing a ticket with all customers', () => {
       await expect(
         developer.getByText('Sharing requested').filter({ visible: true }),
       ).toBeVisible();
-      const dialog = developer.getByRole('dialog', {
+      const dialog = developer.getByRole('alertdialog', {
         name: `Share ${identifier} with all customers?`,
       });
       // The server-rendered button opens nothing before the hydration: pressed until it does.

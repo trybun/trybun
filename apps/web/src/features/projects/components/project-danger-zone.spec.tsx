@@ -58,7 +58,7 @@ describe('ProjectDangerZone', () => {
     );
 
     await events.click(screen.getByRole('button', { name: 'Delete project' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     await events.type(within(dialog).getByRole('textbox'), 'CP');
     const confirm = within(dialog).getByRole('button', { name: 'Delete project' });
     await events.click(confirm);

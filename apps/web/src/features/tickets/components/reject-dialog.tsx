@@ -7,7 +7,7 @@ import { type Ticket, ticketRejectionReasonSchema } from '@trybun/contracts/tick
 import { Button } from '@trybun/ui/components/button';
 import {
   Dialog,
-  DialogClose,
+  DialogCancel,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -71,6 +71,7 @@ export function RejectDialog({
 
   return (
     <Dialog
+      isBusy={changeStatus.isPending}
       defaultOpen
       onOpenChange={(open) => {
         if (!open) {
@@ -113,9 +114,7 @@ export function RejectDialog({
           />
           {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>
-              {t('cancel')}
-            </DialogClose>
+            <DialogCancel>{t('cancel')}</DialogCancel>
             <Button
               type="submit"
               variant="destructive"

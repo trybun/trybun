@@ -594,7 +594,7 @@ describe('title and description', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    await user.click(await screen.findByRole('button', { name: 'Discard' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
 
     await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Description' })).toBeNull());
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(0);
@@ -618,7 +618,7 @@ describe('title and description', () => {
       'The total shows **23%**. More.',
     );
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    await user.click(await screen.findByRole('button', { name: 'Discard' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
     // The closed editor takes back its entry for Back.
     await waitFor(() => expect(window.history.state).toBeNull());
   });

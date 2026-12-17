@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery } from '@tanstack/react-query';
+import { useIsMutating, useQuery } from '@tanstack/react-query';
 import {
   type AddProjectMemberDto,
   addProjectMemberSchema,
@@ -55,7 +55,8 @@ import {
   RoleSelect,
 } from '../../invitations/components/invitation-form.js';
 import { InvitationIssued } from '../../invitations/components/invitation-issued.js';
-import { useAddProjectMember } from '../mutations.js';
+import { CREATE_INVITATION_KEY } from '../../invitations/mutations.js';
+import { ADD_PROJECT_MEMBER_KEY, useAddProjectMember } from '../mutations.js';
 import { memberCandidatesQueryOptions } from '../queries.js';
 import { usePersonName } from '../../users/components/person-name.js';
 
@@ -99,6 +100,9 @@ export function AddMemberDialog({ projectId }: { projectId: string }) {
   // A new key per opening resets the forms.
   const [opening, setOpening] = useState(0);
 
+  const isAdding = useIsMutating({ mutationKey: ADD_PROJECT_MEMBER_KEY });
+  const isInviting = useIsMutating({ mutationKey: CREATE_INVITATION_KEY });
+
   const close = () => {
     setIsOpen(false);
     setIssued(null);
@@ -107,7 +111,12 @@ export function AddMemberDialog({ projectId }: { projectId: string }) {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => (open ? setIsOpen(true) : close())}>
+    <Dialog
+      open={isOpen}
+      // An addition or an invitation on its way keeps the dialog open (§18 situation map, question 22).
+      isBusy={isAdding + isInviting > 0}
+      onOpenChange={(open) => (open ? setIsOpen(true) : close())}
+    >
       <DialogTrigger render={<Button className="w-full md:w-fit" />}>
         <UserPlusIcon aria-hidden />
         {t('members.add')}

@@ -71,7 +71,7 @@ export function ProjectDangerZone({ project }: { project: Project }) {
         <DangerAction headingLevel={3} title={t('archive')} description={t('archiveDescription')}>
           <Button
             ref={archiveButton}
-            variant="outline"
+            variant="danger"
             pending={archive.isPending}
             pendingMessage={t('archiving')}
             onClick={archiveProject}
@@ -107,7 +107,7 @@ export function ProjectDangerZone({ project }: { project: Project }) {
       )}
       {(can('delete') || (project.state === 'archived' && can('unarchive'))) && (
         <DangerAction headingLevel={3} title={t('delete')} description={deleteHint}>
-          <Button variant="destructive" disabled={!isDeletable} onClick={() => setIsDeleting(true)}>
+          <Button variant="danger" disabled={!isDeletable} onClick={() => setIsDeleting(true)}>
             {t('delete')}
           </Button>
         </DangerAction>
@@ -119,23 +119,19 @@ export function ProjectDangerZone({ project }: { project: Project }) {
           confirmLabel={t('deleteConfirm')}
           cancelLabel={t('cancel')}
           isDestructive
-          // The page changes after the deletion: pending until it has (§18.5).
-          isPending={deleteProject.isPending || deleteProject.isSuccess}
           pendingMessage={t('deleting')}
+          // The page changes after the deletion: pending until it has (§18.5).
+          leavesPage
           isConfirmDisabled={typedKey !== project.key}
-          onConfirm={() =>
-            deleteProject.mutate(project, {
-              onSuccess: () => {
-                toast.add({ title: t('deleted'), type: 'success' });
-                router.push('/projects');
-              },
-              onError: showError,
-            })
-          }
+          // A refusal stays in the confirmation (§18 situation map, C10).
+          onConfirm={async () => {
+            await deleteProject.mutateAsync(project);
+            toast.add({ title: t('deleted'), type: 'success' });
+            router.push('/projects');
+          }}
           onClose={() => {
             setIsDeleting(false);
             setTypedKey('');
-            deleteProject.reset();
           }}
         >
           <Field>

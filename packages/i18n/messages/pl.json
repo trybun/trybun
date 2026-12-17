@@ -183,8 +183,9 @@
       "remove": "Usuń",
       "removeOf": "Usuń: {name}",
       "removeTitle": "Usunąć z projektu: {name}?",
-      "removeConfirm": "Usuń",
+      "removeConfirm": "Usuń członka",
       "removing": "Usuwanie…",
+      "changingRole": "Zmienianie roli…",
       "demoteTitle": "Zmienić rolę na Developer: {name}?",
       "demoteConfirm": "Zmień rolę",
       "lastManagerWarning": "Projekt nie będzie miał kierownika projektu. Tę rolę przejmuje Administrator.",
@@ -330,7 +331,7 @@
       "joined": "Data dołączenia: {date}",
       "moveTitle": "Przenieść {email} do tej organizacji?",
       "moveDescription": "Ta osoba należy już do innej organizacji. Przeniesienie zmienia zgłoszenia, które widzi.",
-      "moveConfirm": "Przenieś",
+      "moveConfirm": "Przenieś członka",
       "moving": "Przenoszenie…",
       "cancel": "Anuluj"
     },
@@ -492,7 +493,7 @@
       "discard": {
         "title": "Odrzucić zmiany?",
         "description": "Wpisany tekst zostanie utracony.",
-        "confirm": "Odrzuć",
+        "confirm": "Odrzuć zmiany",
         "cancel": "Edytuj dalej"
       },
       "assignToMe": "Przypisz do mnie",
@@ -767,7 +768,7 @@
     "loadMore": "Pokaż więcej plików",
     "deleteTitle": "Usunąć {name}?",
     "deleteDescription": "Plik zostanie usunięty dla wszystkich i nie będzie można go przywrócić.",
-    "deleteConfirm": "Usuń",
+    "deleteConfirm": "Usuń załącznik",
     "deleting": "Usuwanie…",
     "cancel": "Anuluj",
     "deleted": "Usunięto plik {name}",
@@ -808,13 +809,13 @@
     "deleteDialog": {
       "title": "Usunąć ten komentarz?",
       "description": "Komentarz, jego wcześniejsze wersje i pliki zostaną usunięte. Tego nie można cofnąć.",
-      "confirm": "Usuń",
+      "confirm": "Usuń komentarz",
       "deleting": "Usuwanie…"
     },
     "discard": {
       "title": "Odrzucić zmiany?",
       "description": "Wpisany tekst zostanie utracony.",
-      "confirm": "Odrzuć",
+      "confirm": "Odrzuć zmiany",
       "cancel": "Edytuj dalej"
     },
     "history": {
@@ -831,7 +832,7 @@
       "warning": "Bieżąca treść zostanie zastąpiona, a zaznaczone wcześniejsze wersje usunięte. Tego nie można cofnąć. Wysłane już e-maile i kopie zapasowe zachowują wcześniejszą treść.",
       "text": "Nowa treść",
       "versions": "Wcześniejsze wersje do usunięcia",
-      "confirm": "Zredaguj",
+      "confirm": "Zredaguj komentarz",
       "redacting": "Redagowanie…",
       "loadAll": "Wyświetl wszystkie wcześniejsze wersje przed redakcją, aby żadna nie została przez pomyłkę."
     },
@@ -877,7 +878,7 @@
       "revokeAdmin": "Odbierz rolę Administratora",
       "deactivateTitle": "Dezaktywować konto {name}?",
       "deactivateDescription": "Ta osoba zostanie od razu wylogowana na wszystkich urządzeniach i nie zaloguje się ponownie, dopóki konto nie zostanie aktywowane. Jej oczekujące zaproszenia zostaną odwołane. Dostęp do projektów i organizacji zostanie zachowany.",
-      "deactivateConfirm": "Dezaktywuj",
+      "deactivateConfirm": "Dezaktywuj konto",
       "deactivating": "Dezaktywowanie…",
       "revokingAdmin": "Odbieranie roli…",
       "cancel": "Anuluj",
@@ -990,7 +991,7 @@
       "resending": "Tworzenie linku…",
       "revokeTitle": "Odwołać zaproszenie dla {email}?",
       "revokeDescription": "Link przestanie działać. Możesz później zaprosić tę osobę ponownie.",
-      "revokeConfirm": "Odwołaj",
+      "revokeConfirm": "Odwołaj zaproszenie",
       "revoking": "Odwoływanie…",
       "revoked": "Zaproszenie odwołane",
       "newLinkTitle": "Nowy link z zaproszeniem",
