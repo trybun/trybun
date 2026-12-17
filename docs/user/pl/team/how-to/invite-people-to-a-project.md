@@ -30,7 +30,7 @@ Zaproszenia, których nikt jeszcze nie przyjął, są w sekcji **Oczekujące zap
 - **Skopiuj nowy link** – po potwierdzeniu tworzy nowy link; stary przestaje działać. Nowy link jest ważny 7 dni. Użyj go, gdy osoba zgubiła link albo link wygasł.
 - **Odwołaj** – link przestaje działać. Możesz później zaprosić tę osobę ponownie.
 
-Zaproszenie jest odwoływane także wtedy, gdy jego projekt zostanie zarchiwizowany albo konto tej osoby zostanie dezaktywowane.
+Zaproszenie jest odwoływane także wtedy, gdy jego projekt zostanie zarchiwizowany albo konto tej osoby zostanie dezaktywowane. Jeśli ktoś w międzyczasie przyjął albo odwołał zaproszenie, okno potwierdzenia o tym mówi i oferuje tylko **Zamknij**; lista przestaje je wtedy pokazywać.
 
 Jeśli w czasie, gdy potwierdzenie było otwarte, ktoś inny przyjął albo odwołał zaproszenie, Trybun informuje o tym, zamyka potwierdzenie i usuwa zaproszenie z listy.
 

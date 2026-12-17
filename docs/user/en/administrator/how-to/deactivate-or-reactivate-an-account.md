@@ -10,7 +10,7 @@ Deactivate the account of a person who should no longer use Trybun, for example 
 1. Open **Administration**, then **Accounts**.
 2. Find the person by name or e-mail address.
 3. Open the actions of their account (**⋮**) and select **Deactivate**.
-4. Confirm with **Deactivate**.
+4. Confirm with **Deactivate account**. If it cannot be done, the confirmation stays open and says why.
 
 At once, the person is signed out on every device and cannot sign in again; their pending invitations are revoked. Their access to projects and organizations is kept for a later reactivation.
 
