@@ -457,6 +457,18 @@ Full report with quotes and URLs: Appendix B. The sources below were read as pri
 - **17, the drag library.** `@dnd-kit/core` 6.3.1 always renders an assertive region; a callback returning `undefined` leaves the previous text. `@hello-pangea/dnd` 18.0.1 always renders an assertive region; its `announce` must be called synchronously. `@dnd-kit/react` 0.5.4 renders none without its `Accessibility` plugin (open bug #2210 against silencing only the drop). Atlassian pragmatic-drag-and-drop renders none; its live-region package is optional.
 - **Search log:** design-system docs and their code (Material, MDC-Android, Atlassian, Carbon, SLDS, Fluent, React Spectrum, Primer, GOV.UK, Polaris, shadcn, Base UI), library code (Base UI, dnd-kit, hello-pangea, pragmatic-drag-and-drop, Uppy, react-dropzone), WCAG techniques, practitioners (O'Hara, Roselli, Lloyd). Not reached: Sheri Byrne-Haber (paywall), the Material 3 snackbar page (empty render). Stopped when further wordings returned the same sources.
 
+## 13. Questions 21–25 (fourth search, S1-22 PR 2, 2026-12-17)
+
+Three searches, run in parallel by research agents on 2026-12-17; their full reports are in Appendix C. Each read primary sources (design-system pages and source code, issues, guidelines) and named what it saw only as a search summary.
+
+- **Q21 – design-system step 5 in PR 2.** No new search: step 5 changes the same component and the same consumers as PR 2, and its behaviour was decided by question 13 of the design-system specification (APG "action confirmation prompts" as `alertdialog`, focus on the least destructive action; Primer, React Aria).
+- **Q22 – closing while pending (C.2 B).** The libraries split: Primer's `ConfirmationDialog`, Ant Design (its lead maintainer closed PR #21569 that disabled Cancel: "it should be possible to cancel while loading"), MUI Toolpad and Spectrum keep Cancel working; Carbon disables Cancel with native `disabled` but leaves Escape and the close button working; Polaris, Atlassian and Radix say nothing or close. No source says what Cancel means for a request already sent. Base UI lets a close be refused (`eventDetails.cancel()`). The answer keeps the design-system decision (question 13) for this project's reason: the map shows a failure inside the dialog (C10), which a closed dialog cannot do, and a Cancel that cancels nothing misleads. Disagreement recorded.
+- **Q23 – the opener's style (C.3).** No system fills a repeated row action with red. GitLab Pajamas is the only source that speaks of rows: the default variant in a list, `danger` for the final confirmation. Primer: Danger zone for high-impact deletions, inline or a menu for routine ones; its `danger` is red text on the neutral background. Carbon: a lower emphasis when the action is one of several. Polaris: critical buttons trigger a confirmation, plain critical for less important ones. GOV.UK and Atlassian: neutral opener, red only in the confirmation. shadcn/ui's v4 styles moved `destructive` from filled to tinted. Sources agree on rows and differ on a single Danger-zone action (red emphasis in Primer, Carbon, Polaris; neutral in GOV.UK, Atlassian).
+- **Q24 – labels of discard and redaction (C.1).** Discarding typed text: GitLab uses "Discard changes" / "Continue editing" in its comment, description and new-item forms; Polaris (2023–2024 guideline) "Discard" / "Keep editing" and lists "Cancel" as a Don't, as it could mean either answer; AOSP Contacts "Discard" / "Cancel" (pl "Odrzuć" / "Anuluj"). Verb + object: NN/g, GitLab, GOV.UK where the verb alone is unclear; a bare verb where the title names the object: Polaris, Fluent, Splunk, Microsoft. Redaction: no guidance; GitLab "Delete comment", Gerrit "Delete", Element "Confirm Removal". The answer keeps C8 (verb + object) and records "Keep editing" as an exception to "Cancel" where Cancel is ambiguous.
+- **Q25 – `FormError` with the icon (C.2 A).** Primer (Banner and InlineMessage critical), Carbon (InlineNotification error), Spectrum (InlineAlert, the same icon as the field error), Fluent (MessageBar) and Shopify ("pair the error message with an error icon") give the form-level error an icon; GOV.UK uses no icon at any level. WCAG 1.4.1 does not require one (G14: the text is enough); NN/g asks for redundant indicators. No system gives the form-level and the field error the same shape; Spectrum shares the icon. The answer uses the error line of question 18 without a box, as a form or a dialog here shows one error, not a summary (Primer's Banner summary starts at three errors).
+
+Own reasoning, marked: the semantics of Cancel during a sent request (Q22); a single error rather than a summary (Q25).
+
 ## Appendix A. Report of the second search (questions 7–12)
 
 
@@ -1300,3 +1312,257 @@ a named landmark (`section`/`region` + `aria-labelledby`); that is a separate qu
   from practitioners' tests, not ours – to be confirmed in QA.
 - Q-D unavailable draft: practice is thin (one system); the recommendation is rule A applied.
 - Q-C: `@dnd-kit/core` and `@hello-pangea/dnd` cannot satisfy one region; choosing one of them would need a recorded exception.
+
+## Appendix C. Reports of the fourth search (questions 21–25)
+
+Verbatim reports of the three research agents of 2026-12-17 (headings demoted).
+
+### C.1 Confirm-button labels (question 24)
+
+#### Findings: confirm-button labels in confirmation dialogs
+
+#### Q1 – Discard dialogs for unsaved text
+
+These are the options found and who uses them.
+
+- **A bare verb, "Discard", with a "Keep editing" Cancel.**
+  - **Shopify Polaris, read in full.** Source: the "Actionable language" content guideline at commit 416f25c~1 in the Shopify/polaris repo. That page was removed from the repo on 2025-01-07 and its URL now redirects to shopify.dev. Its "Discarding changes while on a page" section says: primary Do "Discard", Don't "Cancel"; secondary Do "Keep editing", Don't "Go back" or "Cancel". The title is "Discard unsaved changes?" and "Discard?" is listed as a Don't.
+  - **Polaris Alert README v2.7.0, read in full (unpkg):** gives the same labels.
+  - **AOSP Contacts, read in full** (android.googlesource, res/values main): title "Discard changes?", buttons "Discard" and "Cancel".
+  - **NN/g "UI Copy" by Anna Kaley, 2019-03-03, read in full:** cites Google Calendar's "Discard" button on its unsaved-changes dialog as a good example.
+- **Verb + object, "Discard changes", with a "Continue editing" Cancel.**
+  - **GitLab source, read in full** (gitlabhq mirror, master): `work_item_comment_form.vue` (cancelling a comment edit), `work_item_description.vue` (description edit) and `create_work_item_cancel_confirmation_modal.vue` (new issue form) all use the pair "Discard changes" / "Continue editing".
+  - **Older GitLab notes, `noteable_note.vue`:** "Cancel editing" / "Continue editing", with the question "Are you sure you want to cancel editing this comment?".
+  - **Other strings in GitLab's `gitlab.pot`:** "Keep editing", "Discard changes and switch", "Discard draft and continue". GitLab's own wording is not uniform.
+  - **Polaris Alert v1.8.3 example:** "Discard changes" / "Continue editing". The v2.x guideline replaced this.
+  - **Tangled issue #381** (forge, about 10 months old, no exact date): proposes "Discard changes" / "Keep editing" and says GitHub and GitLab already have such a dialog.
+- **GitHub web:** I could not confirm the exact labels on github.com when cancelling an edited comment. Primer's ConfirmationDialog page defaults to "OK"/"Cancel" with "Delete" in its examples. Primer's "Saving" pattern only mentions `beforeunload`, and its guidance says to add the item's name where the change might be unclear. Primer has no discard guidance.
+- **Gmail, Slack, Linear, Jira:** nothing primary found. Jira community threads show inconsistent behaviour: comments prompt, but Escape in the description editor discards silently.
+
+**Cancel button wording found:** "Keep editing" (Polaris rule, GitLab wiki), "Continue editing" (GitLab work items), "Cancel" (AOSP, Microsoft, Apple). Apple HIG says "Always use 'Cancel'" for a button that cancels the alert's action (Alerts page, change log last entry 2024-02-02, read in full via its JSON endpoint).
+
+**Polish wording:**
+- AOSP Contacts pl: "Odrzucić zmiany?" / "Odrzuć" / "Anuluj". AOSP Messaging pl also uses "Odrzuć".
+- Element pl (below) uses "Potwierdź usunięcie".
+- GitLab pl_PL leaves these strings untranslated (empty).
+- I did not reach Polish GitHub or Microsoft localisations; GitHub is not localised.
+
+#### Q2 – Redaction confirm
+
+There is no design-system guidance on redaction specifically. Real products:
+
+- **Element (Matrix), read in full** (`en_EN.json` and `pl.json`, develop branch):
+  - Single redaction: confirm "Confirm Removal" (pl "Potwierdź usunięcie"), question "Are you sure you wish to remove (delete) this event?", with an optional reason field.
+  - Bulk: "Remove %(count)s messages" (pl "Usuń %(count)s wiadomości").
+- **Gerrit admin comment deletion,** which replaces the content and asks for a reason (`gr-confirm-delete-comment-dialog.ts`, master): header "Delete Comment", confirm label "Delete" (bare verb).
+- **GitLab comment delete:** "Delete comment" / "Delete internal note" (verb + object).
+
+#### Q3 – The rule "verb + object" versus a bare verb
+
+Sources for a specific verb, and a noun when it is needed:
+
+- **NN/g "Confirmation Dialogs"** (Nielsen, 2018-02-18, read in full): buttons should "summarize what will happen", e.g. "Delete file" / "Keep file".
+- **NN/g "UI Copy" (2019):** add a noun after the verb "to disambiguate", e.g. "Delete Folder".
+- **GOV.UK button guidance (read):** starts with a verb and adds an object when the verb alone is unclear ("Add another address"). The warning-button example is "Delete account".
+- **Atlassian modal-dialog guidance:** the button matches the title ("Fork repository"), but also "Select a template" → "Select".
+- **GitLab Pajamas modal:** "Set status"/"Remove status" instead of "Save"/"Delete"; its example is "Yes, delete project".
+- **Carbon:** "Add, Delete, Save"; avoid "OK"/"Done"; title and button reflect the action. No explicit noun rule.
+
+Sources that argue for a bare verb, or make exceptions:
+
+- **Polaris** (2023–2024 guideline, read): buttons normally use {verb}+{noun}, but in confirmation modals "the call to action text on the buttons doesn't have to follow the {verb}+{noun} pattern… one word calls to action can be used". Deletions: "We keep it short and don't use {verb}+{noun}". The object goes in the title instead ("Delete 2 collections?").
+- **Splunk style guide (read):** "For buttons inside dialog boxes, omit the noun… if it is already communicated clearly in the dialog box header" (title "Create dashboard" → button "Create").
+- **Microsoft Fluent 2 dialog usage (read):** "Limit labels to one or two words. Usually a single verb is best", with "Delete or Delete file" given as the noun-for-clarity example. The title "Delete this file" sits with "Delete"/"Cancel".
+- **Microsoft Windows dialogs (Learn, updated 2026-07-17, read):** "Delete file permanently?" → "Delete" / "Cancel".
+- **Apple HIG:** one- or two-word titles; examples "Erase", "Convert", "Clear", "Delete".
+- **Atlassian warning messages:** CTA of 1 or 2 words.
+- **GNOME HIG:** a "specific imperative verb", nothing on nouns.
+
+**Where sources disagree:** all of them reject OK/Yes/No. They split on the object:
+- Required or preferred: NN/g, GitLab, GOV.UK when the verb is unclear, Atlassian by title match.
+- Explicitly omitted when the title names the object: Polaris, Splunk, Fluent ("usually"), Microsoft and AOSP practice.
+- "Discard" itself: Polaris lists it as a Don't for deletions but a Do for unsaved changes.
+
+#### Coverage
+
+- **Read only as search summaries:** Material 2/M3 "Discard draft?" example (cancel/discard); Workday ("Discard Changes" cited as a case where the noun helps); Dialpad, Elastic, Siemens.
+- **Not reached:** the Material 3 and M2 pages (JS-rendered, empty); Adobe Spectrum alert dialog (404); SAP Fiori draft handling (403); Salesforce Lightning (JS); the GitHub web UI live; Gmail, Slack and Linear UIs; Microsoft and Google Polish localisations beyond AOSP.
+- **Not tested:** no real UI test was run, because these need logged-in products.
+- **Other limits:** GitHub code search hit its rate limit mid-way. Element's other English or Polish discard strings were not checked.
+- **Why the search stopped:** further wordings brought back the same sources.
+
+
+### C.2 The error in a dialog or form, and closing while pending (questions 22, 25)
+
+#### A. Form-level or server error inside a dialog or form: plain text or icon/alert?
+
+**What the systems do**
+
+Most systems use a contained alert component with a severity icon. Only GOV.UK uses no icon.
+
+- **Primer (source read, `primer/react` main):**
+  - `Banner` variant `critical` always renders `StopIcon`; a custom icon is allowed only for info/upsell.
+  - `InlineMessage` `critical` renders `AlertIcon` (`AlertFillIcon` at small size). Its status is alpha, a11y-reviewed 2025-01-08.
+  - The field error (`InputValidation`) uses `AlertFillIcon`, 12px.
+  - So the form-level and field-level errors use different components, and both carry an icon. The Stop icon on Banner is a different icon from the field's Alert icon.
+  - The Primer forms pattern (read in full): for 3 or more errors, use a summary in a Banner at the top of the form; "When the Banner appears, it should be focused". It gives no icon guidance.
+- **Carbon (source plus usage pages read):**
+  - The Modal usage page says invalid entries keep the modal open with an inline error; for server-side failures "an inline notification should appear".
+  - The forms pattern says to use an inline notification plus inline errors.
+  - `InlineNotification` kind `error` uses the `ErrorFilled` icon. A field's invalid state uses `WarningFilled` inside the input.
+  - So the two levels use different components and different icons, and both have an icon.
+- **Spectrum S2 (source read):**
+  - `InlineAlert` shows an icon for every non-neutral variant: negative uses AlertTriangle, with localized alt text.
+  - It has an `autoFocus` prop. The docs say it is "often used in form validation, providing a place to aggregate feedback".
+  - The field error shows the same AlertTriangle icon when `showErrorIcon` is set.
+  - So the shape differs (bordered container vs. caption text), but the icon is the same.
+- **Fluent v9 (source read):** `MessageBar` intent `error` uses `DiamondDismissFilled`.
+- **Shopify, Polaris successor (alerts guidance read in full):**
+  - "Avoid using modals to handle error messages. Only place an error message inside a modal if the modal itself is experiencing an error."
+  - Errors for a card, section or modal go "near the top of the affected element".
+  - "pair the error message with an error icon" (not colour alone), and "Use red for error message text".
+  - A search summary (not read in full) said Polaris recommends a critical Banner at the top of long forms, with focus moved to it.
+- **Atlassian (usage pages read):**
+  - The Section message page gives no form or modal guidance. Icon and colour follow the appearance, and "Ensure that the accompanying text clearly explains when the message is a warning or error."
+  - The Modal dialog page says "Don't rely on color alone to indicate severity" and to label the warning and error icons.
+- **GOV.UK (SCSS source plus component page read):** the clear exception.
+  - The error summary is a box with a red border and a heading ("There is a problem"). It has no icon and takes focus automatically (change of Feb 2025).
+  - The field error message is bold red text with a visually hidden "Error:" prefix, also without an icon.
+  - So the two levels differ in shape, and neither uses an icon.
+
+**Accessibility and NN/g**
+
+- **WCAG 1.4.1 Understanding (read):**
+  - Failure F81 is error fields shown only by colour.
+  - G14 (the information is also available in text) is a sufficient technique. Visible text that makes the error clear therefore meets 1.4.1 without an icon. An icon is not required.
+  - I did not open 1.4.11. It applies to an icon only as a graphical object needed to understand the content, and it does not require one.
+- **NN/g:**
+  - "Error-Message Guidelines" (May 2023, read): use "noticeable, redundant, and accessible indicators" and never colour alone. Icons are named as one of several redundant cues.
+  - "10 Design Guidelines for Reporting Errors in Forms" (2019, reviewed Dec 2024, read): pair colour with an icon. A top summary should not be the only indication.
+
+**Where sources disagree**
+
+- On the icon: GOV.UK uses none, at either level. Every component library checked (Primer, Carbon, Spectrum, Fluent, Shopify, Atlassian) puts an icon on the error alert.
+- On "same visual as a field error": no system uses the identical treatment. Form-level is a container (banner, inline notification, inline alert, summary box); field-level is a text line. Only Spectrum also shares the exact icon.
+
+**Not reached or only seen in search results**
+
+- Polaris React Banner page (it redirects), Atlassian forms pattern (404), Atlassian inline message page, Material 3, Baymard.
+
+#### B. Closing a confirmation dialog while its action is in progress
+
+**What the libraries do**
+
+The systems split. Some keep Cancel working, Carbon disables it, and no library or spec blocks closing on its own.
+
+- **Primer `ConfirmationDialog` (source read):**
+  - It has separate `confirmButtonLoading` and `cancelButtonLoading` props. Cancel and Escape still call `onClose` while confirm is loading.
+  - A loading button gets `aria-disabled="true"`, its onClick is removed, and it stays focusable with a "Loading" announcement. It does not use native `disabled`.
+  - It is `role="alertdialog"`, and Cancel is focused first for dangerous actions.
+- **Carbon `Modal` (source read):**
+  - While `loadingStatus !== 'inactive'`, the secondary (Cancel) and primary buttons get native `disabled`, and the footer gets `aria-busy`.
+  - However, the Escape handler and the close (X) button are not gated by loading, so they still call `onRequestClose`.
+  - The usage page says only "The primary action button should be disabled while loading", with an overlay on the body for long waits. It is silent on Cancel and Escape.
+  - Outside click does not close non-passive modals by default.
+- **Ant Design (source read):**
+  - Cancel stays enabled while `confirmLoading` is set.
+  - `Modal.confirm` with a promise from `onOk`: the OK button loads, and a rejected promise keeps the dialog open (issue #6183). There is no built-in error display.
+  - PR #21569 "feat: disable the cancel button when confirmLoading" (2020) was closed. The comment from afc163, Ant Design's lead maintainer: "我觉得加载中也应该可以取消" ("I think it should be possible to cancel while loading").
+- **MUI Toolpad `useDialogs` ConfirmDialog (source read):** each button has its own loading state. Cancel stays enabled while OK is pending, and Escape or backdrop closing calls `onClose(false)`.
+- **Spectrum S2 `AlertDialog` (source read):**
+  - It has `isPrimaryActionDisabled` and `isSecondaryActionDisabled`, but no way to disable Cancel, and no pending state.
+  - Issue #4362 (2023, closed): a pending state was requested and is blocked on a Button pending state.
+- **Radix (issue #1747, read):** `AlertDialog.Action` always closes. For async work the maintainer says to control `open` yourself. Nothing is said about blocking Cancel.
+- **Base UI (docs read):**
+  - `onOpenChange` gets a reason (`escape-key`, `outside-press`, `close-press`, …), and `eventDetails.cancel()` "Cancels Base UI from handling the event".
+  - So blocking a close while pending is possible, but nothing recommends it.
+  - Whether AlertDialog ignores outside press by default is not stated on that page (unverified).
+- **Polaris `Modal` (source read):** `loading` replaces the body with a spinner, and the backdrop and close still call `onClose`.
+- **Atlassian modal usage page:** says nothing on loading or closing during an action. Esc and blanket click both close it.
+- **WAI-ARIA APG alertdialog page (read):** nothing on pending actions or errors. It points to the modal dialog pattern for Escape behaviour.
+
+**Disagreement**
+
+- Carbon disables Cancel. Ant Design (an explicit maintainer decision), Primer, Toolpad and Spectrum keep it usable.
+- No library hides Cancel.
+- The only `aria-disabled` treatment seen is Primer's, on the loading confirm button itself.
+- No source explains what a cancel during a request means for the server (abort vs. just close).
+
+**Not reached**
+
+- Chakra (GitHub search found nothing relevant).
+- shadcn discussions beyond issue titles.
+- MUI core Dialog docs.
+- Material 3 and NN/g on in-progress dialogs; no study found.
+
+### C.3 The style of a destructive opener (question 23)
+
+#### How design systems style the button that opens a destructive confirmation (rows vs a single action)
+
+Research only, no code changes. Pages fetched 2026-12-17.
+
+#### Options found, who uses them, and for what context
+
+**1. Neutral or default opener, red only on the final confirm.** Several systems say this outright.
+- **GitLab Pajamas** (Button, updated 12 Nov 2026) is the only primary source that speaks to list rows directly:
+  - "In a long list of items where each contains a destructive action, use the `default` variant…"
+  - "Too many danger actions in a single view can flip the intended hierarchy."
+  - "a list of items where each has a danger button can be overwhelming and distracting, especially when that action is repetitive and understood."
+  - "Any final confirmation that is destructive must use the `danger` variant."
+- **GOV.UK** (Button, undated section): "use another style of button for the initial call to action" and a warning button for the final confirmation. Also: "They only work if used very sparingly. Most services should not need one."
+- **Atlassian** (button examples, and Forge UI Kit): "A danger button appears as a final confirmation for a destructive and irreversible action." Warning appearance is "often used in confirmation modals." Danger is framed only as the final confirm.
+
+**2. Red text on a neutral background that fills red on hover (Primer `danger`).**
+- Primer Button says danger is "Used sparingly for destructive actions, typically prompt a confirmation dialog", so it is meant for the opener.
+- I checked the look in Primer's token source (primer/primitives `button.json5`): at rest the text is `fgColor.danger` on `control.bgColor.rest` (neutral); on hover the text turns white.
+- Primer's Delete scenario pattern (undated) says:
+  - "Place high-impact deletions in a danger zone within settings, and keep low-impact deletions inline or in a contextual menu."
+  - Don't "Surface every delete action in the same place, with the same weight."
+  - Use `Button variant="danger"` for the confirm, and `ActionList.Item variant="danger"` for deletes in menus.
+- So Primer separates the two contexts: a danger zone for high-impact actions, inline or menu for routine row deletes. It gives no explicit opener variant for the danger zone.
+
+**3. Lower-emphasis red buttons (Carbon `danger--tertiary` / `danger--ghost`).**
+- Carbon Button (updated 15 Oct 2026): "Destructive actions that are a required or primary step in a workflow should use the primary danger button style… if a destructive action is just one of several actions a user could choose from, then a lower emphasis style like the tertiary danger button or the ghost danger button may be more appropriate."
+- Style page: tertiary is red text with a red border; ghost is red text with no border. Both fill red on hover.
+- Carbon also says: don't use icon-only danger buttons. Nothing on tables or rows on this page.
+
+**4. Plain or tertiary red versus primary red (Polaris).**
+- Polaris React docs (GitHub source):
+  - Primary critical: "Critical buttons should trigger a confirmation dialog… can feel stressful for merchants."
+  - Plain critical: "Since they're less prominent, use for less important or less commonly used critical actions."
+  - "only use a red button for an action that's difficult or impossible to undo."
+- Polaris web components (current): "Use critical tone only for destructive actions that are difficult or impossible to undo." The migration guide adds: "confirm scope in a modal and keep the critical action there."
+
+**5. Destructive item in an overflow menu.** Primer recommends this for low-impact deletes (`ActionList.Item variant="danger"`). I could not open Carbon's overflow-menu page (404).
+
+**6. Neutral or low-emphasis styling for many minor actions.** Fluent 2 (Button usage) has no destructive variant and no destructive guidance. It says: "Only use one primary button in a layout," and when there are many minor actions use outline, subtle or transparent on all of them.
+
+**7. shadcn/ui itself, the closest match to your stack.**
+- No "destructive outline" variant exists, and no GitHub issue or discussion proposing one turned up.
+- Notable finding: shadcn's newer v4 styles (`registry/styles/style-{nova,vega,maia,lyra,mira,luma}.css`) define `destructive` as tinted, not filled: `bg-destructive/10 text-destructive hover:bg-destructive/20`.
+- `new-york-v4/ui/button.tsx` keeps it filled (`bg-destructive text-white`).
+- So the upstream library moved toward a lower-emphasis red. Your filled red "destructive" matches only the older style.
+- Two open issues on the destructive variant: #12518 (label contrast under 4.5:1 in nova) and #7233 (no hover in dark mode).
+
+#### Disagreements
+- **What colour the opener gets:**
+  - Primer and Polaris colour the opener red (outline-style or primary-critical) and expect a confirmation dialog.
+  - GOV.UK and Atlassian keep the opener neutral and use red only for the final confirm.
+  - GitLab sits in between: default in lists of repeated items, danger for the final confirm.
+- **Rows versus a single prominent action:** only GitLab (explicitly) and Primer (danger zone vs inline or menu) separate them. Carbon separates by emphasis (main step vs one of several actions), not by repetition.
+- **Fully filled red as an opener:** no system recommends it for rows. Visa (seen only as a search summary) warns against more than two primary destructive buttons per screen.
+
+#### Seen only as search summaries (originals not read)
+- **Adobe Spectrum:** "negative" variant, "Use it sparingly"; destructive alert dialogs use a red (negative) button. Pages returned 404 and the Wayback Machine is blocked.
+- **Visa**, Apple HIG (via uxcel), UX Movement and Elastic EUI.
+- **Material 3:** no M3 primary page reached. I found no evidence that M3 has a destructive button variant; that is unverified.
+
+#### Source kinds not reached
+- **Salesforce Lightning:** v1 gives only class definitions ("red button style" / "neutral button with red text"), no usage guidance. The SLDS 2 page did not render.
+- **GitHub's real Danger Zone and member-list UI:** not inspected, since settings pages need a login. That those buttons use Primer `danger` is from memory and unverified.
+- **Others:** NN/g has no article on destructive button colour. Its confirmation-dialog article (Nielsen, 2018, reviewed Aug 2026) covers labels and overuse only. No Baymard or academic studies, and no WCAG guidance beyond "don't rely on colour alone" (GOV.UK, Carbon, Primer).
+
+#### What the evidence supports
+For openers repeated in every row, the only explicit primary-source guidance (GitLab) says use a neutral or default style, and Primer says keep row deletes low-weight or in menus. For a single danger-zone action, Primer, Carbon and Polaris allow a red but lower-emphasis opener. GOV.UK and Atlassian still keep it neutral. No source recommends a filled-red opener in rows.
+
+Primary URLs: design.gitlab.com/components/button; primer.style/product/scenario-patterns/delete; primer.style/product/components/button; carbondesignsystem.com/components/button/usage and /style; atlassian.design/components/button/examples; design-system.service.gov.uk/components/button; raw.githubusercontent.com/Shopify/polaris/main/polaris.shopify.com/content/components/actions/button.mdx; shopify.dev/docs/api/app-home/polaris-web-components/actions/button; fluent2.microsoft.design/components/web/react/core/button/usage; github.com/shadcn-ui/ui apps/v4/registry/styles/*.css.
