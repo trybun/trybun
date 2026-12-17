@@ -35,6 +35,8 @@ export const Default: Story = {
     await waitFor(() =>
       expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus(),
     );
+    // The two answers only: no close button in the corner (question 27).
+    await expect(within(dialog).getAllByRole('button')).toHaveLength(2);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await expect(args.onConfirm).toHaveBeenCalledTimes(1);
     // Confirming does not close it: the caller closes it when the change has been made.
@@ -183,9 +185,9 @@ export const RefusedForGood: Story = {
     const dialog = await screen.findByRole('alertdialog');
     await expect(within(dialog).queryByRole('button', { name: 'Remove' })).toBeNull();
     await expect(within(dialog).queryByRole('button', { name: 'Cancel' })).toBeNull();
-    const close = dialog.querySelector<HTMLElement>('[data-slot="dialog-cancel"]');
-    await expect(close).toHaveTextContent('Close');
-    await userEvent.click(close!);
+    // One Close: no close button in the corner besides it.
+    const close = within(dialog).getByRole('button', { name: 'Close' });
+    await userEvent.click(close);
     await waitFor(() => expect(args.onClose).toHaveBeenCalledTimes(1));
   },
 };

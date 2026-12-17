@@ -129,7 +129,8 @@ export const Busy: Story = {
     await userEvent.keyboard('{Enter}');
     await userEvent.keyboard('{Escape}');
     await expect(cancel).toHaveFocus();
-    await userEvent.click(document.body);
+    // A press on the backdrop, outside the dialog.
+    await userEvent.click(document.querySelector<HTMLElement>('[data-slot="dialog-overlay"]')!);
     await expect(screen.getByRole('dialog')).toBe(dialog);
   },
 };

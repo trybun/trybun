@@ -2,6 +2,7 @@
 
 import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
+import { closesUnlessBusy } from '@trybun/ui/lib/closes-unless-busy';
 import { cn } from '@trybun/ui/lib/utils';
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -13,26 +14,6 @@ import { Button } from '@trybun/ui/components/button';
 // Whether the change a dialog sent is still on its way: then it cannot be closed (§18 situation
 // map, question 22).
 const DialogBusyContext = createContext(false);
-
-/**
- * While `isBusy` – the change the dialog sent is on its way – the dialog cannot be closed: Cancel
- * and the close button take no press but keep the focus (`aria-disabled`, as the controls next to
- * a pending action, §18.5), and Escape and an outside press are ignored. So a failure always has
- * the dialog to show it in, and no Cancel pretends to stop a request that is already sent (§18
- * situation map, question 22).
- */
-function closesUnlessBusy<Details extends { cancel: () => void }>(
-  isBusy: boolean,
-  onOpenChange: ((open: boolean, details: Details) => void) | undefined,
-) {
-  return (open: boolean, details: Details) => {
-    if (!open && isBusy) {
-      details.cancel();
-      return;
-    }
-    onOpenChange?.(open, details);
-  };
-}
 
 function Dialog({
   isBusy = false,
