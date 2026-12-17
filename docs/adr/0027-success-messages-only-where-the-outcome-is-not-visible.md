@@ -66,9 +66,9 @@ Option 1 (Q1 of 4b2):
 
 ## Amendment 1 – the inline "Saved" of the settings forms (step 4b2a-2)
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-16
-- Deciders: the maintainer, who accepted the design on 2026-12-16 ([#719](https://github.com/trybun/trybun/issues/719#issuecomment-7766110139))
+- Deciders: the maintainer, who accepted the design on 2026-12-16 ([#719](https://github.com/trybun/trybun/issues/719#issuecomment-7766110139)), and accepted this amendment after the QA of #781 on 2026-12-17
 
 **Correction.** The plan of 4b2a named Primer's Saving pattern for a message "cleared by the next edit". Primer's Saving pattern (`content/ui-patterns/saving.mdx`, last changed 2024-07-11) says only to use an InlineMessage when the page stays and a Banner after a redirect; it says nothing about when the message goes. Clearing it on the next change comes from WordPress Gutenberg's `PostSavedState`, which shows "Saved" only while there are no unsaved edits, and from our own reasoning.
 
