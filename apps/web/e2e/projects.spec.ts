@@ -36,8 +36,7 @@ test.describe('projects of the Administrator', () => {
     await page.getByRole('button', { name: 'Remove Nina Newcomer' }).click();
     await page
       .getByRole('alertdialog', { name: 'Remove Nina Newcomer from the project?' })
-      .or(page.getByRole('dialog', { name: 'Remove Nina Newcomer from the project?' }))
-      .getByRole('button', { name: 'Remove', exact: true })
+      .getByRole('button', { name: 'Remove member' })
       .click();
     await expect(page.getByRole('main').getByText('Nina Newcomer')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Members', exact: true })).toBeFocused();

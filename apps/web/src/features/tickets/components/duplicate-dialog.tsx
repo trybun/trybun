@@ -5,7 +5,7 @@ import { type Ticket, ticketIdentifierSchema } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
 import {
   Dialog,
-  DialogClose,
+  DialogCancel,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -23,6 +23,7 @@ import { Input } from '@trybun/ui/components/input';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useRef, useState, type RefObject } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
+import { useFinalRefusal } from '../../../lib/confirmation/use-held-refresh.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
@@ -64,6 +65,9 @@ export function DuplicateDialog({
   finalFocus?: RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations('tickets.status');
+  const tUi = useTranslations('ui');
+  // A refusal no retry can overcome offers only Close (§18 situation map, question 26).
+  const refusal = useFinalRefusal();
   const errorMessage = useErrorMessage();
   const changeStatus = useChangeTicketStatus(ticket.id);
   const [text, setText] = useState('');
@@ -103,6 +107,7 @@ export function DuplicateDialog({
         // A change before it was refused and has said so; the person can save again (#775).
         return;
       }
+      refusal.refused(caught);
       const code = caught instanceof ApiError ? caught.code : undefined;
       const isField = code !== undefined && ORIGINAL_ERRORS.has(code);
       setError({ code, isField });
@@ -114,9 +119,11 @@ export function DuplicateDialog({
 
   return (
     <Dialog
+      isBusy={changeStatus.isPending}
       defaultOpen
       onOpenChange={(open) => {
         if (!open) {
+          refusal.closing();
           onClose();
         }
       }}
@@ -173,17 +180,17 @@ export function DuplicateDialog({
           )}
           {error !== null && !error.isField && <FormError>{errorMessage(error.code)}</FormError>}
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>
-              {t('cancel')}
-            </DialogClose>
-            <Button
-              type="submit"
-              disabled={found === undefined || found === null}
-              pending={changeStatus.isPending}
-              pendingMessage={t('markingDuplicate')}
-            >
-              {t('duplicateConfirm')}
-            </Button>
+            <DialogCancel>{refusal.isFinal ? tUi('close') : t('cancel')}</DialogCancel>
+            {!refusal.isFinal && (
+              <Button
+                type="submit"
+                disabled={found === undefined || found === null}
+                pending={changeStatus.isPending}
+                pendingMessage={t('markingDuplicate')}
+              >
+                {t('duplicateConfirm')}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

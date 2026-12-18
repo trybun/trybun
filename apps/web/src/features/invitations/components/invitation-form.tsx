@@ -20,7 +20,7 @@ import {
   ComboboxList,
   ComboboxStatus,
 } from '@trybun/ui/components/combobox';
-import { DialogClose, DialogFooter } from '@trybun/ui/components/dialog';
+import { DialogCancel, DialogFooter } from '@trybun/ui/components/dialog';
 import {
   Field,
   FieldError,
@@ -528,7 +528,7 @@ export function FormFooter({
     <>
       {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
       <DialogFooter>
-        <DialogClose render={<Button variant="outline" type="button" />}>{cancelLabel}</DialogClose>
+        <DialogCancel>{cancelLabel}</DialogCancel>
         <Button
           type="submit"
           disabled={isDisabled}

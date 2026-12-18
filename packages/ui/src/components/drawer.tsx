@@ -1,6 +1,7 @@
 'use client';
 
 import { Drawer as DrawerPrimitive } from '@base-ui/react/drawer';
+import { closesUnlessBusy } from '@trybun/ui/lib/closes-unless-busy';
 import { cn } from '@trybun/ui/lib/utils';
 import { createContext, use, type ComponentProps } from 'react';
 
@@ -29,9 +30,13 @@ function Drawer({
   showSwipeHandle = true,
   snapPoints,
   swipeDirection = 'down',
+  isBusy = false,
+  onOpenChange,
   ...props
 }: DrawerPrimitive.Root.Props & {
   showSwipeHandle?: boolean;
+  /** The change the sheet sent is on its way: it cannot be closed (`closesUnlessBusy`). */
+  isBusy?: boolean;
 }) {
   const hasSnapPoints = snapPoints != null && snapPoints.length > 0;
 
@@ -42,6 +47,7 @@ function Drawer({
         modal={modal}
         snapPoints={snapPoints}
         swipeDirection={swipeDirection}
+        onOpenChange={closesUnlessBusy(isBusy, onOpenChange)}
         {...props}
       />
     </DrawerContext>

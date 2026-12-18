@@ -4,6 +4,7 @@ import { fieldErrorCodeSchema } from '@trybun/contracts/problem-details';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './api-error.js';
+import { NetworkError } from './network-error.js';
 import { type FieldMessages, useErrorMessage } from './error-message.js';
 import { TestIntlProvider } from '../../../test/dom/intl.js';
 
@@ -27,6 +28,20 @@ function messageOf(
 }
 
 describe('useErrorMessage', () => {
+  // §18 situation map, question 28: a request that never reached Trybun asks to check the
+  // connection; any other error that is not of the API stays the message of an unexpected error.
+  it('asks to check the connection when a request never reached Trybun', () => {
+    expect(messageOf(new NetworkError(), 'en')).toBe(
+      'Trybun could not be reached. Check your connection and try again.',
+    );
+    expect(messageOf(new NetworkError(), 'pl')).toBe(
+      'Nie udało się połączyć z Trybunem. Sprawdź połączenie i spróbuj ponownie.',
+    );
+    expect(messageOf(new TypeError('x is not a function'), 'en')).toBe(
+      messageOf(new ApiError(500, 'server.internal_error'), 'en'),
+    );
+  });
+
   it('shows the standard conflict message for a stale version (§17.2)', () => {
     const error = new ApiError(412, 'request.precondition_failed');
 

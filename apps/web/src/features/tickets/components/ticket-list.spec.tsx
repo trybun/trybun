@@ -7,6 +7,7 @@ import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient, laterPagesFail } from '../../../../test/dom/fake-api-client.js';
+import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import {
@@ -743,12 +744,56 @@ describe('TicketList', () => {
       await screen.findAllByRole('link', { name: 'Ticket 1' });
       const table = screen.getByRole('table');
       await events.click(within(table).getAllByRole('button', { name: 'Approve sharing' })[0]!);
-      const dialog = await screen.findByRole('dialog');
+      const dialog = await screen.findByRole('alertdialog');
       // The approved ticket leaves the view when the list is read again.
       answerList([pending(2)]);
       await events.click(within(dialog).getByRole('button', { name: 'Share with all customers' }));
 
       await waitFor(() => expect(announced()).toMatch(/ERP-1/));
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(screen.getByRole('table')).getByRole('button', { name: 'Approve sharing' }),
+        ),
+      );
+      expect(toastAdd).not.toHaveBeenCalled();
+    });
+
+    // Review of #785, §18 situation map question 26: a colleague decided first; the refusal stays in
+    // the confirmation, which the list does not take away with its row until it closes.
+    it('says inside that a colleague decided first, and drops the request on Close', async () => {
+      answerList([pending(1), pending(2)]);
+      fake.on('POST /api/v1/tickets/{ticketId}/sharing/approve', {
+        status: 409,
+        error: {
+          type: 'about:blank',
+          title: 'x',
+          status: 409,
+          code: 'ticket.sharing_not_pending',
+        },
+      });
+      const events = userEvent.setup();
+      renderApprovals();
+
+      await screen.findAllByRole('link', { name: 'Ticket 1' });
+      await events.click(
+        within(screen.getByRole('table')).getAllByRole('button', { name: 'Approve sharing' })[0]!,
+      );
+      const dialog = await screen.findByRole('alertdialog');
+      answerList([pending(2)]);
+      await events.click(within(dialog).getByRole('button', { name: 'Share with all customers' }));
+
+      expect((await findFocusedFormError(dialog)).textContent).toBe(
+        'This sharing request has already been decided.',
+      );
+      expect(within(dialog).queryByRole('button', { name: 'Share with all customers' })).toBeNull();
+      expect(
+        screen.getAllByRole('link', { name: 'Ticket 1', hidden: true }).length,
+      ).toBeGreaterThan(0);
+      await events.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+      await waitFor(() =>
+        expect(screen.queryAllByRole('link', { name: 'Ticket 1' })).toHaveLength(0),
+      );
       await waitFor(() =>
         expect(document.activeElement).toBe(
           within(screen.getByRole('table')).getByRole('button', { name: 'Approve sharing' }),
@@ -767,10 +812,10 @@ describe('TicketList', () => {
         name: 'Approve sharing',
       });
       await events.click(approve);
-      await screen.findByRole('dialog');
+      await screen.findByRole('alertdialog');
       await events.keyboard('{Escape}');
 
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       await waitFor(() => expect(document.activeElement).toBe(approve));
     });
   });

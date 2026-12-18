@@ -175,20 +175,14 @@ function SharingActions({ ticket }: { ticket: TicketListItem }) {
           ticket={version}
           approve
           viewHref={ticketHref(ticket)}
-          onDone={() => {
-            setDialog(null);
-            announce(t('approved', { identifier: ticket.identifier }));
-          }}
+          onDone={() => announce(t('approved', { identifier: ticket.identifier }))}
           onClose={() => setDialog(null)}
         />
       )}
       {dialog === 'refuse' && (
         <LazyRefuseSharingDialog
           ticket={version}
-          onDone={() => {
-            setDialog(null);
-            announce(t('refused', { identifier: ticket.identifier }));
-          }}
+          onDone={() => announce(t('refused', { identifier: ticket.identifier }))}
           onClose={() => setDialog(null)}
         />
       )}

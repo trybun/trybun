@@ -2,29 +2,38 @@
 
 import { Button } from '@trybun/ui/components/button';
 import {
-  Dialog,
-  DialogClose,
+  AlertDialog,
+  DialogCancel,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@trybun/ui/components/dialog';
+import { FormError } from '@trybun/ui/components/field';
 import { useOpenerFocus } from '@trybun/ui/hooks/use-opener-focus';
+import { type SuccessFocus, useSuccessFocus } from '@trybun/ui/hooks/use-success-focus';
+import { useTranslations } from 'next-intl';
 import { type ReactNode, type RefObject, useRef } from 'react';
 
 /**
- * While the confirmed change is made, the confirmation is pending (§18.5): what is under way is
- * said with `pendingMessage` ("Deleting…"), as on a pending `Button`.
+ * While the confirmed change is sent, the confirmation is pending (§18.5): what is under way is
+ * said with `pendingMessage` ("Deleting…"), as on a pending `Button`. A confirmation that sends
+ * nothing (discarding typed text) has neither.
  */
 type PendingProps =
   | { isPending?: undefined; pendingMessage?: never }
   | { isPending: boolean; pendingMessage: string };
 
 /**
- * A confirmation of a change that cannot be undone with Undo, open while it is rendered: the
- * question, an optional explanation and content, and the two answers. Closing it any way but
- * with the confirming button calls `onClose`. The texts come from the caller.
+ * A confirmation (§18 situation map, B2–B4 and C), open while it is rendered: an `alertdialog`
+ * with the question, an optional explanation and content, and the two answers – no close button
+ * in the corner – the focus first on Cancel (APG: the least destructive action). It does not close on an outside press, nor at all
+ * while its change is sent (`isPending`): Cancel then takes no press but keeps the focus, and the
+ * change is said with `pendingMessage` ("Deleting…"), as on a pending `Button`. A refusal shows
+ * `error` inside, which takes the focus, and the dialog stays open; when the change can no longer
+ * be made (`canRetry` false) it offers only Close. Closing it any way but with the confirming
+ * button calls `onClose`. The texts come from the caller.
  */
 function ConfirmDialog({
   title,
@@ -34,6 +43,8 @@ function ConfirmDialog({
   isDestructive = false,
   isConfirmDisabled = false,
   children,
+  error,
+  canRetry = true,
   finalFocus,
   successFocus,
   onConfirm,
@@ -42,12 +53,17 @@ function ConfirmDialog({
 }: PendingProps & {
   title: string;
   description?: string;
+  /** The verb and the object: "Delete comment", "Remove member" (§18 situation map, B). */
   confirmLabel: string;
   cancelLabel: string;
   isDestructive?: boolean;
   isConfirmDisabled?: boolean;
   /** Further content, e.g. the field of a typed confirmation. */
   children?: ReactNode;
+  /** The refusal of the change, shown inside and focused (`FormError`). */
+  error?: string;
+  /** Whether the change can be tried again after `error`; otherwise only Close is offered. */
+  canRetry?: boolean;
   /**
    * Where the focus goes when the dialog closes, when its trigger may be gone by then (e.g. the
    * Delete button of a deleted item). By default it returns to the control that opened the dialog;
@@ -61,58 +77,59 @@ function ConfirmDialog({
    * goes on (§18 situation map, the focus table). The caller says the success by calling the
    * `succeeded` that `onConfirm` receives, before it closes the dialog; Cancel, Escape and a
    * failure still return to the opener. The dialog sets it as it closes, as Base UI moves the
-   * focus after a caller's own `focus()` would run.
+   * focus after a caller's own `focus()` would run. A function may also move the focus itself and
+   * give `false`, e.g. to a text that is not focusable by itself (`moveFocusTo`).
    */
-  successFocus?: RefObject<HTMLElement | null>;
+  successFocus?: SuccessFocus;
   onConfirm: (succeeded: () => void) => void;
   onClose: () => void;
 }) {
+  const t = useTranslations('ui');
   const openerFocus = useOpenerFocus();
-  const hasSucceeded = useRef(false);
-  const returnFocus = () => {
-    const success = hasSucceeded.current ? successFocus?.current : null;
-    if (success !== null && success !== undefined && success.isConnected) {
-      return success;
-    }
-    return finalFocus === undefined ? openerFocus() : finalFocus.current;
-  };
+  const success = useSuccessFocus(successFocus);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const returnFocus = () =>
+    success.target() ?? (finalFocus === undefined ? openerFocus() : finalFocus.current);
+  const isFinal = error !== undefined && !canRetry;
   // The pending state of `Button`, under the names of a dialog's state.
   const confirmPending =
     pending.isPending === undefined
       ? {}
       : { pending: pending.isPending, pendingMessage: pending.pendingMessage };
   return (
-    <Dialog
+    <AlertDialog
       defaultOpen
+      isBusy={pending.isPending ?? false}
       onOpenChange={(open) => {
         if (!open) {
           onClose();
         }
       }}
     >
-      <DialogContent finalFocus={returnFocus}>
+      {/* No close button in the corner: a confirmation closes through its answers or Escape, as
+          the alert dialog of APG, Fluent and Spectrum (§18 situation map, question 27). */}
+      <DialogContent initialFocus={cancel} finalFocus={returnFocus} showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description !== undefined && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         {children}
+        {error !== undefined && <FormError>{error}</FormError>}
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>{cancelLabel}</DialogClose>
-          <Button
-            variant={isDestructive ? 'destructive' : 'default'}
-            disabled={isConfirmDisabled}
-            {...confirmPending}
-            onClick={() =>
-              onConfirm(() => {
-                hasSucceeded.current = true;
-              })
-            }
-          >
-            {confirmLabel}
-          </Button>
+          <DialogCancel ref={cancel}>{isFinal ? t('close') : cancelLabel}</DialogCancel>
+          {!isFinal && (
+            <Button
+              variant={isDestructive ? 'destructive' : 'default'}
+              disabled={isConfirmDisabled}
+              {...confirmPending}
+              onClick={() => onConfirm(success.succeeded)}
+            >
+              {confirmLabel}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AlertDialog>
   );
 }
 

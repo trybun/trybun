@@ -13,14 +13,12 @@ import {
 import { Markdown } from '@trybun/ui/components/markdown';
 import { Text } from '@trybun/ui/components/text';
 import { Timestamp } from '@trybun/ui/components/timestamp';
-import { toast } from '@trybun/ui/components/toast';
 import { attachmentContentPath } from '@trybun/ui/lib/attachment-path';
 import { cn } from '@trybun/ui/lib/utils';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { EllipsisIcon, LockIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { attachmentStateOf } from '../../attachments/attachment-state.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useDeleteComment } from '../mutations.js';
@@ -60,7 +58,6 @@ export function CommentItem({
 }) {
   const t = useTranslations('comments');
   const personName = usePersonName();
-  const errorMessage = useErrorMessage();
   const mentions = useMentionedPeople(comment.mentions);
   const deleteComment = useDeleteComment();
   const [dialog, setDialog] = useState<'edit' | 'delete' | 'redact' | 'history' | null>(null);
@@ -164,17 +161,8 @@ export function CommentItem({
           confirmLabel={t('deleteDialog.confirm')}
           cancelLabel={t('cancel')}
           isDestructive
-          isPending={deleteComment.isPending}
           pendingMessage={t('deleteDialog.deleting')}
-          onConfirm={() =>
-            deleteComment.mutate(
-              { comment },
-              {
-                onSuccess: () => setDialog(null),
-                onError: (error) => toast.add({ title: errorMessage(error), type: 'error' }),
-              },
-            )
-          }
+          onConfirm={() => deleteComment.mutateAsync({ comment })}
           onClose={() => setDialog(null)}
         />
       )}

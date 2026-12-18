@@ -47,10 +47,10 @@ test.describe('accounts of the Administrator', () => {
     await accounts.find(name);
 
     await accounts.act(name, 'Deactivate');
-    const dialog = page.getByRole('dialog', { name: `Deactivate ${name}?` });
+    const dialog = page.getByRole('alertdialog', { name: `Deactivate ${name}?` });
     await expect(dialog).toContainText('signed out on every device at once');
     await expect(dialog).toContainText('pending invitations are revoked');
-    await dialog.getByRole('button', { name: 'Deactivate' }).click();
+    await dialog.getByRole('button', { name: 'Deactivate account' }).click();
 
     await expect(page.locator('[data-slot="announcer"]')).toHaveText(`${name} is deactivated.`);
     await expect(accounts.account(name)).toContainText('Deactivated');
@@ -190,8 +190,8 @@ test.describe('accounts of the Administrator', () => {
 
     await revoke.click();
     await page
-      .getByRole('dialog', { name: `Revoke the invitation of ${email}?` })
-      .getByRole('button', { name: 'Revoke' })
+      .getByRole('alertdialog', { name: `Revoke the invitation of ${email}?` })
+      .getByRole('button', { name: 'Revoke invitation' })
       .click();
     await expect(page.locator('[data-slot="announcer"]')).toHaveText('Invitation revoked');
 
@@ -274,8 +274,8 @@ test.describe('accounts of the Administrator', () => {
     reads.reset();
     await revokeOf(revoked).click();
     await page
-      .getByRole('dialog', { name: `Revoke the invitation of ${revoked}?` })
-      .getByRole('button', { name: 'Revoke' })
+      .getByRole('alertdialog', { name: `Revoke the invitation of ${revoked}?` })
+      .getByRole('button', { name: 'Revoke invitation' })
       .click();
     await expect(page.locator('[data-slot="announcer"]')).toHaveText('Invitation revoked');
     await expect(accounts.invitationsOf(revoked)).toHaveCount(0);
@@ -326,8 +326,8 @@ test.describe('deactivation of a signed-in person', () => {
     await accounts.find('Leon Leaver');
     await accounts.act('Leon Leaver', 'Deactivate');
     await page
-      .getByRole('dialog', { name: 'Deactivate Leon Leaver?' })
-      .getByRole('button', { name: 'Deactivate' })
+      .getByRole('alertdialog', { name: 'Deactivate Leon Leaver?' })
+      .getByRole('button', { name: 'Deactivate account' })
       .click();
     await expect(page.locator('[data-slot="announcer"]')).toHaveText('Leon Leaver is deactivated.');
 

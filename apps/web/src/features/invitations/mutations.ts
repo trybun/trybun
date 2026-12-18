@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AcceptInvitationDto, CreateInvitationDto } from '@trybun/contracts/invitations';
 import { dataOf } from '../../lib/api-client/api-client.js';
+import { refreshUnlessConfirming } from '../../lib/confirmation/held-refresh.js';
 import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
 
 /**
@@ -19,11 +20,15 @@ function useInvalidateInvitations() {
     ]);
 }
 
+/** The key of the issued invitations, for the dialog that waits on them. */
+export const CREATE_INVITATION_KEY = ['invitations', 'create'];
+
 /** Issues an invitation with its link, or grants the access to an active account (§7.4). */
 export function useCreateInvitation() {
   const invalidate = useInvalidateInvitations();
   return useMutation({
     meta: { personChange: true },
+    mutationKey: CREATE_INVITATION_KEY,
     mutationFn: (input: CreateInvitationDto) =>
       dataOf(browserApiClient.POST('/api/v1/invitations', { body: input })),
     onSettled: () => invalidate(),
@@ -41,7 +46,7 @@ export function useResendInvitation() {
           params: { path: { invitationId } },
         }),
       ),
-    onSettled: () => invalidate(),
+    onSettled: (_data, error) => refreshUnlessConfirming(error, invalidate),
   });
 }
 
@@ -56,7 +61,7 @@ export function useRevokeInvitation() {
           params: { path: { invitationId } },
         }),
       ),
-    onSettled: () => invalidate(),
+    onSettled: (_data, error) => refreshUnlessConfirming(error, invalidate),
   });
 }
 

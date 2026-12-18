@@ -1,15 +1,54 @@
 'use client';
 
+import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
+import { closesUnlessBusy } from '@trybun/ui/lib/closes-unless-busy';
 import { cn } from '@trybun/ui/lib/utils';
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { createContext, use } from 'react';
 import type * as React from 'react';
 
 import { Button } from '@trybun/ui/components/button';
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+// Whether the change a dialog sent is still on its way: then it cannot be closed (§18 situation
+// map, question 22).
+const DialogBusyContext = createContext(false);
+
+function Dialog({
+  isBusy = false,
+  onOpenChange,
+  ...props
+}: DialogPrimitive.Root.Props & { isBusy?: boolean }) {
+  return (
+    <DialogBusyContext value={isBusy}>
+      <DialogPrimitive.Root
+        data-slot="dialog"
+        onOpenChange={closesUnlessBusy(isBusy, onOpenChange)}
+        {...props}
+      />
+    </DialogBusyContext>
+  );
+}
+
+/**
+ * A dialog that asks to confirm an action (`role="alertdialog"`, APG): it does not close on an
+ * outside press. The parts are those of `Dialog`.
+ */
+function AlertDialog({
+  isBusy = false,
+  onOpenChange,
+  ...props
+}: AlertDialogPrimitive.Root.Props & { isBusy?: boolean }) {
+  return (
+    <DialogBusyContext value={isBusy}>
+      <AlertDialogPrimitive.Root
+        data-slot="alert-dialog"
+        onOpenChange={closesUnlessBusy(isBusy, onOpenChange)}
+        {...props}
+      />
+    </DialogBusyContext>
+  );
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
@@ -22,6 +61,40 @@ function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
 
 function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
+}
+
+/**
+ * The button that closes a dialog without its action – Cancel, Keep editing, Close. While the
+ * dialog is busy it takes no press and keeps the focus; it stays the same element, so a focus on it
+ * is not lost when the change ends.
+ */
+function DialogCancel({
+  className,
+  children,
+  ref,
+}: {
+  className?: string;
+  children: React.ReactNode;
+  ref?: React.Ref<HTMLButtonElement>;
+}) {
+  const isBusy = use(DialogBusyContext);
+  return (
+    <DialogPrimitive.Close
+      data-slot="dialog-cancel"
+      ref={ref}
+      render={
+        <Button
+          type="button"
+          variant="outline"
+          className={className}
+          disabled={isBusy}
+          focusableWhenDisabled
+        />
+      }
+    >
+      {children}
+    </DialogPrimitive.Close>
+  );
 }
 
 function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) {
@@ -47,6 +120,7 @@ function DialogContent({
   showCloseButton?: boolean;
 }) {
   const t = useTranslations('ui');
+  const isBusy = use(DialogBusyContext);
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -62,7 +136,15 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            render={<Button variant="ghost" className="absolute top-2 right-2" size="icon-sm" />}
+            render={
+              <Button
+                variant="ghost"
+                className="absolute top-2 right-2"
+                size="icon-sm"
+                disabled={isBusy}
+                focusableWhenDisabled
+              />
+            }
           >
             <XIcon />
             <span className="sr-only">{t('close')}</span>
@@ -102,11 +184,7 @@ function DialogFooter({
       {...props}
     >
       {children}
-      {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>
-          {t('close')}
-        </DialogPrimitive.Close>
-      )}
+      {showCloseButton && <DialogCancel>{t('close')}</DialogCancel>}
     </div>
   );
 }
@@ -136,7 +214,9 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
 }
 
 export {
+  AlertDialog,
   Dialog,
+  DialogCancel,
   DialogClose,
   DialogContent,
   DialogDescription,

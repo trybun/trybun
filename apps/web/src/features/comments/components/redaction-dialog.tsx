@@ -8,7 +8,7 @@ import { Button } from '@trybun/ui/components/button';
 import { Checkbox } from '@trybun/ui/components/checkbox';
 import {
   Dialog,
-  DialogClose,
+  DialogCancel,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -24,6 +24,7 @@ import { TriangleAlertIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
+import { useFinalRefusal } from '../../../lib/confirmation/use-held-refresh.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
@@ -54,6 +55,9 @@ export function RedactionDialog({
   onClose: () => void;
 }) {
   const t = useTranslations('comments');
+  const tUi = useTranslations('ui');
+  // A refusal no retry can overcome offers only Close (§18 situation map, question 26).
+  const refusal = useFinalRefusal();
   const personName = usePersonName();
   const format = useFormatter();
   const errorMessage = useErrorMessage();
@@ -93,15 +97,18 @@ export function RedactionDialog({
       }
       onClose();
     } catch (cause) {
+      refusal.refused(cause);
       setError({ code: cause instanceof ApiError ? cause.code : undefined });
     }
   };
 
   return (
     <Dialog
+      isBusy={isPending}
       defaultOpen
       onOpenChange={(open) => {
         if (!open) {
+          refusal.closing();
           onClose();
         }
       }}
@@ -183,23 +190,23 @@ export function RedactionDialog({
           </InfiniteListState>
           {error !== null && <FormError>{errorMessage(error.code)}</FormError>}
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>
-              {t('cancel')}
-            </DialogClose>
-            <Button
-              type="submit"
-              variant="destructive"
-              pending={isPending}
-              pendingMessage={t('redaction.redacting')}
-              disabled={
-                isCommentEmpty ||
-                !revisions.isSuccess ||
-                revisions.hasNextPage ||
-                revisions.isFetchingNextPage
-              }
-            >
-              {t('redaction.confirm')}
-            </Button>
+            <DialogCancel>{refusal.isFinal ? tUi('close') : t('cancel')}</DialogCancel>
+            {!refusal.isFinal && (
+              <Button
+                type="submit"
+                variant="destructive"
+                pending={isPending}
+                pendingMessage={t('redaction.redacting')}
+                disabled={
+                  isCommentEmpty ||
+                  !revisions.isSuccess ||
+                  revisions.hasNextPage ||
+                  revisions.isFetchingNextPage
+                }
+              >
+                {t('redaction.confirm')}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

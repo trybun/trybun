@@ -10,6 +10,7 @@ import type {
 import type { RedactDescriptionDto } from '@trybun/contracts/content-revisions';
 import type { TicketResponse } from '@trybun/contracts/tickets';
 import { dataOf } from '../../lib/api-client/api-client.js';
+import { refreshUnlessConfirming } from '../../lib/confirmation/held-refresh.js';
 import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
 
 /** The weak ETag of the version the person has seen (§17.2). */
@@ -44,7 +45,7 @@ export function useAddComment() {
           body: input,
         }),
       ),
-    onSettled: refresh,
+    onSettled: (_data, error) => refreshUnlessConfirming(error, refresh),
   });
 }
 
@@ -61,7 +62,7 @@ export function useUpdateComment() {
           body: input,
         }),
       ),
-    onSettled: refresh,
+    onSettled: (_data, error) => refreshUnlessConfirming(error, refresh),
   });
 }
 
@@ -77,7 +78,7 @@ export function useDeleteComment() {
           headers: ifMatch(comment),
         }),
       ),
-    onSettled: refresh,
+    onSettled: (_data, error) => refreshUnlessConfirming(error, refresh),
   });
 }
 
@@ -94,7 +95,7 @@ export function useRedactComment() {
           body: input,
         }),
       ),
-    onSettled: refresh,
+    onSettled: (_data, error) => refreshUnlessConfirming(error, refresh),
   });
 }
 
@@ -111,6 +112,6 @@ export function useRedactDescription() {
           body: input,
         }),
       ),
-    onSettled: refresh,
+    onSettled: (_data, error) => refreshUnlessConfirming(error, refresh),
   });
 }

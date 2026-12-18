@@ -12,6 +12,7 @@ import type {
   UpdateTicketDto,
 } from '@trybun/contracts/tickets';
 import { dataOf } from '../../lib/api-client/api-client.js';
+import { refreshUnlessConfirming } from '../../lib/confirmation/held-refresh.js';
 import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
 import { timelineQueryOptions } from '../comments/queries.js';
 import { ticketQueryOptions } from './queries.js';
@@ -141,12 +142,13 @@ function useTicketChangeCallbacks() {
       );
       return refresh(updated);
     },
-    onError: (_error: unknown, { ticket }: { ticket: TicketVersion }) => {
-      void queryClient.invalidateQueries({
-        queryKey: ticketQueryOptions(browserApiClient, ticket.identifier).queryKey,
-      });
-      void refresh(ticket);
-    },
+    onError: (error: unknown, { ticket }: { ticket: TicketVersion }) =>
+      refreshUnlessConfirming(error, () => {
+        void queryClient.invalidateQueries({
+          queryKey: ticketQueryOptions(browserApiClient, ticket.identifier).queryKey,
+        });
+        void refresh(ticket);
+      }),
   };
 }
 

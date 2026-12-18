@@ -509,7 +509,7 @@ test.describe('the ticket list', () => {
             await titleCell
               .getByRole('button', { name: list.sharing.approve })
               .click({ timeout: 2_000 });
-            await expect(page.getByRole('dialog')).toBeVisible({ timeout: 2_000 });
+            await expect(page.getByRole('alertdialog')).toBeVisible({ timeout: 2_000 });
           }).toPass();
         });
       });

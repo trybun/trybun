@@ -86,19 +86,14 @@ export function ProjectMembers({ project }: { project: Project }) {
     applyRole(member, role);
   };
 
-  const confirm = (change: PendingChange) => {
+  // A refusal stays in the confirmation (§18 situation map, C10).
+  const confirm = async (change: PendingChange) => {
     if (change.kind === 'demote') {
-      applyRole(change.member, 'developer');
-      setPending(null);
+      await changeRole.mutateAsync({ userId: change.member.user.id, role: 'developer' });
       return;
     }
-    removeMember.mutate(change.member.user.id, {
-      onSuccess: () => {
-        announceChange(t('members.removed', { name: nameOf(change.member) }));
-        setPending(null);
-      },
-      onError: showError,
-    });
+    await removeMember.mutateAsync(change.member.user.id);
+    announceChange(t('members.removed', { name: nameOf(change.member) }));
   };
 
   return (
@@ -206,9 +201,9 @@ export function ProjectMembers({ project }: { project: Project }) {
           }
           cancelLabel={t('members.cancel')}
           isDestructive={pending.kind === 'remove'}
-          // Pending only for its own member: one cancelled while sent may still be under way.
-          isPending={removeMember.isPending && removeMember.variables === pending.member.user.id}
-          pendingMessage={t('members.removing')}
+          pendingMessage={
+            pending.kind === 'remove' ? t('members.removing') : t('members.changingRole')
+          }
           onConfirm={() => confirm(pending)}
           onClose={() => setPending(null)}
         />

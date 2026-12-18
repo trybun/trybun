@@ -30,7 +30,7 @@ Invitations that have not been accepted yet are listed under **Pending invitatio
 - **Copy new link** – creates a new link after a confirmation; the old link stops working. The new link is valid for 7 days. Use it when the person lost the link or it expired.
 - **Revoke** – the link stops working. You can invite the person again later.
 
-An invitation is also revoked when its project is archived or the person's account is deactivated.
+An invitation is also revoked when its project is archived or the person's account is deactivated. If someone accepted or revoked the invitation meanwhile, the confirmation says so and offers only **Close**; the list then no longer shows it.
 
 If someone else accepted or revoked the invitation while your confirmation was open, Trybun says so, closes the confirmation and removes the invitation from the list.
 

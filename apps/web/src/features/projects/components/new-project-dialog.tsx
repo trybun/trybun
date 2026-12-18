@@ -5,7 +5,7 @@ import { type CreateProjectDto, createProjectSchema } from '@trybun/contracts/pr
 import { Button } from '@trybun/ui/components/button';
 import {
   Dialog,
-  DialogClose,
+  DialogCancel,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -75,6 +75,7 @@ export function NewProjectDialog() {
 
   return (
     <Dialog
+      isBusy={createProject.isPending || createProject.isSuccess}
       open={isOpen}
       onOpenChange={(open) => {
         setIsOpen(open);
@@ -157,9 +158,7 @@ export function NewProjectDialog() {
             <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
           )}
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" type="button" />}>
-              {t('cancel')}
-            </DialogClose>
+            <DialogCancel>{t('cancel')}</DialogCancel>
             <Button
               type="submit"
               // Pending until the page of the new record has replaced the dialog.

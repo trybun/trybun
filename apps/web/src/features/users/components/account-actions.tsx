@@ -52,21 +52,11 @@ export function AccountActions({
   if (user.allowedActions.length === 0) {
     return null;
   }
-  // The confirmed deactivation keeps its failure toast until its dialog holds it (S1-22 PR 2).
-  const deactivate = () =>
-    changeAccount.mutate(
-      { change: 'deactivate', userId: user.id },
-      {
-        onSuccess: () => {
-          setIsConfirmingDeactivation(false);
-          announceChange(t(CHANGES.deactivate.done, { name }));
-        },
-        onError: (failure) => {
-          setIsConfirmingDeactivation(false);
-          toast.add({ title: errorMessage(failure), type: 'error' });
-        },
-      },
-    );
+  // A refusal stays in the confirmation (§18 situation map, C10).
+  const deactivate = async () => {
+    await changeAccount.mutateAsync({ change: 'deactivate', userId: user.id });
+    announceChange(t(CHANGES.deactivate.done, { name }));
+  };
   // An Undo of a revoked role, which has no place on the page when it fails (A8).
   const restoreAdmin = () =>
     changeAccount.mutate(
@@ -152,7 +142,6 @@ export function AccountActions({
           confirmLabel={t('deactivateConfirm')}
           cancelLabel={t('cancel')}
           isDestructive
-          isPending={changeAccount.isPending}
           pendingMessage={t('deactivating')}
           onConfirm={deactivate}
           onClose={() => setIsConfirmingDeactivation(false)}

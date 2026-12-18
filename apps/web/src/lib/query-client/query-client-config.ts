@@ -29,5 +29,9 @@ export const BROWSER_QUERY_CLIENT_CONFIG: QueryClientConfig = {
   defaultOptions: {
     ...QUERY_CLIENT_CONFIG.defaultOptions,
     queries: { ...QUERY_CLIENT_CONFIG.defaultOptions?.queries, retry: retryUnlessRefused },
+    // A change is sent at once, also offline, and a failed connection is a refusal shown where the
+    // change was made – never a change that waits, pending, for the network (TanStack's `online`
+    // pauses it, and nothing on the page could stop it then; §18 situation map, question 28).
+    mutations: { networkMode: 'always' },
   },
 };

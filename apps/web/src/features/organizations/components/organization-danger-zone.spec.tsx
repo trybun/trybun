@@ -57,7 +57,7 @@ describe('OrganizationDangerZone', () => {
     );
 
     await events.click(screen.getByRole('button', { name: 'Delete organization' }));
-    const confirm = within(await screen.findByRole('dialog')).getByRole('button', {
+    const confirm = within(await screen.findByRole('alertdialog')).getByRole('button', {
       name: 'Delete organization',
     });
     await events.click(confirm);

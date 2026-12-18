@@ -84,3 +84,21 @@ Option 1, chosen by the maintainer. The map of user situations in the [change sp
 - **3: case by case.**
   - Good, because it needs no migration.
   - Bad, because the same situation behaves differently in different places (Rule 12).
+
+## Amendment 1 – dialogs that send a change (S1-22 PR 2)
+
+- Status: accepted
+- Date: 2026-12-17
+- Deciders: the maintainer, who accepted questions 21–28 of the [specification of the map](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) on 2026-12-17, on the research of its [note, §13–§14](../../.ai/specs/research/2026-12-16-user-situation-map-round-1.md), and accepted this amendment after the QA of #785 on 2026-12-17
+
+**Decision.**
+
+- A confirmation is an `alertdialog` with the focus first on Cancel, no closing by an outside press and no close button in its corner (APG Alert Dialog, Fluent 2, Spectrum, Material; Primer, Carbon, Atlassian and Polaris keep the corner button).
+- **No dialog can be closed while its change is sent.** Cancel and the close button take no press but keep the focus, and Escape and an outside press are ignored. A refusal therefore always has the dialog to show it in.
+  - The libraries differ here: Primer, Ant Design, MUI Toolpad and Spectrum keep Cancel working, Carbon disables it.
+  - A Cancel would mislead, as it cannot stop a request already sent.
+- **A refusal no retry can overcome** offers only Close: the thing is gone, already decided or archived meanwhile. The page is read again when the dialog closes, not while it shows the refusal.
+- **A change is sent at once, also offline.** A request that never reached Trybun is a refusal with the message of a failed connection.
+  - TanStack Query's default would pause the change until the network returns, and nothing on the page could stop it then.
+  - SWR, RTK Query and Apollo fail at once by default.
+

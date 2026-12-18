@@ -102,7 +102,7 @@ test.describe('organizations of the Administrator', () => {
 
     // A member of another organization is moved only after the confirmation.
     await organizations.addMember(MEMBER_OF_DEMO_ORGANIZATION);
-    const move = page.getByRole('dialog', { name: /^Move / });
+    const move = page.getByRole('alertdialog', { name: /^Move / });
     await expect(move).toContainText('Moving them changes which tickets they can see.');
     await move.getByRole('button', { name: 'Cancel' }).click();
     await expect(organizations.members).toHaveCount(1);
@@ -132,7 +132,7 @@ test.describe('organizations of the Administrator', () => {
     await organizations.waitForToastsToClose();
     await page.getByRole('button', { name: 'Delete organization' }).click();
     await page
-      .getByRole('dialog', { name: `Delete ${name}?` })
+      .getByRole('alertdialog', { name: `Delete ${name}?` })
       .getByRole('button', { name: 'Delete organization' })
       .click();
     await expect(page).toHaveURL('/admin/organizations');

@@ -270,14 +270,17 @@ function FormError({
       ref={ref}
       tabIndex={-1}
       data-slot="form-error"
-      // A keyboard user sees where focus went, as on the error summary of GOV.UK.
-      className={cn(
-        'rounded-inner text-sm text-destructive focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden',
-        className,
+      // The error line of a field and a control, with the icon (§18 situation map, question 25). A
+      // keyboard user sees where focus went, as on the error summary of GOV.UK.
+      className={errorLineClass(
+        cn(
+          'rounded-inner focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden',
+          className,
+        ),
       )}
       {...props}
     >
-      {children}
+      <ErrorLineContent>{children}</ErrorLineContent>
     </div>
   );
 }

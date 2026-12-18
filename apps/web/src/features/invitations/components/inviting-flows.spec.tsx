@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, useQuery } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { User } from '@trybun/contracts/users';
@@ -129,6 +129,12 @@ describe('InviteDialog', () => {
     expect(invite.hasAttribute('disabled')).toBe(false);
     expect(document.activeElement).toBe(invite);
     expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe('Inviting…');
+    // The dialog cannot be closed while it sends (§18 situation map, question 22).
+    const dialog = screen.getByRole('dialog');
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+    expect(cancel.getAttribute('aria-disabled')).toBe('true');
+    await events.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBe(dialog);
     answer.resolve({
       data: { outcome: 'invited', invitation: invitation(), link: LINK },
       response: new Response(null, { status: 201 }),
@@ -733,13 +739,16 @@ describe('PendingInvitationList', () => {
 
     await events.click(screen.getByRole('button', { name: 'Copy a new link for new@acme.com' }));
     expect(fake.callsTo('POST /api/v1/invitations/{invitationId}/resending')).toHaveLength(0);
-    const dialog = await screen.findByRole('dialog');
-    await events.click(within(dialog).getByRole('button', { name: 'Create new link' }));
+    const dialog = await screen.findByRole('alertdialog');
+    // The old link stops working, which Copy new link cannot restore (B2).
+    const confirm = within(dialog).getByRole('button', { name: 'Create new link' });
+    expect(confirm.className).toContain('bg-destructive');
+    await events.click(confirm);
 
     expect(await screen.findByDisplayValue(LINK)).toBeTruthy();
   });
 
-  it('revokes after the confirmation', async () => {
+  it('revokes after the confirmation, which names the object and starts on Cancel', async () => {
     fake.on('POST /api/v1/invitations/{invitationId}/revocation', { data: {} });
     const events = userEvent.setup();
     renderList();
@@ -747,12 +756,15 @@ describe('PendingInvitationList', () => {
     await events.click(
       screen.getByRole('button', { name: 'Revoke the invitation of new@acme.com' }),
     );
-    const dialog = await screen.findByRole('dialog');
-    await events.click(within(dialog).getByRole('button', { name: 'Revoke' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancel' })),
+    );
+    await events.click(within(dialog).getByRole('button', { name: 'Revoke invitation' }));
 
     // The row leaves the list, so the revocation is said, not a toast (§18.5).
     await waitFor(() => expect(announced()).toBe('Invitation revoked'));
-    expect(toasts).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+    expect(toasts).not.toHaveBeenCalled();
   });
 
   it('confirms a revocation that removed the list meanwhile', async () => {
@@ -766,14 +778,16 @@ describe('PendingInvitationList', () => {
       screen.getByRole('button', { name: 'Revoke the invitation of new@acme.com' }),
     );
     await events.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Revoke' }),
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Revoke invitation',
+      }),
     );
     unmount();
     answer.resolve({ data: {}, response: new Response(null, { status: 200 }) });
 
     // The row leaves the list, so the revocation is said, not a toast (§18.5).
     await waitFor(() => expect(announced()).toBe('Invitation revoked'));
-    expect(toasts).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+    expect(toasts).not.toHaveBeenCalled();
   });
 
   const actions = [
@@ -781,7 +795,7 @@ describe('PendingInvitationList', () => {
       action: 'Revoke',
       route: 'POST /api/v1/invitations/{invitationId}/revocation',
       open: 'Revoke the invitation of new@acme.com',
-      confirm: 'Revoke',
+      confirm: 'Revoke invitation',
       pendingMessage: 'Revoking…',
     },
     {
@@ -806,16 +820,13 @@ describe('PendingInvitationList', () => {
     renderList();
 
     await events.click(screen.getByRole('button', { name: open }));
-    await events.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: confirm }),
-    );
-    await waitFor(() =>
-      expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })),
-    );
+    const dialog = await screen.findByRole('alertdialog');
+    await events.click(within(dialog).getByRole('button', { name: confirm }));
+    return { events, dialog, error: await findFocusedFormError(dialog) };
   }
 
   it.each(actions)(
-    'keeps $confirm with the focus while it is sent, and says so (§18.5)',
+    'keeps $confirm with the focus while it is sent, and cannot be closed then (§18 situation map, question 22)',
     async ({ open, confirm, pendingMessage }) => {
       const answer = Promise.withResolvers<unknown>();
       fake.client.POST.mockImplementationOnce(() => answer.promise as never);
@@ -823,64 +834,31 @@ describe('PendingInvitationList', () => {
       renderList();
 
       await events.click(screen.getByRole('button', { name: open }));
-      const button = within(await screen.findByRole('dialog')).getByRole('button', {
-        name: confirm,
-      });
+      const dialog = await screen.findByRole('alertdialog');
+      const button = within(dialog).getByRole('button', { name: confirm });
       await events.click(button);
 
       await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'));
       expect(document.activeElement).toBe(button);
       expect(button).toHaveProperty('textContent', confirm);
       expect(announced()).toBe(pendingMessage);
+      // Cancel takes no press but keeps the focus; Escape is ignored.
+      const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+      expect(cancel.getAttribute('aria-disabled')).toBe('true');
+      await events.click(cancel);
+      await events.keyboard('{Escape}');
+      expect(screen.getByRole('alertdialog')).toBe(dialog);
       answer.resolve({
         error: problem(500, 'server.internal_error').error,
         response: new Response(null, { status: 500 }),
       });
-      await waitFor(() =>
-        expect(toasts).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })),
+      expect((await findFocusedFormError(dialog)).textContent).toBe(
+        'Something went wrong. Try again later.',
       );
+      expect(cancel.getAttribute('aria-disabled')).not.toBe('true');
+      expect(toasts).not.toHaveBeenCalled();
     },
   );
-
-  it('keeps the confirmation of another invitation free while one is still sent', async () => {
-    // Revoking A is cancelled while it is sent; the confirmation of B is not pending for it.
-    const answer = Promise.withResolvers<unknown>();
-    fake.client.POST.mockImplementationOnce(() => answer.promise as never);
-    const other = invitation({
-      id: '0199a3f0-0000-7000-8000-000000000051',
-      user: { id: '0199a3f0-0000-7000-8000-000000000002', email: 'b@acme.com', displayName: null },
-    });
-    const events = userEvent.setup();
-    renderAnnouncer();
-    renderInApp(
-      <PendingInvitationList
-        aria-label="Pending"
-        invitations={[invitation(), other] as never}
-        titleOf={(item) => item.user.email ?? ''}
-        detailOf={() => 'Developer'}
-        listRef={createRef()}
-      />,
-    );
-
-    await events.click(
-      screen.getByRole('button', { name: 'Revoke the invitation of new@acme.com' }),
-    );
-    await events.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Revoke' }),
-    );
-    await events.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await events.click(screen.getByRole('button', { name: 'Revoke the invitation of b@acme.com' }));
-
-    const confirm = within(await screen.findByRole('dialog')).getByRole('button', {
-      name: 'Revoke',
-    });
-    expect(confirm.hasAttribute('aria-disabled')).toBe(false);
-    answer.resolve({ data: {}, response: new Response(null, { status: 200 }) });
-    // The row leaves the list, so the revocation is said, not a toast (§18.5).
-    await waitFor(() => expect(announced()).toBe('Invitation revoked'));
-    expect(toasts).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
-  });
 
   describe.each(actions)('a refused $action', (action) => {
     it.each([
@@ -894,65 +872,24 @@ describe('PendingInvitationList', () => {
         problem(404, 'request.not_found'),
         'This item does not exist or you do not have access to it.',
       ],
-    ])('closes the confirmation of an invitation %s', async (_, reply, message) => {
-      await confirmRefused(action, reply);
+    ])('says inside why for an invitation %s and offers only Close', async (_, reply, message) => {
+      const { events, dialog, error } = await confirmRefused(action, reply);
 
-      expect(toasts).toHaveBeenCalledWith({ title: message, type: 'error' });
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(error.textContent).toBe(message);
+      expect(within(dialog).queryByRole('button', { name: action.confirm })).toBeNull();
+      expect(toasts).not.toHaveBeenCalled();
+      await events.click(within(dialog).getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     });
 
-    it('keeps the confirmation open to try again after any other error', async () => {
-      await confirmRefused(action, problem(500, 'server.internal_error'));
+    it('keeps the confirmation open with the error inside to try again after any other error', async () => {
+      const { dialog, error } = await confirmRefused(action, problem(500, 'server.internal_error'));
 
-      expect(toasts).toHaveBeenCalledWith({
-        title: 'Something went wrong. Try again later.',
-        type: 'error',
-      });
-      expect(screen.getByRole('dialog')).toBeTruthy();
-      expect(
-        within(screen.getByRole('dialog')).getByRole('button', { name: action.confirm }),
-      ).toBeTruthy();
+      expect(error.textContent).toBe('Something went wrong. Try again later.');
+      expect(within(dialog).getByRole('button', { name: action.confirm })).toBeTruthy();
+      expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeTruthy();
+      expect(toasts).not.toHaveBeenCalled();
     });
-  });
-
-  it('closes only the confirmation of the refused invitation', async () => {
-    // Revoking A is cancelled while it is sent and B's confirmation opened; A's refusal arrives then.
-    const answer = Promise.withResolvers<unknown>();
-    fake.client.POST.mockImplementationOnce(() => answer.promise as never);
-    const other = invitation({
-      id: '0199a3f0-0000-7000-8000-000000000051',
-      user: { id: '0199a3f0-0000-7000-8000-000000000002', email: 'b@acme.com', displayName: null },
-    });
-    const events = userEvent.setup();
-    renderInApp(
-      <PendingInvitationList
-        invitations={[invitation(), other] as never}
-        titleOf={(item) => item.user.email ?? ''}
-      />,
-    );
-
-    await events.click(
-      screen.getByRole('button', { name: 'Revoke the invitation of new@acme.com' }),
-    );
-    await events.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Revoke' }),
-    );
-    await events.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await events.click(screen.getByRole('button', { name: 'Revoke the invitation of b@acme.com' }));
-    expect(await screen.findByRole('dialog', { name: /b@acme\.com/ })).toBeTruthy();
-    answer.resolve({
-      error: problem(409, 'invitation.not_pending').error,
-      response: new Response(null, { status: 409 }),
-    });
-
-    await waitFor(() =>
-      expect(toasts).toHaveBeenCalledWith({
-        title: 'This invitation was already accepted or revoked.',
-        type: 'error',
-      }),
-    );
-    expect(screen.getByRole('dialog', { name: /b@acme\.com/ })).toBeTruthy();
   });
 
   it('marks each title for the focus of Show more when it is a paged list of its own', () => {
@@ -966,64 +903,57 @@ describe('PendingInvitationList', () => {
 
 describe('ProjectInvitations', () => {
   // The invitation is accepted or revoked by someone else while the confirmation is open: the
-  // refused action closes it, and the refreshed list no longer shows the invitation – the last of
-  // the project, so the whole list goes – the section stays with its empty text – and the refusal
-  // must still be reported (#368). The project of the Members tab is read again too; its answer
-  // comes only after the list went.
-  function ProjectRead({ answer }: { answer: Promise<unknown> }) {
-    useQuery({ queryKey: ['projects', 'detail', PROJECT_ID], queryFn: () => answer });
-    return null;
-  }
-
+  // refused action says so inside the confirmation, which offers only Close (§7.4, §18 situation
+  // map); the list is read again when it closes and no longer shows the invitation – the last of
+  // the project, so the whole list goes, the section staying with its empty text (#368).
   it.each([
-    ['Revoke', 'revocation', 'Revoke the invitation of new@acme.com', 'Revoke'],
+    ['Revoke', 'revocation', 'Revoke the invitation of new@acme.com', 'Revoke invitation'],
     ['Copy new link', 'resending', 'Copy a new link for new@acme.com', 'Create new link'],
-  ])('reports a refused %s and drops the invitation', async (_, path, open, confirm) => {
-    const pages = [[invitation()], []];
-    fake.on('GET /api/v1/invitations', () => ({
-      data: { items: pages.shift() ?? [], nextCursor: null },
-    }));
-    fake.on(`POST /api/v1/invitations/{invitationId}/${path}`, {
-      status: 409,
-      error: { type: 'about:blank', title: 'x', status: 409, code: 'invitation.not_pending' },
-    });
-    const project = Promise.withResolvers<unknown>();
-    const events = userEvent.setup();
-    // As the server prefetched it (#719).
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    client.setQueryData(projectInvitationsQueryOptions(fake.client as never, PROJECT_ID).queryKey, {
-      pages: [{ items: [invitation()] as never, nextCursor: null }],
-      pageParams: [null],
-    });
-    renderInApp(
-      <>
-        <ProjectInvitations projectId={PROJECT_ID} />
-        <ProjectRead answer={project.promise} />
-      </>,
-      { client },
-    );
+  ])(
+    'says a refused %s inside, then drops the invitation on Close',
+    async (_, path, open, confirm) => {
+      const pages = [[invitation()], []];
+      fake.on('GET /api/v1/invitations', () => ({
+        data: { items: pages.shift() ?? [], nextCursor: null },
+      }));
+      fake.on(`POST /api/v1/invitations/{invitationId}/${path}`, {
+        status: 409,
+        error: { type: 'about:blank', title: 'x', status: 409, code: 'invitation.not_pending' },
+      });
+      const events = userEvent.setup();
+      // As the server prefetched it (#719).
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      client.setQueryData(
+        projectInvitationsQueryOptions(fake.client as never, PROJECT_ID).queryKey,
+        {
+          pages: [{ items: [invitation()] as never, nextCursor: null }],
+          pageParams: [null],
+        },
+      );
+      renderInApp(<ProjectInvitations projectId={PROJECT_ID} />, { client });
 
-    await events.click(await screen.findByRole('button', { name: open }));
-    await events.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: confirm }),
-    );
+      await events.click(await screen.findByRole('button', { name: open }));
+      const dialog = await screen.findByRole('alertdialog');
+      await events.click(within(dialog).getByRole('button', { name: confirm }));
 
-    // The section stays with its empty text, its heading taking the focus of the confirmation.
-    expect(await screen.findByText('There are no pending invitations.')).toBeDefined();
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole('heading', { name: 'Pending invitations' }),
-      ),
-    );
-    expect(screen.queryByRole('dialog')).toBeNull();
-    project.resolve({});
-    await waitFor(() =>
-      expect(toasts).toHaveBeenCalledWith({
-        title: 'This invitation was already accepted or revoked.',
-        type: 'error',
-      }),
-    );
-  });
+      expect((await findFocusedFormError(dialog)).textContent).toBe(
+        'This invitation was already accepted or revoked.',
+      );
+      // The list stays as it was behind the confirmation until it closes.
+      // (Hidden from assistive technologies behind the modal dialog.)
+      expect(screen.getByRole('button', { name: open, hidden: true })).toBeTruthy();
+      await events.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+      // The section stays with its empty text, its heading taking the focus of the confirmation.
+      expect(await screen.findByText('There are no pending invitations.')).toBeDefined();
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole('heading', { name: 'Pending invitations' }),
+        ),
+      );
+      expect(toasts).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('InvitationOffer', () => {

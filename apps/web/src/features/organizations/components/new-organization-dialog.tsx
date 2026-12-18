@@ -5,7 +5,7 @@ import { organizationNameSchema } from '@trybun/contracts/organizations';
 import { Button } from '@trybun/ui/components/button';
 import {
   Dialog,
-  DialogClose,
+  DialogCancel,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -80,6 +80,7 @@ export function NewOrganizationDialog() {
 
   return (
     <Dialog
+      isBusy={createOrganization.isPending || createOrganization.isSuccess}
       open={isOpen}
       onOpenChange={(open) => {
         setIsOpen(open);
@@ -147,9 +148,7 @@ export function NewOrganizationDialog() {
             <FormError>{errorMessage(form.formState.errors.root.message)}</FormError>
           )}
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" type="button" />}>
-              {t('cancel')}
-            </DialogClose>
+            <DialogCancel>{t('cancel')}</DialogCancel>
             <Button
               type="submit"
               // Pending until the page of the new record has replaced the dialog.

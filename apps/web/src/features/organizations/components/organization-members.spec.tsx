@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -191,14 +192,49 @@ describe('OrganizationMembers', () => {
 
     await events.type(field, 'ada@acme.com');
     await events.click(screen.getByRole('button', { name: 'Add member' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     await events.click(
       within(dialog)
         .getAllByRole('button')
         .find((button) => button.textContent !== 'Cancel')!,
     );
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(field));
+  });
+
+  // C10 of the situation map: a refused move stays in its confirmation, which says why.
+  it('keeps a refused move in its confirmation, with the refusal inside', async () => {
+    fake.on('GET /api/v1/organizations/{organizationId}/members', {
+      data: { items: [], nextCursor: null },
+    });
+    fake.on('POST /api/v1/organizations/{organizationId}/members', (init) => ({
+      status: (init as { body: { move?: boolean } }).body.move === true ? 500 : 409,
+      error: {
+        type: 'about:blank',
+        title: 'x',
+        status: 409,
+        code:
+          (init as { body: { move?: boolean } }).body.move === true
+            ? 'server.internal_error'
+            : 'organization.member_of_other_organization',
+      },
+    }));
+    const toasts = vi.spyOn(toast, 'add');
+    const events = userEvent.setup();
+    renderAnnouncer();
+    renderInApp(<OrganizationMembers organization={ORGANIZATION} />);
+    const field = await screen.findByRole('textbox', { name: 'E-mail address' });
+
+    await events.type(field, 'ada@acme.com');
+    await events.click(screen.getByRole('button', { name: 'Add member' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await events.click(within(dialog).getByRole('button', { name: 'Move member' }));
+
+    expect((await findFocusedFormError(dialog)).textContent).toBe(
+      'Something went wrong. Try again later.',
+    );
+    expect(toasts).not.toHaveBeenCalled();
+    toasts.mockRestore();
   });
 });

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachmentResponse } from '../../../../test/factories/attachment.factory.js';
 import { createFakeApiClient, laterPagesFail } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
@@ -272,6 +273,27 @@ describe('TicketAttachments', () => {
     expect(within(section).getByText('There are no attachments.')).toBeDefined();
   });
 
+  // C10 of the situation map: a refused deletion stays in its confirmation, which says why.
+  it('keeps a refused deletion in its confirmation, with the refusal inside', async () => {
+    const events = userEvent.setup();
+    answerAttachments(ATTACHMENTS);
+    fake.on('DELETE /api/v1/attachments/{attachmentId}', {
+      status: 500,
+      error: { type: 'about:blank', title: 'x', status: 500, code: 'server.internal_error' },
+    });
+    renderAnnouncer();
+    renderInApp(<TicketAttachments ticketId={TICKET_ID} />);
+
+    await events.click(await screen.findByRole('button', { name: 'Delete screenshot.png' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete screenshot.png?' });
+    await events.click(within(dialog).getByRole('button', { name: 'Delete attachment' }));
+
+    expect((await findFocusedFormError(dialog)).textContent).toBe(
+      'Something went wrong. Try again later.',
+    );
+    expect(toastAdd).not.toHaveBeenCalled();
+  });
+
   it('deletes a file after the confirmation (Q19)', async () => {
     const events = userEvent.setup();
     answerAttachments(ATTACHMENTS);
@@ -284,9 +306,9 @@ describe('TicketAttachments', () => {
     const invalidate = vi.spyOn(client, 'invalidateQueries');
 
     await events.click(await screen.findByRole('button', { name: 'Delete screenshot.png' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Delete screenshot.png?' });
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete screenshot.png?' });
     expect(fake.callsTo('DELETE /api/v1/attachments/{attachmentId}')).toHaveLength(0);
-    await events.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await events.click(within(dialog).getByRole('button', { name: 'Delete attachment' }));
 
     // The file leaves the list, so the deletion is said, not a toast (§18.5).
     await waitFor(() => expect(announced()).toBe('File screenshot.png deleted'));
@@ -301,7 +323,7 @@ describe('TicketAttachments', () => {
         screen.queryByRole('link', { name: 'screenshot.png (opens in a new tab)' }),
       ).toBeNull(),
     );
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     // The Delete button is gone with the file: the focus stays in the list, not at the page top.
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Attachments' })),
@@ -319,11 +341,11 @@ describe('TicketAttachments', () => {
     renderInApp(<TicketAttachments ticketId={TICKET_ID} />, { client });
 
     await events.click(await screen.findByRole('button', { name: 'Delete screenshot.png' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Delete screenshot.png?' });
-    await events.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete screenshot.png?' });
+    await events.click(within(dialog).getByRole('button', { name: 'Delete attachment' }));
 
     expect(await screen.findByText('There are no attachments.')).toBeDefined();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Attachments' })),
     );
@@ -335,10 +357,10 @@ describe('TicketAttachments', () => {
     renderInApp(<TicketAttachments ticketId={TICKET_ID} />);
 
     await events.click(await screen.findByRole('button', { name: 'Delete screenshot.png' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Delete screenshot.png?' });
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete screenshot.png?' });
     await events.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(fake.callsTo('DELETE /api/v1/attachments/{attachmentId}')).toHaveLength(0);
     expect(screen.getByRole('link', { name: 'screenshot.png (opens in a new tab)' })).toBeDefined();
   });

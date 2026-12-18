@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps } from 'react';
-import { expect, screen, waitFor } from 'storybook/test';
+import { expect, screen, waitFor, within } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import { Button } from './button.js';
 import {
   Dialog,
+  DialogCancel,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -28,7 +29,7 @@ const meta = {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+          <DialogCancel>Cancel</DialogCancel>
           <DialogClose render={<Button />}>Close ticket</DialogClose>
         </DialogFooter>
       </DialogContent>
@@ -112,3 +113,24 @@ export const LongTitle: Story = {
 };
 
 export const Desktop: Story = { args: { defaultOpen: true }, globals: viewport('desktop') };
+
+// While the change it sent is on its way, a dialog cannot be closed (§18 situation map, question
+// 22): Cancel and the close button take no press but keep the focus, and Escape and a press outside
+// are ignored – so a refusal always has the dialog to show it in.
+export const Busy: Story = {
+  args: { defaultOpen: true, isBusy: true },
+  play: async ({ userEvent }) => {
+    const dialog = await screen.findByRole('dialog', { name: 'Close the ticket?' });
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+    const close = within(dialog).getByRole('button', { name: 'Close' });
+    await expect(cancel).toHaveAttribute('aria-disabled', 'true');
+    await expect(close).toHaveAttribute('aria-disabled', 'true');
+    cancel.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('{Escape}');
+    await expect(cancel).toHaveFocus();
+    // A press on the backdrop, outside the dialog.
+    await userEvent.click(document.querySelector<HTMLElement>('[data-slot="dialog-overlay"]')!);
+    await expect(screen.getByRole('dialog')).toBe(dialog);
+  },
+};

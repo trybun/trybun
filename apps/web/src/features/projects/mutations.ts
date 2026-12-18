@@ -119,11 +119,15 @@ export function useDeleteProject() {
   });
 }
 
+/** The key of the additions of members to a project, for the dialog that waits on them. */
+export const ADD_PROJECT_MEMBER_KEY = ['projects', 'members', 'add'];
+
 /** Adds an active team account to a project (§7.4). */
 export function useAddProjectMember(projectId: string) {
   const invalidateProjects = useInvalidateProjects();
   return useMutation({
     meta: { personChange: true },
+    mutationKey: ADD_PROJECT_MEMBER_KEY,
     mutationFn: (input: AddProjectMemberDto) =>
       dataOf(
         browserApiClient.POST('/api/v1/projects/{projectId}/members', {

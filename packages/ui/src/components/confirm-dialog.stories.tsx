@@ -22,15 +22,21 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// Open while it is rendered: the question, the explanation and the two answers.
+// Open while it is rendered: an `alertdialog` (APG) with the question, the explanation and the two
+// answers, the focus first on Cancel, the least destructive answer (§18 situation map, question 21).
 export const Default: Story = {
   play: async ({ args, userEvent }) => {
-    const dialog = await screen.findByRole('dialog', {
+    const dialog = await screen.findByRole('alertdialog', {
       name: 'Remove Ada Admin from the project?',
     });
     await expect(dialog).toHaveAccessibleDescription(
       'Ada loses access to the tickets of the project.',
     );
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus(),
+    );
+    // The two answers only: no close button in the corner (question 27).
+    await expect(within(dialog).getAllByRole('button')).toHaveLength(2);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await expect(args.onConfirm).toHaveBeenCalledTimes(1);
     // Confirming does not close it: the caller closes it when the change has been made.
@@ -41,16 +47,26 @@ export const Default: Story = {
 // Cancel and the Escape key answer "no".
 export const Cancelled: Story = {
   play: async ({ args, userEvent }) => {
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(args.onClose).toHaveBeenCalledTimes(1));
     await expect(args.onConfirm).not.toHaveBeenCalled();
   },
 };
 
+// A press outside does not answer: a confirmation asks for one of its two answers.
+export const NotClosedByAnOutsidePress: Story = {
+  play: async ({ args, userEvent }) => {
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(document.body);
+    await expect(screen.getByRole('alertdialog')).toBe(dialog);
+    await expect(args.onClose).not.toHaveBeenCalled();
+  },
+};
+
 export const ClosedWithEscape: Story = {
   play: async ({ args, userEvent }) => {
-    await screen.findByRole('dialog');
+    await screen.findByRole('alertdialog');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(args.onClose).toHaveBeenCalledTimes(1));
     await expect(args.onConfirm).not.toHaveBeenCalled();
@@ -70,7 +86,7 @@ export const Destructive: Story = {
     children: <p className="type-body">All 12 tickets of the project are deleted with it.</p>,
   },
   play: async () => {
-    const dialog = await screen.findByRole('dialog', { name: 'Delete the project?' });
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete the project?' });
     await expect(dialog).toHaveTextContent('All 12 tickets of the project are deleted with it.');
     // No explanation was given, so the dialog has none.
     await expect(dialog).not.toHaveAttribute('aria-describedby');
@@ -94,6 +110,8 @@ const announcer = () => document.querySelector<HTMLElement>('[data-slot="announc
 // While the change is made, the confirmation is a pending `Button` (§18.5): its label stays, a
 // spinner stands before it, it keeps the focus and takes no second press, and what is under way
 // goes to the announcer of the page – which Base UI leaves outside the `aria-hidden` of the dialog.
+// The dialog cannot be closed then (§18 situation map, question 22): Cancel takes no press but
+// keeps the focus, and Escape is ignored.
 export const Pending: Story = {
   render: (args) => {
     function Place() {
@@ -116,7 +134,7 @@ export const Pending: Story = {
     return <Place />;
   },
   play: async ({ args, userEvent }) => {
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     const confirm = within(dialog).getByRole('button', { name: 'Remove' });
     await expect(announcer()).toBeEmptyDOMElement();
 
@@ -129,18 +147,55 @@ export const Pending: Story = {
     await expect(confirm.querySelector('[data-slot="button-spinner"]')).not.toBeNull();
     await expect(announcer()).toHaveTextContent('Removing…');
     await expect(announcer()).not.toHaveAttribute('aria-hidden');
-    // Neither a click nor a key confirms again; Cancel still answers.
+    // Neither a click nor a key confirms again.
     await userEvent.click(confirm);
     await userEvent.keyboard('{Enter}');
     await expect(args.onConfirm).toHaveBeenCalledTimes(1);
-    await expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    // Cancel is reached and keeps the focus, but takes no press; Escape is ignored.
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.tab({ shift: true });
+    await expect(cancel).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('{Escape}');
+    await expect(cancel).toHaveFocus();
+    await expect(args.onClose).not.toHaveBeenCalled();
+  },
+};
+
+// A refused change shows its error inside, with the error icon, and the error takes the focus; the
+// dialog stays to try again (§18 situation map, C10 and question 25).
+export const Refused: Story = {
+  args: { error: 'Something went wrong. Try again later.' },
+  play: async () => {
+    const dialog = await screen.findByRole('alertdialog');
+    const error = dialog.querySelector<HTMLElement>('[data-slot="form-error"]');
+    await waitFor(() => expect(error).toHaveFocus());
+    await expect(error).toHaveTextContent('Something went wrong. Try again later.');
+    await expect(error?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    await expect(within(dialog).getByRole('button', { name: 'Remove' })).toBeInTheDocument();
+  },
+};
+
+// A change that can no longer be made – the invitation is no longer pending – says why and offers
+// only Close.
+export const RefusedForGood: Story = {
+  args: { error: 'This invitation was already accepted or revoked.', canRetry: false },
+  play: async ({ args, userEvent }) => {
+    const dialog = await screen.findByRole('alertdialog');
+    await expect(within(dialog).queryByRole('button', { name: 'Remove' })).toBeNull();
+    await expect(within(dialog).queryByRole('button', { name: 'Cancel' })).toBeNull();
+    // One Close: no close button in the corner besides it.
+    const close = within(dialog).getByRole('button', { name: 'Close' });
+    await userEvent.click(close);
+    await waitFor(() => expect(args.onClose).toHaveBeenCalledTimes(1));
   },
 };
 
 export const ConfirmDisabled: Story = {
   args: { isConfirmDisabled: true },
   play: async () => {
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     await expect(within(dialog).getByRole('button', { name: 'Remove' })).toBeDisabled();
   },
 };
@@ -173,9 +228,9 @@ export const FocusAfterClosing: Story = {
     return <Place />;
   },
   play: async ({ userEvent }) => {
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add member' })).toHaveFocus());
   },
 };
@@ -190,6 +245,7 @@ function AddWithConfirmation({
 }) {
   const field = useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [error, setError] = useState<string | undefined>();
   return (
     <>
       <input ref={field} aria-label="E-mail address" />
@@ -203,16 +259,20 @@ function AddWithConfirmation({
           confirmLabel="Move"
           cancelLabel="Cancel"
           successFocus={field}
+          {...(error === undefined ? {} : { error })}
           onConfirm={(succeeded) => {
             if (shouldFail) {
-              // A failed change: the caller closes the dialog without `succeeded`.
-              setIsOpen(false);
+              // A failed change: the dialog stays with the error, without `succeeded`.
+              setError('Something went wrong. Try again later.');
               return;
             }
             succeeded();
             setIsOpen(false);
           }}
-          onClose={() => setIsOpen(false)}
+          onClose={() => {
+            setError(undefined);
+            setIsOpen(false);
+          }}
         />
       )}
     </>
@@ -225,23 +285,26 @@ export const FocusAfterConfirming: Story = {
   render: (args) => <AddWithConfirmation args={args} />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Add member' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await waitFor(() =>
       expect(canvas.getByRole('textbox', { name: 'E-mail address' })).toHaveFocus(),
     );
   },
 };
 
-// A failed change returns the focus to the opener, never to the place of a success.
+// A failed change keeps the dialog with its error; closed then, it returns the focus to the opener,
+// never to the place of a success.
 export const FailedWithSuccessFocus: Story = {
   render: (args) => <AddWithConfirmation args={args} shouldFail />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Add member' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(dialog.querySelector('[data-slot="form-error"]')).toHaveFocus());
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Add member' })).toHaveFocus());
   },
 };
@@ -252,15 +315,15 @@ export const CancelledWithSuccessFocus: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Add member' }));
     await userEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }),
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }),
     );
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Add member' })).toHaveFocus());
 
     await userEvent.click(canvas.getByRole('button', { name: 'Add member' }));
-    await screen.findByRole('dialog');
+    await screen.findByRole('alertdialog');
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Add member' })).toHaveFocus());
   },
 };
@@ -269,7 +332,7 @@ export const CancelledWithSuccessFocus: Story = {
 export const Phone: Story = {
   globals: viewport('phone'),
   play: async () => {
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     for (const button of within(dialog).getAllByRole('button', { name: /Remove|Cancel/ })) {
       await expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }

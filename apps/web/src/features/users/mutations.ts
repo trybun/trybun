@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UpdateCurrentUserDto } from '@trybun/contracts/users';
 import { dataOf } from '../../lib/api-client/api-client.js';
+import { refreshUnlessConfirming } from '../../lib/confirmation/held-refresh.js';
 import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
 import { currentUserQueryOptions } from './queries.js';
 
@@ -66,6 +67,9 @@ export function useChangeAccount() {
     meta: { personChange: true },
     mutationFn: ({ change, userId }: { change: AccountChange; userId: string }) =>
       changeAccount(change, userId),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['users', 'list'] }),
+    onSettled: (_data, error) =>
+      refreshUnlessConfirming(error, () =>
+        queryClient.invalidateQueries({ queryKey: ['users', 'list'] }),
+      ),
   });
 }

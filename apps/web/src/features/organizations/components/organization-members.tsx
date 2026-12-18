@@ -234,20 +234,10 @@ export function OrganizationMembers({ organization }: { organization: Organizati
           description={t('moveDescription')}
           confirmLabel={t('moveConfirm')}
           cancelLabel={t('cancel')}
-          // Pending only for the move it asks for, not an addition of the form or an Undo.
-          isPending={
-            addMember.isPending &&
-            addMember.variables.email === pendingMove &&
-            addMember.variables.move === true
-          }
           pendingMessage={t('moving')}
           // The addition goes on in the form (§18 situation map, the focus table).
           successFocus={emailField}
-          onConfirm={(succeeded) =>
-            void add(pendingMove, true)
-              .then(succeeded, showError)
-              .finally(() => setPendingMove(null))
-          }
+          onConfirm={() => add(pendingMove, true)}
           onClose={() => setPendingMove(null)}
         />
       )}

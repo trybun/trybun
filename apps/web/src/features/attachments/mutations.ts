@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Attachment } from '@trybun/contracts/attachments';
 import { dataOf } from '../../lib/api-client/api-client.js';
+import { refreshUnlessConfirming } from '../../lib/confirmation/held-refresh.js';
 import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
 
 /**
@@ -51,12 +52,14 @@ export function useDeleteAttachment({ draft }: { draft: boolean }) {
           params: { path: { attachmentId: attachment.id } },
         }),
       ),
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['attachments'] }),
-        // The timeline shows the event of a ticket's file and the files of its comments.
-        queryClient.invalidateQueries({ queryKey: ['comments'] }),
-      ]),
+    onSettled: (_data, error) =>
+      refreshUnlessConfirming(error, () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['attachments'] }),
+          // The timeline shows the event of a ticket's file and the files of its comments.
+          queryClient.invalidateQueries({ queryKey: ['comments'] }),
+        ]),
+      ),
   });
 }
 

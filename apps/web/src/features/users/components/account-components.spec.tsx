@@ -137,7 +137,7 @@ describe('AccountActions', () => {
     const events = await open(['deactivate']);
 
     await events.click(await screen.findByRole('menuitem', { name: 'Deactivate' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(fake.callsTo('POST /api/v1/users/{userId}/deactivation')).toHaveLength(0);
     await events.click(
       within(dialog)
@@ -154,7 +154,7 @@ describe('AccountActions', () => {
     {
       action: 'deactivate',
       item: 'Deactivate',
-      confirm: 'Deactivate',
+      confirm: 'Deactivate account',
       method: 'POST',
       message: 'Deactivating…',
       done: 'Anna is deactivated.',
@@ -173,7 +173,7 @@ describe('AccountActions', () => {
       );
       await events.click(screen.getByRole('button', { name: /Anna/ }));
       await events.click(await screen.findByRole('menuitem', { name: item }));
-      const button = within(await screen.findByRole('dialog')).getByRole('button', {
+      const button = within(await screen.findByRole('alertdialog')).getByRole('button', {
         name: confirm,
       });
 
@@ -244,7 +244,7 @@ describe('AccountActions', () => {
 
     await events.click(await screen.findByRole('menuitem', { name: 'Revoke Administrator role' }));
 
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     await waitFor(() =>
       expect(toasts).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -261,14 +261,32 @@ describe('AccountActions', () => {
     await waitFor(() => expect(announced()).toBe('Administrator role of Anna restored.'));
   });
 
+  // C10 of the situation map: a refused confirmation stays open with the error inside, focused.
+  it('keeps the deactivation open with its refusal inside, to try again', async () => {
+    fake.on('POST /api/v1/users/{userId}/deactivation', {
+      status: 409,
+      error: { type: 'about:blank', title: 'x', status: 409, code: 'user.last_administrator' },
+    });
+    const events = await open(['deactivate']);
+
+    await events.click(await screen.findByRole('menuitem', { name: 'Deactivate' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await events.click(within(dialog).getByRole('button', { name: 'Deactivate account' }));
+
+    const error = await findFocusedFormError(dialog);
+    expect(error.textContent).not.toBe('');
+    expect(within(dialog).getByRole('button', { name: 'Deactivate account' })).toBeTruthy();
+    expect(toasts).not.toHaveBeenCalled();
+  });
+
   it('cancels a confirmation without a request', async () => {
     const events = await open(['deactivate']);
 
     await events.click(await screen.findByRole('menuitem', { name: 'Deactivate' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     await events.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(fake.calls).toHaveLength(0);
   });
 

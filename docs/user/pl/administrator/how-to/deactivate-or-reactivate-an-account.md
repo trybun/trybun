@@ -10,7 +10,7 @@ Dezaktywuj konto osoby, która nie powinna już korzystać z Trybuna, na przykł
 1. Otwórz **Administracja**, a potem **Konta**.
 2. Znajdź osobę po imieniu i nazwisku lub adresie e-mail.
 3. Otwórz działania jej konta (**⋮**) i wybierz **Dezaktywuj**.
-4. Potwierdź, wybierając **Dezaktywuj**.
+4. Potwierdź, wybierając **Dezaktywuj konto**. Jeśli nie da się tego zrobić, okno potwierdzenia zostaje otwarte i podaje powód.
 
 Od razu osoba zostaje wylogowana na wszystkich urządzeniach i nie może zalogować się ponownie; jej oczekujące zaproszenia zostają odwołane. Jej dostęp do projektów i organizacji zostaje zachowany na wypadek ponownej aktywacji.
 

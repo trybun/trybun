@@ -394,7 +394,7 @@ test.describe('the full ticket form', () => {
     await page.waitForFunction(
       () => (window.history.state as Record<string, unknown> | null)?.__trybunUnsavedChanges,
     );
-    const question = page.getByRole('dialog', { name: 'Discard your changes?' });
+    const question = page.getByRole('alertdialog', { name: 'Discard your changes?' });
 
     await page.goBack();
     await expect(question).toBeVisible();
@@ -404,7 +404,7 @@ test.describe('the full ticket form', () => {
     await expect(form.description).toHaveValue(text);
 
     await page.goBack();
-    await question.getByRole('button', { name: 'Discard' }).click();
+    await question.getByRole('button', { name: 'Discard changes' }).click();
     await expect(page).toHaveURL(/\/$/);
   });
 

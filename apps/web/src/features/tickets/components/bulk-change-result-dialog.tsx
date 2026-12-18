@@ -109,7 +109,14 @@ export function BulkChangeResultDialog({
   );
   const actions = (
     <>
-      <Button type="button" variant="outline" onClick={onClose}>
+      {/* No closing while the retry is sent (§18 situation map, question 22). */}
+      <Button
+        type="button"
+        variant="outline"
+        disabled={isRetrying}
+        focusableWhenDisabled
+        onClick={onClose}
+      >
         {t('close')}
       </Button>
       {/* Nothing is left to retry once every unchanged ticket left the list. */}
@@ -128,7 +135,7 @@ export function BulkChangeResultDialog({
   );
   if (isSheet) {
     return (
-      <Drawer defaultOpen onOpenChange={onOpenChange}>
+      <Drawer defaultOpen isBusy={isRetrying} onOpenChange={onOpenChange}>
         <DrawerContent>
           <DrawerHeader>
             <DrawerTitle>{title}</DrawerTitle>
@@ -141,7 +148,7 @@ export function BulkChangeResultDialog({
     );
   }
   return (
-    <Dialog defaultOpen onOpenChange={onOpenChange}>
+    <Dialog defaultOpen isBusy={isRetrying} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

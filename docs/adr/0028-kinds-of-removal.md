@@ -49,9 +49,9 @@ Option 1, chosen by the maintainer:
 | Kind | Feedback | Opener and confirm style | Applies to |
 |---|---|---|---|
 | B1. The inverse restores everything | Undo (ADR 0025), no confirmation | default | a domain of an organization; revoking the Administrator role |
-| B2. Reversible, but something is lost that the inverse cannot restore | a confirmation that names the loss, no Undo | destructive | a project member (their open tickets are unassigned); an organization member with an e-mail address (they lose access to the organization's tickets and stop watching them); an organization's project (the organization's members lose access to its tickets); deactivating an account; revoking an invitation; Copy new link (the old link stops working); archiving a project or an organization (pending invitations are revoked) |
-| B3. Irreversible | a confirmation | destructive | a comment; an attachment; a redaction; an organization member without an e-mail address, who cannot be added back |
-| B4. Irreversible, and it removes what is inside | a confirmation with the typed identifier | destructive | a project (its key); an organization (its name) |
+| B2. Reversible, but something is lost that the inverse cannot restore | a confirmation that names the loss, no Undo | destructive (the opener: amendment 1) | a project member (their open tickets are unassigned); an organization member with an e-mail address (they lose access to the organization's tickets and stop watching them); an organization's project (the organization's members lose access to its tickets); deactivating an account; revoking an invitation; Copy new link (the old link stops working); archiving a project or an organization (pending invitations are revoked) |
+| B3. Irreversible | a confirmation | destructive (the opener: amendment 1) | a comment; an attachment; a redaction; an organization member without an e-mail address, who cannot be added back |
+| B4. Irreversible, and it removes what is inside | a confirmation with the typed identifier | destructive (the opener: amendment 1) | a project (its key); an organization (its name) |
 
 - The confirm button names the verb and the object: "Remove member", "Revoke invitation", "Archive project", "Delete comment". "Remove" is used where the thing still exists elsewhere, "Delete" where it is destroyed (Primer).
 - A B1 removal says its outcome by the title of its Undo toast. After Undo, the restored state is said with "… restored" ("Domain acme.com restored").
@@ -76,3 +76,24 @@ Option 1, chosen by the maintainer:
 - **3: confirm every removal.**
   - Good, because it is simple to state.
   - Bad, because people learn to dismiss confirmations of routine actions out of habit (Primer, NN/g). That removes the protection where it matters.
+
+## Amendment 1 – the style of the opener (S1-22 PR 2)
+
+- Status: accepted
+- Date: 2026-12-17
+- Deciders: the maintainer, who accepted question 23 of the [specification of the map](../../.ai/specs/2026-12-16-user-situation-map-round-1.md) on 2026-12-17, on the research of its [note, §13](../../.ai/specs/research/2026-12-16-user-situation-map-round-1.md), and accepted this amendment after the QA of #785 on 2026-12-17
+
+**Correction.** The table gave B2–B4 a destructive opener, read as the filled red `destructive` of `Button`. No design system checked fills a repeated row action with red:
+
+- GitLab Pajamas (Button, 2026-11) asks for the default variant "in a long list of items where each contains a destructive action": "too many danger actions in a single view can flip the intended hierarchy". Its `danger` variant is for the final confirmation.
+- Primer puts high-impact deletions in a Danger zone and keeps low-impact ones inline or in a menu. Its `danger` button is red text on the neutral background.
+- Carbon (Button, 2026-10) uses a lower emphasis (`danger--tertiary`, `danger--ghost`) when the destructive action is one of several.
+- GOV.UK and Atlassian keep every opener neutral and colour only the final confirmation.
+
+**Decision.**
+
+- An opener in a row or a menu is neutral. A menu item is `destructive`, as Deactivate in the account actions.
+- An opener in the Danger zone (Archive, Delete project, Delete organization) uses a new `danger` variant of `Button`: red text and border on the neutral background, filled on hover (Primer's danger).
+- The confirm button of B2–B4 is `destructive`.
+- B1 is unchanged: no confirmation and a default opener.
+
