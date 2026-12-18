@@ -19,7 +19,8 @@ function ArchivedBanner({
   action?: ReactNode;
 }) {
   return (
-    <Alert variant="warning" data-slot="archived-banner">
+    // Its own mark, not `data-slot`: the parts of `Alert` lay out by `data-slot="alert"`.
+    <Alert variant="warning" data-archived-banner="">
       <ArchiveIcon aria-hidden />
       <AlertTitle>{title}</AlertTitle>
       {(description !== undefined || action !== undefined) && (

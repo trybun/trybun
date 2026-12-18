@@ -21,8 +21,13 @@ type Story = StoryObj<typeof meta>;
 // Read with the page, not announced: no live region (§18 situation map, question 16).
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
-    const banner = canvasElement.querySelector<HTMLElement>('[data-slot="archived-banner"]')!;
+    const banner = canvasElement.querySelector<HTMLElement>('[data-archived-banner]')!;
     await expect(banner).not.toHaveAttribute('role');
+    // A part of `Alert`, laid out by its slot: the text stands beside the icon, not under it.
+    await expect(banner).toHaveAttribute('data-slot', 'alert');
+    const icon = banner.querySelector('svg')!.getBoundingClientRect();
+    const title = banner.querySelector('[data-slot="alert-title"]')!.getBoundingClientRect();
+    await expect(title.left).toBeGreaterThanOrEqual(icon.right);
     await expect(banner).toHaveTextContent('This project is archived');
     await expect(banner.querySelector('svg[aria-hidden]')).not.toBeNull();
     await expect(canvas.queryByRole('button')).toBeNull();
