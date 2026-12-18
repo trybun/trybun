@@ -19,13 +19,14 @@ The settings of the new project open on **Members**, where you [add the team](..
 
 1. Select **Projects** and open the project – a row opens its settings.
 2. Open **Danger zone** and select **Archive project**.
+3. Confirm with **Archive project**. Its pending invitations are revoked and do not come back when you unarchive it.
 
-A message offers **Undo** until you close it, another message appears or you make another change. An archived project is read-only for everyone, including the Administrator: every page of it shows "This project is archived and read-only.". It leaves the navigation and the **Active** tab of the list and stays on the **Archived** tab.
+The focus moves to **Unarchive project** in the banner of the project. An archived project is read-only for everyone, including the Administrator: every page of it shows "This project is archived and read-only.". It leaves the navigation and the **Active** tab of the list and stays on the **Archived** tab.
 
 ## Unarchive a project
 
 1. Select **Projects**, switch to the **Archived** tab and open the project.
-2. Open **Danger zone** and select **Unarchive project**.
+2. Select **Unarchive project** in the banner at the top of its settings.
 
 ## Delete a project
 

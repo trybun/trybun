@@ -21,7 +21,7 @@ Use the role selector in the member's row. End users keep the role **End user**.
 
 ## Remove a member
 
-Select **Remove** in the member's row and confirm.
+Select **Remove** in the member's row and confirm with **Remove member**. Their open tickets in the project lose their assignee.
 
 ## The last Project manager
 

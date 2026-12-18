@@ -22,4 +22,4 @@ The list shows each member's display name, GitHub login and role. The project's 
 
 ## Danger zone
 
-Visible to the Administrator only: archive, unarchive and delete the project ([create, archive and delete a project](../../administrator/how-to/create-archive-and-delete-a-project.md)).
+Visible to the Administrator only: archive and delete the project; an archived project is unarchived in the banner at the top of the settings ([create, archive and delete a project](../../administrator/how-to/create-archive-and-delete-a-project.md)).

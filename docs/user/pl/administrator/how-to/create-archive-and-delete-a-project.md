@@ -19,13 +19,14 @@ Ustawienia nowego projektu otwierają się na zakładce **Członkowie**, gdzie [
 
 1. Wybierz **Projekty** i otwórz projekt – wiersz otwiera jego ustawienia.
 2. Otwórz **Strefę zagrożenia** i wybierz **Zarchiwizuj projekt**.
+3. Potwierdź, wybierając **Zarchiwizuj projekt**. Oczekujące zaproszenia do projektu zostają odwołane i nie wracają po przywróceniu z archiwum.
 
-Komunikat oferuje **Cofnij**, dopóki go nie zamkniesz, nie pojawi się kolejny komunikat albo nie wprowadzisz kolejnej zmiany. Zarchiwizowany projekt jest tylko do odczytu dla wszystkich, także dla Administratora: każda jego strona pokazuje „Ten projekt jest zarchiwizowany i tylko do odczytu.”. Znika z nawigacji i z zakładki **Aktywne** listy, a zostaje na zakładce **Zarchiwizowane**.
+Fokus przechodzi na **Przywróć projekt z archiwum** w banerze projektu. Zarchiwizowany projekt jest tylko do odczytu dla wszystkich, także dla Administratora: każda jego strona pokazuje „Ten projekt jest zarchiwizowany i tylko do odczytu.”. Znika z nawigacji i z zakładki **Aktywne** listy, a zostaje na zakładce **Zarchiwizowane**.
 
 ## Przywróć projekt z archiwum
 
 1. Wybierz **Projekty**, przejdź na zakładkę **Zarchiwizowane** i otwórz projekt.
-2. Otwórz **Strefę zagrożenia** i wybierz **Przywróć projekt z archiwum**.
+2. Wybierz **Przywróć projekt z archiwum** w banerze u góry jego ustawień.
 
 ## Usuń projekt
 
