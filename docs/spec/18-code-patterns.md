@@ -339,7 +339,7 @@ The focus goes where the person continues, never to `<body>`.
 | A control replaced by its counterpart | the counterpart: Archive confirmed → Unarchive in the banner; Assign to me ↔ Unassign me |
 | A banner that leaves (Unarchive in the banner) | the page's `h1` |
 | A notice replaces the control | the notice |
-| A navigation after an action | the heading of the new page – its `h1`, or the heading its header marks (`data-page-heading`) under the `h1` of a layout – past a loading skeleton; with an arrival banner (A6), the banner. One shared arrival: `setArrival()` before the navigation, read once by `Arrival` of the shell (`features/app-shell`) from `sessionStorage` (question 29 of the change specification) |
+| A navigation after an action | the heading the new page marks (`data-page-heading`: `PageHeader`, the ticket's title, an organization's name, a `Notice` in place of the page) – never the `h1` of a layout – past a loading skeleton; with an arrival banner (A6), the banner. One shared arrival: `setArrival()` before the navigation, read once by `Arrival` of the shell (`features/app-shell`) from `sessionStorage` (question 29 of the change specification) |
 | Undo, Close or Escape of a toast, from the keyboard | where it was before F6 (ADR 0025; one toast shows at a time, question 13 of the change specification) |
 | A pending control | keeps the focus (never `disabled`) |
 
