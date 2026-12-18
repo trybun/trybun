@@ -25,7 +25,11 @@ function PendingSpinner({ slot, delayed = false }: { slot: string; delayed?: boo
     />
   );
   return delayed ? (
-    <span data-slot={slot} aria-hidden="true" className="inline-flex animate-pending-reveal">
+    <span
+      data-slot={slot}
+      aria-hidden="true"
+      className="inline-flex size-icon shrink-0 animate-pending-reveal [&_svg]:size-icon"
+    >
       {spinner}
     </span>
   ) : (
