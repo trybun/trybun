@@ -36,6 +36,6 @@ Członkowie zespołu nigdy nie należą do organizacji. Aby usunąć członka, w
 
 Otwórz organizację:
 
-- **Zarchiwizuj organizację** w **Strefie niebezpiecznej** najpierw pyta o potwierdzenie i sprawia, że jest tylko do odczytu, dopóki jej nie przywrócisz: nie można zmienić jej nazwy, domen, projektów ani członków. Jej domeny pozostają zarezerwowane. Oczekujące zaproszenia do niej zostają odwołane i nie wracają po przywróceniu.
+- **Zarchiwizuj organizację** w **Strefie zagrożenia** najpierw pyta o potwierdzenie i sprawia, że jest tylko do odczytu, dopóki jej nie przywrócisz: nie można zmienić jej nazwy, domen, projektów ani członków. Jej domeny pozostają zarezerwowane. Oczekujące zaproszenia do niej zostają odwołane i nie wracają po przywróceniu.
 - **Przywróć organizację z archiwum** w banerze zarchiwizowanej organizacji przywraca ją.
-- **Usuń organizację** w **Strefie niebezpiecznej** usuwa ją razem z domenami, dostępem do projektów i członkostwami, gdy wpiszesz jej nazwę, aby potwierdzić; członkowie zachowują konta. Tego nie można cofnąć. Organizacji ze zgłoszeniami nie można usunąć – zamiast tego ją zarchiwizuj.
+- **Usuń organizację** w **Strefie zagrożenia** usuwa ją razem z domenami, dostępem do projektów i członkostwami, gdy wpiszesz jej nazwę, aby potwierdzić; członkowie zachowują konta. Tego nie można cofnąć. Organizacji ze zgłoszeniami nie można usunąć – zamiast tego ją zarchiwizuj.
