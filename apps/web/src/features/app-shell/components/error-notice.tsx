@@ -15,7 +15,11 @@ import { useTranslations } from 'next-intl';
 export function ErrorNotice({ retry }: { retry: () => void }) {
   const t = useTranslations('errorPage');
   return (
-    <Notice title={t('title')} action={<Button onClick={retry}>{t('tryAgain')}</Button>}>
+    <Notice
+      title={t('title')}
+      isPageHeading
+      action={<Button onClick={retry}>{t('tryAgain')}</Button>}
+    >
       {t('text')}
     </Notice>
   );

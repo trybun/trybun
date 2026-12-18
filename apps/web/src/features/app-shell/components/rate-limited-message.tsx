@@ -21,10 +21,13 @@ export type RateLimitedHeadingLevel = HeadingLevel;
 export function RateLimitedMessage({
   retryAfterSeconds,
   headingLevel,
+  isPageHeading = false,
   ...reload
 }: {
   retryAfterSeconds: number | undefined;
   headingLevel: RateLimitedHeadingLevel;
+  /** In place of the page (`RateLimitedNotice`): its heading is the page's (`Notice`). */
+  isPageHeading?: boolean;
 } & (
   | { reloadHref: string; onReload?: never }
   | { onReload: () => void; reloadHref?: never }
@@ -36,6 +39,7 @@ export function RateLimitedMessage({
     <Notice
       title={t('title')}
       headingLevel={headingLevel}
+      isPageHeading={isPageHeading}
       action={
         // A document request, not a client navigation, so that every read of the page is repeated.
         reload.reloadHref !== undefined ? (

@@ -43,17 +43,16 @@ function subscribe(listener: () => void) {
 
 /**
  * The heading of the page that arrived: the one its header marks (`data-page-heading` of
- * `PageHeader`, the ticket's title, an organization's name – also under the `h1` of a layout), else
- * the page's `h1` (a notice in place of the page); never one of a loading skeleton, which the page
- * replaces.
+ * `PageHeader`, the ticket's title, an organization's name), never one of a loading skeleton,
+ * which the page replaces. Only a marked heading: a page that reads its record in the browser shows
+ * no heading for a moment, when the `h1` of its layout – "Administration" – is on the page and
+ * would take the focus in its place (E2E of #787).
  */
 function pageHeading(main: HTMLElement): HTMLElement | null {
   if (main.querySelector(SKELETON) !== null) {
     return null;
   }
-  return (
-    main.querySelector<HTMLElement>('[data-page-heading]') ?? main.querySelector<HTMLElement>('h1')
-  );
+  return main.querySelector<HTMLElement>('[data-page-heading]');
 }
 
 /**

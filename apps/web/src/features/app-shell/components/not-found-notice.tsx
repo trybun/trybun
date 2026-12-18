@@ -27,6 +27,7 @@ export async function NotFoundNotice({ home }: { home: NotFoundHome }) {
   return (
     <Notice
       title={t('title')}
+      isPageHeading
       action={
         <Link href={home} className={buttonVariants()}>
           {home === '/help' ? t('helpHome') : t('home')}

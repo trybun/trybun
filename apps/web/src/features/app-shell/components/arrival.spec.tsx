@@ -48,11 +48,21 @@ describe('Arrival', () => {
     expect(screen.queryByRole('heading', { level: 1, name: /created/ })).toBeNull();
   });
 
-  it('prefers the heading the page marks under the h1 of a layout', async () => {
+  it('waits for the heading the page marks, never taking the h1 of a layout meanwhile', async () => {
     pathname.current = '/admin/organizations/o1';
     setArrival('/admin/organizations/o1', { kind: 'heading' });
 
-    render(
+    // The organization is read in the browser: for a moment only the layout's h1 is there.
+    const { rerender } = render(
+      <Shell>
+        <h1>Administration</h1>
+        <p>Loading the organization…</p>
+      </Shell>,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.activeElement).toBe(document.body);
+
+    rerender(
       <Shell>
         <h1>Administration</h1>
         <h2 data-page-heading="">Acme</h2>

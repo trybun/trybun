@@ -24,6 +24,7 @@ export async function RateLimitedNotice({
     <RateLimitedMessage
       retryAfterSeconds={error.retryAfterSeconds}
       headingLevel={headingLevel}
+      isPageHeading
       reloadHref={callbackPathOf(requestHeaders.get(REQUEST_PATH_HEADER))}
     />
   );
