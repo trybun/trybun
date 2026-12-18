@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { AlertTriangleIcon, InfoIcon, OctagonAlertIcon } from 'lucide-react';
+import { AlertTriangleIcon, CircleCheckIcon, InfoIcon, OctagonAlertIcon } from 'lucide-react';
 import { expect } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import { Alert, AlertDescription, AlertTitle } from './alert.js';
@@ -9,7 +9,10 @@ const meta = {
   title: 'Components/Alert',
   component: Alert,
   argTypes: {
-    variant: { control: 'select', options: ['default', 'info', 'warning', 'destructive'] },
+    variant: {
+      control: 'select',
+      options: ['default', 'info', 'warning', 'destructive', 'success'],
+    },
   },
   render: (args) => (
     <Alert {...args}>
@@ -104,6 +107,10 @@ const overview = () => (
       <OctagonAlertIcon aria-hidden />
       <AlertTitle>Error</AlertTitle>
       <AlertDescription>The project could not be saved.</AlertDescription>
+    </Alert>
+    <Alert variant="success">
+      <CircleCheckIcon aria-hidden />
+      <AlertTitle>Project ERP deleted</AlertTitle>
     </Alert>
   </div>
 );

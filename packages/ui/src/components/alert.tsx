@@ -20,6 +20,9 @@ const alertVariants = cva(
           'border-warning-border bg-warning-subtle text-foreground [&>svg]:text-warning-text',
         destructive:
           'border-destructive-border bg-destructive-subtle text-foreground [&>svg]:text-destructive-text',
+        // The outcome of an action told on the page it led to (A6), as GOV.UK's green banner.
+        success:
+          'border-success-border bg-success-subtle text-foreground [&>svg]:text-success-text',
       },
     },
     defaultVariants: {

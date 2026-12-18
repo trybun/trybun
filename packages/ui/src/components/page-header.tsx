@@ -8,7 +8,9 @@ import type { ComponentProps, ReactNode } from 'react';
  * optional line on what the page is for, and the page's actions – beside the heading from the
  * tablet width on and below it on phones, the layout of the page headers of Primer and Atlassian.
  * `headingLevel` is 2 where a layout above already has the `h1`; `headingId` names the heading,
- * e.g. as the target of the focus. On a page of reading text the description is reading text,
+ * e.g. as the target of the focus. The heading is marked `data-page-heading`: the heading of the
+ * page, which takes the focus when a person arrives after an action (`Arrival` of `apps/web`), also
+ * under the `h1` of a layout. On a page of reading text the description is reading text,
  * 16 px.
  */
 function PageHeader({
@@ -32,7 +34,7 @@ function PageHeader({
   reading?: boolean;
 } & Omit<ComponentProps<'div'>, 'title' | 'children'>) {
   const heading = (
-    <Heading level={headingLevel} id={headingId} className="break-words">
+    <Heading level={headingLevel} id={headingId} data-page-heading="" className="break-words">
       {title}
     </Heading>
   );
