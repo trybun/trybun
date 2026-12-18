@@ -58,11 +58,25 @@ function pageHeading(main: HTMLElement): HTMLElement | null {
 
 /**
  * Moves the focus to the heading of the page once it is on the page, past a loading skeleton, then
- * calls `done`. A heading that comes later takes the focus only where the person has not moved it
- * meanwhile – it is still lost, or where it was on arrival – and the wait ends after a while or
- * when the person navigates on. Returns the clean-up.
+ * calls `done`. It starts in the next frame: a modal dialog that the navigation closed – New
+ * organization – keeps the rest of the page `inert` until its own clean-up, and a focus moved into
+ * an inert page is lost, as `ConfirmDialog` found (#786). A heading that comes later takes the
+ * focus only where the person has not moved it meanwhile – it is still lost, or where it was when
+ * the arrival started – and the wait ends after a while or when the person navigates on. Returns
+ * the clean-up.
  */
 function focusHeadingOnArrival(main: HTMLElement, done: () => void): () => void {
+  let stop = () => {};
+  const frame = window.requestAnimationFrame(() => {
+    stop = focusHeadingNow(main, done);
+  });
+  return () => {
+    window.cancelAnimationFrame(frame);
+    stop();
+  };
+}
+
+function focusHeadingNow(main: HTMLElement, done: () => void): () => void {
   const heading = pageHeading(main);
   if (heading !== null) {
     moveFocusTo(heading);
@@ -147,11 +161,15 @@ export function Arrival() {
   const message =
     shown !== null && shown.kind === 'banner' && shown.location === location ? shown.message : null;
 
-  // Each banner takes the focus once, when it appears.
+  // Each banner takes the focus once, when it appears – in the next frame, once a dialog the
+  // navigation closed has left the page outside it no longer `inert` (as the heading above).
   useEffect(() => {
-    if (message !== null && bannerElement.current !== null) {
-      moveFocusTo(bannerElement.current);
+    const element = bannerElement.current;
+    if (message === null || element === null) {
+      return undefined;
     }
+    const frame = window.requestAnimationFrame(() => moveFocusTo(element));
+    return () => window.cancelAnimationFrame(frame);
   }, [message, shown]);
 
   if (message === null) {
