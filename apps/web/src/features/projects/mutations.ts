@@ -140,12 +140,17 @@ export function useAddProjectMember(projectId: string) {
   });
 }
 
-/** Changes the team role of a member (§7.4). Memberships have no version. */
-export function useChangeProjectMemberRole(projectId: string) {
+/**
+ * Changes the team role of a member (§7.4). Memberships have no version. The changes of one member
+ * are queued (`scope`, ADR 0026 widened by ADR 0029): a second choice waits for the first instead
+ * of being dropped, and its answer comes last, so the role shown is the last one chosen.
+ */
+export function useChangeProjectMemberRole(projectId: string, userId: string) {
   const invalidateProjects = useInvalidateProjects();
   return useMutation({
     meta: { personChange: true },
-    mutationFn: ({ userId, role }: { userId: string; role: ProjectRole }) =>
+    scope: { id: `projects.member-role.${projectId}.${userId}` },
+    mutationFn: ({ role }: { role: ProjectRole }) =>
       dataOf(
         browserApiClient.PATCH('/api/v1/projects/{projectId}/members/{userId}', {
           params: { path: { projectId, userId } },

@@ -19,7 +19,8 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
   },
 }));
 const toastAdd = vi.hoisted(() => vi.fn());
-vi.mock('@trybun/ui/components/toast', () => ({
+vi.mock('@trybun/ui/components/toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@trybun/ui/components/toast')>()),
   toast: { add: toastAdd },
 }));
 const refresh = vi.hoisted(() => vi.fn());
@@ -480,7 +481,7 @@ describe('Hide events', () => {
     expect(fake.callsTo('GET /api/v1/tickets/{ticketId}/timeline')).toHaveLength(2);
   });
 
-  it('waits for the answer before the next change, so an older answer never wins', async () => {
+  it('queues a second change behind the first and is never disabled, so an older answer never wins', async () => {
     const user = userEvent.setup();
     answer(ticket(), { events: [event({})] });
     let respond: (() => void) | undefined;
@@ -499,17 +500,24 @@ describe('Hide events', () => {
     await activity.findByText('Anna edited the description');
     const toggle = activity.getByRole('switch', { name: 'Hide events' });
 
+    fake.on('PATCH /api/v1/users/me', { data: currentUser({ hideTimelineEvents: false }) });
     await user.click(toggle);
     await user.click(toggle);
 
-    expect(toggle.hasAttribute('data-disabled')).toBe(true);
+    // Never disabled: the second choice shows at once and waits for the first (A1, ADR 0029).
+    expect(toggle.hasAttribute('data-disabled')).toBe(false);
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
     expect(fake.callsTo('PATCH /api/v1/users/me')).toHaveLength(1);
     respond?.();
-    await waitFor(() => expect(toggle.hasAttribute('data-disabled')).toBe(false));
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    await waitFor(() => expect(fake.callsTo('PATCH /api/v1/users/me')).toHaveLength(2));
+    expect(fake.callsTo('PATCH /api/v1/users/me')[1]?.init).toEqual({
+      body: { hideTimelineEvents: false },
+    });
+    // The newer choice wins.
+    await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('false'));
   });
 
-  it('returns to the previous state and says why when saving fails', async () => {
+  it('returns to the previous state with the error under the switch when saving fails (A1)', async () => {
     const user = userEvent.setup();
     answer(ticket(), { events: [event({})] });
     fake.on('PATCH /api/v1/users/me', {
@@ -520,14 +528,14 @@ describe('Hide events', () => {
     const activity = within(await screen.findByRole('region', { name: 'Activity' }));
     await activity.findByText('Anna edited the description');
 
-    await user.click(activity.getByRole('switch', { name: 'Hide events' }));
+    const toggle = activity.getByRole('switch', { name: 'Hide events' });
+    await user.click(toggle);
 
-    await waitFor(() =>
-      expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })),
-    );
-    expect(activity.getByRole('switch', { name: 'Hide events' }).getAttribute('aria-checked')).toBe(
-      'false',
-    );
+    await waitFor(() => expect(toggle.getAttribute('aria-describedby')).not.toBeNull());
+    const error = document.getElementById(toggle.getAttribute('aria-describedby')!)!;
+    expect(error.closest('[data-slot="control-error"]')).not.toBeNull();
+    expect(toastAdd).not.toHaveBeenCalled();
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
     expect(await activity.findByText('Anna edited the description')).toBeDefined();
   });
 });

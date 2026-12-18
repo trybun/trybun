@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@trybun/ui/components/button';
+import { PendingSpinner } from '@trybun/ui/components/pending-spinner';
 import {
   Select,
   SelectContent,
@@ -23,7 +24,9 @@ import { LazyFieldSheet } from './lazy-field-sheet.js';
  * `alert` – the error of a read of its choices with **Try again** – shows in the bottom sheet only;
  * from the tablet breakpoint on, the owner shows it beside the picker. `ref` reaches the control
  * that opens the choices and `sheetBodyRef` the body of the bottom sheet, e.g. for the focus once
- * the choices have been read again.
+ * the choices have been read again. `pending` shows a spinner after about 1 s while the choice is
+ * saved and `describedBy` links the error of a refused one (`ControlError`), both on the control
+ * that keeps the focus (§18 situation map, A1); it is never disabled for a pending change.
  */
 export function FieldPicker({
   label,
@@ -31,6 +34,8 @@ export function FieldPicker({
   placeholder,
   groups,
   disabled = false,
+  pending = false,
+  describedBy,
   alert,
   ref,
   sheetBodyRef,
@@ -41,6 +46,8 @@ export function FieldPicker({
   placeholder: string;
   groups: PickerGroup[];
   disabled?: boolean;
+  pending?: boolean;
+  describedBy?: string;
   alert?: ReactNode;
   ref?: Ref<HTMLButtonElement>;
   sheetBodyRef?: Ref<HTMLDivElement>;
@@ -65,12 +72,16 @@ export function FieldPicker({
           variant="outline"
           aria-haspopup="dialog"
           aria-label={`${label}: ${current}`}
+          aria-describedby={describedBy}
           disabled={disabled}
           className="w-full justify-between"
           onClick={() => setIsOpen(true)}
         >
           <span className="truncate">{current}</span>
-          <ChevronDownIcon aria-hidden className="text-muted-foreground" />
+          <span className="flex items-center gap-1.5">
+            {pending && <PendingSpinner slot="field-picker-pending" delayed />}
+            <ChevronDownIcon aria-hidden className="text-muted-foreground" />
+          </span>
         </Button>
         {isOpen && (
           <LazyFieldSheet
@@ -97,7 +108,13 @@ export function FieldPicker({
         }
       }}
     >
-      <SelectTrigger ref={ref} aria-label={label} className="w-full">
+      <SelectTrigger
+        ref={ref}
+        aria-label={label}
+        aria-describedby={describedBy}
+        pending={pending}
+        className="w-full"
+      >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

@@ -20,14 +20,9 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
   },
 }));
 const toastAdd = vi.hoisted(() => vi.fn());
-// An undo toast is recorded with the same calls, with its `onUndo`: its label and the rest of its
-// behaviour are tested with the real toaster (`undo-toast.spec.tsx`, the stories of the toast).
 vi.mock('@trybun/ui/components/toast', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@trybun/ui/components/toast')>()),
   toast: { add: toastAdd },
-  undoToast: (options: { title: string; onUndo: () => void }) => {
-    toastAdd({ ...options, type: 'success' });
-  },
 }));
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation.js', () => ({
@@ -84,13 +79,16 @@ function renderView() {
   return renderInApp(<TeamTicketView identifier="ERP-12" attachmentMaxSizeMb={25} />);
 }
 
-/** The arguments of the latest toast. */
-function lastToast() {
-  return toastAdd.mock.calls.at(-1)?.[0] as {
-    title: string;
-    type: string;
-    onUndo?: () => void;
-  };
+/** The text of the error under a control (`ControlError`), linked by its `aria-describedby`. */
+function errorOf(control: HTMLElement): string | null {
+  const id = control.getAttribute('aria-describedby');
+  return id === null ? null : (document.getElementById(id)?.textContent ?? null);
+}
+
+/** Chooses `option` in the select named `field`. */
+async function choose(user: ReturnType<typeof userEvent.setup>, field: string, option: string) {
+  await user.click(await screen.findByRole('combobox', { name: field }));
+  await user.click(await screen.findByRole('option', { name: option }));
 }
 
 afterEach(() => {
@@ -102,7 +100,7 @@ afterEach(() => {
 });
 
 describe('type and priority', () => {
-  it('saves on selection and Undo sends the inverse change with the returned version (Q10)', async () => {
+  it('saves on selection with If-Match, without a message or Undo (A1, ADR 0029)', async () => {
     const user = userEvent.setup();
     answer(ticketResponse());
     fake.on('PATCH /api/v1/tickets/{ticketId}', (init) => {
@@ -112,106 +110,70 @@ describe('type and priority', () => {
     });
     renderView();
 
-    await user.click(await screen.findByRole('combobox', { name: 'Priority' }));
-    await user.click(await screen.findByRole('option', { name: 'Critical' }));
+    await choose(user, 'Priority', 'Critical');
 
-    await waitFor(() => expect(lastToast()?.title).toBe('Priority changed to Critical'));
-    expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[0]?.init).toMatchObject({
-      params: { path: { ticketId: '0199a3f0-0000-7000-8000-000000000020' } },
-      headers: { 'If-Match': 'W/"3"' },
-      body: { priority: 'critical' },
-    });
-    expect(lastToast().onUndo).toBeTypeOf('function');
-
-    lastToast().onUndo?.();
-
-    await waitFor(() => expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(2));
-    expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[1]?.init).toMatchObject({
-      headers: { 'If-Match': 'W/"4"' },
-      body: { priority: 'high' },
-    });
+    await waitFor(() =>
+      expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[0]?.init).toMatchObject({
+        params: { path: { ticketId: '0199a3f0-0000-7000-8000-000000000020' } },
+        headers: { 'If-Match': 'W/"3"' },
+        body: { priority: 'critical' },
+      }),
+    );
+    const picker = screen.getByRole('combobox', { name: 'Priority' });
+    await waitFor(() => expect(picker.textContent).toContain('Critical'));
+    // The field is its own way back: no toast, no Undo, the focus stays on it.
+    expect(toastAdd).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(picker);
   });
 
   it.each([
     [412, 'request.precondition_failed', CONFLICT],
     [403, 'request.forbidden', 'You are not allowed to do this.'],
   ])(
-    'shows the message of an Undo refused with %i and reads the ticket again, without a retry',
+    'shows the saved value again with the error under the field when a change is refused with %i, without a retry',
     async (status, code, message) => {
       const user = userEvent.setup();
+      renderAnnouncer();
       answer(ticketResponse());
-      fake.on('PATCH /api/v1/tickets/{ticketId}', (init) =>
-        fake.callsTo('PATCH /api/v1/tickets/{ticketId}').length === 1
-          ? { data: ticketResponse({ ...(init as { body: Partial<Ticket> }).body, version: 4 }) }
-          : { status, error: problem(status, code) },
-      );
+      fake.on('PATCH /api/v1/tickets/{ticketId}', { status, error: problem(status, code) });
       renderView();
-      await user.click(await screen.findByRole('combobox', { name: 'Type' }));
-      await user.click(await screen.findByRole('option', { name: 'Feature' }));
-      await waitFor(() => expect(lastToast()?.title).toBe('Type changed to Feature'));
+      await screen.findByRole('combobox', { name: 'Type' });
       const reads = fake.callsTo('GET /api/v1/tickets').length;
 
-      lastToast().onUndo?.();
+      await choose(user, 'Type', 'Feature');
 
-      await waitFor(() => expect(lastToast()).toEqual({ title: message, type: 'error' }));
+      const picker = screen.getByRole('combobox', { name: 'Type' });
+      await waitFor(() => expect(errorOf(picker)).toBe(message));
+      expect(announced()).toBe(message);
+      expect(toastAdd).not.toHaveBeenCalled();
       await waitFor(() =>
         expect(fake.callsTo('GET /api/v1/tickets').length).toBeGreaterThan(reads),
       );
-      expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(2);
-      expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[1]?.init).toMatchObject({
-        headers: { 'If-Match': 'W/"4"' },
-        body: { type: 'bug' },
-      });
+      expect(picker.textContent).toContain('Bug');
+      expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(1);
+
+      // The next choice clears the error.
+      fake.on('PATCH /api/v1/tickets/{ticketId}', { data: ticketResponse({ version: 4 }) });
+      await choose(user, 'Type', 'Task');
+      await waitFor(() => expect(errorOf(picker)).toBeNull());
     },
   );
 
-  it('offers no Undo after setting a type that was not set, which cannot be unset', async () => {
+  // A change still ends the Undo of an earlier B1 removal, as its toast did (ADR 0025): the query
+  // client ends it (ADR 0030).
+  it('ends the Undo of an earlier change with a later change', async () => {
     const user = userEvent.setup();
     answer(ticketResponse({ type: null }));
     fake.on('PATCH /api/v1/tickets/{ticketId}', { data: ticketResponse({ version: 4 }) });
-    renderView();
-
-    await user.click(await screen.findByRole('combobox', { name: 'Type' }));
-    await user.click(await screen.findByRole('option', { name: 'Bug' }));
-
-    // No Undo, so no toast: the picker keeps the focus and shows the type (#719 step 4b2a).
-    await waitFor(() => expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(1));
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: 'Type' }).textContent).toContain('Bug'),
-    );
-    expect(toastAdd).not.toHaveBeenCalled();
-  });
-
-  // A change without Undo still ends the Undo of an earlier change, as its toast did (ADR 0025):
-  // In progress, then Done, must not leave an Undo that reopens the ticket (review of #781). The
-  // query client ends it, before a change with Undo adds its own toast (ADR 0030).
-  it('ends the Undo of an earlier change with every later change', async () => {
-    const user = userEvent.setup();
-    answer(ticketResponse({ type: null }));
-    fake.on('PATCH /api/v1/tickets/{ticketId}', (init) => {
-      const { body } = init as { body: Partial<Ticket> };
-      const version = fake.callsTo('PATCH /api/v1/tickets/{ticketId}').length + 3;
-      return { data: ticketResponse({ ...body, version }) };
-    });
     renderView();
     // The undo toast of an earlier change, as the toaster records it (`undo-toast-state`).
     const closeEarlier = vi.fn(() => clearShownUndoToast('undo-of-an-earlier-change'));
     setShownUndoToast('undo-of-an-earlier-change', closeEarlier);
 
-    await user.click(await screen.findByRole('combobox', { name: 'Type' }));
-    await user.click(await screen.findByRole('option', { name: 'Bug' }));
+    await choose(user, 'Type', 'Bug');
+
     await waitFor(() => expect(closeEarlier).toHaveBeenCalledOnce());
     expect(toastAdd).not.toHaveBeenCalled();
-
-    const closeOfType = vi.fn(() => clearShownUndoToast('undo-of-the-type'));
-    setShownUndoToast('undo-of-the-type', closeOfType);
-    await user.click(await screen.findByRole('combobox', { name: 'Priority' }));
-    await user.click(await screen.findByRole('option', { name: 'Critical' }));
-    await waitFor(() => expect(lastToast()?.title).toBe('Priority changed to Critical'));
-    expect(closeOfType).toHaveBeenCalledOnce();
-    expect(closeOfType.mock.invocationCallOrder[0]).toBeLessThan(
-      toastAdd.mock.invocationCallOrder[0]!,
-    );
   });
 
   it('opens the choices in a bottom sheet on phones (§18.6)', async () => {
@@ -269,11 +231,6 @@ describe('changes made while one is pending (#775)', () => {
     return holdChanges();
   }
 
-  /** The titles of every toast so far. */
-  function toastTitles() {
-    return toastAdd.mock.calls.map(([options]) => (options as { title: string }).title);
-  }
-
   /** Chooses `option` in the combobox `field`. */
   async function choose(user: ReturnType<typeof userEvent.setup>, field: string, option: string) {
     await user.click(screen.getByRole('combobox', { name: field }));
@@ -320,10 +277,13 @@ describe('changes made while one is pending (#775)', () => {
       { headers: { 'If-Match': 'W/"4"' }, body: { type: 'feature' } },
     ]);
     await patches.release();
-    await waitFor(() => expect(lastToast()?.title).toBe('Type changed to Feature'));
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Type' }).textContent).toContain('Feature'),
+    );
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
-  it('drops the changes queued behind a refused one, with one message', async () => {
+  it('drops the changes queued behind a refused one, with one error under the refused field (ADR 0026)', async () => {
     const user = userEvent.setup();
     answer(ticketResponse());
     const refuse = fake.hold('PATCH /api/v1/tickets/{ticketId}');
@@ -335,10 +295,12 @@ describe('changes made while one is pending (#775)', () => {
     await user.click(await screen.findByRole('option', { name: 'Feature' }));
     refuse({ status: 412, error: problem(412, 'request.precondition_failed') });
 
-    await waitFor(() => expect(lastToast()).toEqual({ title: CONFLICT, type: 'error' }));
-    expect(
-      toastAdd.mock.calls.filter(([options]) => (options as { type: string }).type === 'error'),
-    ).toHaveLength(1);
+    await waitFor(() =>
+      expect(errorOf(screen.getByRole('combobox', { name: 'Priority' }))).toBe(CONFLICT),
+    );
+    // The dropped change says nothing: the refused one has said why.
+    expect(errorOf(screen.getByRole('combobox', { name: 'Type' }))).toBeNull();
+    expect(toastAdd).not.toHaveBeenCalled();
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(1);
     // The fields show what the server holds again.
     await waitFor(() =>
@@ -362,29 +324,6 @@ describe('changes made while one is pending (#775)', () => {
     expect(screen.getAllByRole('button', { name: 'Save' }).map(isDisabled)).toEqual([false, false]);
   });
 
-  it('undoes the second change of a field to the value shown when it was made', async () => {
-    const user = userEvent.setup();
-    answer(ticketResponse());
-    const patches = holdPatches();
-    renderView();
-    await screen.findByRole('combobox', { name: 'Priority' });
-
-    await choose(user, 'Priority', 'Critical');
-    await choose(user, 'Priority', 'Low');
-    await patches.release();
-    await patches.release();
-    await waitFor(() => expect(lastToast()?.title).toBe('Priority changed to Low'));
-
-    lastToast().onUndo?.();
-    await patches.release();
-
-    await waitFor(() => expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(3));
-    expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[2]?.init).toMatchObject({
-      headers: { 'If-Match': 'W/"5"' },
-      body: { priority: 'critical' },
-    });
-  });
-
   it('keeps the pending value of a field while another field changes', async () => {
     const user = userEvent.setup();
     answer(ticketResponse());
@@ -397,23 +336,6 @@ describe('changes made while one is pending (#775)', () => {
 
     expect(screen.getByRole('combobox', { name: 'Priority' }).textContent).toContain('Critical');
     expect(screen.getByRole('combobox', { name: 'Type' }).textContent).toContain('Feature');
-  });
-
-  it('confirms each change of a quick series with its own toast', async () => {
-    const user = userEvent.setup();
-    answer(ticketResponse());
-    const patches = holdPatches();
-    renderView();
-    await screen.findByRole('combobox', { name: 'Priority' });
-
-    await choose(user, 'Priority', 'Critical');
-    await choose(user, 'Type', 'Feature');
-    await patches.release();
-    await patches.release();
-
-    await waitFor(() =>
-      expect(toastTitles()).toEqual(['Priority changed to Critical', 'Type changed to Feature']),
-    );
   });
 
   it('drops only the changes queued before a refusal in the middle; a later one is sent', async () => {
@@ -429,7 +351,9 @@ describe('changes made while one is pending (#775)', () => {
     await patches.release();
     await patches.release({ status: 412, error: problem(412, 'request.precondition_failed') });
 
-    await waitFor(() => expect(lastToast()).toEqual({ title: CONFLICT, type: 'error' }));
+    await waitFor(() =>
+      expect(errorOf(screen.getByRole('combobox', { name: 'Type' }))).toBe(CONFLICT),
+    );
     // A ok, B refused, C dropped: never sent.
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}').map(({ init }) => init)).toMatchObject([
       { headers: { 'If-Match': 'W/"3"' }, body: { priority: 'critical' } },
@@ -461,7 +385,9 @@ describe('changes made while one is pending (#775)', () => {
     await user.type(title, 'Totals of invoices are wrong{Enter}');
     await patches.release({ status: 412, error: problem(412, 'request.precondition_failed') });
 
-    await waitFor(() => expect(lastToast()).toEqual({ title: CONFLICT, type: 'error' }));
+    await waitFor(() =>
+      expect(errorOf(screen.getByRole('combobox', { name: 'Priority' }))).toBe(CONFLICT),
+    );
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('data-pending')).toBe(false),
     );
@@ -469,32 +395,8 @@ describe('changes made while one is pending (#775)', () => {
       'Totals of invoices are wrong',
     );
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(toastAdd).toHaveBeenCalledTimes(1);
+    expect(toastAdd).not.toHaveBeenCalled();
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(1);
-  });
-
-  it('undoes a second change of the status to the status shown when it was made', async () => {
-    const user = userEvent.setup();
-    answer(ticketResponse());
-    const statuses = holdChanges('PUT /api/v1/tickets/{ticketId}/status');
-    renderView();
-    await screen.findByRole('combobox', { name: 'Status' });
-
-    await choose(user, 'Status', 'In verification');
-    await choose(user, 'Status', 'To do');
-    await statuses.release();
-    await statuses.release();
-    await waitFor(() => expect(lastToast()?.title).toBe('Status changed to To do'));
-
-    lastToast().onUndo?.();
-    await statuses.release();
-
-    await waitFor(() =>
-      expect(fake.callsTo('PUT /api/v1/tickets/{ticketId}/status')[2]?.init).toMatchObject({
-        headers: { 'If-Match': 'W/"5"' },
-        body: { status: 'in_verification' },
-      }),
-    );
   });
 
   it('queues a change of the status behind a pending change of another field', async () => {
@@ -690,7 +592,7 @@ describe('assignee', () => {
     });
   }
 
-  it('undoes a second assignment to the person shown when it was made (#775)', async () => {
+  it('shows a second assignment at once and sends it after the first (#775)', async () => {
     const user = userEvent.setup();
     answer(ticketResponse({ assignee: null }));
     members(ANNA, JAN);
@@ -706,32 +608,30 @@ describe('assignee', () => {
         );
       });
     });
-    const release = async () => {
-      await waitFor(() => expect(waiting.length).toBeGreaterThan(0));
-      waiting.shift()?.();
-    };
     renderView();
 
     await user.click(await screen.findByRole('combobox', { name: 'Assignee' }));
     await user.click(await screen.findByRole('option', { name: 'Jan' }));
     await user.click(screen.getByRole('combobox', { name: 'Assignee' }));
     await user.click(await screen.findByRole('option', { name: 'Unassigned' }));
-    await release();
-    await release();
-    await waitFor(() => expect(lastToast()?.title).toBe('Assignee removed'));
 
-    lastToast().onUndo?.();
-    await release();
-
+    expect(screen.getByRole<HTMLInputElement>('combobox', { name: 'Assignee' }).value).toBe(
+      'Unassigned',
+    );
+    await waitFor(() => expect(waiting.length).toBe(1));
+    waiting.shift()?.();
+    await waitFor(() => expect(waiting.length).toBe(1));
+    waiting.shift()?.();
     await waitFor(() =>
-      expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[2]?.init).toMatchObject({
-        headers: { 'If-Match': 'W/"5"' },
-        body: { assigneeId: JAN.id },
+      expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[1]?.init).toMatchObject({
+        headers: { 'If-Match': 'W/"4"' },
+        body: { assigneeId: null },
       }),
     );
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
-  it('offers Assign to me first and Unassigned last, and Undo assigns the previous person', async () => {
+  it('offers Assign to me first and Unassigned last, and saves a choice without a message or Undo', async () => {
     const user = userEvent.setup();
     answer(ticketResponse({ assignee: null }));
     members(ANNA, JAN);
@@ -755,20 +655,20 @@ describe('assignee', () => {
     });
     await user.click(within(list).getByRole('option', { name: 'Jan' }));
 
-    await waitFor(() => expect(lastToast()?.title).toBe('Assigned to Jan'));
-    expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[0]?.init).toMatchObject({
-      body: { assigneeId: JAN.id },
-    });
-    lastToast().onUndo?.();
     await waitFor(() =>
-      expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[1]?.init).toMatchObject({
-        headers: { 'If-Match': 'W/"4"' },
-        body: { assigneeId: null },
+      expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[0]?.init).toMatchObject({
+        body: { assigneeId: JAN.id },
       }),
     );
+    await waitFor(() =>
+      expect(screen.getByRole<HTMLInputElement>('combobox', { name: 'Assignee' }).value).toBe(
+        'Jan',
+      ),
+    );
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
-  it('confirms a choice of the bottom sheet on phones with Undo (§18.6)', async () => {
+  it('saves a choice of the bottom sheet on phones (§18.6)', async () => {
     viewport.isTablet = false;
     const user = userEvent.setup();
     answer(ticketResponse({ assignee: null }));
@@ -780,8 +680,12 @@ describe('assignee', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Assignee' });
     await user.click(await within(sheet).findByRole('radio', { name: 'Jan' }));
 
-    await waitFor(() => expect(lastToast()?.title).toBe('Assigned to Jan'));
-    expect(lastToast().onUndo).toBeTypeOf('function');
+    await waitFor(() =>
+      expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[0]?.init).toMatchObject({
+        body: { assigneeId: JAN.id },
+      }),
+    );
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
   it('says when to try again a refused read of the people, and reads them again (#471)', async () => {
@@ -928,34 +832,33 @@ describe('assignee', () => {
     );
   });
 
-  it('shows the message of an Undo refused with 422 and reads the ticket again, without a retry', async () => {
+  it('shows the saved assignee again with the error under the picker when a change is refused (A1)', async () => {
     const user = userEvent.setup();
+    renderAnnouncer();
     answer(ticketResponse({ assignee: JAN }));
     members(ANNA, JAN);
-    fake.on('PATCH /api/v1/tickets/{ticketId}', () =>
-      fake.callsTo('PATCH /api/v1/tickets/{ticketId}').length === 1
-        ? { data: ticketResponse({ assignee: null, version: 4 }) }
-        : { status: 422, error: problem(422, 'ticket.assignee_not_eligible') },
-    );
+    fake.on('PATCH /api/v1/tickets/{ticketId}', {
+      status: 422,
+      error: problem(422, 'ticket.assignee_not_eligible'),
+    });
     renderView();
-    await user.click(await screen.findByRole('combobox', { name: 'Assignee' }));
-    await user.click(await screen.findByRole('option', { name: 'Unassigned' }));
-    await waitFor(() => expect(lastToast()?.title).toBe('Assignee removed'));
+    await screen.findByRole('combobox', { name: 'Assignee' });
     const reads = fake.callsTo('GET /api/v1/tickets').length;
 
-    lastToast().onUndo?.();
+    await user.click(screen.getByRole('combobox', { name: 'Assignee' }));
+    await user.click(await screen.findByRole('option', { name: 'Unassigned' }));
 
-    await waitFor(() =>
-      expect(lastToast()).toEqual({
-        title: 'Only active team members of the project can be assigned.',
-        type: 'error',
-      }),
-    );
+    const picker = screen.getByRole<HTMLInputElement>('combobox', { name: 'Assignee' });
+    const message = 'Only active team members of the project can be assigned.';
+    await waitFor(() => expect(errorOf(picker)).toBe(message));
+    expect(announced()).toBe(message);
+    expect(toastAdd).not.toHaveBeenCalled();
     await waitFor(() => expect(fake.callsTo('GET /api/v1/tickets').length).toBeGreaterThan(reads));
-    expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(2);
+    await waitFor(() => expect(picker.value).toBe('Jan'));
+    expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(1);
   });
 
-  it('gives a Developer only Assign to me, whose take-over has no Undo (Q10)', async () => {
+  it('gives a Developer only Assign to me, which says its outcome (§18.5)', async () => {
     const user = userEvent.setup();
     answer(ticketResponse({ assignee: JAN, allowedActions: ['read', 'update', 'assign_self'] }));
     fake.on('PATCH /api/v1/tickets/{ticketId}', {
@@ -966,8 +869,7 @@ describe('assignee', () => {
     renderAnnouncer();
     await user.click(await screen.findByRole('button', { name: 'Assign to me' }));
 
-    // No Undo and no toast: the take-over is said, as its focused button only changes its label
-    // (#719 step 4b2a, §18.5).
+    // No toast: the take-over is said, as its focused button only changes its label (§18.5).
     await waitFor(() => expect(announced()).toBe('Assigned to you'));
     expect(toastAdd).not.toHaveBeenCalled();
     expect(screen.queryByRole('combobox', { name: 'Assignee' })).toBeNull();
@@ -1004,8 +906,9 @@ describe('assignee', () => {
     expect(await screen.findByRole('button', { name: 'Unassign me' })).toBeDefined();
   });
 
-  it('lets a Developer unassign themselves with Undo', async () => {
+  it('lets a Developer unassign themselves, which says its outcome', async () => {
     const user = userEvent.setup();
+    renderAnnouncer();
     answer(ticketResponse({ assignee: ANNA, allowedActions: ['read', 'assign_self'] }));
     fake.on('PATCH /api/v1/tickets/{ticketId}', {
       data: ticketResponse({ assignee: null, version: 4, allowedActions: ['read', 'assign_self'] }),
@@ -1014,7 +917,8 @@ describe('assignee', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Unassign me' }));
 
-    await waitFor(() => expect(lastToast()?.onUndo).toBeTypeOf('function'));
+    await waitFor(() => expect(announced()).toBe('Assignee removed'));
+    expect(toastAdd).not.toHaveBeenCalled();
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')[0]?.init).toMatchObject({
       body: { assigneeId: null },
     });

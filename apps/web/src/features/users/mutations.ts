@@ -10,13 +10,16 @@ import { currentUserQueryOptions } from './queries.js';
 /**
  * Changes the settings of the signed-in account: the language and the time zone (§13.1) and
  * "Hide events" of the activity timeline (§4.5). The account in the cache changes at once, so a
- * toggle answers immediately, and returns to its previous state when the change fails (§18.5).
+ * toggle answers immediately, and returns to its previous state when the change fails (§18.5). The
+ * changes of the account are queued (`scope`, ADR 0026 widened by ADR 0029): a second choice waits
+ * for the first, so a later answer never overwrites a newer choice.
  */
 export function useUpdateCurrentUser() {
   const queryClient = useQueryClient();
   const { queryKey } = currentUserQueryOptions(browserApiClient);
   return useMutation({
     meta: { personChange: true },
+    scope: { id: 'users.me' },
     mutationFn: (input: UpdateCurrentUserDto) =>
       dataOf(browserApiClient.PATCH('/api/v1/users/me', { body: input })),
     onMutate: async (input) => {
