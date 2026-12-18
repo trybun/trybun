@@ -115,12 +115,21 @@ interface Announcement {
  * A list of attachments: one column on phones, two from the tablet breakpoint on. Its polite live
  * region announces the state changes of its items ("screenshot.png: Available"), §2.9. A file
  * removed while it holds the focus gives the focus to the same control of the next file, else of
- * the one before, else to the heading of the list's section (`keepFocusInList`, §18 situation map,
- * the focus table).
+ * the one before, else to the heading of the list's section – or, for the files of a form, to its
+ * field (`onEmpty`) – (`keepFocusInList`, §18 situation map, the focus table).
  */
-function AttachmentList({ className, children, ref, ...props }: ComponentProps<'ul'>) {
+function AttachmentList({
+  className,
+  children,
+  ref,
+  onEmpty,
+  ...props
+}: ComponentProps<'ul'> & {
+  /** Moves the focus when the last file leaves while it holds it: the field of a form's files. */
+  onEmpty?: () => void;
+}) {
   const list = useRef<HTMLUListElement>(null);
-  useKeepFocusInList(list);
+  useKeepFocusInList(list, onEmpty);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
 
   // The latest few messages stay, so changes of several items in one update are all read.

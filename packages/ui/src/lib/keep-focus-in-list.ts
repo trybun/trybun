@@ -61,8 +61,14 @@ function headingOf(list: HTMLElement): HTMLElement | null {
  * - The list itself leaving – its last row removed, where a section shows its empty text – is the
  *   returned clean-up's job. It uses the heading while the heading is on the page, and does
  *   nothing when the page itself has gone.
+ * - A list that belongs to a field rather than to a section – the files of a form below its editor
+ *   – names where the focus goes when its last row leaves (`onEmpty`): its field, not a heading
+ *   far above it.
  */
-export function keepFocusInList(list: HTMLElement): () => void {
+export function keepFocusInList(
+  list: HTMLElement,
+  { onEmpty }: { onEmpty?: () => void } = {},
+): () => void {
   let place: Place | null = null;
   // A row removed while a dialog held the focus: used once the focus falls.
   let orphaned: Place | null = null;
@@ -82,7 +88,9 @@ export function keepFocusInList(list: HTMLElement): () => void {
   };
 
   const focusHeading = () => {
-    if (heading?.isConnected === true) {
+    if (onEmpty !== undefined) {
+      onEmpty();
+    } else if (heading?.isConnected === true) {
       moveFocusTo(heading);
     }
   };
