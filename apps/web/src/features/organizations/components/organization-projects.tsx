@@ -16,12 +16,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@trybun/ui/components/select';
-import { announceChange, toast } from '@trybun/ui/components/toast';
+import { announceChange } from '@trybun/ui/components/toast';
 import { useFocusWhenShown } from '@trybun/ui/hooks/use-focus-when-shown';
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
+import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { ProjectKeyBadge } from '../../projects/components/project-key-badge.js';
@@ -43,17 +44,13 @@ export function OrganizationProjects({ organization }: { organization: Organizat
   // One mutation per action, so that the pending state of Add is that of an addition only.
   const addProject = useUpdateOrganization();
   const removeProject = useUpdateOrganization();
-  // Both send the whole set with the version: one change at a time.
-  const isChanging = addProject.isPending || removeProject.isPending;
-  // The project whose Remove was pressed: the set that is sent does not name it.
-  const [removing, setRemoving] = useState<string | null>(null);
+  // The project whose access is being removed, asked first (B2): the organization's members lose
+  // access to its tickets, which adding it again does not give back to what they watched.
+  const [removing, setRemoving] = useState<Organization['projects'][number] | null>(null);
   const canManage = organization.allowedActions.includes('manage_projects');
   const activeProjectsOptions = projectsQueryOptions(browserApiClient, 'active');
   const activeProjects = useInfiniteQuery({ ...activeProjectsOptions, enabled: canManage });
   const [projectId, setProjectId] = useState<string | null>(null);
-  // A failed removal keeps its toast until the removal is confirmed with its error inside (S1-22
-  // PR 3).
-  const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
   const addError = useControlError();
   // After an addition the focus goes where the person continues: the picker, or the text that
   // stands in for it once every project is added or the limit is reached (open question 3 and the
@@ -86,9 +83,16 @@ export function OrganizationProjects({ organization }: { organization: Organizat
           onSuccess?.();
         },
         onError,
-        onSettled: () => setRemoving(null),
       },
     );
+  // The row leaves, so the removal is said and `RowList` keeps the focus (§18 situation map).
+  const remove = async (project: Organization['projects'][number]) => {
+    await removeProject.mutateAsync({
+      organization,
+      input: { projectIds: projectIds.filter((id) => id !== project.id) },
+    });
+    announceChange(t('removed', { name: project.name }));
+  };
 
   return (
     <Section
@@ -114,22 +118,11 @@ export function OrganizationProjects({ organization }: { organization: Organizat
                 <Button
                   variant="outline"
                   aria-label={t('removeOf', { name: project.name })}
-                  // Takes no press while another change runs, but keeps the focus: the next
-                  // row's Remove takes it when a row leaves (§18 situation map, A; question 7).
-                  disabled={isChanging}
+                  // Takes no press while an addition runs, but keeps the focus (§18 situation
+                  // map, A; question 7).
+                  disabled={addProject.isPending}
                   focusableWhenDisabled
-                  // Pending only in the row of the project that is removed.
-                  pending={removeProject.isPending && removing === project.id}
-                  pendingMessage={t('removing')}
-                  onClick={() => {
-                    setRemoving(project.id);
-                    change(
-                      removeProject,
-                      projectIds.filter((id) => id !== project.id),
-                      t('removed', { name: project.name }),
-                      { onError: showError },
-                    );
-                  }}
+                  onClick={() => setRemoving(project)}
                 >
                   {t('remove')}
                 </Button>
@@ -224,6 +217,18 @@ export function OrganizationProjects({ organization }: { organization: Organizat
             }
           </InfiniteListState>
         </div>
+      )}
+      {removing !== null && (
+        <LazyConfirmDialog
+          title={t('removeTitle', { name: removing.name })}
+          description={t('removeDescription')}
+          confirmLabel={t('removeConfirm')}
+          cancelLabel={t('cancel')}
+          isDestructive
+          pendingMessage={t('removing')}
+          onConfirm={() => remove(removing)}
+          onClose={() => setRemoving(null)}
+        />
       )}
     </Section>
   );

@@ -67,7 +67,7 @@ export function useUpdateProject() {
   });
 }
 
-/** Archives a project (§7.3); the response carries the version Undo sends. */
+/** Archives a project (§7.3), after its confirmation (B2 of the situation map). */
 export function useArchiveProject() {
   const invalidateProjects = useInvalidateProjects();
   return useMutation({
@@ -83,7 +83,7 @@ export function useArchiveProject() {
   });
 }
 
-/** Unarchives a project (§7.3), also as the Undo of archiving. */
+/** Unarchives a project (§7.3), from the banner of the archived project. */
 export function useUnarchiveProject() {
   const invalidateProjects = useInvalidateProjects();
   return useMutation({

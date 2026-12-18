@@ -1,14 +1,16 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Alert, AlertDescription } from '@trybun/ui/components/alert';
+import { ArchivedBanner } from '@trybun/ui/components/archived-banner';
 import { PageHeader } from '@trybun/ui/components/page-header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
-import { ArchiveIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
+import { useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useNotFoundOnServer } from '../../app-shell/use-not-found-on-server.js';
+import { UnarchiveAction } from '../../app-shell/components/unarchive-action.js';
+import { useUnarchiveProject } from '../mutations.js';
 import { projectQueryOptions } from '../queries.js';
 import {
   type ProjectSettingsTab,
@@ -21,6 +23,9 @@ import { ProjectKeyBadge } from './project-key-badge.js';
 import { ProjectMembers } from './project-members.js';
 import { ProjectOrganizations } from './project-organizations.js';
 import { BackLink } from '../../app-shell/components/back-link.js';
+
+/** The page's heading, which takes the focus when the banner leaves with Unarchive. */
+const HEADING_ID = 'project-settings-title';
 
 /**
  * The project settings (§3.1, §7.3, §7.4): the General, Members and Danger zone tabs, shown by
@@ -41,6 +46,10 @@ export function ProjectSettings({
   const t = useTranslations('projects');
   const router = useRouter();
   const { data: project, error } = useQuery(projectQueryOptions(browserApiClient, projectId));
+  const unarchive = useUnarchiveProject();
+  // Archive confirmed gives the focus to Unarchive in the banner, its counterpart; the banner
+  // leaves with Unarchive, and the focus goes to the page's heading (§18 situation map, C).
+  const unarchiveButton = useRef<HTMLButtonElement>(null);
   // The project became invisible, e.g. a Project manager removed themselves from it.
   const isGone = useNotFoundOnServer(error);
   // The settings belong to the team's shape of a project; end users receive their own (Q7).
@@ -62,16 +71,30 @@ export function ProjectSettings({
       <div className="flex flex-col gap-2">
         <BackLink href="/projects">{t('settings.back')}</BackLink>
         <PageHeader
+          headingId={HEADING_ID}
           title={project.name}
           badge={<ProjectKeyBadge projectKey={project.key} />}
           description={t('settings.title')}
         />
       </div>
       {project.state === 'archived' && (
-        <Alert variant="warning">
-          <ArchiveIcon aria-hidden />
-          <AlertDescription>{t('archivedBanner')}</AlertDescription>
-        </Alert>
+        <ArchivedBanner
+          title={t('settings.archivedTitle')}
+          description={t('settings.archivedDescription')}
+          action={
+            can('unarchive') && (
+              <UnarchiveAction
+                ref={unarchiveButton}
+                label={t('danger.unarchive')}
+                pendingMessage={t('danger.unarchiving')}
+                unarchivedMessage={t('danger.unarchived')}
+                isPending={unarchive.isPending}
+                unarchive={() => unarchive.mutateAsync(project)}
+                heading={() => document.getElementById(HEADING_ID)}
+              />
+            )
+          }
+        />
       )}
       <Tabs
         value={current}
@@ -99,7 +122,7 @@ export function ProjectSettings({
         )}
         {tabs.includes('danger') && (
           <TabsContent value="danger" className="pt-4">
-            <ProjectDangerZone project={project} />
+            <ProjectDangerZone project={project} unarchiveButton={unarchiveButton} />
           </TabsContent>
         )}
       </Tabs>

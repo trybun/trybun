@@ -23,19 +23,19 @@ Adding or removing a domain never adds or removes members.
 
 ## Projects
 
-Under **Projects**, add the projects the organization may access, or remove them. Only active projects can be added or removed. The settings of a project list the organizations with access to it, the active and the archived ones separately.
+Under **Projects**, add the projects the organization may access, or select **Remove** to take the access away; you confirm it first, as the organization's members lose access to the project's tickets. Only active projects can be added or removed. The settings of a project list the organizations with access to it, the active and the archived ones separately.
 
 ## Members
 
 1. Under **Members**, enter the e-mail address of an existing end user and select **Add member**.
 2. If the person already belongs to another organization, Trybun asks first: an end user belongs to one organization only, and moving them changes which tickets they can see. Confirm to move them.
 
-Team members never belong to organizations. To remove a member, select **Remove** next to them; a message offers **Undo** until you close it, another message appears or you make another change. Removing someone from the organization keeps their account and the projects they were added to personally.
+Team members never belong to organizations. To remove a member, select **Remove** next to them and confirm: they lose access to the organization's tickets and stop watching them. You can add them again by their e-mail address; a member without one cannot be added again. Removing someone from the organization keeps their account and the projects they were added to personally.
 
 ## Archive, unarchive and delete
 
 Open the organization:
 
-- **Archive organization**, under **Danger zone**, makes it read-only until you unarchive it: its name, domains, projects and members cannot be changed. Its domains stay reserved.
-- **Unarchive organization**, in the banner of an archived organization, restores it. Archiving also offers **Undo** until you close the message, another message appears or you make another change.
-- **Delete organization**, under **Danger zone**, removes it with its domains, project access and memberships; the members keep their accounts. It cannot be undone. An organization with tickets cannot be deleted – archive it instead.
+- **Archive organization**, under **Danger zone**, asks first and makes it read-only until you unarchive it: its name, domains, projects and members cannot be changed. Its domains stay reserved. Its pending invitations are revoked and do not come back when you unarchive it.
+- **Unarchive organization**, in the banner of an archived organization, restores it.
+- **Delete organization**, under **Danger zone**, removes it with its domains, project access and memberships, after you type its name to confirm; the members keep their accounts. It cannot be undone. An organization with tickets cannot be deleted – archive it instead.

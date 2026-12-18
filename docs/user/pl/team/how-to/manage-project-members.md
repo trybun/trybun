@@ -21,7 +21,7 @@ Użyj selektora roli w wierszu członka. Użytkownicy zachowują rolę **Użytko
 
 ## Usuń członka
 
-Wybierz **Usuń** w wierszu członka i potwierdź.
+Wybierz **Usuń** w wierszu członka i potwierdź, wybierając **Usuń członka**. Jego otwarte zgłoszenia w projekcie tracą osobę przypisaną.
 
 ## Ostatni kierownik projektu
 

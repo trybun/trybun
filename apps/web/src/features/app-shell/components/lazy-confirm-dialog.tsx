@@ -16,6 +16,23 @@ const ConfirmDialog = lazy(() =>
 
 type DialogProps = ComponentProps<typeof ConfirmDialogType>;
 
+/** The frames a confirmation waits for the place of its outcome: about half a second. */
+const OUTCOME_FRAMES = 30;
+
+/** Resolves once the element of `successFocus` is on the page, or after `OUTCOME_FRAMES`. */
+async function outcomeShown(successFocus: DialogProps['successFocus']): Promise<void> {
+  if (successFocus === undefined) {
+    return;
+  }
+  for (let frame = 0; frame < OUTCOME_FRAMES; frame += 1) {
+    const target = typeof successFocus === 'function' ? successFocus() : successFocus.current;
+    if (target === false || target?.isConnected === true) {
+      return;
+    }
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+}
+
 /**
  * The confirmation dialog of the application, loaded when it is first rendered (§18 situation map,
  * B2–B4). `onConfirm` makes the change; until it settles the dialog is pending and cannot be
@@ -71,6 +88,10 @@ export function LazyConfirmDialog({
     if (leavesPage) {
       return;
     }
+    // The place of the outcome may show only once the page has rendered the change – Unarchive in
+    // the banner after Archive: the confirmation stays pending until it is there, or a few frames
+    // have passed, so the focus can go to it as the dialog closes (§18 situation map, C).
+    await outcomeShown(props.successFocus);
     succeeded();
     onClose();
   };

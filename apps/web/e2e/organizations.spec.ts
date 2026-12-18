@@ -94,10 +94,13 @@ test.describe('organizations of the Administrator', () => {
     await organizations.addMember(endUser.email);
     await expect(organizations.members.filter({ hasText: endUser.name })).toBeVisible();
 
-    // Removing offers Undo, which adds the person again.
+    // Removing is confirmed, naming the loss (B2, ADR 0028); the person can be added again.
     await page.getByRole('button', { name: `Remove ${endUser.name}` }).click();
+    const removal = page.getByRole('alertdialog', { name: /from the organization\?$/ });
+    await expect(removal).toContainText('loses access to the organization');
+    await removal.getByRole('button', { name: 'Remove member' }).click();
     await expect(organizations.members).toHaveCount(0);
-    await organizations.undo('removed from the organization').click();
+    await organizations.addMember(endUser.email);
     await expect(organizations.members.filter({ hasText: endUser.name })).toBeVisible();
 
     // A member of another organization is moved only after the confirmation.
@@ -107,34 +110,29 @@ test.describe('organizations of the Administrator', () => {
     await move.getByRole('button', { name: 'Cancel' }).click();
     await expect(organizations.members).toHaveCount(1);
 
-    await organizations.waitForToastsToClose();
+    // Archiving is confirmed, naming the revoked invitations (B2), and gives the focus to its
+    // counterpart, Unarchive in the banner (§18 situation map, C).
     await page.getByRole('button', { name: 'Archive organization' }).click();
-    await expect(organizations.archivedBanner).toBeVisible();
-    await organizations.undo('Organization archived').click();
-    await expect(organizations.archivedBanner).toBeHidden();
-
-    await organizations.waitForToastsToClose();
-    await page.getByRole('button', { name: 'Archive organization' }).click();
+    const archiving = page.getByRole('alertdialog', { name: `Archive ${name}?` });
+    await expect(archiving).toContainText('pending invitations');
+    await archiving.getByRole('button', { name: 'Archive organization' }).click();
     await expect(organizations.archivedBanner).toBeVisible();
     await expect(organizations.emailField).toHaveCount(0);
-    await organizations.archivedBanner
-      .getByRole('button', { name: 'Unarchive organization' })
-      .click();
+    const unarchive = organizations.archivedBanner.getByRole('button', {
+      name: 'Unarchive organization',
+    });
+    await expect(unarchive).toBeFocused();
+    await unarchive.click();
     await expect(organizations.archivedBanner).toBeHidden();
     // The banner and its button have left: the focus is on the page's heading (#775).
     await expect(organizations.heading).toBeFocused();
-    // The Undo of archiving would be stale now: Unarchive, a later change, ends it (ADR 0025,
-    // ADR 0030).
-    await expect(organizations.undo('Organization archived')).toHaveCount(0);
 
-    // Deleting keeps the account of the member, who can join another organization again. The
-    // toasts of archiving and unarchiving lie over the Danger zone.
-    await organizations.waitForToastsToClose();
+    // Deleting keeps the account of the member, who can join another organization again; the
+    // name is typed first (B4).
     await page.getByRole('button', { name: 'Delete organization' }).click();
-    await page
-      .getByRole('alertdialog', { name: `Delete ${name}?` })
-      .getByRole('button', { name: 'Delete organization' })
-      .click();
+    const deletion = page.getByRole('alertdialog', { name: `Delete ${name}?` });
+    await deletion.getByRole('textbox', { name: `Type ${name} to confirm` }).fill(name);
+    await deletion.getByRole('button', { name: 'Delete organization' }).click();
     await expect(page).toHaveURL('/admin/organizations');
     await expect(organizations.organization(name)).toHaveCount(0);
   });

@@ -16,7 +16,8 @@ export class OrganizationsPage {
     this.heading = page.getByRole('heading', { level: 2 }).first();
     this.stateTabs = page.getByRole('tablist', { name: 'Organization state' });
     this.newOrganization = page.getByRole('button', { name: 'New organization' });
-    this.archivedBanner = page.getByRole('status').filter({
+    // The banner of an archived record is no live region (§18 situation map, question 16).
+    this.archivedBanner = page.locator('[data-archived-banner]').filter({
       hasText: 'This organization is archived',
     });
     this.domainField = page.getByLabel('Domain', { exact: true });

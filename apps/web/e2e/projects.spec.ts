@@ -43,18 +43,20 @@ test.describe('projects of the Administrator', () => {
     await projects.addMember('Nina', 'Nina Newcomer');
     await expect(page.getByRole('main').getByText('Nina Newcomer')).toBeVisible();
 
+    // Archiving is confirmed, naming the revoked invitations (B2), and gives the focus to its
+    // counterpart, Unarchive in the banner (§18 situation map, C).
     await projects.settingsTab('Danger zone').click();
     await page.getByRole('button', { name: 'Archive project' }).click();
+    const archiving = page.getByRole('alertdialog', { name: /^Archive .*\?$/ });
+    await expect(archiving).toContainText('pending invitations');
+    await archiving.getByRole('button', { name: 'Archive project' }).click();
     await expect(projects.archivedBanner).toBeVisible();
-    await page.getByRole('button', { name: 'Undo' }).click();
+    const unarchive = projects.archivedBanner.getByRole('button', { name: 'Unarchive project' });
+    await expect(unarchive).toBeFocused();
+    await unarchive.click();
     await expect(projects.archivedBanner).toBeHidden();
-
-    await page.getByRole('button', { name: 'Archive project' }).click();
-    await expect(projects.archivedBanner).toBeVisible();
-    await page.getByRole('button', { name: 'Unarchive project' }).click();
-    await expect(projects.archivedBanner).toBeHidden();
-    // Archive takes the place of Unarchive, and the focus with it (#775).
-    await expect(page.getByRole('button', { name: 'Archive project' })).toBeFocused();
+    // The banner has left: the focus is on the page's heading (§18 situation map, C).
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   });
 
   test('freezes the key and keeps a project with tickets (§3.1)', async ({ page }) => {

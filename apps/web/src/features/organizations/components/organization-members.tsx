@@ -13,7 +13,7 @@ import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/
 import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
 import { DATE } from '@trybun/ui/components/timestamp';
-import { announceChange, toast, undoToast } from '@trybun/ui/components/toast';
+import { announceChange } from '@trybun/ui/components/toast';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { UserPlusIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -69,11 +69,11 @@ export function OrganizationMembers({ organization }: { organization: Organizati
   const addMember = useAddOrganizationMember(organization.id);
   const removeMember = useRemoveOrganizationMember(organization.id);
   const [pendingMove, setPendingMove] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<OrganizationMember | null>(null);
   const form = useForm<AddMemberValues>({
     resolver: zodResolver(addMemberSchema, FORM_ERROR_MAP),
     defaultValues: { email: '' },
   });
-  const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
 
   const nameOf = (member: OrganizationMember) => personName(member.user);
 
@@ -107,24 +107,13 @@ export function OrganizationMembers({ organization }: { organization: Organizati
     }
   });
 
-  const remove = (member: OrganizationMember) =>
-    removeMember.mutate(member.user.id, {
-      onSuccess: () => {
-        const { email } = member.user;
-        const title = t('removed', { name: nameOf(member) });
-        // Undo adds the person again, without a move: if another Administrator has added them to a
-        // different organization meanwhile, the error is shown instead (§7.3).
-        if (email === null) {
-          announceChange(title);
-        } else {
-          undoToast({
-            title,
-            onUndo: () => addMember.mutate({ email }, { onError: showError }),
-          });
-        }
-      },
-      onError: showError,
-    });
+  // A member loses access to the organization's tickets and stops watching them, which adding
+  // them again does not restore (B2); one without an e-mail address cannot be added again (B3).
+  // The row leaves, so the removal is said and `RowList` keeps the focus (§18 situation map).
+  const remove = async (member: OrganizationMember) => {
+    await removeMember.mutateAsync(member.user.id);
+    announceChange(t('removed', { name: nameOf(member) }));
+  };
 
   return (
     <Section
@@ -210,14 +199,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
                     <Button
                       variant="outline"
                       aria-label={t('removeOf', { name: nameOf(member) })}
-                      // Takes no press while another removal runs, but keeps the focus: the next
-                      // row's Remove takes it when a row leaves (§18 situation map, A; question 7).
-                      disabled={removeMember.isPending}
-                      focusableWhenDisabled
-                      // Pending only in the row of the member who is removed.
-                      pending={removeMember.isPending && removeMember.variables === member.user.id}
-                      pendingMessage={t('removing')}
-                      onClick={() => remove(member)}
+                      onClick={() => setRemoving(member)}
                     >
                       {t('remove')}
                     </Button>
@@ -228,6 +210,22 @@ export function OrganizationMembers({ organization }: { organization: Organizati
           </RowList>
         )}
       </InfiniteListState>
+      {removing !== null && (
+        <LazyConfirmDialog
+          title={t('removeTitle', { name: nameOf(removing) })}
+          description={
+            removing.user.email === null
+              ? t('removeDescriptionNoEmail')
+              : t('removeDescription', { name: nameOf(removing) })
+          }
+          confirmLabel={t('removeConfirm')}
+          cancelLabel={t('cancel')}
+          isDestructive
+          pendingMessage={t('removing')}
+          onConfirm={() => remove(removing)}
+          onClose={() => setRemoving(null)}
+        />
+      )}
       {pendingMove !== null && (
         <LazyConfirmDialog
           title={t('moveTitle', { email: pendingMove })}

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Project } from '@trybun/contracts/projects';
 import { Announcer } from '@trybun/ui/components/announcer';
-import { useState } from 'react';
+import { toast } from '@trybun/ui/components/toast';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
-import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 const push = vi.hoisted(() => vi.fn());
@@ -45,6 +45,11 @@ const PROJECT: Project = {
   allowedActions: ['read', 'delete'],
 };
 
+/** The danger zone as the settings render it, with the place of Unarchive in the banner. */
+function zone(project: Project) {
+  return <ProjectDangerZone project={project} unarchiveButton={{ current: null }} />;
+}
+
 describe('ProjectDangerZone', () => {
   it('keeps the deletion pending until the page has changed, and says so (§18.5)', async () => {
     const answer = Promise.withResolvers<unknown>();
@@ -52,7 +57,7 @@ describe('ProjectDangerZone', () => {
     const events = userEvent.setup();
     const { container } = renderInApp(
       <>
-        <ProjectDangerZone project={PROJECT} />
+        {zone(PROJECT)}
         <Announcer />
       </>,
     );
@@ -75,93 +80,26 @@ describe('ProjectDangerZone', () => {
     expect(fake.client.DELETE).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    {
-      route: 'PUT /api/v1/projects/{projectId}/archive',
-      project: { ...PROJECT, allowedActions: ['read', 'archive'] },
-      label: 'Archive project',
-      message: 'Archiving…',
-    },
-    {
-      route: 'DELETE /api/v1/projects/{projectId}/archive',
-      project: { ...PROJECT, state: 'archived', allowedActions: ['read', 'unarchive'] },
-      label: 'Unarchive project',
-      message: 'Unarchiving…',
-    },
-  ] satisfies { route: string; project: Project; label: string; message: string }[])(
-    'sends $label pending with the focus (§18.5)',
-    async ({ route, project, label, message }) => {
-      const reply = fake.hold(route);
-      const events = userEvent.setup();
-      renderInApp(<ProjectDangerZone project={project} />);
-      renderAnnouncer();
-      const button = screen.getByRole('button', { name: label });
+  // B2 of the situation map: archiving revokes the pending invitations for good, so it is confirmed
+  // with that loss named, has no Undo, and gives the focus to Unarchive in the banner.
+  it('archives after a confirmation naming what it loses', async () => {
+    const reply = fake.hold('PUT /api/v1/projects/{projectId}/archive');
+    const toasts = vi.spyOn(toast, 'add');
+    const events = userEvent.setup();
+    renderInApp(zone({ ...PROJECT, allowedActions: ['read', 'archive'] }));
+    renderAnnouncer();
 
-      await events.click(button);
+    await events.click(screen.getByRole('button', { name: 'Archive project' }));
+    expect(fake.callsTo('PUT /api/v1/projects/{projectId}/archive')).toHaveLength(0);
+    const dialog = await screen.findByRole('alertdialog', { name: 'Archive Customer portal?' });
+    expect(dialog.textContent).toContain('pending invitations are revoked');
+    const confirm = within(dialog).getByRole('button', { name: 'Archive project' });
+    await events.click(confirm);
 
-      await expectPending(button, label, message);
-      reply({ data: PROJECT });
-      await waitFor(() => expect(button.hasAttribute('data-pending')).toBe(false));
-    },
-  );
-
-  describe('unarchiving (#775)', () => {
-    const ARCHIVED: Project = {
-      ...PROJECT,
-      state: 'archived',
-      allowedActions: ['read', 'unarchive'],
-    };
-    const ACTIVE: Project = { ...PROJECT, version: 4, allowedActions: ['read', 'archive'] };
-
-    /** The Danger zone of the project the page holds; `show` renders the page's next read of it. */
-    function renderZone() {
-      const page: { show: (project: Project) => void } = { show: () => undefined };
-      function Page() {
-        const [project, setProject] = useState(ARCHIVED);
-        page.show = (next) => act(() => setProject(next));
-        return (
-          <>
-            <ProjectDangerZone project={project} />
-            <button type="button">Elsewhere</button>
-          </>
-        );
-      }
-      renderAnnouncer();
-      renderInApp(<Page />);
-      return page;
-    }
-
-    it('gives the focus to Archive when it takes the place of Unarchive', async () => {
-      fake.on('DELETE /api/v1/projects/{projectId}/archive', { data: ACTIVE });
-      const events = userEvent.setup();
-      const page = renderZone();
-
-      await events.click(screen.getByRole('button', { name: 'Unarchive project' }));
-      await waitFor(() =>
-        expect(fake.callsTo('DELETE /api/v1/projects/{projectId}/archive')).toHaveLength(1),
-      );
-      page.show(ACTIVE);
-
-      await waitFor(() =>
-        expect(document.activeElement).toBe(
-          screen.getByRole('button', { name: 'Archive project' }),
-        ),
-      );
-      // The zone shows the project active, so the change is said, not a toast (§18.5).
-      expect(announced()).toBe('Project unarchived');
-    });
-
-    it('leaves the focus where the person moved it meanwhile', async () => {
-      fake.on('DELETE /api/v1/projects/{projectId}/archive', { data: ACTIVE });
-      const events = userEvent.setup();
-      const page = renderZone();
-
-      await events.click(screen.getByRole('button', { name: 'Unarchive project' }));
-      await events.click(screen.getByRole('button', { name: 'Elsewhere' }));
-      page.show(ACTIVE);
-      await screen.findByRole('button', { name: 'Archive project' });
-
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }));
-    });
+    await expectPending(confirm, 'Archive project', 'Archiving…');
+    reply({ data: { ...PROJECT, state: 'archived' } });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(toasts).not.toHaveBeenCalled();
+    toasts.mockRestore();
   });
 });

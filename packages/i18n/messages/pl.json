@@ -150,7 +150,9 @@
         "general": "Ogólne",
         "members": "Członkowie",
         "danger": "Strefa zagrożenia"
-      }
+      },
+      "archivedTitle": "Ten projekt jest zarchiwizowany",
+      "archivedDescription": "Jest tylko do odczytu dla wszystkich, także dla Administratora, dopóki nie zostanie przywrócony z archiwum."
     },
     "archivedBanner": "Ten projekt jest zarchiwizowany i tylko do odczytu.",
     "general": {
@@ -193,16 +195,15 @@
       "removed": "Usunięto z projektu: {name}",
       "addBy": "Dodaj",
       "addByAccount": "Członka zespołu",
-      "addByEmail": "Po adresie e-mail"
+      "addByEmail": "Po adresie e-mail",
+      "removeDescription": "Otwarte zgłoszenia przypisane do tej osoby stracą osobę przypisaną. Możesz dodać ją ponownie."
     },
     "danger": {
       "archive": "Zarchiwizuj projekt",
       "archiving": "Archiwizowanie…",
       "archiveDescription": "Projekt stanie się tylko do odczytu dla wszystkich, także dla Administratora, dopóki nie zostanie przywrócony z archiwum.",
-      "archived": "Projekt zarchiwizowany",
       "unarchive": "Przywróć projekt z archiwum",
       "unarchiving": "Przywracanie…",
-      "unarchiveDescription": "Projekt będzie można znów zmieniać.",
       "unarchived": "Projekt przywrócony z archiwum",
       "delete": "Usuń projekt",
       "deleteDescription": "Usuwa projekt i jego członkostwa. Tego nie można cofnąć.",
@@ -213,7 +214,10 @@
       "deleteConfirm": "Usuń projekt",
       "deleting": "Usuwanie…",
       "cancel": "Anuluj",
-      "deleted": "Projekt usunięty"
+      "deleted": "Projekt usunięty",
+      "archiveTitle": "Zarchiwizować {name}?",
+      "archiveConfirmDescription": "Projekt stanie się tylko do odczytu dla wszystkich, także dla Administratora. Oczekujące zaproszenia do projektu zostaną odwołane i nie wrócą po przywróceniu z archiwum.",
+      "archiveConfirm": "Zarchiwizuj projekt"
     },
     "organizations": {
       "title": "Organizacje z dostępem",
@@ -311,7 +315,11 @@
       "removed": "Usunięto: {name}",
       "loadMore": "Pokaż więcej projektów",
       "loading": "Wczytywanie projektów…",
-      "limitReached": "Organizacja ma już maksymalną liczbę projektów ({max}). Usuń jeden, aby dodać inny."
+      "limitReached": "Organizacja ma już maksymalną liczbę projektów ({max}). Usuń jeden, aby dodać inny.",
+      "removeTitle": "Odebrać organizacji dostęp do {name}?",
+      "removeDescription": "Członkowie organizacji stracą dostęp do zgłoszeń tego projektu. Projekt pozostaje; możesz go dodać ponownie.",
+      "removeConfirm": "Odbierz dostęp",
+      "cancel": "Anuluj"
     },
     "members": {
       "title": "Członkowie",
@@ -333,17 +341,19 @@
       "moveDescription": "Ta osoba należy już do innej organizacji. Przeniesienie zmienia zgłoszenia, które widzi.",
       "moveConfirm": "Przenieś członka",
       "moving": "Przenoszenie…",
-      "cancel": "Anuluj"
+      "cancel": "Anuluj",
+      "removeTitle": "Usunąć {name} z organizacji?",
+      "removeDescription": "{name} straci dostęp do zgłoszeń organizacji i przestanie je obserwować. Konto pozostaje; możesz dodać tę osobę ponownie.",
+      "removeDescriptionNoEmail": "Ta osoba nie ma adresu e-mail, więc nie da się jej dodać ponownie. Straci dostęp do zgłoszeń organizacji.",
+      "removeConfirm": "Usuń członka"
     },
     "danger": {
-      "title": "Strefa niebezpieczna",
+      "title": "Strefa zagrożenia",
       "archive": "Zarchiwizuj organizację",
       "archiving": "Archiwizowanie…",
       "archiveDescription": "Organizacja stanie się tylko do odczytu, dopóki nie zostanie przywrócona z archiwum. Jej domeny e-mail pozostają zarezerwowane.",
-      "archived": "Organizacja zarchiwizowana",
       "unarchive": "Przywróć organizację z archiwum",
       "unarchiving": "Przywracanie…",
-      "unarchiveDescription": "Organizację będzie można znów zmieniać.",
       "unarchived": "Organizacja przywrócona z archiwum",
       "delete": "Usuń organizację",
       "deleteDescription": "Usuwa organizację z jej domenami e-mail, dostępem do projektów i członkostwami. Konta członków pozostają. Tego nie można cofnąć.",
@@ -352,7 +362,11 @@
       "deleteConfirm": "Usuń organizację",
       "deleting": "Usuwanie…",
       "cancel": "Anuluj",
-      "deleted": "Organizacja usunięta"
+      "deleted": "Organizacja usunięta",
+      "archiveTitle": "Zarchiwizować {name}?",
+      "archiveConfirmDescription": "Organizacja stanie się tylko do odczytu. Oczekujące zaproszenia do organizacji zostaną odwołane i nie wrócą po przywróceniu z archiwum.",
+      "archiveConfirm": "Zarchiwizuj organizację",
+      "deleteConfirmLabel": "Wpisz {name}, aby potwierdzić"
     }
   },
   "tickets": {

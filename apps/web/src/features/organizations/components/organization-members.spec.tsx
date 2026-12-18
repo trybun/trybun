@@ -2,7 +2,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Organization, OrganizationMember } from '@trybun/contracts/organizations';
-import { toast, Toaster } from '@trybun/ui/components/toast';
+import { toast } from '@trybun/ui/components/toast';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
@@ -55,42 +55,21 @@ const member = (id: string, displayName: string): OrganizationMember => ({
 });
 
 describe('OrganizationMembers', () => {
-  it('keeps only the pressed Remove pending, with the focus (§18.5)', async () => {
-    fake.on('GET /api/v1/organizations/{organizationId}/members', {
-      data: {
-        items: [
-          member('0199a3f0-0000-7000-8000-000000000001', 'Ada'),
-          member('0199a3f0-0000-7000-8000-000000000002', 'Bob'),
-        ],
-        nextCursor: null,
-      },
-    });
-    const reply = fake.hold('DELETE /api/v1/organizations/{organizationId}/members/{userId}');
-    const events = userEvent.setup();
-    renderInApp(<OrganizationMembers organization={ORGANIZATION} />);
-    renderAnnouncer();
-    const removed = await screen.findByRole('button', { name: 'Remove Ada' });
-
-    await events.click(removed);
-
-    await expectPending(removed, 'Remove', 'Removing…');
-    // The other Remove takes no press, but keeps the focus (§18 situation map, A; question 7).
-    const other = screen.getByRole('button', { name: 'Remove Bob' });
-    expect(other.getAttribute('aria-disabled')).toBe('true');
-    expect(other.hasAttribute('disabled')).toBe(false);
-    expect(other.hasAttribute('data-pending')).toBe(false);
-    reply({ data: undefined });
-    // Base UI keeps `aria-disabled="false"` on a control that can be unavailable.
-    await waitFor(() => expect(other.getAttribute('aria-disabled')).toBe('false'));
-  });
-
+  // B2/B3 of the situation map: a member loses access to the organization's tickets and stops
+  // watching them, which adding them again does not restore; one without an e-mail address cannot be
+  // added again. The removal is confirmed with that loss named, and said when the row leaves.
   it.each([
     [
-      'offers Undo, which adds the person again, when their e-mail address is known',
+      'names the loss of access and watching, and that they can be added again',
       'ada@acme.com',
+      "loses access to the organization's tickets and stops watching them",
     ],
-    ['says the removal, without Undo, when their e-mail address is unknown', null],
-  ])('%s', async (_, email) => {
+    [
+      'says a member without an e-mail address cannot be added again',
+      null,
+      'cannot be added again',
+    ],
+  ])('confirms the removal: %s', async (_, email, loss) => {
     fake.on('GET /api/v1/organizations/{organizationId}/members', {
       data: {
         items: [
@@ -102,35 +81,29 @@ describe('OrganizationMembers', () => {
         nextCursor: null,
       },
     });
-    fake.on('DELETE /api/v1/organizations/{organizationId}/members/{userId}', { data: undefined });
-    fake.on('POST /api/v1/organizations/{organizationId}/members', { data: undefined });
+    const reply = fake.hold('DELETE /api/v1/organizations/{organizationId}/members/{userId}');
+    const toasts = vi.spyOn(toast, 'add');
     const events = userEvent.setup();
     renderAnnouncer();
-    renderInApp(
-      <Toaster>
-        <OrganizationMembers organization={ORGANIZATION} />
-      </Toaster>,
-    );
+    renderInApp(<OrganizationMembers organization={ORGANIZATION} />);
 
     await events.click(await screen.findByRole('button', { name: 'Remove Ada' }));
-
-    if (email === null) {
-      // Without Undo there is nothing to act on: the removal is said, not a toast (§18.5).
-      await waitFor(() => expect(announced()).toBe('Ada removed from the organization'));
-      expect(document.querySelector('[data-slot="toast"]')).toBeNull();
-      return;
-    }
-    const title = await screen.findByText('Ada removed from the organization');
-    expect(title.closest('[data-slot="toast"]')).not.toBeNull();
-    await events.click(screen.getByRole('button', { name: 'Undo' }));
-    await waitFor(() =>
-      expect(fake.callsTo('POST /api/v1/organizations/{organizationId}/members')).toHaveLength(1),
-    );
     expect(
-      fake.callsTo('POST /api/v1/organizations/{organizationId}/members')[0]?.init,
-    ).toMatchObject({
-      body: { email },
+      fake.callsTo('DELETE /api/v1/organizations/{organizationId}/members/{userId}'),
+    ).toHaveLength(0);
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Remove Ada from the organization?',
     });
+    expect(dialog.textContent).toContain(loss);
+    const confirm = within(dialog).getByRole('button', { name: 'Remove member' });
+    await events.click(confirm);
+
+    await expectPending(confirm, 'Remove member', 'Removing…');
+    reply({ data: undefined });
+    await waitFor(() => expect(announced()).toBe('Ada removed from the organization'));
+    // No Undo: the confirmation took its place (B2/B3).
+    expect(toasts).not.toHaveBeenCalled();
+    toasts.mockRestore();
   });
 
   // The new row shows in the list, and an existing member's row is there already: both are said,

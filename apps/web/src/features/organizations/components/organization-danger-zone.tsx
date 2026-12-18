@@ -3,55 +3,57 @@
 import type { Organization } from '@trybun/contracts/organizations';
 import { Button } from '@trybun/ui/components/button';
 import { DangerAction } from '@trybun/ui/components/danger-action';
+import { Field, FieldLabel } from '@trybun/ui/components/field';
+import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
-import { toast, undoToast } from '@trybun/ui/components/toast';
+import { toast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { useErrorMessage } from '../../../lib/errors/error-message.js';
+import { type RefObject, useState } from 'react';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useArchiveOrganization, useDeleteOrganization } from '../mutations.js';
 import { ORGANIZATIONS_HREF } from '../search-params.js';
-import { useUnarchive } from './use-unarchive.js';
 
 /**
- * The Danger zone of an organization (§7.3), as the one of projects: archive – with Undo instead
- * of a confirmation (Rule 2) – and delete, which cannot be undone and is confirmed. An
- * organization with tickets cannot be deleted: the button is disabled with the reason, and the API
- * refuses it anyway. Unarchiving is offered by the banner of an archived organization.
+ * The Danger zone of an organization (§7.3), as the one of projects: the actions with consequences
+ * for everyone using it (§18.2, `DangerAction`). Archiving is confirmed, naming what it loses – its
+ * pending invitations are revoked for good (B2) – and gives the focus to Unarchive in the banner,
+ * where unarchiving is offered. Deleting removes what is inside it and is confirmed
+ * by typing its name (B4). An organization with tickets cannot be deleted: the button is disabled
+ * with the reason, and the API refuses it anyway.
  */
-export function OrganizationDangerZone({ organization }: { organization: Organization }) {
+export function OrganizationDangerZone({
+  organization,
+  unarchiveButton,
+}: {
+  organization: Organization;
+  /**
+   * Unarchive in the banner, which takes the focus after Archive is confirmed – its counterpart
+   * (§18 situation map, C). The confirmation closes only after the archived record is read again
+   * (the `onSuccess` of the mutation), so the banner is there by then.
+   */
+  unarchiveButton: RefObject<HTMLElement | null>;
+}) {
   const t = useTranslations('organizations.danger');
-  const errorMessage = useErrorMessage();
   const router = useRouter();
   const archive = useArchiveOrganization();
-  const { unarchive } = useUnarchive();
   const deleteOrganization = useDeleteOrganization();
-  const [isDeleting, setIsDeleting] = useState(false);
-  const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
+  const [dialog, setDialog] = useState<'archive' | 'delete' | null>(null);
+  const [typedName, setTypedName] = useState('');
   const can = (action: Organization['allowedActions'][number]) =>
     organization.allowedActions.includes(action);
 
-  if (!can('archive') && !can('delete')) {
+  // An open confirmation stays until it closes, also when its change took the last action away
+  // (an archived organization the person may not delete): its focus goes to Unarchive then.
+  if (!can('archive') && !can('delete') && dialog === null) {
     return null;
   }
-  const archiveOrganization = () =>
-    archive.mutate(organization, {
-      onSuccess: (archived) =>
-        undoToast({ title: t('archived'), onUndo: () => unarchive(archived) }),
-      onError: showError,
-    });
 
   return (
     <Section headingLevel={3} headingId="organization-danger-title" title={t('title')}>
       {can('archive') && (
         <DangerAction headingLevel={4} title={t('archive')} description={t('archiveDescription')}>
-          <Button
-            variant="danger"
-            pending={archive.isPending}
-            pendingMessage={t('archiving')}
-            onClick={archiveOrganization}
-          >
+          <Button variant="danger" onClick={() => setDialog('archive')}>
             {t('archive')}
           </Button>
         </DangerAction>
@@ -65,13 +67,27 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
           <Button
             variant="danger"
             disabled={organization.hasTickets}
-            onClick={() => setIsDeleting(true)}
+            onClick={() => setDialog('delete')}
           >
             {t('delete')}
           </Button>
         </DangerAction>
       )}
-      {isDeleting && (
+      {dialog === 'archive' && (
+        <LazyConfirmDialog
+          title={t('archiveTitle', { name: organization.name })}
+          description={t('archiveConfirmDescription')}
+          confirmLabel={t('archiveConfirm')}
+          cancelLabel={t('cancel')}
+          isDestructive
+          pendingMessage={t('archiving')}
+          successFocus={unarchiveButton}
+          // A refusal stays in the confirmation (§18 situation map, C10).
+          onConfirm={() => archive.mutateAsync(organization)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'delete' && (
         <LazyConfirmDialog
           title={t('deleteTitle', { name: organization.name })}
           description={t('deleteDescription')}
@@ -79,6 +95,8 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
           cancelLabel={t('cancel')}
           isDestructive
           pendingMessage={t('deleting')}
+          // It removes what is inside, so its name is typed first (B4), as a project's key.
+          isConfirmDisabled={typedName !== organization.name}
           // The page changes after the deletion: pending until it has (§18.5).
           leavesPage
           // A refusal stays in the confirmation (§18 situation map, C10).
@@ -87,8 +105,21 @@ export function OrganizationDangerZone({ organization }: { organization: Organiz
             toast.add({ title: t('deleted'), type: 'success' });
             router.push(ORGANIZATIONS_HREF);
           }}
-          onClose={() => setIsDeleting(false)}
-        />
+          onClose={() => {
+            setDialog(null);
+            setTypedName('');
+          }}
+        >
+          <Field>
+            <FieldLabel>{t('deleteConfirmLabel', { name: organization.name })}</FieldLabel>
+            <Input
+              value={typedName}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => setTypedName(event.target.value)}
+            />
+          </Field>
+        </LazyConfirmDialog>
       )}
     </Section>
   );

@@ -6,46 +6,41 @@ import { DangerAction } from '@trybun/ui/components/danger-action';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
-import { announceChange, toast, undoToast } from '@trybun/ui/components/toast';
+import { toast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
-import { isFocusLost } from '@trybun/ui/lib/keep-focus-in-list';
-import { useEffect, useRef, useState } from 'react';
-import { useErrorMessage } from '../../../lib/errors/error-message.js';
+import { type RefObject, useState } from 'react';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
-import { useArchiveProject, useDeleteProject, useUnarchiveProject } from '../mutations.js';
+import { useArchiveProject, useDeleteProject } from '../mutations.js';
 
 /**
- * The Danger zone of the project settings (§7.3), for the Administrator: archive – with Undo
- * instead of a confirmation (Rule 2) – unarchive, and delete, which cannot be undone and is
- * confirmed by typing the key, following GitHub's repository deletion. A project that has had a
- * ticket cannot be deleted (§3.1): the button is disabled with the reason, archiving is the way.
+ * The Danger zone of the project settings (§7.3), for the Administrator: the actions with
+ * consequences for everyone using the project (§18.2, `DangerAction`). Archiving is confirmed,
+ * naming what it loses – its pending invitations are revoked for good (B2) – and gives the focus
+ * to Unarchive in the banner, where unarchiving is offered. Deleting cannot be
+ * undone and is confirmed by typing the key, following GitHub's repository deletion (B4). A
+ * project that has had a ticket cannot be deleted (§3.1): the button is disabled with the reason,
+ * archiving is the way.
  */
-export function ProjectDangerZone({ project }: { project: Project }) {
+export function ProjectDangerZone({
+  project,
+  unarchiveButton,
+}: {
+  project: Project;
+  /**
+   * Unarchive in the banner, which takes the focus after Archive is confirmed – its counterpart
+   * (§18 situation map, C). The confirmation closes only after the archived record is read again
+   * (the `onSuccess` of the mutation), so the banner is there by then.
+   */
+  unarchiveButton: RefObject<HTMLElement | null>;
+}) {
   const t = useTranslations('projects.danger');
   const tTabs = useTranslations('projects.settings.tabs');
-  const errorMessage = useErrorMessage();
   const router = useRouter();
   const archive = useArchiveProject();
-  const unarchive = useUnarchiveProject();
   const deleteProject = useDeleteProject();
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [dialog, setDialog] = useState<'archive' | 'delete' | null>(null);
   const [typedKey, setTypedKey] = useState('');
-  // Unarchive leaves once it is done and Archive takes its place: when the project shows as active
-  // and the focus has fallen with Unarchive, Archive takes it (#775). A person who has moved on
-  // keeps their place.
-  const archiveButton = useRef<HTMLButtonElement>(null);
-  const isUnarchiving = useRef(false);
-  useEffect(() => {
-    if (project.state === 'archived' || !isUnarchiving.current) {
-      return;
-    }
-    isUnarchiving.current = false;
-    if (isFocusLost()) {
-      archiveButton.current?.focus();
-    }
-  }, [project.state]);
-  const showError = (error: unknown) => toast.add({ title: errorMessage(error), type: 'error' });
   const can = (action: Project['allowedActions'][number]) =>
     project.allowedActions.includes(action);
   const isDeletable = can('delete') && !project.hasTickets;
@@ -55,64 +50,37 @@ export function ProjectDangerZone({ project }: { project: Project }) {
       ? t('deleteDescription')
       : t('deleteArchived');
 
-  const archiveProject = () =>
-    archive.mutate(project, {
-      onSuccess: (archived) =>
-        undoToast({
-          title: t('archived'),
-          onUndo: () => unarchive.mutate(archived, { onError: showError }),
-        }),
-      onError: showError,
-    });
-
   return (
     <Section headingId="project-danger-title" title={tTabs('danger')}>
       {can('archive') && (
         <DangerAction headingLevel={3} title={t('archive')} description={t('archiveDescription')}>
-          <Button
-            ref={archiveButton}
-            variant="danger"
-            pending={archive.isPending}
-            pendingMessage={t('archiving')}
-            onClick={archiveProject}
-          >
+          <Button variant="danger" onClick={() => setDialog('archive')}>
             {t('archive')}
-          </Button>
-        </DangerAction>
-      )}
-      {can('unarchive') && project.state === 'archived' && (
-        <DangerAction
-          headingLevel={3}
-          title={t('unarchive')}
-          description={t('unarchiveDescription')}
-        >
-          <Button
-            variant="outline"
-            pending={unarchive.isPending}
-            pendingMessage={t('unarchiving')}
-            onClick={() => {
-              isUnarchiving.current = true;
-              unarchive.mutate(project, {
-                onSuccess: () => announceChange(t('unarchived')),
-                onError: (error) => {
-                  isUnarchiving.current = false;
-                  showError(error);
-                },
-              });
-            }}
-          >
-            {t('unarchive')}
           </Button>
         </DangerAction>
       )}
       {(can('delete') || (project.state === 'archived' && can('unarchive'))) && (
         <DangerAction headingLevel={3} title={t('delete')} description={deleteHint}>
-          <Button variant="danger" disabled={!isDeletable} onClick={() => setIsDeleting(true)}>
+          <Button variant="danger" disabled={!isDeletable} onClick={() => setDialog('delete')}>
             {t('delete')}
           </Button>
         </DangerAction>
       )}
-      {isDeleting && (
+      {dialog === 'archive' && (
+        <LazyConfirmDialog
+          title={t('archiveTitle', { name: project.name })}
+          description={t('archiveConfirmDescription')}
+          confirmLabel={t('archiveConfirm')}
+          cancelLabel={t('cancel')}
+          isDestructive
+          pendingMessage={t('archiving')}
+          successFocus={unarchiveButton}
+          // A refusal stays in the confirmation (§18 situation map, C10).
+          onConfirm={() => archive.mutateAsync(project)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'delete' && (
         <LazyConfirmDialog
           title={t('deleteTitle', { name: project.name })}
           description={t('deleteDescription')}
@@ -130,7 +98,7 @@ export function ProjectDangerZone({ project }: { project: Project }) {
             router.push('/projects');
           }}
           onClose={() => {
-            setIsDeleting(false);
+            setDialog(null);
             setTypedKey('');
           }}
         >

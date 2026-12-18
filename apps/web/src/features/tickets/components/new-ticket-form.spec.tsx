@@ -5,7 +5,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachmentResponse } from '../../../../test/factories/attachment.factory.js';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
-import { expectNotPending, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import {
+  announced,
+  expectNotPending,
+  expectPending,
+  renderAnnouncer,
+} from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -248,6 +253,7 @@ describe('NewTicketForm', () => {
   it('creates a ticket for all customers after the warning', async () => {
     const events = userEvent.setup();
     fake.on('POST /api/v1/tickets', { status: 201, data: { identifier: 'CP-8' } });
+    renderAnnouncer();
     renderInApp(
       <NewTicketForm
         projectId={PROJECT_ID}
@@ -265,8 +271,15 @@ describe('NewTicketForm', () => {
     await events.type(screen.getByRole('textbox', { name: 'Title' }), 'Search is slow');
     await events.click(screen.getByRole('radio', { name: 'All customers' }));
     expect(
-      screen.getByText('Make sure the description and attachments contain no confidential data.'),
+      screen.getByText('Make sure the description and attachments contain no confidential data.', {
+        ignore: '[data-slot="announcer"]',
+      }),
     ).toBeDefined();
+    // The warning appears after the person's choice, away from the focus: its text is said once,
+    // as the banner is no live region (§18 situation map, question 16).
+    expect(announced()).toBe(
+      'Make sure the description and attachments contain no confidential data.',
+    );
     await events.click(screen.getByRole('button', { name: 'Submit' }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/portal/tickets/CP-8'));

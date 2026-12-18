@@ -1,12 +1,8 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Alert, AlertDescription, AlertTitle } from '@trybun/ui/components/alert';
-import { Button } from '@trybun/ui/components/button';
+import { ArchivedBanner } from '@trybun/ui/components/archived-banner';
 import { Heading } from '@trybun/ui/components/heading';
-import { isFocusLost } from '@trybun/ui/lib/keep-focus-in-list';
-import { moveFocusTo } from '@trybun/ui/lib/move-focus';
-import { ArchiveIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -18,7 +14,8 @@ import { OrganizationDomains } from './organization-domains.js';
 import { OrganizationGeneralForm } from './organization-general-form.js';
 import { OrganizationMembers } from './organization-members.js';
 import { OrganizationProjects } from './organization-projects.js';
-import { useUnarchive } from './use-unarchive.js';
+import { useUnarchiveOrganization } from '../mutations.js';
+import { UnarchiveAction } from '../../app-shell/components/unarchive-action.js';
 import { BackLink } from '../../app-shell/components/back-link.js';
 
 /**
@@ -28,9 +25,9 @@ import { BackLink } from '../../app-shell/components/back-link.js';
  */
 export function OrganizationDetail({ organizationId }: { organizationId: string }) {
   const t = useTranslations('organizations');
-  const { unarchive, isPending: isUnarchiving } = useUnarchive();
-  // The banner and its Unarchive leave once it is done: the focus, if still on Unarchive or already
-  // fallen, goes to the page's heading instead of to <body> (#775).
+  const unarchive = useUnarchiveOrganization();
+  // The banner and its Unarchive leave once it is done: the focus goes to the page's heading
+  // (#775); Archive confirmed gives it to Unarchive, its counterpart (§18 situation map, C).
   const heading = useRef<HTMLHeadingElement>(null);
   const unarchiveButton = useRef<HTMLButtonElement>(null);
   const { data: organization, error } = useQuery(
@@ -51,39 +48,29 @@ export function OrganizationDetail({ organizationId }: { organizationId: string 
         </Heading>
       </div>
       {organization.state === 'archived' && (
-        <Alert variant="warning">
-          <ArchiveIcon aria-hidden />
-          <AlertTitle>{t('detail.archivedBanner')}</AlertTitle>
-          <AlertDescription className="flex flex-col gap-3">
-            {t('detail.archivedDescription')}
-            {organization.allowedActions.includes('unarchive') && (
-              // Opaque, so its label keeps its contrast on the warning colour in both themes.
-              <Button
+        <ArchivedBanner
+          title={t('detail.archivedBanner')}
+          description={t('detail.archivedDescription')}
+          action={
+            organization.allowedActions.includes('unarchive') && (
+              <UnarchiveAction
                 ref={unarchiveButton}
-                variant="secondary"
-                className="w-full md:w-fit"
-                pending={isUnarchiving}
+                label={t('danger.unarchive')}
                 pendingMessage={t('danger.unarchiving')}
-                onClick={() =>
-                  unarchive(organization, () => {
-                    const isOnUnarchive = document.activeElement === unarchiveButton.current;
-                    if (heading.current !== null && (isOnUnarchive || isFocusLost())) {
-                      moveFocusTo(heading.current);
-                    }
-                  })
-                }
-              >
-                {t('danger.unarchive')}
-              </Button>
-            )}
-          </AlertDescription>
-        </Alert>
+                unarchivedMessage={t('danger.unarchived')}
+                isPending={unarchive.isPending}
+                unarchive={() => unarchive.mutateAsync(organization)}
+                heading={() => heading.current}
+              />
+            )
+          }
+        />
       )}
       <OrganizationGeneralForm key={organization.id} organization={organization} />
       <OrganizationDomains organization={organization} />
       <OrganizationProjects organization={organization} />
       <OrganizationMembers organization={organization} />
-      <OrganizationDangerZone organization={organization} />
+      <OrganizationDangerZone organization={organization} unarchiveButton={unarchiveButton} />
     </div>
   );
 }

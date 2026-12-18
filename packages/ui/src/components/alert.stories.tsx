@@ -23,9 +23,11 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+// No live region: a banner is said by the focus that moves into it (§18 situation map, question 16).
 export const Default: Story = {
-  play: async ({ canvas }) => {
-    const alert = canvas.getByRole('status');
+  play: async ({ canvasElement }) => {
+    const alert = canvasElement.querySelector<HTMLElement>('[data-slot="alert"]')!;
+    await expect(alert).not.toHaveAttribute('role');
     await expect(alert).toHaveTextContent('Project archived');
     await expect(alert).toHaveTextContent('read-only');
   },
@@ -51,13 +53,13 @@ export const WithIcon: Story = {
       <AlertDescription>Leaving the page discards them.</AlertDescription>
     </Alert>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('status').querySelector('svg')).not.toBeNull();
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-slot="alert"] svg')).not.toBeNull();
   },
 };
 
-// An action on a coloured alert, e.g. Unarchive on a warning: an opaque secondary button keeps its
-// contrast in both themes (an outline one is transparent and takes the alert's colour).
+// An action on a status alert, e.g. Unarchive on a warning: the bordered neutral action of the
+// system, as on the page (Primer, Polaris); a secondary fill would vanish on the tint (1.00:1).
 export const WithAction: Story = {
   args: { variant: 'warning' },
   render: (args) => (
@@ -66,15 +68,19 @@ export const WithAction: Story = {
       <AlertTitle>This organization is archived</AlertTitle>
       <AlertDescription className="flex flex-col gap-3">
         It is read-only until it is unarchived.
-        <Button variant="secondary" className="w-fit">
+        <Button variant="outline" className="w-fit">
           Unarchive
         </Button>
       </AlertDescription>
     </Alert>
   ),
-  play: async ({ canvas }) => {
-    const style = getComputedStyle(canvas.getByRole('button', { name: 'Unarchive' }));
-    await expect(style.color).not.toBe(style.backgroundColor);
+  play: async ({ canvas, canvasElement }) => {
+    // Bordered, so its shape shows on the tint; the axe check of the story holds its label.
+    const button = getComputedStyle(canvas.getByRole('button', { name: 'Unarchive' }));
+    const alert = getComputedStyle(canvasElement.querySelector('[data-slot="alert"]')!);
+    await expect(button.borderTopStyle).toBe('solid');
+    await expect(button.borderTopWidth).not.toBe('0px');
+    await expect(button.borderTopColor).not.toBe(alert.backgroundColor);
   },
 };
 
@@ -105,8 +111,8 @@ const overview = () => (
 export const Phone: Story = {
   render: overview,
   globals: viewport('phone'),
-  play: async ({ canvas }) => {
-    for (const alert of canvas.getAllByRole('status')) {
+  play: async ({ canvasElement }) => {
+    for (const alert of canvasElement.querySelectorAll<HTMLElement>('[data-slot="alert"]')) {
       await expect(alert.scrollWidth).toBeLessThanOrEqual(alert.clientWidth);
     }
   },

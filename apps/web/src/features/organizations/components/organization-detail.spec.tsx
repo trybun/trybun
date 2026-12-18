@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Organization } from '@trybun/contracts/organizations';
 import type { ComponentProps } from 'react';
@@ -20,8 +20,9 @@ vi.mock('next/navigation.js', () => ({ useRouter: () => router }));
 const GET = vi.hoisted(() => vi.fn());
 const DELETE = vi.hoisted(() => vi.fn());
 const PATCH = vi.hoisted(() => vi.fn());
+const PUT = vi.hoisted(() => vi.fn());
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
-  browserApiClient: { GET, DELETE, PATCH },
+  browserApiClient: { GET, DELETE, PATCH, PUT },
 }));
 
 const { OrganizationDetail } = await import('./organization-detail.js');
@@ -104,6 +105,67 @@ describe('OrganizationDetail of an archived organization', () => {
     );
     // The page shows the organization active, so the change is said, not a toast (§18.5).
     expect(announced()).toBe('Organization unarchived');
+  });
+});
+
+// B2 and the focus table of the situation map: archiving is confirmed, and its counterpart, Unarchive
+// in the banner, takes the focus as the confirmation closes.
+describe('OrganizationDetail, archived from its Danger zone', () => {
+  it('gives the focus to Unarchive in the banner after Archive is confirmed', async () => {
+    let organization: Organization = {
+      id: '0199a3f0-0000-7000-8000-000000000020',
+      name: 'Acme',
+      state: 'active',
+      domains: [],
+      memberCount: 0,
+      version: 2,
+      createdAt: '2026-10-27T09:00:00.000Z',
+      updatedAt: '2026-10-27T09:00:00.000Z',
+      allowedActions: ['read', 'archive'],
+      projects: [],
+      hasTickets: false,
+    };
+    GET.mockImplementation((path: string) =>
+      Promise.resolve({
+        data:
+          path === '/api/v1/organizations/{organizationId}'
+            ? organization
+            : { items: [], nextCursor: null },
+        response: new Response(null, { status: 200 }),
+      }),
+    );
+    PUT.mockImplementation(() => {
+      organization = {
+        ...organization,
+        state: 'archived',
+        version: 3,
+        allowedActions: ['read', 'unarchive'],
+      };
+      return Promise.resolve({
+        data: organization,
+        response: new Response(null, { status: 200 }),
+      });
+    });
+    const events = userEvent.setup();
+    render(
+      <TestIntlProvider locale="en">
+        <QueryClientProvider client={new QueryClient(BROWSER_QUERY_CLIENT_CONFIG)}>
+          <OrganizationDetail organizationId={organization.id} />
+        </QueryClientProvider>
+      </TestIntlProvider>,
+    );
+    renderAnnouncer();
+
+    await events.click(await screen.findByRole('button', { name: 'Archive organization' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Archive Acme?' });
+    await events.click(within(dialog).getByRole('button', { name: 'Archive organization' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Unarchive organization' }),
+      ),
+    );
   });
 });
 

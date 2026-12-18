@@ -12,6 +12,7 @@ import {
 } from '@trybun/ui/components/dialog';
 import { FormError } from '@trybun/ui/components/field';
 import { useOpenerFocus } from '@trybun/ui/hooks/use-opener-focus';
+import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { type SuccessFocus, useSuccessFocus } from '@trybun/ui/hooks/use-success-focus';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, type RefObject, useRef } from 'react';
@@ -88,8 +89,20 @@ function ConfirmDialog({
   const openerFocus = useOpenerFocus();
   const success = useSuccessFocus(successFocus);
   const cancel = useRef<HTMLButtonElement>(null);
-  const returnFocus = () =>
-    success.target() ?? (finalFocus === undefined ? openerFocus() : finalFocus.current);
+  const returnFocus = () => {
+    const target = success.target();
+    if (target instanceof HTMLElement) {
+      // Base UI moves the focus before the rest of the page leaves `inert`, which an element that
+      // appeared while the dialog was open – Unarchive after Archive – is still under: the place of
+      // the outcome takes the focus once the dialog has closed.
+      requestAnimationFrame(() => moveFocusTo(target));
+      return false;
+    }
+    if (target === false) {
+      return false;
+    }
+    return finalFocus === undefined ? openerFocus() : finalFocus.current;
+  };
   const isFinal = error !== undefined && !canRetry;
   // The pending state of `Button`, under the names of a dialog's state.
   const confirmPending =

@@ -22,4 +22,4 @@ Lista pokazuje nazwę wyświetlaną, login GitHub i rolę każdego członka. Wid
 
 ## Strefa zagrożenia
 
-Widoczna tylko dla Administratora: archiwizowanie, przywracanie z archiwum i usuwanie projektu ([utwórz, zarchiwizuj i usuń projekt](../../administrator/how-to/create-archive-and-delete-a-project.md)).
+Widoczna tylko dla Administratora: archiwizowanie i usuwanie projektu; zarchiwizowany projekt przywraca się z archiwum w banerze u góry ustawień ([utwórz, zarchiwizuj i usuń projekt](../../administrator/how-to/create-archive-and-delete-a-project.md)).

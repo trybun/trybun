@@ -68,6 +68,8 @@ describe('ProjectMembers', () => {
 
     await events.click(await screen.findByRole('button', { name: 'Remove Dev Eloper' }));
     const dialog = await screen.findByRole('alertdialog');
+    // What the removal loses (B2, §7.4).
+    expect(dialog.textContent).toContain('Open tickets assigned to them are unassigned.');
     await events.click(within(dialog).getByRole('button', { name: 'Remove member' }));
 
     await waitFor(() => expect(announced()).toBe('Dev Eloper removed from the project'));

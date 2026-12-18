@@ -23,7 +23,7 @@ Examples:
 - sensible defaults instead of required fields,
 - contextual actions (no navigating to separate screens),
 - keyboard shortcuts for frequent operations,
-- no confirmation dialogs for reversible actions (offer "Undo" instead).
+- no confirmation dialogs for actions whose inverse restores everything (offer "Undo" instead); a change that loses what its inverse cannot restore is confirmed, naming that loss ([ADR 0028](../adr/0028-kinds-of-removal.md)).
 
 ## 2.3 Rule 3 – User documentation from day one
 

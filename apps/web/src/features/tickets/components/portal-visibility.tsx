@@ -32,10 +32,12 @@ export function PortalVisibility({ ticket }: { ticket: TicketResponse }) {
       return;
     }
     // The choice keeps the focus and shows the outcome (#719 step 4b2a). A choice of All customers
-    // only asks the team: the waiting text that says so appears away from the focus, so it is said.
+    // only asks the team: the waiting text that says so appears away from the focus, so it is said,
+    // after the warning that appeared with the choice – in one message, as a second would replace
+    // the first in the live region (§18 situation map, question 16).
     void setVisibility.mutateAsync({ ticket, input: { visibility } }).then(() => {
       if (visibility === 'all_customers') {
-        announce(t('visibility.pending'));
+        announce(`${t('visibility.warning')} ${t('visibility.pending')}`);
       }
     }, showError);
   };
@@ -55,7 +57,12 @@ export function PortalVisibility({ ticket }: { ticket: TicketResponse }) {
         </Text>
       )}
       {options.length > 1 && (
-        <VisibilityChoice options={options} value={shown} onValueChange={choose} />
+        <VisibilityChoice
+          options={options}
+          value={shown}
+          isWarningSaid={false}
+          onValueChange={choose}
+        />
       )}
     </div>
   );
