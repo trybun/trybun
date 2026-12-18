@@ -23,9 +23,11 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+// No live region: a banner is said by the focus that moves into it (§18 situation map, question 16).
 export const Default: Story = {
-  play: async ({ canvas }) => {
-    const alert = canvas.getByRole('status');
+  play: async ({ canvasElement }) => {
+    const alert = canvasElement.querySelector<HTMLElement>('[data-slot="alert"]')!;
+    await expect(alert).not.toHaveAttribute('role');
     await expect(alert).toHaveTextContent('Project archived');
     await expect(alert).toHaveTextContent('read-only');
   },
@@ -51,8 +53,8 @@ export const WithIcon: Story = {
       <AlertDescription>Leaving the page discards them.</AlertDescription>
     </Alert>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('status').querySelector('svg')).not.toBeNull();
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-slot="alert"] svg')).not.toBeNull();
   },
 };
 
@@ -105,8 +107,8 @@ const overview = () => (
 export const Phone: Story = {
   render: overview,
   globals: viewport('phone'),
-  play: async ({ canvas }) => {
-    for (const alert of canvas.getAllByRole('status')) {
+  play: async ({ canvasElement }) => {
+    for (const alert of canvasElement.querySelectorAll<HTMLElement>('[data-slot="alert"]')) {
       await expect(alert.scrollWidth).toBeLessThanOrEqual(alert.clientWidth);
     }
   },

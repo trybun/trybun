@@ -21,6 +21,11 @@ const alertVariants = cva(
   },
 );
 
+/**
+ * A banner of the page: no live region – a banner is said by the focus that moves into it, and a
+ * warning that appears after a choice says its text through `announce()` (§18 situation map,
+ * question 16). Its role is the caller's (`role="alert"` only for an error that must interrupt).
+ */
 function Alert({
   className,
   variant = 'default',
@@ -28,7 +33,6 @@ function Alert({
 }: React.ComponentProps<'div'> & VariantProps<typeof alertVariants>) {
   return (
     <div
-      role="status"
       data-slot="alert"
       data-variant={variant}
       className={cn(alertVariants({ variant }), className)}
