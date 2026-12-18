@@ -10,7 +10,12 @@ import { rateLimitedResult } from '../../../../test/factories/rate-limited.facto
 import { ticketResponse } from '../../../../test/factories/ticket.factory.js';
 import { newTicketHref } from '../../portal/hrefs.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
-import { expectNotPending, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import {
+  announced,
+  expectNotPending,
+  expectPending,
+  renderAnnouncer,
+} from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -18,7 +23,10 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
     return api.current;
   },
 }));
-vi.mock('@trybun/ui/components/toast', () => ({ toast: { add: vi.fn() } }));
+vi.mock('@trybun/ui/components/toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@trybun/ui/components/toast')>()),
+  toast: { add: vi.fn() },
+}));
 vi.mock('next/navigation.js', () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => '/tickets/ERP-12',
@@ -340,6 +348,93 @@ describe('a comment', () => {
         params: { path: { commentId: COMMENT_ID } },
         headers: { 'If-Match': 'W/"3"' },
       }),
+    );
+  });
+
+  it('says a deleted comment and keeps the focus in the timeline, on the next comment (A2, #775)', async () => {
+    const user = userEvent.setup();
+    renderAnnouncer();
+    const next = teamComment({ id: '0199a3f0-0000-7000-8000-000000000052', body: 'Fixed' });
+    answer([
+      { type: 'comment', comment: teamComment() },
+      { type: 'comment', comment: next },
+    ]);
+    const reply = fake.hold('DELETE /api/v1/comments/{commentId}');
+    renderTimeline(ticketResponse());
+
+    const [actions] = await screen.findAllByRole('button', { name: 'Actions of the comment' });
+    await user.click(actions!);
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    const dialog = within(await screen.findByRole('alertdialog', { name: 'Delete this comment?' }));
+    await user.click(dialog.getByRole('button', { name: 'Delete comment' }));
+    await waitFor(() => expect(announced()).toBe('Deleting…'));
+    answer([{ type: 'comment', comment: next }]);
+    reply({ status: 204 });
+
+    await waitFor(() => expect(announced()).toBe('Comment deleted'));
+    await waitFor(() => expect(screen.queryByText('Checked the logs')).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Actions of the comment' }),
+      ),
+    );
+  });
+
+  it('saves an edited comment, says so and gives the focus back to its menu (A4)', async () => {
+    const user = userEvent.setup();
+    renderAnnouncer();
+    answer([{ type: 'comment', comment: teamComment() }]);
+    fake.on('PATCH /api/v1/comments/{commentId}', {
+      data: teamComment({ body: 'Checked the logs again', version: 2 }),
+    });
+    renderTimeline(ticketResponse());
+
+    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const editor = await screen.findByRole('textbox', { name: 'Edit the comment' });
+    await user.type(editor, ' again');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(announced()).toBe('Comment saved'));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Actions of the comment' }),
+    );
+  });
+
+  it('closes an unchanged comment on Save without a request or a message', async () => {
+    const user = userEvent.setup();
+    renderAnnouncer();
+    answer([{ type: 'comment', comment: teamComment() }]);
+    renderTimeline(ticketResponse());
+
+    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    await screen.findByRole('textbox', { name: 'Edit the comment' });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Actions of the comment' }),
+      ),
+    );
+    expect(fake.callsTo('PATCH /api/v1/comments/{commentId}')).toHaveLength(0);
+    expect(announced()).not.toBe('Comment saved');
+  });
+
+  it('gives the focus back to the menu of a comment when its editor is cancelled', async () => {
+    const user = userEvent.setup();
+    answer([{ type: 'comment', comment: teamComment() }]);
+    renderTimeline(ticketResponse());
+
+    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    await screen.findByRole('textbox', { name: 'Edit the comment' });
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Actions of the comment' }),
+      ),
     );
   });
 

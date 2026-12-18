@@ -296,7 +296,7 @@ describe('TeamTicketForm', () => {
     });
   });
 
-  it('creates the ticket with the chosen fields and opens it with a toast', async () => {
+  it('creates the ticket with the chosen fields and opens it with the focus on its title, without a toast (A5)', async () => {
     const events = userEvent.setup();
     fake.on('POST /api/v1/tickets', { status: 201, data: { identifier: 'ERP-12' } });
     renderForm();
@@ -319,7 +319,11 @@ describe('TeamTicketForm', () => {
         assigneeId: null,
       },
     });
-    expect(toastAdd).toHaveBeenCalledWith({ title: 'Ticket ERP-12 created', type: 'success' });
+    expect(toastAdd).not.toHaveBeenCalled();
+    expect(JSON.parse(sessionStorage.getItem('trybun.arrival')!)).toEqual({
+      kind: 'heading',
+      pathname: '/tickets/ERP-12',
+    });
   });
 
   it('creates one ticket on a double press', async () => {

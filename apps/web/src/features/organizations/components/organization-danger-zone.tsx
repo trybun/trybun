@@ -6,10 +6,10 @@ import { DangerAction } from '@trybun/ui/components/danger-action';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { Section } from '@trybun/ui/components/section';
-import { toast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { type RefObject, useState } from 'react';
+import { setArrival } from '../../app-shell/arrival.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useArchiveOrganization, useDeleteOrganization } from '../mutations.js';
 import { ORGANIZATIONS_HREF } from '../search-params.js';
@@ -102,7 +102,11 @@ export function OrganizationDangerZone({
           // A refusal stays in the confirmation (§18 situation map, C10).
           onConfirm={async () => {
             await deleteOrganization.mutateAsync(organization);
-            toast.add({ title: t('deleted'), type: 'success' });
+            // The list says the deletion in a banner that takes the focus (A6).
+            setArrival(ORGANIZATIONS_HREF, {
+              kind: 'banner',
+              message: t('deleted', { name: organization.name }),
+            });
             router.push(ORGANIZATIONS_HREF);
           }}
           onClose={() => {

@@ -13,6 +13,8 @@ import {
 import { Markdown } from '@trybun/ui/components/markdown';
 import { Text } from '@trybun/ui/components/text';
 import { Timestamp } from '@trybun/ui/components/timestamp';
+import { announceChange } from '@trybun/ui/components/toast';
+import { useFocusWhenShown } from '@trybun/ui/hooks/use-focus-when-shown';
 import { attachmentContentPath } from '@trybun/ui/lib/attachment-path';
 import { cn } from '@trybun/ui/lib/utils';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
@@ -61,6 +63,8 @@ export function CommentItem({
   const mentions = useMentionedPeople(comment.mentions);
   const deleteComment = useDeleteComment();
   const [dialog, setDialog] = useState<'edit' | 'delete' | 'redact' | 'history' | null>(null);
+  const { request: returnFocusToMenu, target: menuTrigger } =
+    useFocusWhenShown<HTMLButtonElement>();
   const isNote = isInternalNote(comment);
   const textSize = isTeam ? 'compact' : 'reading';
   const can = (action: CommentResponse['allowedActions'][number]) =>
@@ -100,6 +104,7 @@ export function CommentItem({
         {hasActions && dialog !== 'edit' && (
           <DropdownMenu>
             <DropdownMenuTrigger
+              ref={menuTrigger}
               render={<Button variant="ghost" size="icon" />}
               aria-label={t('actions')}
             >
@@ -129,7 +134,12 @@ export function CommentItem({
           textSize={textSize}
           imageIds={imageIds}
           attachmentMaxSizeMb={attachmentMaxSizeMb}
-          onClose={() => setDialog(null)}
+          onClose={() => {
+            // Back to the menu that opened the editor, shown again once it closes (§18 situation
+            // map, the focus table).
+            returnFocusToMenu();
+            setDialog(null);
+          }}
         />
       ) : (
         <Markdown size={textSize} attachmentImageIds={imageIds} mentions={mentions}>
@@ -162,7 +172,11 @@ export function CommentItem({
           cancelLabel={t('cancel')}
           isDestructive
           pendingMessage={t('deleteDialog.deleting')}
-          onConfirm={() => deleteComment.mutateAsync({ comment })}
+          onConfirm={async () => {
+            await deleteComment.mutateAsync({ comment });
+            // The timeline keeps the focus at the comment's place (A2).
+            announceChange(t('deleted'));
+          }}
           onClose={() => setDialog(null)}
         />
       )}

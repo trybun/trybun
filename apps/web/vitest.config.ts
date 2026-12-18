@@ -8,6 +8,7 @@ export default defineConfig({
     exclude: ['**/*.integration.spec.{ts,tsx}'],
     setupFiles: [
       'test/setup/query-notifications.ts',
+      'test/setup/session-storage.ts',
       '../../packages/ui/test/setup/fail-on-console.ts',
     ],
   },

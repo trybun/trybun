@@ -5,8 +5,7 @@ import type { Invitation } from '@trybun/contracts/invitations';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Section } from '@trybun/ui/components/section';
 import { useTranslations } from 'next-intl';
-import { moveFocusTo } from '@trybun/ui/lib/move-focus';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
@@ -33,23 +32,6 @@ export function ProjectInvitations({ projectId }: { projectId: string }) {
   const invitations = useInfiniteQuery(options);
   const list = useRef<HTMLUListElement>(null);
   const itemCount = invitations.data?.pages.reduce((count, page) => count + page.items.length, 0);
-  // The last invitation revoked – or refused as no longer pending – takes its row away with the
-  // confirmation and its focus: the heading of the section, which stays with its empty text,
-  // takes the focus then.
-  const hadItems = useRef(false);
-  useEffect(() => {
-    const hasItems = (itemCount ?? 0) > 0;
-    if (hadItems.current && !hasItems && invitations.data !== undefined) {
-      const heading = document.getElementById(HEADING_ID);
-      if (
-        heading !== null &&
-        (document.activeElement === null || document.activeElement === document.body)
-      ) {
-        moveFocusTo(heading);
-      }
-    }
-    hadItems.current = hasItems;
-  }, [itemCount, invitations.data]);
   if (!useSectionShown(invitations, itemCount ?? 0)) {
     return null;
   }

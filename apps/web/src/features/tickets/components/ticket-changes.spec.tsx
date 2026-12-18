@@ -22,7 +22,8 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
 const toastAdd = vi.hoisted(() => vi.fn());
 // An undo toast is recorded with the same calls, with its `onUndo`: its label and the rest of its
 // behaviour are tested with the real toaster (`undo-toast.spec.tsx`, the stories of the toast).
-vi.mock('@trybun/ui/components/toast', () => ({
+vi.mock('@trybun/ui/components/toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@trybun/ui/components/toast')>()),
   toast: { add: toastAdd },
   undoToast: (options: { title: string; onUndo: () => void }) => {
     toastAdd({ ...options, type: 'success' });
@@ -523,8 +524,9 @@ describe('changes made while one is pending (#775)', () => {
 });
 
 describe('title and description', () => {
-  it('saves the title with Enter and cancels it with Escape', async () => {
+  it('saves the title with Enter and cancels it with Escape, the focus back on Edit title', async () => {
     const user = userEvent.setup();
+    renderAnnouncer();
     answer(ticketResponse());
     fake.on('PATCH /api/v1/tickets/{ticketId}', {
       data: ticketResponse({ title: 'Totals of invoices are wrong', version: 4 }),
@@ -535,6 +537,10 @@ describe('title and description', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(0);
+    // The focus table: an inline editor gives the focus back to its Edit.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit title' })),
+    );
 
     await user.click(screen.getByRole('button', { name: 'Edit title' }));
     const title = screen.getByRole('textbox', { name: 'Title' });
@@ -548,6 +554,30 @@ describe('title and description', () => {
       headers: { 'If-Match': 'W/"3"' },
       body: { title: 'Totals of invoices are wrong' },
     });
+    // Shown in the heading, away from the focus on Edit title: said once (A4).
+    await waitFor(() => expect(announced()).toBe('Title saved'));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit title' }));
+  });
+
+  it('saves the description, says so and gives the focus back to Edit (A4)', async () => {
+    const user = userEvent.setup();
+    renderAnnouncer();
+    answer(ticketResponse());
+    fake.on('PATCH /api/v1/tickets/{ticketId}', {
+      data: ticketResponse({ description: 'The total shows 22%.', version: 4 }),
+    });
+    renderView();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit description' }));
+    const editor = await screen.findByRole('textbox', { name: 'Description' });
+    await user.clear(editor);
+    await user.type(editor, 'The total shows 22%.');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(announced()).toBe('Description saved'));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit description' })),
+    );
   });
 
   it('keeps the typed description and shows the conflict message after a 412 (§17.2)', async () => {
@@ -598,6 +628,10 @@ describe('title and description', () => {
 
     await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Description' })).toBeNull());
     expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(0);
+    // Discarded, the editor gives the focus back to its Edit, not to the page.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit description' })),
+    );
   });
 
   it('asks when Back is pressed with a typed description (Q10)', async () => {

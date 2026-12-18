@@ -31,6 +31,7 @@ import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { setArrival } from '../../app-shell/arrival.js';
 import { splitDomains } from '../domains.js';
 import { useCreateOrganization } from '../mutations.js';
 import { organizationHref } from '../search-params.js';
@@ -59,7 +60,10 @@ export function NewOrganizationDialog() {
     createOrganization
       .mutateAsync({ name, domains: splitDomains(domains) })
       .then((organization) => {
-        router.push(organizationHref(organization.id));
+        // The new organization opens with the focus on its name (A5).
+        const href = organizationHref(organization.id);
+        setArrival(href, { kind: 'heading' });
+        router.push(href);
       })
       .catch((error: unknown) => {
         // The messages of the form hold error codes, translated where they are shown. An error of

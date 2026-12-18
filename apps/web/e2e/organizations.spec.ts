@@ -47,6 +47,8 @@ test.describe('organizations of the Administrator', () => {
 
     await expect(page).toHaveURL(/\/admin\/organizations\/[\da-f-]+$/);
     await expect(organizations.heading).toHaveText(name);
+    // The new organization opens with the focus on its name, under the h1 of the panel (A5).
+    await expect(organizations.heading).toBeFocused();
     await expect(
       organizations.domains.getByText(`e2e-${stamp}.example.org`, { exact: true }),
     ).toBeVisible();
@@ -135,6 +137,13 @@ test.describe('organizations of the Administrator', () => {
     await deletion.getByRole('button', { name: 'Delete organization' }).click();
     await expect(page).toHaveURL('/admin/organizations');
     await expect(organizations.organization(name)).toHaveCount(0);
+    // The list says the deletion in a banner that has the focus, not a toast (A6).
+    const banner = page.locator('[data-arrival-banner]');
+    await expect(banner).toHaveText(`Organization ${name} deleted`);
+    await expect(banner).toBeFocused();
+    // Gone with the next navigation, and not shown again on reload.
+    await page.reload();
+    await expect(banner).toHaveCount(0);
   });
 
   test('shows the organizations with access in the project settings', async ({ page }) => {

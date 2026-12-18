@@ -73,7 +73,13 @@ describe('ProjectDangerZone', () => {
     expect(confirm).toHaveProperty('textContent', 'Delete project');
     expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe('Deleting…');
     answer.resolve({ data: undefined, response: new Response(null, { status: 204 }) });
-    await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/projects'));
+    // The list says the deletion in a banner that takes the focus, not a toast (A6).
+    expect(JSON.parse(sessionStorage.getItem('trybun.arrival')!)).toEqual({
+      kind: 'banner',
+      message: 'Project Customer portal deleted',
+      pathname: '/projects',
+    });
     // Until the next page is shown, the deleted project cannot be deleted again.
     expect(confirm.getAttribute('aria-disabled')).toBe('true');
     await events.click(confirm);

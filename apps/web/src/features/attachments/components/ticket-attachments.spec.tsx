@@ -324,9 +324,12 @@ describe('TicketAttachments', () => {
       ).toBeNull(),
     );
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    // The Delete button is gone with the file: the focus stays in the list, not at the page top.
+    // The Delete button is gone with the file: the focus stays at its place in the list, on the
+    // next file – still being checked, so without a link (`keepFocusInList`) – not at the page top.
     await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Attachments' })),
+      expect(document.activeElement).toBe(
+        screen.getByText('export.csv').closest('[data-slot="attachment-item"]'),
+      ),
     );
   });
 

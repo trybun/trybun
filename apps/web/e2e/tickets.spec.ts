@@ -436,8 +436,9 @@ test.describe('the full ticket form', () => {
     await expect(page).toHaveURL(/\/tickets\/ERP-\d+$/);
     const ticket = new TicketPage(page);
     await expect(ticket.heading).toHaveText(title);
+    // The new ticket opens with the focus on its title, without a toast (A5).
+    await expect(ticket.heading).toBeFocused();
     await expect(ticket.details).toContainText('Dorota Developer');
-    await expect(ticket.toast('created')).toContainText(/^Ticket ERP-\d+ created/);
   });
 
   test.describe('as a Project manager whose language is Polish', () => {

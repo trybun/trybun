@@ -30,6 +30,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { setArrival } from '../../app-shell/arrival.js';
 import { normalizeKeyInput, suggestKey } from '../key-suggestion.js';
 import { useCreateProject } from '../mutations.js';
 import { projectSettingsHref } from '../search-params.js';
@@ -55,7 +56,10 @@ export function NewProjectDialog() {
     createProject
       .mutateAsync(input)
       .then((project) => {
-        router.push(projectSettingsHref(project.id, 'members'));
+        // The new project opens with the focus on its heading (A5).
+        const href = projectSettingsHref(project.id, 'members');
+        setArrival(href, { kind: 'heading' });
+        router.push(href);
       })
       .catch((error: unknown) => {
         // The messages of the form hold error codes, translated where they are shown.

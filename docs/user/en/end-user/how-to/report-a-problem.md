@@ -12,6 +12,6 @@ views: ['/portal/projects/[projectId]', '/portal/projects/[projectId]/tickets/ne
 6. Optionally, choose who else can see the ticket in **Visibility**: **My organization** or **All customers**. See [Choose who can see your ticket](choose-who-can-see-your-ticket.md).
 7. Select **Submit**.
 
-Your new ticket opens, and a message confirms its identifier, for example `CP-12`. Unless you chose another visibility, only you and the team see it. Follow its progress in **My tickets**: see [Follow your tickets](follow-your-tickets.md).
+Your new ticket opens with its identifier, for example `CP-12`. Unless you chose another visibility, only you and the team see it. Follow its progress in **My tickets**: see [Follow your tickets](follow-your-tickets.md).
 
 If the project is archived, it shows a note instead of **Create ticket**: you can still read your tickets there, but not create new ones.

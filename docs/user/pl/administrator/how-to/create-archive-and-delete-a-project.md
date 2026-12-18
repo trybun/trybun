@@ -36,6 +36,6 @@ Usunąć można tylko aktywny projekt bez zgłoszeń – zarchiwizowany najpierw
 2. Wpisz klucz projektu, aby potwierdzić.
 3. Wybierz **Usuń projekt**.
 
-Usunięcia nie można cofnąć. Usuwa ono członkostwa w projekcie; jego klucz można potem wykorzystać ponownie.
+Otworzy się lista projektów z komunikatem, że projekt usunięto. Usunięcia nie można cofnąć. Usuwa ono członkostwa w projekcie; jego klucz można potem wykorzystać ponownie.
 
 Zobacz też: [ustawienia projektu](../../team/reference/project-settings.md).

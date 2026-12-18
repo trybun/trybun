@@ -214,7 +214,7 @@
       "deleteConfirm": "Delete project",
       "deleting": "Deleting…",
       "cancel": "Cancel",
-      "deleted": "Project deleted",
+      "deleted": "Project {name} deleted",
       "archiveTitle": "Archive {name}?",
       "archiveConfirmDescription": "The project becomes read-only for everyone, the Administrator included. Its pending invitations are revoked and do not come back when it is unarchived.",
       "archiveConfirm": "Archive project"
@@ -362,7 +362,7 @@
       "deleteConfirm": "Delete organization",
       "deleting": "Deleting…",
       "cancel": "Cancel",
-      "deleted": "Organization deleted",
+      "deleted": "Organization {name} deleted",
       "archiveTitle": "Archive {name}?",
       "archiveConfirmDescription": "The organization becomes read-only. Its pending invitations are revoked and do not come back when it is unarchived.",
       "archiveConfirm": "Archive organization",
@@ -519,7 +519,9 @@
       "searchPeople": "Search by name or GitHub login",
       "loadingPeople": "Loading…",
       "noPeople": "No one found.",
-      "peopleLoadFailed": "The people could not be loaded."
+      "peopleLoadFailed": "The people could not be loaded.",
+      "titleSaved": "Title saved",
+      "descriptionSaved": "Description saved"
     },
     "form": {
       "heading": "New ticket",
@@ -539,8 +541,7 @@
       "assignToMe": "Assign to me",
       "submit": "Create ticket",
       "submitting": "Creating…",
-      "cancel": "Cancel",
-      "created": "Ticket {identifier} created"
+      "cancel": "Cancel"
     },
     "timeline": {
       "title": "Activity",
@@ -853,7 +854,9 @@
     },
     "descriptionHistory": "Description history",
     "redactDescription": "Redact the description",
-    "loadingTimeline": "Loading comments and changes…"
+    "loadingTimeline": "Loading comments and changes…",
+    "saved": "Comment saved",
+    "deleted": "Comment deleted"
   },
   "users": {
     "accounts": {
@@ -1124,8 +1127,7 @@
       "placeholder": "What happened?\nWhat did you expect?\nHow can we reproduce it?",
       "submit": "Submit",
       "submitting": "Sending…",
-      "cancel": "Cancel",
-      "created": "Ticket {identifier} created"
+      "cancel": "Cancel"
     },
     "myTickets": {
       "title": "My tickets",

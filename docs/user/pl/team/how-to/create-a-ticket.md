@@ -15,7 +15,7 @@ views: ['/tickets/new']
    - Jako developer zaznacz **Przypisz do mnie** – developer może przypisywać zgłoszenia tylko do siebie.
 8. Wybierz **Utwórz zgłoszenie**.
 
-Nowe zgłoszenie otworzy się w [widoku zgłoszenia](../reference/ticket-view.md), a komunikat potwierdzi jego identyfikator, na przykład „Utworzono zgłoszenie ERP-12”.
+Nowe zgłoszenie otworzy się w [widoku zgłoszenia](../reference/ticket-view.md).
 
 ## Szablony
 

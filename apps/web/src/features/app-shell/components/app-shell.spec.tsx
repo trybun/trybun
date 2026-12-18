@@ -5,7 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
 
 vi.mock('../../../lib/i18n/change-language.js', () => ({ changeLanguage: vi.fn() }));
-vi.mock('next/navigation.js', () => ({ usePathname: () => '/' }));
+vi.mock('next/navigation.js', () => ({
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
+}));
 // Outside the App Router of Next.js: a plain link, and no image optimization.
 vi.mock('next/link', () => ({ default: (props: ComponentProps<'a'>) => <a {...props} /> }));
 vi.mock('../change-navigation-collapsed.js', () => ({ changeNavigationCollapsed: vi.fn() }));
@@ -49,7 +52,8 @@ describe('AppShell', () => {
 
     expect(html).toMatch(/<a data-slot="skip-link" href="#main"/);
     expect(html).toContain('Skip to main content');
-    expect(html).toMatch(/<main id="main"[^>]*><h1>Page<\/h1><\/main>/);
+    // Before the page, the arrival (in `Suspense`, rendering nothing on the server).
+    expect(html).toMatch(/<main id="main"[^>]*>(<!--\$-->)?(<!--\/\$-->)?<h1>Page<\/h1><\/main>/);
     // No tabindex of its own: a click inside would focus it, and the next Tab start there (#762).
     expect(html).not.toMatch(/<main[^>]*tabindex/i);
   });

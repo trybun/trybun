@@ -1,6 +1,8 @@
 'use client';
 
+import { useRender } from '@base-ui/react/use-render';
 import { cva } from 'class-variance-authority';
+import { useKeepFocusInList } from '@trybun/ui/hooks/use-keep-focus-in-list';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { cn } from '@trybun/ui/lib/utils';
 import {
@@ -111,9 +113,23 @@ interface Announcement {
 
 /**
  * A list of attachments: one column on phones, two from the tablet breakpoint on. Its polite live
- * region announces the state changes of its items ("screenshot.png: Available"), §2.9.
+ * region announces the state changes of its items ("screenshot.png: Available"), §2.9. A file
+ * removed while it holds the focus gives the focus to the same control of the next file, else of
+ * the one before, else to the heading of the list's section – or, for the files of a form, to its
+ * field (`onEmpty`) – (`keepFocusInList`, §18 situation map, the focus table).
  */
-function AttachmentList({ className, children, ...props }: ComponentProps<'ul'>) {
+function AttachmentList({
+  className,
+  children,
+  ref,
+  onEmpty,
+  ...props
+}: ComponentProps<'ul'> & {
+  /** Moves the focus when the last file leaves while it holds it: the field of a form's files. */
+  onEmpty?: () => void;
+}) {
+  const list = useRef<HTMLUListElement>(null);
+  useKeepFocusInList(list, onEmpty);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
 
   // The latest few messages stay, so changes of several items in one update are all read.
@@ -124,15 +140,20 @@ function AttachmentList({ className, children, ...props }: ComponentProps<'ul'>)
     ]);
   }
 
+  const listElement = useRender({
+    defaultTagName: 'ul',
+    ref: ref === undefined ? list : [ref, list],
+    props: {
+      'data-slot': 'attachment-list',
+      className: cn('grid grid-cols-1 gap-2 md:grid-cols-2', className),
+      children,
+      ...props,
+    },
+  });
+
   return (
     <AttachmentListContext value={{ announce }}>
-      <ul
-        data-slot="attachment-list"
-        className={cn('grid grid-cols-1 gap-2 md:grid-cols-2', className)}
-        {...props}
-      >
-        {children}
-      </ul>
+      {listElement}
       <div role="status" aria-live="polite" className="sr-only">
         {announcements.map((announcement) => (
           <p key={announcement.id}>{announcement.text}</p>

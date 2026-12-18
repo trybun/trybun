@@ -15,7 +15,7 @@ function uniqueKey(project: string): string {
 test.describe('projects of the Administrator', () => {
   test.use({ storageState: ADMIN_STORAGE_STATE });
 
-  test('creates a project, adds a member, archives and unarchives it', async ({
+  test('creates a project, adds a member, archives, unarchives and deletes it', async ({
     page,
   }, testInfo) => {
     const projects = new ProjectsPage(page);
@@ -27,6 +27,8 @@ test.describe('projects of the Administrator', () => {
 
     await expect(page).toHaveURL(/\/projects\/[\da-f-]+\/settings\?tab=members$/);
     await expect(projects.heading).toHaveText(name);
+    // The new project opens with the focus on its heading (A5).
+    await expect(projects.heading).toBeFocused();
     await expect(projects.settingsTab('Members')).toHaveAttribute('aria-selected', 'true');
     await projects.addMember('Nina', 'Nina Newcomer');
     await expect(page.getByRole('main').getByText('Nina Newcomer')).toBeVisible();
@@ -57,6 +59,16 @@ test.describe('projects of the Administrator', () => {
     await expect(projects.archivedBanner).toBeHidden();
     // The banner has left: the focus is on the page's heading (§18 situation map, C).
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+
+    // Deleting leaves the page: the list says it in a banner that has the focus, not a toast (A6).
+    await page.getByRole('button', { name: 'Delete project' }).click();
+    const deletion = page.getByRole('alertdialog', { name: `Delete ${name}?` });
+    await deletion.getByRole('textbox', { name: `Type ${key} to confirm` }).fill(key);
+    await deletion.getByRole('button', { name: 'Delete project' }).click();
+    await expect(page).toHaveURL('/projects');
+    const banner = page.locator('[data-arrival-banner]');
+    await expect(banner).toHaveText(`Project ${name} deleted`);
+    await expect(banner).toBeFocused();
   });
 
   test('freezes the key and keeps a project with tickets (§3.1)', async ({ page }) => {
