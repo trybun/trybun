@@ -247,12 +247,23 @@ describe('ProjectSettings', () => {
     expect(html).toContain('Organizations with access');
   });
 
-  it('shows the banner of an archived project', () => {
+  it('shows the banner of an archived project, without Unarchive for who may not', () => {
     const html = renderSettings(
       project({ state: 'archived', allowedActions: ['read', 'read_members'] }),
     );
 
-    expect(html).toContain('This project is archived and read-only.');
+    expect(html).toContain('This project is archived');
+    expect(html).toContain('read-only for everyone, the Administrator included');
+    expect(html).not.toContain('Unarchive project');
+  });
+
+  // Unarchive stands in the banner of the archived record (§18 situation map, question 6).
+  it('offers Unarchive in the banner of an archived project', () => {
+    const html = renderSettings(
+      project({ state: 'archived', allowedActions: ['read', 'read_members', 'unarchive'] }),
+    );
+
+    expect(html).toMatch(/data-slot="archived-banner"[\s\S]*Unarchive project/);
   });
 });
 
@@ -289,7 +300,13 @@ describe('ProjectGeneralForm', () => {
 
 describe('ProjectDangerZone', () => {
   it('offers archiving and deletion of an active project', () => {
-    const html = render(<ProjectDangerZone project={project({ allowedActions: ADMIN_ACTIONS })} />);
+    const html = render(
+      <ProjectDangerZone
+        unarchiveButton={() => null}
+        onArchived={() => undefined}
+        project={project({ allowedActions: ADMIN_ACTIONS })}
+      />,
+    );
 
     expect(html).toContain('Archive project');
     expect(html).toContain('Delete project');
@@ -300,7 +317,11 @@ describe('ProjectDangerZone', () => {
 
   it('disables the deletion of a project with tickets, with the reason', () => {
     const html = render(
-      <ProjectDangerZone project={project({ hasTickets: true, allowedActions: ADMIN_ACTIONS })} />,
+      <ProjectDangerZone
+        unarchiveButton={() => null}
+        onArchived={() => undefined}
+        project={project({ hasTickets: true, allowedActions: ADMIN_ACTIONS })}
+      />,
     );
 
     expect(html).toContain('Projects with tickets cannot be deleted. Archive the project instead.');
@@ -315,10 +336,13 @@ describe('ProjectDangerZone', () => {
           state: 'archived',
           allowedActions: ['read', 'read_members', 'unarchive'],
         })}
+        unarchiveButton={() => null}
+        onArchived={() => undefined}
       />,
     );
 
-    expect(html).toContain('Unarchive project');
+    // Unarchive is in the banner, not in the Danger zone (§18 situation map, question 6).
+    expect(html).not.toContain('Unarchive project');
     expect(html).toContain('Unarchive the project before you delete it.');
     expect(html).not.toContain('>Archive project<');
   });

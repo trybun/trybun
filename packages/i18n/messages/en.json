@@ -150,7 +150,9 @@
         "general": "General",
         "members": "Members",
         "danger": "Danger zone"
-      }
+      },
+      "archivedTitle": "This project is archived",
+      "archivedDescription": "It is read-only for everyone, the Administrator included, until it is unarchived."
     },
     "archivedBanner": "This project is archived and read-only.",
     "general": {
@@ -193,16 +195,15 @@
       "removed": "{name} removed from the project",
       "addBy": "Add",
       "addByAccount": "A team member",
-      "addByEmail": "By e-mail address"
+      "addByEmail": "By e-mail address",
+      "removeDescription": "Open tickets assigned to them are unassigned. You can add them again."
     },
     "danger": {
       "archive": "Archive project",
       "archiving": "Archiving…",
       "archiveDescription": "The project becomes read-only for everyone, the Administrator included, until it is unarchived.",
-      "archived": "Project archived",
       "unarchive": "Unarchive project",
       "unarchiving": "Unarchiving…",
-      "unarchiveDescription": "The project can be changed again.",
       "unarchived": "Project unarchived",
       "delete": "Delete project",
       "deleteDescription": "Deletes the project and its memberships. This cannot be undone.",
@@ -213,7 +214,10 @@
       "deleteConfirm": "Delete project",
       "deleting": "Deleting…",
       "cancel": "Cancel",
-      "deleted": "Project deleted"
+      "deleted": "Project deleted",
+      "archiveTitle": "Archive {name}?",
+      "archiveConfirmDescription": "The project becomes read-only for everyone, the Administrator included. Its pending invitations are revoked and do not come back when it is unarchived.",
+      "archiveConfirm": "Archive project"
     },
     "organizations": {
       "title": "Organizations with access",
@@ -311,7 +315,11 @@
       "removed": "{name} removed",
       "loadMore": "Show more projects",
       "loading": "Loading projects…",
-      "limitReached": "This organization has the maximum number of projects ({max}). Remove one to add another."
+      "limitReached": "This organization has the maximum number of projects ({max}). Remove one to add another.",
+      "removeTitle": "Remove the organization's access to {name}?",
+      "removeDescription": "The organization's members lose access to the project's tickets. The project stays; you can add it again.",
+      "removeConfirm": "Remove access",
+      "cancel": "Cancel"
     },
     "members": {
       "title": "Members",
@@ -333,17 +341,19 @@
       "moveDescription": "This person already belongs to another organization. Moving them changes which tickets they can see.",
       "moveConfirm": "Move member",
       "moving": "Moving…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "removeTitle": "Remove {name} from the organization?",
+      "removeDescription": "{name} loses access to the organization's tickets and stops watching them. The account stays; you can add them again.",
+      "removeDescriptionNoEmail": "This person has no e-mail address, so they cannot be added again. They lose access to the organization's tickets.",
+      "removeConfirm": "Remove member"
     },
     "danger": {
       "title": "Danger zone",
       "archive": "Archive organization",
       "archiving": "Archiving…",
       "archiveDescription": "The organization becomes read-only until it is unarchived. Its e-mail domains stay reserved.",
-      "archived": "Organization archived",
       "unarchive": "Unarchive organization",
       "unarchiving": "Unarchiving…",
-      "unarchiveDescription": "The organization can be changed again.",
       "unarchived": "Organization unarchived",
       "delete": "Delete organization",
       "deleteDescription": "Deletes the organization with its e-mail domains, project access and memberships. The accounts of the members stay. This cannot be undone.",
@@ -352,7 +362,11 @@
       "deleteConfirm": "Delete organization",
       "deleting": "Deleting…",
       "cancel": "Cancel",
-      "deleted": "Organization deleted"
+      "deleted": "Organization deleted",
+      "archiveTitle": "Archive {name}?",
+      "archiveConfirmDescription": "The organization becomes read-only. Its pending invitations are revoked and do not come back when it is unarchived.",
+      "archiveConfirm": "Archive organization",
+      "deleteConfirmLabel": "Type {name} to confirm"
     }
   },
   "tickets": {

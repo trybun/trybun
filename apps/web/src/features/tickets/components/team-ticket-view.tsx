@@ -2,12 +2,12 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { Ticket, TicketResponse } from '@trybun/contracts/tickets';
-import { Alert, AlertDescription } from '@trybun/ui/components/alert';
+import { ArchivedBanner } from '@trybun/ui/components/archived-banner';
 import { Button } from '@trybun/ui/components/button';
 import { Text } from '@trybun/ui/components/text';
 import { Timestamp } from '@trybun/ui/components/timestamp';
 import { toast } from '@trybun/ui/components/toast';
-import { ArchiveIcon, CopyIcon } from 'lucide-react';
+import { CopyIcon } from 'lucide-react';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -79,12 +79,7 @@ export function TeamTicketView({
         <TicketFieldPanel ticket={data} />
       </div>
       <div className={TEAM_TICKET_VIEW_LAYOUT.content}>
-        {project.data?.state === 'archived' && (
-          <Alert variant="warning">
-            <ArchiveIcon aria-hidden />
-            <AlertDescription>{t('view.archivedBanner')}</AlertDescription>
-          </Alert>
-        )}
+        {project.data?.state === 'archived' && <ArchivedBanner title={t('view.archivedBanner')} />}
         <TicketDescription
           ticket={data}
           imageIds={imageIds}

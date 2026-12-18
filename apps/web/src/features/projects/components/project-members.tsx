@@ -195,7 +195,14 @@ export function ProjectMembers({ project }: { project: Project }) {
               ? t('members.removeTitle', { name: nameOf(pending.member) })
               : t('members.demoteTitle', { name: nameOf(pending.member) })
           }
-          description={isLastManager(pending.member) ? t('members.lastManagerWarning') : undefined}
+          description={
+            pending.kind === 'demote'
+              ? t('members.lastManagerWarning')
+              : // What the removal loses: their open tickets are unassigned (B2, §7.4).
+                isLastManager(pending.member)
+                ? `${t('members.removeDescription')} ${t('members.lastManagerWarning')}`
+                : t('members.removeDescription')
+          }
           confirmLabel={
             pending.kind === 'remove' ? t('members.removeConfirm') : t('members.demoteConfirm')
           }

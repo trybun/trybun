@@ -1,10 +1,10 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
-import { Alert, AlertDescription } from '@trybun/ui/components/alert';
+import { ArchivedBanner } from '@trybun/ui/components/archived-banner';
 import { buttonVariants } from '@trybun/ui/components/button';
 import { Heading } from '@trybun/ui/components/heading';
 import { Section } from '@trybun/ui/components/section';
 import { cn } from '@trybun/ui/lib/utils';
-import { ArchiveIcon, PlusIcon } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
@@ -71,12 +71,7 @@ export default async function PortalProjectPage({
       <Heading level={1} className="break-words">
         {project.name}
       </Heading>
-      {project.state === 'archived' && (
-        <Alert variant="warning">
-          <ArchiveIcon aria-hidden />
-          <AlertDescription>{t('archivedBanner')}</AlertDescription>
-        </Alert>
-      )}
+      {project.state === 'archived' && <ArchivedBanner title={t('archivedBanner')} />}
       {project.allowedActions.includes('create_ticket') && (
         <Link
           href={newTicketHref(project.id)}

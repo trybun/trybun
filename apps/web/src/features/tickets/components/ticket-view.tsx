@@ -8,10 +8,9 @@ import {
   ticketIdentifier,
   ticketPublicStatusSchema,
 } from '@trybun/contracts/tickets';
-import { Alert, AlertDescription } from '@trybun/ui/components/alert';
+import { ArchivedBanner } from '@trybun/ui/components/archived-banner';
 import { Section } from '@trybun/ui/components/section';
 import { Text } from '@trybun/ui/components/text';
-import { ArchiveIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -111,12 +110,7 @@ export function TicketView({
       {data.allowedActions.includes('confirm_resolution') && (
         <ResolutionConfirmationPanel ticketId={data.id} />
       )}
-      {project.data?.state === 'archived' && (
-        <Alert variant="warning">
-          <ArchiveIcon aria-hidden />
-          <AlertDescription>{t('archivedBanner')}</AlertDescription>
-        </Alert>
-      )}
+      {project.data?.state === 'archived' && <ArchivedBanner title={t('archivedBanner')} />}
       <TicketDescription
         ticket={data}
         imageIds={imageIds}

@@ -15,8 +15,9 @@ export class ProjectsPage {
     this.projects = page.getByRole('main').getByRole('listitem');
     this.newProject = page.getByRole('button', { name: 'New project' });
     this.settingsTabs = page.getByRole('tablist', { name: 'Project settings' });
-    this.archivedBanner = page.getByRole('status').filter({
-      hasText: 'This project is archived and read-only.',
+    // The banner of an archived record is no live region (§18 situation map, question 16).
+    this.archivedBanner = page.locator('[data-slot="archived-banner"]').filter({
+      hasText: 'This project is archived',
     });
   }
 
