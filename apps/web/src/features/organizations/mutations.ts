@@ -72,7 +72,7 @@ export function useUpdateOrganization() {
   });
 }
 
-/** Archives an organization (§7.3); the response carries the version Undo sends. */
+/** Archives an organization (§7.3), after its confirmation (B2 of the situation map). */
 export function useArchiveOrganization() {
   const invalidateOrganizations = useInvalidateOrganizations();
   return useMutation({
@@ -88,7 +88,7 @@ export function useArchiveOrganization() {
   });
 }
 
-/** Unarchives an organization (§7.3), also as the Undo of archiving. */
+/** Unarchives an organization (§7.3), from the banner of the archived organization. */
 export function useUnarchiveOrganization() {
   const invalidateOrganizations = useInvalidateOrganizations();
   return useMutation({

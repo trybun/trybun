@@ -263,7 +263,7 @@ describe('ProjectSettings', () => {
       project({ state: 'archived', allowedActions: ['read', 'read_members', 'unarchive'] }),
     );
 
-    expect(html).toMatch(/data-slot="archived-banner"[\s\S]*Unarchive project/);
+    expect(html).toMatch(/data-archived-banner="[\s\S]*Unarchive project/);
   });
 });
 
@@ -302,8 +302,7 @@ describe('ProjectDangerZone', () => {
   it('offers archiving and deletion of an active project', () => {
     const html = render(
       <ProjectDangerZone
-        unarchiveButton={() => null}
-        onArchived={() => undefined}
+        unarchiveButton={{ current: null }}
         project={project({ allowedActions: ADMIN_ACTIONS })}
       />,
     );
@@ -318,8 +317,7 @@ describe('ProjectDangerZone', () => {
   it('disables the deletion of a project with tickets, with the reason', () => {
     const html = render(
       <ProjectDangerZone
-        unarchiveButton={() => null}
-        onArchived={() => undefined}
+        unarchiveButton={{ current: null }}
         project={project({ hasTickets: true, allowedActions: ADMIN_ACTIONS })}
       />,
     );
@@ -336,8 +334,7 @@ describe('ProjectDangerZone', () => {
           state: 'archived',
           allowedActions: ['read', 'read_members', 'unarchive'],
         })}
-        unarchiveButton={() => null}
-        onArchived={() => undefined}
+        unarchiveButton={{ current: null }}
       />,
     );
 

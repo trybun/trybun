@@ -560,11 +560,7 @@ describe('OrganizationMembers', () => {
 describe('OrganizationDangerZone', () => {
   it('offers archiving and deletion of an active organization', () => {
     const html = render(
-      <OrganizationDangerZone
-        unarchiveButton={() => null}
-        onArchived={() => undefined}
-        organization={organization()}
-      />,
+      <OrganizationDangerZone unarchiveButton={{ current: null }} organization={organization()} />,
     );
 
     expect(html).toContain('Archive organization');
@@ -576,8 +572,7 @@ describe('OrganizationDangerZone', () => {
   it('disables the deletion of an organization with tickets, with the reason', () => {
     const html = render(
       <OrganizationDangerZone
-        unarchiveButton={() => null}
-        onArchived={() => undefined}
+        unarchiveButton={{ current: null }}
         organization={organization({ hasTickets: true })}
       />,
     );
@@ -591,8 +586,7 @@ describe('OrganizationDangerZone', () => {
   it('renders nothing without an action of it', () => {
     const html = render(
       <OrganizationDangerZone
-        unarchiveButton={() => null}
-        onArchived={() => undefined}
+        unarchiveButton={{ current: null }}
         organization={organization({ allowedActions: ['read'] })}
       />,
     );

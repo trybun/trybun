@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { ArchivedBanner } from '@trybun/ui/components/archived-banner';
 import { PageHeader } from '@trybun/ui/components/page-header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
-import { useFocusWhenShown } from '@trybun/ui/hooks/use-focus-when-shown';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
@@ -50,12 +49,7 @@ export function ProjectSettings({
   const unarchive = useUnarchiveProject();
   // Archive confirmed gives the focus to Unarchive in the banner, its counterpart; the banner
   // leaves with Unarchive, and the focus goes to the page's heading (§18 situation map, C).
-  const focusUnarchive = useFocusWhenShown<HTMLButtonElement>();
-  const unarchiveButton = useRef<HTMLButtonElement | null>(null);
-  const setUnarchiveButton = (button: HTMLButtonElement | null) => {
-    unarchiveButton.current = button;
-    focusUnarchive.target(button);
-  };
+  const unarchiveButton = useRef<HTMLButtonElement>(null);
   // The project became invisible, e.g. a Project manager removed themselves from it.
   const isGone = useNotFoundOnServer(error);
   // The settings belong to the team's shape of a project; end users receive their own (Q7).
@@ -90,7 +84,7 @@ export function ProjectSettings({
           action={
             can('unarchive') && (
               <UnarchiveAction
-                ref={setUnarchiveButton}
+                ref={unarchiveButton}
                 label={t('danger.unarchive')}
                 pendingMessage={t('danger.unarchiving')}
                 unarchivedMessage={t('danger.unarchived')}
@@ -128,11 +122,7 @@ export function ProjectSettings({
         )}
         {tabs.includes('danger') && (
           <TabsContent value="danger" className="pt-4">
-            <ProjectDangerZone
-              project={project}
-              unarchiveButton={() => unarchiveButton.current}
-              onArchived={focusUnarchive.request}
-            />
+            <ProjectDangerZone project={project} unarchiveButton={unarchiveButton} />
           </TabsContent>
         )}
       </Tabs>

@@ -23,6 +23,7 @@ export function VisibilityChoice({
   disabled = false,
   name,
   inputRef,
+  isWarningSaid = true,
 }: {
   options: readonly TicketVisibility[];
   value: TicketVisibility;
@@ -30,6 +31,11 @@ export function VisibilityChoice({
   disabled?: boolean;
   name?: string;
   inputRef?: Ref<HTMLInputElement>;
+  /**
+   * Whether the choice of All customers says the warning; a choice that is saved at once says it
+   * with its outcome instead, which would replace it in the live region (`PortalVisibility`).
+   */
+  isWarningSaid?: boolean;
 }) {
   const t = useTranslations('tickets');
   return (
@@ -42,7 +48,7 @@ export function VisibilityChoice({
         disabled={disabled}
         onValueChange={(next) => {
           const visibility = ticketVisibilitySchema.parse(next);
-          if (visibility === 'all_customers') {
+          if (visibility === 'all_customers' && isWarningSaid) {
             announce(t('visibility.warning'));
           }
           onValueChange(visibility);

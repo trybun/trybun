@@ -46,10 +46,8 @@ const PROJECT: Project = {
 };
 
 /** The danger zone as the settings render it, with the place of Unarchive in the banner. */
-function zone(project: Project, onArchived = vi.fn()) {
-  return (
-    <ProjectDangerZone project={project} unarchiveButton={() => null} onArchived={onArchived} />
-  );
+function zone(project: Project) {
+  return <ProjectDangerZone project={project} unarchiveButton={{ current: null }} />;
 }
 
 describe('ProjectDangerZone', () => {
@@ -86,10 +84,9 @@ describe('ProjectDangerZone', () => {
   // with that loss named, has no Undo, and gives the focus to Unarchive in the banner.
   it('archives after a confirmation naming what it loses', async () => {
     const reply = fake.hold('PUT /api/v1/projects/{projectId}/archive');
-    const onArchived = vi.fn();
     const toasts = vi.spyOn(toast, 'add');
     const events = userEvent.setup();
-    renderInApp(zone({ ...PROJECT, allowedActions: ['read', 'archive'] }, onArchived));
+    renderInApp(zone({ ...PROJECT, allowedActions: ['read', 'archive'] }));
     renderAnnouncer();
 
     await events.click(screen.getByRole('button', { name: 'Archive project' }));
@@ -101,7 +98,7 @@ describe('ProjectDangerZone', () => {
 
     await expectPending(confirm, 'Archive project', 'Archiving…');
     reply({ data: { ...PROJECT, state: 'archived' } });
-    await waitFor(() => expect(onArchived).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(toasts).not.toHaveBeenCalled();
     toasts.mockRestore();
   });

@@ -44,14 +44,10 @@ const ORGANIZATION: Organization = {
 };
 
 /** The danger zone as the page renders it, with the place of Unarchive in the banner. */
-function renderZone(organization: Organization, onArchived = vi.fn()) {
+function renderZone(organization: Organization) {
   return renderInApp(
     <>
-      <OrganizationDangerZone
-        organization={organization}
-        unarchiveButton={() => null}
-        onArchived={onArchived}
-      />
+      <OrganizationDangerZone organization={organization} unarchiveButton={{ current: null }} />
       <Announcer />
     </>,
   );
@@ -92,15 +88,11 @@ describe('OrganizationDangerZone', () => {
   });
 
   // B2 of the situation map: archiving revokes the pending invitations for good, so it is confirmed
-  // with that loss named, and gives the focus to Unarchive in the banner (`onArchived`).
+  // with that loss named,, and gives the focus to Unarchive in the banner (its `successFocus`).
   it('archives after a confirmation naming what it loses', async () => {
     const reply = fake.hold('PUT /api/v1/organizations/{organizationId}/archive');
-    const onArchived = vi.fn();
     const events = userEvent.setup();
-    const { container } = renderZone(
-      { ...ORGANIZATION, allowedActions: ['read', 'archive'] },
-      onArchived,
-    );
+    const { container } = renderZone({ ...ORGANIZATION, allowedActions: ['read', 'archive'] });
 
     await events.click(screen.getByRole('button', { name: 'Archive organization' }));
     expect(fake.callsTo('PUT /api/v1/organizations/{organizationId}/archive')).toHaveLength(0);
@@ -112,7 +104,6 @@ describe('OrganizationDangerZone', () => {
     await waitFor(() => expect(confirm.getAttribute('aria-disabled')).toBe('true'));
     expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe('Archiving…');
     reply({ data: { ...ORGANIZATION, state: 'archived' } });
-    await waitFor(() => expect(onArchived).toHaveBeenCalledOnce());
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 });

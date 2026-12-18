@@ -9,7 +9,7 @@ import { Section } from '@trybun/ui/components/section';
 import { toast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type RefObject, useState } from 'react';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useArchiveOrganization, useDeleteOrganization } from '../mutations.js';
 import { ORGANIZATIONS_HREF } from '../search-params.js';
@@ -18,23 +18,21 @@ import { ORGANIZATIONS_HREF } from '../search-params.js';
  * The Danger zone of an organization (§7.3), as the one of projects: the actions with consequences
  * for everyone using it (§18.2, `DangerAction`). Archiving is confirmed, naming what it loses – its
  * pending invitations are revoked for good (B2) – and gives the focus to Unarchive in the banner,
- * where unarchiving is offered (`onArchived`). Deleting removes what is inside it and is confirmed
+ * where unarchiving is offered. Deleting removes what is inside it and is confirmed
  * by typing its name (B4). An organization with tickets cannot be deleted: the button is disabled
  * with the reason, and the API refuses it anyway.
  */
 export function OrganizationDangerZone({
   organization,
   unarchiveButton,
-  onArchived,
 }: {
   organization: Organization;
   /**
-   * Archive is confirmed and done: its counterpart, Unarchive in the banner, takes the focus – at
-   * once when the banner is there as the confirmation closes (`unarchiveButton`), else when it
-   * appears (`onArchived`).
+   * Unarchive in the banner, which takes the focus after Archive is confirmed – its counterpart
+   * (§18 situation map, C). The confirmation closes only after the archived record is read again
+   * (the `onSuccess` of the mutation), so the banner is there by then.
    */
-  unarchiveButton: () => HTMLElement | null;
-  onArchived: () => void;
+  unarchiveButton: RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations('organizations.danger');
   const router = useRouter();
@@ -45,7 +43,9 @@ export function OrganizationDangerZone({
   const can = (action: Organization['allowedActions'][number]) =>
     organization.allowedActions.includes(action);
 
-  if (!can('archive') && !can('delete')) {
+  // An open confirmation stays until it closes, also when its change took the last action away
+  // (an archived organization the person may not delete): its focus goes to Unarchive then.
+  if (!can('archive') && !can('delete') && dialog === null) {
     return null;
   }
 
@@ -83,10 +83,7 @@ export function OrganizationDangerZone({
           pendingMessage={t('archiving')}
           successFocus={unarchiveButton}
           // A refusal stays in the confirmation (§18 situation map, C10).
-          onConfirm={async () => {
-            await archive.mutateAsync(organization);
-            onArchived();
-          }}
+          onConfirm={() => archive.mutateAsync(organization)}
           onClose={() => setDialog(null)}
         />
       )}

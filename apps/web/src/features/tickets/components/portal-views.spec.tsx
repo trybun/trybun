@@ -515,7 +515,10 @@ describe('TicketView', () => {
     await events.click(await screen.findByRole('radio', { name: 'All customers' }));
 
     await waitFor(() =>
-      expect(announced()).toBe('Waiting for the team to share this ticket with all customers.'),
+      // The warning of the choice and the outcome, in one message (§18 situation map, question 16).
+      expect(announced()).toBe(
+        'Make sure the description and attachments contain no confidential data. Waiting for the team to share this ticket with all customers.',
+      ),
     );
     expect(toastAdd).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
   });

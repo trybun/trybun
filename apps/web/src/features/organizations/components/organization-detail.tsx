@@ -3,7 +3,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArchivedBanner } from '@trybun/ui/components/archived-banner';
 import { Heading } from '@trybun/ui/components/heading';
-import { useFocusWhenShown } from '@trybun/ui/hooks/use-focus-when-shown';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -30,12 +29,7 @@ export function OrganizationDetail({ organizationId }: { organizationId: string 
   // The banner and its Unarchive leave once it is done: the focus goes to the page's heading
   // (#775); Archive confirmed gives it to Unarchive, its counterpart (§18 situation map, C).
   const heading = useRef<HTMLHeadingElement>(null);
-  const focusUnarchive = useFocusWhenShown<HTMLButtonElement>();
-  const unarchiveButton = useRef<HTMLButtonElement | null>(null);
-  const setUnarchiveButton = (button: HTMLButtonElement | null) => {
-    unarchiveButton.current = button;
-    focusUnarchive.target(button);
-  };
+  const unarchiveButton = useRef<HTMLButtonElement>(null);
   const { data: organization, error } = useQuery(
     organizationQueryOptions(browserApiClient, organizationId),
   );
@@ -60,7 +54,7 @@ export function OrganizationDetail({ organizationId }: { organizationId: string 
           action={
             organization.allowedActions.includes('unarchive') && (
               <UnarchiveAction
-                ref={setUnarchiveButton}
+                ref={unarchiveButton}
                 label={t('danger.unarchive')}
                 pendingMessage={t('danger.unarchiving')}
                 unarchivedMessage={t('danger.unarchived')}
@@ -76,11 +70,7 @@ export function OrganizationDetail({ organizationId }: { organizationId: string 
       <OrganizationDomains organization={organization} />
       <OrganizationProjects organization={organization} />
       <OrganizationMembers organization={organization} />
-      <OrganizationDangerZone
-        organization={organization}
-        unarchiveButton={() => unarchiveButton.current}
-        onArchived={focusUnarchive.request}
-      />
+      <OrganizationDangerZone organization={organization} unarchiveButton={unarchiveButton} />
     </div>
   );
 }

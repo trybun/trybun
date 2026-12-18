@@ -348,7 +348,7 @@
       "removeConfirm": "Usuń członka"
     },
     "danger": {
-      "title": "Strefa niebezpieczna",
+      "title": "Strefa zagrożenia",
       "archive": "Zarchiwizuj organizację",
       "archiving": "Archiwizowanie…",
       "archiveDescription": "Organizacja stanie się tylko do odczytu, dopóki nie zostanie przywrócona z archiwum. Jej domeny e-mail pozostają zarezerwowane.",

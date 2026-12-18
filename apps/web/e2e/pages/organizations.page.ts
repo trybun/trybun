@@ -17,7 +17,7 @@ export class OrganizationsPage {
     this.stateTabs = page.getByRole('tablist', { name: 'Organization state' });
     this.newOrganization = page.getByRole('button', { name: 'New organization' });
     // The banner of an archived record is no live region (§18 situation map, question 16).
-    this.archivedBanner = page.locator('[data-slot="archived-banner"]').filter({
+    this.archivedBanner = page.locator('[data-archived-banner]').filter({
       hasText: 'This organization is archived',
     });
     this.domainField = page.getByLabel('Domain', { exact: true });

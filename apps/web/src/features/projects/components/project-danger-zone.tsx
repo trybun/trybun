@@ -9,7 +9,7 @@ import { Section } from '@trybun/ui/components/section';
 import { toast } from '@trybun/ui/components/toast';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type RefObject, useState } from 'react';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useArchiveProject, useDeleteProject } from '../mutations.js';
 
@@ -17,7 +17,7 @@ import { useArchiveProject, useDeleteProject } from '../mutations.js';
  * The Danger zone of the project settings (§7.3), for the Administrator: the actions with
  * consequences for everyone using the project (§18.2, `DangerAction`). Archiving is confirmed,
  * naming what it loses – its pending invitations are revoked for good (B2) – and gives the focus
- * to Unarchive in the banner, where unarchiving is offered (`onArchived`). Deleting cannot be
+ * to Unarchive in the banner, where unarchiving is offered. Deleting cannot be
  * undone and is confirmed by typing the key, following GitHub's repository deletion (B4). A
  * project that has had a ticket cannot be deleted (§3.1): the button is disabled with the reason,
  * archiving is the way.
@@ -25,16 +25,14 @@ import { useArchiveProject, useDeleteProject } from '../mutations.js';
 export function ProjectDangerZone({
   project,
   unarchiveButton,
-  onArchived,
 }: {
   project: Project;
   /**
-   * Archive is confirmed and done: its counterpart, Unarchive in the banner, takes the focus – at
-   * once when the banner is there as the confirmation closes (`unarchiveButton`), else when it
-   * appears (`onArchived`).
+   * Unarchive in the banner, which takes the focus after Archive is confirmed – its counterpart
+   * (§18 situation map, C). The confirmation closes only after the archived record is read again
+   * (the `onSuccess` of the mutation), so the banner is there by then.
    */
-  unarchiveButton: () => HTMLElement | null;
-  onArchived: () => void;
+  unarchiveButton: RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations('projects.danger');
   const tTabs = useTranslations('projects.settings.tabs');
@@ -78,10 +76,7 @@ export function ProjectDangerZone({
           pendingMessage={t('archiving')}
           successFocus={unarchiveButton}
           // A refusal stays in the confirmation (§18 situation map, C10).
-          onConfirm={async () => {
-            await archive.mutateAsync(project);
-            onArchived();
-          }}
+          onConfirm={() => archive.mutateAsync(project)}
           onClose={() => setDialog(null)}
         />
       )}
