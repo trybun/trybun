@@ -1,6 +1,6 @@
 ---
 title: Ticket view
-description: The parts of a ticket for the team – title, description, files, fields and activity – and how changes are saved and undone.
+description: The parts of a ticket for the team – title, description, files, fields and activity – and how changes are saved.
 views: ['/tickets/[identifier]']
 ---
 
@@ -34,18 +34,18 @@ The description is shown formatted ([format text](../../end-user/reference/forma
 
 To change many tickets in one step, use the list: see [Change many tickets at once](../how-to/change-many-tickets-at-once.md).
 
-## Saving and Undo
+## Saving
 
-Type, priority and assignee are saved as soon as you choose a value, and the field shows the new value at once. A message offers **Undo** until you close it, another message appears or you make another change. **Undo** changes the field back – this is a change of its own and appears in the activity too. With the keyboard, **F6** moves to the message. There is no **Undo** – and so no message – after setting the type of a ticket whose type was **Not set**, or after a status change that cannot be undone, such as **Done**.
+Status, assignee, type, priority and visibility are saved as soon as you choose a value, and the field shows the new value at once. To change it back, choose the previous value. You can make the next change right away: it is saved after the one before. If saving takes longer than a moment, a spinner shows in the field.
 
 Title and description are saved only when you select **Save**.
 
-If someone else changed the ticket in the meantime, Trybun says so and shows the ticket again; text you typed stays in the field, so you can save it again. An **Undo** that is no longer possible – for example because the previous assignee can no longer be assigned – shows why and is not repeated.
+If a change cannot be saved – for example because someone else changed the ticket in the meantime – the field shows the saved value again with the reason below it, and Trybun shows the ticket again; text you typed in the title or description stays in the field, so you can save it again.
 
 ## Assignment
 
 - **Project manager and Administrator**: choose any person who can be assigned in the project – search by name or GitHub login. **Assign to me** is the first choice when you can be assigned yourself, and **Unassigned** the last.
-- **Developer**: **Assign to me** assigns the ticket to you, also when it is assigned to someone else; **Unassign me** removes you. A Developer cannot assign other people. Taking over a ticket from someone else has no **Undo**.
+- **Developer**: **Assign to me** assigns the ticket to you, also when it is assigned to someone else; **Unassign me** removes you. A Developer cannot assign other people.
 
 ## Statuses
 
@@ -55,7 +55,7 @@ Choose the new status in **Status**:
 - **Duplicate** asks for the **Original ticket** of the same project – enter its identifier, for example `ERP-7` or just `7`, check its title and select **Mark as duplicate**.
 - **Done** in a project that asks requesters to confirm the solution ([project settings](project-settings.md)) moves the ticket to **Waiting for requester** instead, with the message "The requester is asked to confirm that the problem is solved. The ticket closes automatically after 7 days."
 
-A change between statuses that are not closed offers **Undo**. Closing or reopening a ticket, **Rejected**, **Duplicate**, a **Done** that waits for confirmation and leaving **Waiting for confirmation** have no **Undo**.
+To change a status back, choose the previous one; **Rejected** and **Duplicate** ask for more first.
 
 ## Activity
 
