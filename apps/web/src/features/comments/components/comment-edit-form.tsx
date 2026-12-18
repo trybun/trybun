@@ -65,6 +65,11 @@ export function CommentEditForm({
   const leaving = useUnsavedChanges(isDirty);
   const [isDiscarding, setIsDiscarding] = useState(false);
   const submit = form.handleSubmit(async (values) => {
+    // Nothing changed: the editor closes without a request or a message, as the title's does.
+    if (!isDirty) {
+      onClose();
+      return;
+    }
     try {
       await updateComment.mutateAsync({ comment, input: values });
       // Shown in the comment, away from the focus that returns to its menu (A4).
@@ -109,7 +114,11 @@ export function CommentEditForm({
           </Field>
         )}
       />
-      <LazyAttachmentDrafts drafts={attachments.drafts} onRemove={attachments.removeDraft} />
+      <LazyAttachmentDrafts
+        drafts={attachments.drafts}
+        onRemove={attachments.removeDraft}
+        onEmpty={() => form.setFocus('body')}
+      />
       {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
       <div className="flex flex-col-reverse gap-3 md:flex-row md:justify-end">
         <Button

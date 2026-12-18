@@ -1,6 +1,6 @@
 import { SkipLink } from '@trybun/ui/components/skip-link';
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { type NavigationContext, PORTAL_HREF } from '../navigation.js';
 import { type AppHeaderSlots, AppHeader } from './app-header.js';
 import { Arrival } from './arrival.js';
@@ -45,7 +45,10 @@ export function AppShell({
           id="main"
           className="min-w-0 flex-1 px-4 pt-6 pb-above-bottom-nav-6 focus-unmarked md:px-6 md:pb-6"
         >
-          <Arrival />
+          {/* It reads the query: in `Suspense`, so the page stays static (§18 situation map, 29). */}
+          <Suspense fallback={null}>
+            <Arrival />
+          </Suspense>
           {children}
         </main>
       </div>

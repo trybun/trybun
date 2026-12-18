@@ -65,7 +65,11 @@ function DraftsForm({ maxSizeMb = 25 }: { maxSizeMb?: number }) {
         onValueChange={(value) => form.setValue('description', value)}
         {...editorProps}
       />
-      <AttachmentDrafts drafts={drafts} onRemove={removeDraft} />
+      <AttachmentDrafts
+        drafts={drafts}
+        onRemove={removeDraft}
+        onEmpty={() => document.querySelector<HTMLElement>('[aria-label="Description"]')?.focus()}
+      />
       <output aria-label="Attachment IDs">{(attachmentIds ?? []).join(',')}</output>
     </>
   );
@@ -253,6 +257,17 @@ describe('useAttachmentDrafts', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     // No confirmation: the draft is the person's own and nobody has seen it.
     expect(screen.queryByRole('dialog')).toBeNull();
+    // The focus stays in the list, on the file that took the removed one's place.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Delete second.log' }),
+      ),
+    );
+
+    // The last file gives the focus to the field the files belong to, not to a heading far above.
+    await events.click(screen.getByRole('button', { name: 'Delete second.log' }));
+    await waitFor(() => expect(screen.queryAllByRole('listitem')).toHaveLength(0));
+    await waitFor(() => expect(document.activeElement).toBe(textbox));
   });
 
   it('drops a draft the list no longer returns from the form, with a toast', async () => {

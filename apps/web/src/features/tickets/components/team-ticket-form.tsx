@@ -87,7 +87,8 @@ function defaultProjectId(projects: readonly CreatableProject[], requested: stri
  * inserted, so a language switch changes neither (Q4). The assignee control follows the actions of
  * the chosen project – never the roles (Q15). **Create ticket** stays disabled while the request
  * is pending and while a file is uploading, so a double press creates one ticket; the new ticket
- * then opens with the focus on its title, without a message (A5). Leaving with a typed title or description asks first (Q10).
+ * then opens with the focus on its title, without a message (A5). Leaving with a typed title or
+ * description asks first (Q10).
  */
 export function TeamTicketForm({
   projects,
@@ -295,7 +296,11 @@ export function TeamTicketForm({
             </Field>
           )}
         />
-        <LazyAttachmentDrafts drafts={attachments.drafts} onRemove={attachments.removeDraft} />
+        <LazyAttachmentDrafts
+          drafts={attachments.drafts}
+          onRemove={attachments.removeDraft}
+          onEmpty={() => form.setFocus('description')}
+        />
         <Controller
           control={form.control}
           name="priority"

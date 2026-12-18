@@ -217,7 +217,11 @@ function DescriptionForm({
         )}
       />
       {canAttach && (
-        <LazyAttachmentDrafts drafts={attachments.drafts} onRemove={attachments.removeDraft} />
+        <LazyAttachmentDrafts
+          drafts={attachments.drafts}
+          onRemove={attachments.removeDraft}
+          onEmpty={() => form.setFocus('description')}
+        />
       )}
       {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
       <div className="flex flex-col-reverse gap-3 md:flex-row md:justify-end">

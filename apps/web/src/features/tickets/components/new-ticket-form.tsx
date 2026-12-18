@@ -130,7 +130,11 @@ export function NewTicketForm({
             </Field>
           )}
         />
-        <LazyAttachmentDrafts drafts={attachments.drafts} onRemove={attachments.removeDraft} />
+        <LazyAttachmentDrafts
+          drafts={attachments.drafts}
+          onRemove={attachments.removeDraft}
+          onEmpty={() => form.setFocus('description')}
+        />
         {visibilityOptions.length > 1 && (
           <Controller
             control={form.control}

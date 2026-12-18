@@ -1,10 +1,11 @@
 'use client';
 
 import { Alert, AlertTitle } from '@trybun/ui/components/alert';
+import { isFocusLost } from '@trybun/ui/lib/keep-focus-in-list';
 import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { CircleCheckIcon } from 'lucide-react';
-import { usePathname } from 'next/navigation.js';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation.js';
+import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
 import { type Arrival as ArrivalOfPage, takeArrival } from '../arrival.js';
 
 /** How long the arrival waits for the page's heading, past its loading skeleton. */
@@ -12,17 +13,21 @@ const HEADING_WAIT_MS = 10_000;
 
 const SKELETON = '[data-slot="skeleton-group"]';
 
-// The banner shown, until the next navigation: a store outside React, so the record read once in
-// an effect is shown by a render, and the server and the hydration render none.
-let banner: ArrivalOfPage | null = null;
+/** An arrival read from the storage, with the address it arrived at (the query included). */
+type Taken = ArrivalOfPage & { location: string };
+
+// The arrival read once, kept outside React until it is done: the banner until the address
+// changes, the heading until it has the focus. A second run of the effect – React's Strict Mode –
+// finds it here, as the storage has given it away; the server and the hydration render none.
+let taken: Taken | null = null;
 const listeners = new Set<() => void>();
 // The banner goes with the shell that showed it; the remount of React's Strict Mode, at once,
 // keeps it.
 let pendingClear: number | undefined;
 
-function showBanner(next: ArrivalOfPage | null) {
-  if (banner !== next) {
-    banner = next;
+function keep(next: Taken | null) {
+  if (taken !== next) {
+    taken = next;
     for (const listener of listeners) {
       listener();
     }
@@ -52,26 +57,37 @@ function pageHeading(main: HTMLElement): HTMLElement | null {
 }
 
 /**
- * Moves the focus to the heading of the page once it is on the page, past a loading skeleton, and
- * gives up after a while or when the person navigates on. Returns the clean-up.
+ * Moves the focus to the heading of the page once it is on the page, past a loading skeleton, then
+ * calls `done`. A heading that comes later takes the focus only where the person has not moved it
+ * meanwhile – it is still lost, or where it was on arrival – and the wait ends after a while or
+ * when the person navigates on. Returns the clean-up.
  */
-function focusHeadingOnArrival(main: HTMLElement): () => void {
+function focusHeadingOnArrival(main: HTMLElement, done: () => void): () => void {
   const heading = pageHeading(main);
   if (heading !== null) {
     moveFocusTo(heading);
+    done();
     return () => {};
   }
+  const focusedOnArrival = document.activeElement;
   const observer = new MutationObserver(() => {
     const found = pageHeading(main);
-    if (found !== null) {
-      observer.disconnect();
-      window.clearTimeout(timeout);
+    if (found === null) {
+      return;
+    }
+    observer.disconnect();
+    window.clearTimeout(timeout);
+    if (isFocusLost() || document.activeElement === focusedOnArrival) {
       moveFocusTo(found);
     }
+    done();
   });
   observer.observe(main, { childList: true, subtree: true });
   // Read by the observer only after this line: its callback runs in a later microtask.
-  const timeout = window.setTimeout(() => observer.disconnect(), HEADING_WAIT_MS);
+  const timeout = window.setTimeout(() => {
+    observer.disconnect();
+    done();
+  }, HEADING_WAIT_MS);
   return () => {
     observer.disconnect();
     window.clearTimeout(timeout);
@@ -81,46 +97,55 @@ function focusHeadingOnArrival(main: HTMLElement): () => void {
 /**
  * What a page does once when the person arrives at it after an action (`setArrival`, §18 situation
  * map, questions 10 and 29), in `<main>` of the shell, before the page: the focus on the page's
- * heading (A5), or a banner of the outcome that takes the focus (A6) and stays until the next
- * navigation, as GOV.UK's notification banner – without a live region, as the focus says it (ADR
- * 0030). Next's route announcer says the page's title as well.
+ * heading (A5), or a banner of the outcome that takes the focus (A6) and stays until the address
+ * changes, its query included – a new request, as GOV.UK's notification banner and the flash of
+ * Rails and Django. The banner is a region named by its text, so the focus says what it is, and no
+ * live region (ADR 0030). Next's route announcer says the page's title as well. It reads the query,
+ * so the shell renders it in `Suspense`, which keeps the page itself static.
  */
 export function Arrival() {
   const pathname = usePathname();
+  const location = `${pathname}?${useSearchParams().toString()}`;
   const shown = useSyncExternalStore(
     subscribe,
-    () => banner,
+    () => taken,
     () => null,
   );
   const bannerElement = useRef<HTMLDivElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     window.clearTimeout(pendingClear);
     return () => {
-      pendingClear = window.setTimeout(() => showBanner(null), 0);
+      pendingClear = window.setTimeout(() => keep(null), 0);
     };
   }, []);
 
   useEffect(() => {
     const arrival = takeArrival(pathname);
-    if (arrival?.kind === 'banner') {
-      showBanner(arrival);
+    if (arrival !== null) {
+      keep({ ...arrival, location });
+    } else if (taken !== null && taken.location !== location) {
+      // An earlier arrival goes with the change of address.
+      keep(null);
+    }
+    if (taken?.kind !== 'heading') {
       return undefined;
     }
-    // A banner of an earlier page goes with the navigation; a second run of the effect on the same
-    // page keeps it.
-    if (banner !== null && banner.pathname !== pathname) {
-      showBanner(null);
+    const main = document.getElementById('main');
+    if (main === null) {
+      return undefined;
     }
-    if (arrival?.kind === 'heading') {
-      const main = document.getElementById('main');
-      return main === null ? undefined : focusHeadingOnArrival(main);
-    }
-    return undefined;
-  }, [pathname]);
+    const heading = taken;
+    return focusHeadingOnArrival(main, () => {
+      if (taken === heading) {
+        keep(null);
+      }
+    });
+  }, [pathname, location]);
 
   const message =
-    shown !== null && shown.kind === 'banner' && shown.pathname === pathname ? shown.message : null;
+    shown !== null && shown.kind === 'banner' && shown.location === location ? shown.message : null;
 
   // Each banner takes the focus once, when it appears.
   useEffect(() => {
@@ -133,9 +158,16 @@ export function Arrival() {
     return null;
   }
   return (
-    <Alert ref={bannerElement} variant="success" data-arrival-banner="" className="mb-6">
+    <Alert
+      ref={bannerElement}
+      variant="success"
+      role="region"
+      aria-labelledby={titleId}
+      data-arrival-banner=""
+      className="mb-6"
+    >
       <CircleCheckIcon aria-hidden />
-      <AlertTitle>{message}</AlertTitle>
+      <AlertTitle id={titleId}>{message}</AlertTitle>
     </Alert>
   );
 }

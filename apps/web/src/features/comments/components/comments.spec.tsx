@@ -401,6 +401,26 @@ describe('a comment', () => {
     );
   });
 
+  it('closes an unchanged comment on Save without a request or a message', async () => {
+    const user = userEvent.setup();
+    renderAnnouncer();
+    answer([{ type: 'comment', comment: teamComment() }]);
+    renderTimeline(ticketResponse());
+
+    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    await screen.findByRole('textbox', { name: 'Edit the comment' });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Actions of the comment' }),
+      ),
+    );
+    expect(fake.callsTo('PATCH /api/v1/comments/{commentId}')).toHaveLength(0);
+    expect(announced()).not.toBe('Comment saved');
+  });
+
   it('gives the focus back to the menu of a comment when its editor is cancelled', async () => {
     const user = userEvent.setup();
     answer([{ type: 'comment', comment: teamComment() }]);

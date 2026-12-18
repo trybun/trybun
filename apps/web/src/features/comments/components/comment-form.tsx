@@ -221,7 +221,11 @@ function NewCommentForm({
         )}
       />
       {canAttach && (
-        <LazyAttachmentDrafts drafts={attachments.drafts} onRemove={attachments.removeDraft} />
+        <LazyAttachmentDrafts
+          drafts={attachments.drafts}
+          onRemove={attachments.removeDraft}
+          onEmpty={() => form.setFocus('body')}
+        />
       )}
       {rootError !== undefined && <FormError>{errorMessage(rootError.message)}</FormError>}
       <div className="flex justify-end">

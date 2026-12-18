@@ -13,16 +13,19 @@ import type { AttachmentDraft } from '../use-attachment-drafts.js';
 export function AttachmentDrafts({
   drafts,
   onRemove,
+  onEmpty,
 }: {
   drafts: readonly AttachmentDraft[];
   onRemove: (draft: AttachmentDraft) => void;
+  /** Gives the focus to the form's field when its last file is removed (the focus table). */
+  onEmpty: () => void;
 }) {
   const t = useTranslations('attachments');
   if (drafts.length === 0) {
     return null;
   }
   return (
-    <AttachmentList aria-label={t('drafts')}>
+    <AttachmentList aria-label={t('drafts')} onEmpty={onEmpty}>
       {drafts.map((draft) => {
         const href = draft.id === undefined ? '' : attachmentContentPath(draft.id);
         return (
