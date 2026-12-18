@@ -282,7 +282,7 @@ The one pattern for what the application does after an action of the person, by 
 | A3. The result does not show and the page stays: Save of a settings form; Copy; a `done` that waits for the requester's confirmation | an inline message at the control (`SavedMessage`, "Copied", an explanation under Status), said once | at the control | pending `Button` |
 | A4. An inline editor saved (title, description, comment) | the updated content; `announceChange()` ("Description saved") | the editor stays, with a `FormError` | pending Save |
 | A5. A record created and opened | the new page, focus on its `h1`; no toast | a `FormError` in the form or dialog | pending until the page has left |
-| A6. A record deleted, leaving the page | a banner on the arrival page, which takes the focus (GOV.UK notification banner): `Alert` `success`, until the next navigation | in the dialog, which stays open | pending until the page has left |
+| A6. A record deleted, leaving the page | a banner on the arrival page, which takes the focus (GOV.UK notification banner): `Alert` `success`, a region named by its text, until the address changes, its query included | in the dialog, which stays open | pending until the page has left |
 | A7. A notice replaces the control (the resolution answer, setup) | the notice, which takes the focus | at the control | pending `Button` |
 | A8. A failure with no place on the page: an Undo; Sign out and the language of the account menu | – | an error toast that is **not timed** | – |
 | A9. An Undo performed | the restored state; `announceChange()` with "… restored" ("Domain acme.com restored") | as A8 | Undo closes its toast at once (ADR 0025) |
@@ -330,7 +330,7 @@ The focus goes where the person continues, never to `<body>`.
 | A dialog cancelled (Cancel, Escape) | the control that opened it, always |
 | A dialog that adds, done (Add member, Invite) | the control that opened it |
 | A confirmation done, opener still on the page | the opener |
-| A confirmation done, its row removed | the next row, else the previous one, else the list's heading (`keepFocusInList`, #779) |
+| A confirmation done, its row removed | the next row, else the previous one, else the list's heading (`keepFocusInList`, #779); the files of a form: its field (`onEmpty`) |
 | A confirmation whose outcome lives in another control | that control (`successFocus` of `ConfirmDialog`, replacing the local `focusAfter` of the sharing dialogs) |
 | A row removed without a dialog (a B1 removal) | `keepFocusInList`, as above |
 | An inline add form, done (a domain; an organization member by e-mail) | stays in the form's field, ready for the next one (open question 3 of the change specification) |

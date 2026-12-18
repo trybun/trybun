@@ -12,6 +12,6 @@ views: ['/portal/projects/[projectId]', '/portal/projects/[projectId]/tickets/ne
 6. Opcjonalnie wybierz w polu **Widoczność**, kto jeszcze widzi zgłoszenie: **Moja organizacja** albo **Wszyscy klienci**. Zobacz [Wybierz, kto widzi Twoje zgłoszenie](choose-who-can-see-your-ticket.md).
 7. Wybierz **Wyślij**.
 
-Otworzy się Twoje nowe zgłoszenie, na jego tytule, z identyfikatorem, na przykład `CP-12`. Jeśli nie wybierzesz innej widoczności, widzisz je tylko Ty i zespół. Śledź jego postęp w **Moich zgłoszeniach**: zobacz [Śledź swoje zgłoszenia](follow-your-tickets.md).
+Otworzy się Twoje nowe zgłoszenie z identyfikatorem, na przykład `CP-12`. Jeśli nie wybierzesz innej widoczności, widzisz je tylko Ty i zespół. Śledź jego postęp w **Moich zgłoszeniach**: zobacz [Śledź swoje zgłoszenia](follow-your-tickets.md).
 
 Jeśli projekt jest zarchiwizowany, zamiast **Utwórz zgłoszenie** pokazuje informację o tym: nadal możesz w nim czytać swoje zgłoszenia, ale nie możesz tworzyć nowych.

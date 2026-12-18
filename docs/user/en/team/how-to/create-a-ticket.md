@@ -15,7 +15,7 @@ views: ['/tickets/new']
    - As a Developer, tick **Assign to me** – a Developer can assign tickets only to themselves.
 8. Select **Create ticket**.
 
-The new ticket opens in the [ticket view](../reference/ticket-view.md), at its title.
+The new ticket opens in the [ticket view](../reference/ticket-view.md).
 
 ## Templates
 
