@@ -51,10 +51,11 @@ export function UnarchiveAction({
   };
   return (
     <div className="flex flex-col gap-1">
-      {/* Opaque, so its label keeps its contrast on the warning colour in both themes. */}
+      {/* The neutral action of the system, bordered, as Primer and Polaris put one in a banner: a
+          secondary fill would vanish on the tint of the banner (1.00:1). */}
       <Button
         ref={ref}
-        variant="secondary"
+        variant="outline"
         className="w-full md:w-fit"
         aria-describedby={error.describedBy}
         pending={isPending}

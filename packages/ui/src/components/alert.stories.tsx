@@ -58,8 +58,8 @@ export const WithIcon: Story = {
   },
 };
 
-// An action on a coloured alert, e.g. Unarchive on a warning: an opaque secondary button keeps its
-// contrast in both themes (an outline one is transparent and takes the alert's colour).
+// An action on a status alert, e.g. Unarchive on a warning: the bordered neutral action of the
+// system, as on the page (Primer, Polaris); a secondary fill would vanish on the tint (1.00:1).
 export const WithAction: Story = {
   args: { variant: 'warning' },
   render: (args) => (
@@ -68,15 +68,19 @@ export const WithAction: Story = {
       <AlertTitle>This organization is archived</AlertTitle>
       <AlertDescription className="flex flex-col gap-3">
         It is read-only until it is unarchived.
-        <Button variant="secondary" className="w-fit">
+        <Button variant="outline" className="w-fit">
           Unarchive
         </Button>
       </AlertDescription>
     </Alert>
   ),
-  play: async ({ canvas }) => {
-    const style = getComputedStyle(canvas.getByRole('button', { name: 'Unarchive' }));
-    await expect(style.color).not.toBe(style.backgroundColor);
+  play: async ({ canvas, canvasElement }) => {
+    // Bordered, so its shape shows on the tint; the axe check of the story holds its label.
+    const button = getComputedStyle(canvas.getByRole('button', { name: 'Unarchive' }));
+    const alert = getComputedStyle(canvasElement.querySelector('[data-slot="alert"]')!);
+    await expect(button.borderTopStyle).toBe('solid');
+    await expect(button.borderTopWidth).not.toBe('0px');
+    await expect(button.borderTopColor).not.toBe(alert.backgroundColor);
   },
 };
 

@@ -3,6 +3,7 @@ import { expect } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
 import { ArchivedBanner } from './archived-banner.js';
 import { Button } from './button.js';
+import { ControlError } from './control-error.js';
 
 const meta = {
   title: 'Components/ArchivedBanner',
@@ -34,12 +35,12 @@ export const Default: Story = {
   },
 };
 
-// Unarchive stands in the banner for the person who may unarchive (question 6); the opaque
-// secondary button keeps its contrast on the warning colour in both themes.
+// Unarchive stands in the banner for the person who may unarchive (question 6), as the bordered
+// neutral action of the system: a secondary fill would vanish on the tint of the banner.
 export const WithUnarchive: Story = {
   args: {
     action: (
-      <Button variant="secondary" className="w-full md:w-fit">
+      <Button variant="outline" className="w-full md:w-fit">
         Unarchive project
       </Button>
     ),
@@ -52,3 +53,29 @@ export const WithUnarchive: Story = {
 export const TitleOnly: Story = { args: { description: undefined } };
 
 export const Phone: Story = { args: WithUnarchive.args, globals: viewport('phone') };
+
+// A failed Unarchive says its error under the button, in the banner (QA of #786): the axe check of
+// the stories holds its contrast on the tint in both themes, as it fell to 1.28:1 on a solid fill.
+export const WithUnarchiveError: Story = {
+  args: {
+    action: (
+      <div className="flex flex-col gap-1">
+        <Button variant="outline" className="w-full md:w-fit" aria-describedby="unarchive-error">
+          Unarchive project
+        </Button>
+        <ControlError
+          id="unarchive-error"
+          message="Could not connect to Trybun. Check your connection and try again."
+          failure={1}
+        />
+      </div>
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Unarchive project' })).toHaveAttribute(
+      'aria-describedby',
+      'unarchive-error',
+    );
+    await expect(canvas.getByText(/Could not connect to Trybun/)).toBeVisible();
+  },
+};

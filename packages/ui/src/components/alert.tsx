@@ -6,8 +6,9 @@ import type * as React from 'react';
 // is never the only one (§13.4). A status alert is a message in the page, so it has the subtle fill
 // of its status with its border and an icon in its status colour, and the text stays the text of the
 // page – as Primer, Polaris, Atlassian's section message and Fluent's message bar do; a solid fill is
-// for a message about the whole site. On the tint, a button and the error of a control under it keep
-// their own colours and contrast (`ControlError` 5.77:1 on the warning tint, 4.93:1 dark).
+// for a message about the whole site. On the tint the error of a control keeps its colour and
+// contrast (`ControlError` 5.77:1 on the warning tint, 4.93:1 dark); an action in it is the bordered
+// `outline` button, as on the page – a `secondary` fill would vanish on the tint (1.00:1).
 const alertVariants = cva(
   'relative grid w-full items-start gap-x-2.5 gap-y-0.5 rounded-container border px-3 py-2.5 text-sm has-[>svg]:grid-cols-[auto_1fr] [&>svg]:col-start-1 [&>svg]:row-span-2 [&>svg]:mt-0.5 [&>svg]:size-icon [&>svg]:shrink-0',
   {
