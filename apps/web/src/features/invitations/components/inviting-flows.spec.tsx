@@ -155,6 +155,11 @@ describe('InviteDialog', () => {
 
     await waitFor(() => expect(announced()).toBe('Access granted to Anna'));
     expect(toasts).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+    // A dialog that adds gives the focus back to its opener (§18 situation map, the focus table).
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Invite' })),
+    );
   });
 
   it('shows a refusal of the API under the form', async () => {
@@ -391,6 +396,11 @@ describe('AddMemberDialog', () => {
     });
     await waitFor(() => expect(announced()).toBe('Dev Eloper added to the project'));
     expect(toasts).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+    // A dialog that adds gives the focus back to its opener (§18 situation map, the focus table).
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add member' })),
+    );
   });
 
   it('says so when no team account is left to add, and searches by text', async () => {

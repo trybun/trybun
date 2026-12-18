@@ -63,8 +63,10 @@ test.describe('the portal of an end user with one project', () => {
     await portal.submit.click();
 
     await expect(page).toHaveURL(/\/portal\/tickets\/CP-\d+$/);
-    await expect(page.getByText(/^Ticket CP-\d+ created$/)).toBeVisible();
+    // The new ticket opens with the focus on its title, without a toast (A5).
     await expect(portal.heading).toHaveText(title);
+    await expect(portal.heading).toBeFocused();
+    await expect(page.getByText(/^Ticket CP-\d+ created$/)).toHaveCount(0);
     await expect(page.getByText('We have received your ticket')).toBeVisible();
   });
 

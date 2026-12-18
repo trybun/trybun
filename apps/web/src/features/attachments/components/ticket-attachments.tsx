@@ -34,8 +34,6 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
   const attachments = useInfiniteQuery(options);
   const deleteAttachment = useDeleteAttachment({ draft: false });
   const [pending, setPending] = useState<Attachment | null>(null);
-  // The Delete button of a deleted file is gone when the dialog closes: the list keeps the focus.
-  const heading = useRef<HTMLHeadingElement>(null);
   const itemCount = attachments.data?.pages.reduce((count, page) => count + page.items.length, 0);
   const isShown = useSectionShown(attachments, itemCount ?? 0);
 
@@ -51,13 +49,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
 
   return (
     <section aria-labelledby="ticket-attachments" className="flex flex-col gap-2">
-      <Heading
-        level={2}
-        id="ticket-attachments"
-        ref={heading}
-        tabIndex={-1}
-        className="focus-unmarked"
-      >
+      <Heading level={2} id="ticket-attachments">
         {t('heading')}
       </Heading>
       <InfiniteListState
@@ -72,6 +64,8 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
         list={list}
       >
         {(items) => (
+          // The Delete button of a deleted file is gone when the dialog closes: the list keeps the
+          // focus at its place (`keepFocusInList`).
           <AttachmentList ref={list}>
             {items.map((attachment) => {
               const href = attachmentContentPath(attachment.id);
@@ -102,7 +96,6 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
           cancelLabel={t('cancel')}
           isDestructive
           pendingMessage={t('deleting')}
-          finalFocus={heading}
           onConfirm={() => confirmDelete(pending)}
           onClose={() => setPending(null)}
         />

@@ -9,7 +9,6 @@ import {
 import { Button, buttonVariants } from '@trybun/ui/components/button';
 import { Field, FieldError, FieldGroup, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
-import { toast } from '@trybun/ui/components/toast';
 import { cn } from '@trybun/ui/lib/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation.js';
@@ -18,6 +17,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { setArrival } from '../../app-shell/arrival.js';
 import { LazyAttachmentDrafts } from '../../attachments/components/lazy-attachment-drafts.js';
 import { useAttachmentDrafts } from '../../attachments/use-attachment-drafts.js';
 import { portalProjectHref, portalTicketHref } from '../../portal/hrefs.js';
@@ -32,8 +32,8 @@ import { VisibilityChoice } from './visibility-choice.js';
  * allows for the project (S1-11 Q7) – **Only me** by default (§5.1), no control with only that
  * option, so the typical ticket needs no extra step (Rule 2). **Submit** stays disabled
  * while the request is pending, so a double press creates one ticket (Q20), and while a file is
- * still uploading; files still being checked are attached. After it the new ticket opens with a
- * toast.
+ * still uploading; files still being checked are attached. After it the new ticket opens with the
+ * focus on its title, without a message (A5).
  */
 export function NewTicketForm({
   projectId,
@@ -64,8 +64,10 @@ export function NewTicketForm({
     createTicket
       .mutateAsync(input)
       .then((ticket) => {
-        toast.add({ title: t('created', { identifier: ticket.identifier }), type: 'success' });
-        router.push(portalTicketHref(ticket.identifier));
+        // The new ticket opens with the focus on its title: no message (A5).
+        const href = portalTicketHref(ticket.identifier);
+        setArrival(href, { kind: 'heading' });
+        router.push(href);
       })
       .catch((error: unknown) => {
         // The messages of the form hold error codes, translated where they are shown.

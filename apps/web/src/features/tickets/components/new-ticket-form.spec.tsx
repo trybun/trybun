@@ -77,7 +77,7 @@ describe('NewTicketForm', () => {
     },
   );
 
-  it('creates the ticket and opens it with a toast', async () => {
+  it('creates the ticket and opens it with the focus on its title, without a toast (A5)', async () => {
     const events = userEvent.setup();
     fake.on('POST /api/v1/tickets', { status: 201, data: { identifier: 'CP-7' } });
     renderInApp(
@@ -97,7 +97,11 @@ describe('NewTicketForm', () => {
         visibility: 'only_me',
       },
     });
-    expect(toastAdd).toHaveBeenCalledWith({ title: 'Ticket CP-7 created', type: 'success' });
+    expect(toastAdd).not.toHaveBeenCalled();
+    expect(JSON.parse(sessionStorage.getItem('trybun.arrival')!)).toEqual({
+      kind: 'heading',
+      pathname: '/portal/tickets/CP-7',
+    });
   });
 
   it('asks for a title without sending anything', async () => {

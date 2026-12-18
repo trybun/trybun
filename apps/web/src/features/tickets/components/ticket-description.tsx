@@ -7,6 +7,8 @@ import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Heading } from '@trybun/ui/components/heading';
 import { Markdown } from '@trybun/ui/components/markdown';
+import { announceChange } from '@trybun/ui/components/toast';
+import { useFocusWhenShown } from '@trybun/ui/hooks/use-focus-when-shown';
 import { PencilIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -52,6 +54,8 @@ export function TicketDescription({
   const t = useTranslations('tickets');
   const tComments = useTranslations('comments');
   const [isEditing, setIsEditing] = useState(false);
+  // The focus returns to **Edit** when the editor closes (§18 situation map, the focus table).
+  const { request: returnFocusToEdit, target: editButton } = useFocusWhenShown<HTMLButtonElement>();
   const [dialog, setDialog] = useState<'history' | 'redact' | null>(null);
   const canReadHistory = ticket.allowedActions.includes('read_description_revisions');
   return (
@@ -74,6 +78,7 @@ export function TicketDescription({
             )}
             {ticket.allowedActions.includes('update') && (
               <Button
+                ref={editButton}
                 type="button"
                 variant="outline"
                 aria-label={t('view.editDescription')}
@@ -105,7 +110,10 @@ export function TicketDescription({
           ticket={ticket}
           imageIds={imageIds}
           attachmentMaxSizeMb={attachmentMaxSizeMb}
-          onClose={() => setIsEditing(false)}
+          onClose={() => {
+            returnFocusToEdit();
+            setIsEditing(false);
+          }}
         />
       ) : ticket.description === '' ? (
         <EmptyText>{t('view.noDescription')}</EmptyText>
@@ -167,6 +175,10 @@ function DescriptionForm({
       }
       if (attachmentIds.length > 0) {
         await addAttachments.mutateAsync({ ticketId: ticket.id, attachmentIds });
+      }
+      if (description !== ticket.description || attachmentIds.length > 0) {
+        // Shown below its heading, away from the focus that returns to Edit (A4).
+        announceChange(t('view.descriptionSaved'));
       }
       onClose();
     } catch (error) {

@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { type NavigationContext, PORTAL_HREF } from '../navigation.js';
 import { type AppHeaderSlots, AppHeader } from './app-header.js';
+import { Arrival } from './arrival.js';
 import { BottomNavigation } from './bottom-navigation.js';
 import { SideNavigation } from './side-navigation.js';
 
@@ -44,6 +45,7 @@ export function AppShell({
           id="main"
           className="min-w-0 flex-1 px-4 pt-6 pb-above-bottom-nav-6 focus-unmarked md:px-6 md:pb-6"
         >
+          <Arrival />
           {children}
         </main>
       </div>

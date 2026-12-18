@@ -6,6 +6,8 @@ import { Button } from '@trybun/ui/components/button';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Heading } from '@trybun/ui/components/heading';
 import { Input } from '@trybun/ui/components/input';
+import { announceChange } from '@trybun/ui/components/toast';
+import { useFocusWhenShown } from '@trybun/ui/hooks/use-focus-when-shown';
 import { PencilIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -28,18 +30,18 @@ type TitleValues = z.infer<typeof titleFormSchema>;
 export function TicketTitle({ ticket }: { ticket: TicketResponse }) {
   const t = useTranslations('tickets');
   const [isEditing, setIsEditing] = useState(false);
-  // The focus returns to **Edit title** when the field closes.
-  const returnsFocus = useRef(false);
+  // The focus returns to **Edit title** when the field closes (§18 situation map, the focus table).
+  const { request: returnFocusToEdit, target: editButton } = useFocusWhenShown<HTMLButtonElement>();
   if (isEditing) {
     return (
       <>
-        <Heading level={1} className="sr-only">
+        <Heading level={1} data-page-heading="" className="sr-only">
           {ticket.title}
         </Heading>
         <TitleForm
           ticket={ticket}
           onClose={() => {
-            returnsFocus.current = true;
+            returnFocusToEdit();
             setIsEditing(false);
           }}
         />
@@ -48,7 +50,7 @@ export function TicketTitle({ ticket }: { ticket: TicketResponse }) {
   }
   return (
     <div className="flex items-start gap-1">
-      <Heading level={1} className="min-w-0 flex-1 break-words">
+      <Heading level={1} data-page-heading="" className="min-w-0 flex-1 break-words">
         {ticket.title}
       </Heading>
       {ticket.allowedActions.includes('update') && (
@@ -57,12 +59,7 @@ export function TicketTitle({ ticket }: { ticket: TicketResponse }) {
           variant="ghost"
           size="icon"
           aria-label={t('view.editTitle')}
-          ref={(button) => {
-            if (button !== null && returnsFocus.current) {
-              returnsFocus.current = false;
-              button.focus();
-            }
-          }}
+          ref={editButton}
           onClick={() => setIsEditing(true)}
         >
           <PencilIcon aria-hidden />
@@ -96,6 +93,8 @@ function TitleForm({ ticket, onClose }: { ticket: TicketResponse; onClose: () =>
     try {
       // The ticket of the latest render: after a refused change, its version is the current one.
       await updateTicket.mutateAsync({ ticket, input: { title } });
+      // Shown in the heading, away from the focus that returns to Edit title (A4).
+      announceChange(t('view.titleSaved'));
       onClose();
     } catch (error) {
       if (error instanceof DroppedTicketChange) {

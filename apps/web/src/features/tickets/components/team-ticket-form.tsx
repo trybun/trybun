@@ -32,7 +32,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@trybun/ui/components/select';
-import { toast } from '@trybun/ui/components/toast';
 import { cn } from '@trybun/ui/lib/utils';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -42,6 +41,7 @@ import { browserApiClient } from '../../../lib/api-client/browser-api-client.js'
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { setArrival } from '../../app-shell/arrival.js';
 import { LazyAttachmentDrafts } from '../../attachments/components/lazy-attachment-drafts.js';
 import { useAttachmentDrafts } from '../../attachments/use-attachment-drafts.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
@@ -87,7 +87,7 @@ function defaultProjectId(projects: readonly CreatableProject[], requested: stri
  * inserted, so a language switch changes neither (Q4). The assignee control follows the actions of
  * the chosen project – never the roles (Q15). **Create ticket** stays disabled while the request
  * is pending and while a file is uploading, so a double press creates one ticket; the new ticket
- * then opens with a toast. Leaving with a typed title or description asks first (Q10).
+ * then opens with the focus on its title, without a message (A5). Leaving with a typed title or description asks first (Q10).
  */
 export function TeamTicketForm({
   projects,
@@ -154,11 +154,10 @@ export function TeamTicketForm({
     createTicket
       .mutateAsync(input)
       .then((ticket) => {
-        toast.add({
-          title: t('form.created', { identifier: ticket.identifier }),
-          type: 'success',
-        });
-        leaving.navigate(ticketHref(ticket.identifier));
+        // The new ticket opens with the focus on its title: no message (A5).
+        const href = ticketHref(ticket.identifier);
+        setArrival(href, { kind: 'heading' });
+        leaving.navigate(href);
       })
       .catch((error: unknown) => {
         // The messages of the form hold error codes, translated where they are shown.

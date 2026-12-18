@@ -43,7 +43,7 @@ export function OrganizationDetail({ organizationId }: { organizationId: string 
     <div className="flex max-w-3xl flex-col gap-8">
       <div className="flex flex-col gap-2">
         <BackLink href={ORGANIZATIONS_HREF}>{t('detail.back')}</BackLink>
-        <Heading ref={heading} level={2} className="break-words">
+        <Heading ref={heading} level={2} data-page-heading="" className="break-words">
           {organization.name}
         </Heading>
       </div>

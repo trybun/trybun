@@ -5,6 +5,7 @@ import { type CommentResponse, commentBodySchema } from '@trybun/contracts/comme
 import { Button } from '@trybun/ui/components/button';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import type { MarkdownProps } from '@trybun/ui/components/markdown';
+import { announceChange } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -66,6 +67,8 @@ export function CommentEditForm({
   const submit = form.handleSubmit(async (values) => {
     try {
       await updateComment.mutateAsync({ comment, input: values });
+      // Shown in the comment, away from the focus that returns to its menu (A4).
+      announceChange(t('saved'));
       onClose();
     } catch (error) {
       // A refused mention points at the text (§17.2): shown under the field.

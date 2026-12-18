@@ -4,9 +4,10 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ActivityEventResponse } from '@trybun/contracts/activity-events';
 import type { CommentResponse } from '@trybun/contracts/comments';
 import type { TicketResponse } from '@trybun/contracts/tickets';
+import { useKeepFocusInList } from '@trybun/ui/hooks/use-keep-focus-in-list';
 import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
@@ -64,7 +65,7 @@ export function TimelineList({
         list={list}
       >
         {(items) => (
-          <ol ref={list} className={TIMELINE_CLASSES}>
+          <TimelineEntries list={list}>
             {opening}
             {items.map((item) =>
               item.type === 'comment' ? (
@@ -79,7 +80,7 @@ export function TimelineList({
                 renderEvent(item.event)
               ),
             )}
-          </ol>
+          </TimelineEntries>
         )}
       </InfiniteListState>
       <CommentForm
@@ -110,4 +111,24 @@ function useTimelineImageIds(ticket: TicketResponse, comments: readonly CommentR
       .map((attachment) => attachment.id),
   );
   return [...new Set([...ticketImages, ...commentImages])];
+}
+
+/**
+ * The read entries of the timeline. A comment deleted while it holds the focus gives the focus to
+ * the same control of the next entry, else of the one before (`keepFocusInList`, §18 situation map,
+ * the focus table); the list is mounted once the entries are read, so it keeps the focus from here.
+ */
+function TimelineEntries({
+  list,
+  children,
+}: {
+  list: RefObject<HTMLOListElement | null>;
+  children: ReactNode;
+}) {
+  useKeepFocusInList(list);
+  return (
+    <ol ref={list} className={TIMELINE_CLASSES}>
+      {children}
+    </ol>
+  );
 }

@@ -214,7 +214,7 @@
       "deleteConfirm": "Usuń projekt",
       "deleting": "Usuwanie…",
       "cancel": "Anuluj",
-      "deleted": "Projekt usunięty",
+      "deleted": "Usunięto projekt {name}",
       "archiveTitle": "Zarchiwizować {name}?",
       "archiveConfirmDescription": "Projekt stanie się tylko do odczytu dla wszystkich, także dla Administratora. Oczekujące zaproszenia do projektu zostaną odwołane i nie wrócą po przywróceniu z archiwum.",
       "archiveConfirm": "Zarchiwizuj projekt"
@@ -362,7 +362,7 @@
       "deleteConfirm": "Usuń organizację",
       "deleting": "Usuwanie…",
       "cancel": "Anuluj",
-      "deleted": "Organizacja usunięta",
+      "deleted": "Usunięto organizację {name}",
       "archiveTitle": "Zarchiwizować {name}?",
       "archiveConfirmDescription": "Organizacja stanie się tylko do odczytu. Oczekujące zaproszenia do organizacji zostaną odwołane i nie wrócą po przywróceniu z archiwum.",
       "archiveConfirm": "Zarchiwizuj organizację",
@@ -519,7 +519,9 @@
       "searchPeople": "Szukaj po nazwie lub loginie GitHub",
       "loadingPeople": "Wczytywanie…",
       "noPeople": "Nikogo nie znaleziono.",
-      "peopleLoadFailed": "Nie udało się wczytać osób."
+      "peopleLoadFailed": "Nie udało się wczytać osób.",
+      "titleSaved": "Zapisano tytuł",
+      "descriptionSaved": "Zapisano opis"
     },
     "form": {
       "heading": "Nowe zgłoszenie",
@@ -539,8 +541,7 @@
       "assignToMe": "Przypisz do mnie",
       "submit": "Utwórz zgłoszenie",
       "submitting": "Tworzenie…",
-      "cancel": "Anuluj",
-      "created": "Utworzono zgłoszenie {identifier}"
+      "cancel": "Anuluj"
     },
     "timeline": {
       "title": "Aktywność",
@@ -853,7 +854,9 @@
     },
     "descriptionHistory": "Historia opisu",
     "redactDescription": "Zredaguj opis",
-    "loadingTimeline": "Wczytywanie komentarzy i zmian…"
+    "loadingTimeline": "Wczytywanie komentarzy i zmian…",
+    "saved": "Zapisano komentarz",
+    "deleted": "Usunięto komentarz"
   },
   "users": {
     "accounts": {
@@ -1124,8 +1127,7 @@
       "placeholder": "Co się stało?\nCzego się spodziewałeś?\nJak możemy to powtórzyć?",
       "submit": "Wyślij",
       "submitting": "Wysyłanie…",
-      "cancel": "Anuluj",
-      "created": "Utworzono zgłoszenie {identifier}"
+      "cancel": "Anuluj"
     },
     "myTickets": {
       "title": "Moje zgłoszenia",
