@@ -38,4 +38,4 @@ Open the organization:
 
 - **Archive organization**, under **Danger zone**, asks first and makes it read-only until you unarchive it: its name, domains, projects and members cannot be changed. Its domains stay reserved. Its pending invitations are revoked and do not come back when you unarchive it.
 - **Unarchive organization**, in the banner of an archived organization, restores it.
-- **Delete organization**, under **Danger zone**, removes it with its domains, project access and memberships, after you type its name to confirm; the members keep their accounts. It cannot be undone. An organization with tickets cannot be deleted – archive it instead.
+- **Delete organization**, under **Danger zone**, removes it with its domains, project access and memberships, after you type its name to confirm; the members keep their accounts. The list of organizations then opens with a message that it was deleted. It cannot be undone. An organization with tickets cannot be deleted – archive it instead.

@@ -36,6 +36,6 @@ Only an active project without tickets can be deleted – unarchive an archived 
 2. Type the key of the project to confirm.
 3. Select **Delete project**.
 
-Deleting cannot be undone. It removes the memberships of the project; its key can be used again afterwards.
+The list of projects opens with a message that the project was deleted. Deleting cannot be undone. It removes the memberships of the project; its key can be used again afterwards.
 
 See also: [project settings](../../team/reference/project-settings.md).
