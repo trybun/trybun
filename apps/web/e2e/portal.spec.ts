@@ -388,8 +388,11 @@ test.describe('sharing a ticket with all customers', () => {
     const visibility = page.getByRole('radiogroup');
     await expect(visibility.getByRole('radio', { name: 'Only me' })).toBeChecked();
     await visibility.getByRole('radio', { name: 'All customers' }).click();
+    // Shown under the choice, and said once through the announcer (§18 situation map, question 16).
     await expect(
-      page.getByText('Make sure the description and attachments contain no confidential data.'),
+      page
+        .getByRole('main')
+        .getByText('Make sure the description and attachments contain no confidential data.'),
     ).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
     expect(await shell.horizontalOverflow()).toBe(0);
