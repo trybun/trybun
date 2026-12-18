@@ -12,11 +12,24 @@ type PendingProps =
 /**
  * The spinner of a pending part – a `Button`, a `DropdownMenuItem` – in the place of its icon,
  * hidden from assistive technologies, turning only without reduced motion; `slot` names it, so the
- * part hides its own icon beside it.
+ * part hides its own icon beside it. `delayed` shows it only after about 1 s, for a choice that
+ * saves on selection, which shows its new value at once (§18 situation map, A1): a CSS delay, so no
+ * timer runs, and the spin is on the icon inside, as one element takes one animation.
  */
-function PendingSpinner({ slot }: { slot: string }) {
-  return (
-    <LoaderCircleIcon data-slot={slot} aria-hidden="true" className="motion-safe:animate-spin" />
+function PendingSpinner({ slot, delayed = false }: { slot: string; delayed?: boolean }) {
+  const spinner = (
+    <LoaderCircleIcon
+      data-slot={delayed ? undefined : slot}
+      aria-hidden="true"
+      className="motion-safe:animate-spin"
+    />
+  );
+  return delayed ? (
+    <span data-slot={slot} aria-hidden="true" className="inline-flex animate-pending-reveal">
+      {spinner}
+    </span>
+  ) : (
+    spinner
   );
 }
 
