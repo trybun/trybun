@@ -36,7 +36,7 @@ To change many tickets in one step, use the list: see [Change many tickets at on
 
 ## Saving
 
-Status, assignee, type, priority and visibility are saved as soon as you choose a value, and the field shows the new value at once. To change it back, choose the previous value. You can make the next change right away: it is saved after the one before. If saving takes longer than a moment, a spinner shows in the field.
+Status, assignee, type, priority and visibility are saved as soon as you choose a value, and the field shows the new value at once. To go back to the previous value, choose it again. You can make the next change right away: it is saved after the one before. If saving takes longer than a moment, a spinner shows in the field.
 
 Title and description are saved only when you select **Save**.
 

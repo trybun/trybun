@@ -36,7 +36,7 @@ Aby zmienić wiele zgłoszeń w jednym kroku, użyj listy: zobacz [Zmień wiele 
 
 ## Zapisywanie
 
-Status, osoba przypisana, typ, priorytet i widoczność zapisują się od razu po wybraniu wartości, a pole od razu pokazuje nową wartość. Aby ją zmienić z powrotem, wybierz poprzednią wartość. Kolejną zmianę możesz wprowadzić od razu: zapisze się po poprzedniej. Jeśli zapis trwa dłużej niż chwilę, w polu pojawia się wskaźnik ładowania.
+Status, osoba przypisana, typ, priorytet i widoczność zapisują się od razu po wybraniu wartości, a pole od razu pokazuje nową wartość. Aby wrócić do poprzedniej wartości, wybierz ją ponownie. Kolejną zmianę możesz wprowadzić od razu: zapisze się po poprzedniej. Jeśli zapis trwa dłużej niż chwilę, w polu pojawia się wskaźnik ładowania.
 
 Tytuł i opis zapisują się dopiero po wybraniu **Zapisz**.
 
