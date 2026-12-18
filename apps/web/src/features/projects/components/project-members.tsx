@@ -202,6 +202,7 @@ function MemberRole({
       return;
     }
     if (role === 'developer' && isLastManager) {
+      error.clear();
       setIsDemoting(true);
       return;
     }

@@ -295,8 +295,6 @@ test.describe('assignment in the team ticket view', () => {
         await ((page.viewportSize()?.width ?? 0) < TABLET_BREAKPOINT_PX
           ? expect(ticket.assigneePicker).toHaveAccessibleName('Assignee: Dorota Developer')
           : expect(ticket.assigneePicker).toHaveValue('Dorota Developer'));
-        // The picker is its own way back: no message and no Undo (ADR 0029).
-        await expect(ticket.toast('Assigned to Dorota Developer')).toHaveCount(0);
         // The field keeps the focus through the save: no field is disabled while it runs (#775).
         await expect(ticket.assigneePicker).toBeFocused();
         expect(await seriousViolations(page)).toEqual([]);
@@ -304,6 +302,8 @@ test.describe('assignment in the team ticket view', () => {
         await expect
           .poll(async () => (await ticketOf(manager, identifier)).assignee?.displayName)
           .toBe('Dorota Developer');
+        // The picker is its own way back: no message and no Undo (ADR 0029).
+        await expect(ticket.toast('Assigned to Dorota Developer')).toHaveCount(0);
 
         // Choosing the previous value is the way back.
         await ticket.assign('Unassigned');

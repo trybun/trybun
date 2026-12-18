@@ -77,7 +77,12 @@ export function ActivityTimeline({
                 }}
               />
               <FieldLabel>{t('timeline.hideEvents')}</FieldLabel>
-              {updateCurrentUser.isPending && <PendingSpinner slot="hide-events-pending" delayed />}
+              {/* Its place is kept, so the switch never moves under the pointer. */}
+              <span className="inline-flex size-icon">
+                {updateCurrentUser.isPending && (
+                  <PendingSpinner slot="hide-events-pending" delayed />
+                )}
+              </span>
             </Field>
             <ControlError {...error.props} />
           </div>

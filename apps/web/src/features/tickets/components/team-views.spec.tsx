@@ -517,6 +517,49 @@ describe('Hide events', () => {
     await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('false'));
   });
 
+  it('shows what the account holds after two queued changes are both refused, never an earlier choice', async () => {
+    const user = userEvent.setup();
+    answer(ticket(), { events: [event({})] });
+    const waiting: (() => void)[] = [];
+    const patch = fake.client.PATCH.getMockImplementation();
+    fake.client.PATCH.mockImplementation((path: string, init?: unknown) => {
+      fake.calls.push({ method: 'PATCH', path, init });
+      return new Promise((resolve) => {
+        waiting.push(() =>
+          resolve({
+            error: {
+              type: 'about:blank',
+              title: 'Unavailable',
+              status: 503,
+              code: 'server.unavailable',
+            },
+            response: new Response(null, { status: 503 }),
+          }),
+        );
+      });
+    });
+    renderInApp(<TeamTicketView identifier="ERP-12" attachmentMaxSizeMb={25} />);
+    const activity = within(await screen.findByRole('region', { name: 'Activity' }));
+    await activity.findByText('Anna edited the description');
+    const toggle = activity.getByRole('switch', { name: 'Hide events' });
+
+    await user.click(toggle);
+    await user.click(toggle);
+    await waitFor(() => expect(waiting).toHaveLength(1));
+    waiting.shift()?.();
+    await waitFor(() => expect(waiting).toHaveLength(1));
+    waiting.shift()?.();
+
+    try {
+      // The account is read again: off, as the server holds it – not the refused first choice.
+      await waitFor(() => expect(toggle.getAttribute('aria-describedby')).not.toBeNull());
+      await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('false'));
+      expect(await activity.findByText('Anna edited the description')).toBeDefined();
+    } finally {
+      fake.client.PATCH.mockImplementation(patch!);
+    }
+  });
+
   it('returns to the previous state with the error under the switch when saving fails (A1)', async () => {
     const user = userEvent.setup();
     answer(ticket(), { events: [event({})] });

@@ -34,7 +34,8 @@ vi.mock('next/navigation.js', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 const toastAdd = vi.hoisted(() => vi.fn());
-vi.mock('@trybun/ui/components/toast', () => ({
+vi.mock('@trybun/ui/components/toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@trybun/ui/components/toast')>()),
   toast: { add: toastAdd },
 }));
 
@@ -521,6 +522,43 @@ describe('TicketView', () => {
       ),
     );
     expect(toastAdd).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+  });
+
+  // The error is linked to the group of the choice, as GOV.UK links it to its fieldset: Base UI puts
+  // `aria-describedby` on the `radiogroup` (§18 situation map, A1).
+  it('shows the saved visibility again with the error under the choice when it is refused', async () => {
+    const events = userEvent.setup();
+    const own = ticket({
+      visibility: 'my_organization',
+      sharingRequest: 'none',
+      allowedActions: ['read', 'update', 'set_visibility_only_me', 'set_visibility_all_customers'],
+    });
+    answerTicket(own);
+    fake.on('PUT /api/v1/tickets/{ticketId}/visibility', {
+      status: 412,
+      error: {
+        type: 'about:blank',
+        title: 'Precondition failed',
+        status: 412,
+        code: 'request.precondition_failed',
+      },
+    });
+    renderInApp(<TicketView attachmentMaxSizeMb={25} identifier="CP-7" />);
+    renderAnnouncer();
+
+    await events.click(await screen.findByRole('radio', { name: 'Only me' }));
+
+    const group = screen.getByRole('radiogroup');
+    await waitFor(() => expect(group.getAttribute('aria-describedby')).not.toBeNull());
+    const error = document.getElementById(group.getAttribute('aria-describedby')!)!;
+    expect(error.closest('[data-slot="control-error"]')).not.toBeNull();
+    expect(announced()).toBe(error.textContent);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('radio', { name: 'My organization' }).getAttribute('aria-checked'),
+      ).toBe('true'),
+    );
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
   it('shows a pending request as All customers and withdraws it', async () => {
