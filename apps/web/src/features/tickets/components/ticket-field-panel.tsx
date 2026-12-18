@@ -6,6 +6,7 @@ import {
   ticketPrioritySchema,
   ticketTypeSchema,
 } from '@trybun/contracts/tickets';
+import { ControlError } from '@trybun/ui/components/control-error';
 import { DescriptionItem, DescriptionList } from '@trybun/ui/components/description-list';
 import { Section } from '@trybun/ui/components/section';
 import { Timestamp } from '@trybun/ui/components/timestamp';
@@ -27,10 +28,9 @@ import { PersonName } from '../../users/components/person-name.js';
  * section between the header and the description below it (Rule 9).
  *
  * The status follows `change_status` (`StatusControl`), the assignee `assign` / `assign_self`
- * (`AssigneeControl`). Type and priority
- * (`update_fields`) save on selection, then a toast offers **Undo**, which sends
- * the inverse change with the version the change returned (Q10) – except for a type that was not
- * set, which cannot be unset again. A field without its action in `allowedActions` is text; in an
+ * (`AssigneeControl`). Type and priority (`update_fields`) save on selection, without a message or
+ * Undo – the field is its own way back – and a refusal shows its error under the field (§18
+ * situation map, A1 and D; ADR 0029). A field without its action in `allowedActions` is text; in an
  * archived project the API allows only `read`, so every field is. No field waits for a pending
  * change of the ticket: a change made meanwhile is queued behind it and sent with the version it
  * returned (#775), so the focus stays on the field that was used.
@@ -42,8 +42,7 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
   const typeChange = useFieldChange(ticket);
   const priorityChange = useFieldChange(ticket);
   const can = (action: TicketAction) => ticket.allowedActions.includes(action);
-  // The values the person sees: the pending choice, else the ticket's. A choice's Undo returns to
-  // the value shown when it was made, never to an older one in the cache (#775).
+  // The values the person sees: the pending choice, else the ticket's (#775).
   const type = (typeChange.isPending ? typeChange.variables?.input.type : undefined) ?? ticket.type;
   const priority =
     (priorityChange.isPending ? priorityChange.variables?.input.priority : undefined) ??
@@ -59,28 +58,26 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
         </DescriptionItem>
         <DescriptionItem term={t('view.fields.type')}>
           {can('update_fields') ? (
-            <FieldPicker
-              label={t('view.fields.type')}
-              value={type}
-              placeholder={t('view.notSet')}
-              groups={[
-                {
-                  label: '',
-                  options: ticketTypeSchema.options.map((value) => ({
-                    value,
-                    label: t(`types.${value}`),
-                  })),
-                },
-              ]}
-              onValueChange={(value) => {
-                const next = ticketTypeSchema.parse(value);
-                typeChange.apply(
-                  { type: next },
-                  type === null ? undefined : { type },
-                  t('view.changed.type', { type: t(`types.${next}`) }),
-                );
-              }}
-            />
+            <>
+              <FieldPicker
+                label={t('view.fields.type')}
+                value={type}
+                placeholder={t('view.notSet')}
+                groups={[
+                  {
+                    label: '',
+                    options: ticketTypeSchema.options.map((value) => ({
+                      value,
+                      label: t(`types.${value}`),
+                    })),
+                  },
+                ]}
+                pending={typeChange.isPending}
+                describedBy={typeChange.error.describedBy}
+                onValueChange={(value) => typeChange.apply({ type: ticketTypeSchema.parse(value) })}
+              />
+              <ControlError {...typeChange.error.props} className="mt-1" />
+            </>
           ) : ticket.type === null ? (
             t('view.notSet')
           ) : (
@@ -89,28 +86,28 @@ export function TicketFieldPanel({ ticket }: { ticket: Ticket }) {
         </DescriptionItem>
         <DescriptionItem term={t('view.fields.priority')}>
           {can('update_fields') ? (
-            <FieldPicker
-              label={t('view.fields.priority')}
-              value={priority}
-              placeholder={t('view.notSet')}
-              groups={[
-                {
-                  label: '',
-                  options: ticketPrioritySchema.options.map((value) => ({
-                    value,
-                    label: t(`priorities.${value}`),
-                  })),
-                },
-              ]}
-              onValueChange={(value) => {
-                const next = ticketPrioritySchema.parse(value);
-                priorityChange.apply(
-                  { priority: next },
-                  { priority },
-                  t('view.changed.priority', { priority: t(`priorities.${next}`) }),
-                );
-              }}
-            />
+            <>
+              <FieldPicker
+                label={t('view.fields.priority')}
+                value={priority}
+                placeholder={t('view.notSet')}
+                groups={[
+                  {
+                    label: '',
+                    options: ticketPrioritySchema.options.map((value) => ({
+                      value,
+                      label: t(`priorities.${value}`),
+                    })),
+                  },
+                ]}
+                pending={priorityChange.isPending}
+                describedBy={priorityChange.error.describedBy}
+                onValueChange={(value) =>
+                  priorityChange.apply({ priority: ticketPrioritySchema.parse(value) })
+                }
+              />
+              <ControlError {...priorityChange.error.props} className="mt-1" />
+            </>
           ) : (
             <PriorityBadge priority={ticket.priority} />
           )}

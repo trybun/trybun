@@ -3,6 +3,7 @@
 import { type TicketVisibility, ticketVisibilitySchema } from '@trybun/contracts/tickets';
 import { Alert, AlertDescription } from '@trybun/ui/components/alert';
 import { Field, FieldLabel, FieldLegend, FieldSet, FieldTitle } from '@trybun/ui/components/field';
+import { PendingSpinner } from '@trybun/ui/components/pending-spinner';
 import { RadioGroup, RadioGroupItem } from '@trybun/ui/components/radio-group';
 import { TriangleAlertIcon } from 'lucide-react';
 import { announce } from '@trybun/ui/lib/announce';
@@ -24,6 +25,8 @@ export function VisibilityChoice({
   name,
   inputRef,
   isWarningSaid = true,
+  pending = false,
+  describedBy,
 }: {
   options: readonly TicketVisibility[];
   value: TicketVisibility;
@@ -36,6 +39,12 @@ export function VisibilityChoice({
    * with its outcome instead, which would replace it in the live region (`PortalVisibility`).
    */
   isWarningSaid?: boolean;
+  /**
+   * A choice that saves on selection is being saved: a spinner beside the chosen option after
+   * about 1 s; `describedBy` links the error of a refused one (§18 situation map, A1).
+   */
+  pending?: boolean;
+  describedBy?: string;
 }) {
   const t = useTranslations('tickets');
   return (
@@ -46,6 +55,7 @@ export function VisibilityChoice({
         name={name}
         value={value}
         disabled={disabled}
+        aria-describedby={describedBy}
         onValueChange={(next) => {
           const visibility = ticketVisibilitySchema.parse(next);
           if (visibility === 'all_customers' && isWarningSaid) {
@@ -59,6 +69,7 @@ export function VisibilityChoice({
             <Field orientation="horizontal">
               <RadioGroupItem value={option} />
               <FieldTitle>{t(`visibilities.${option}`)}</FieldTitle>
+              {pending && option === value && <PendingSpinner slot="visibility-pending" delayed />}
             </Field>
           </FieldLabel>
         ))}

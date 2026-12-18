@@ -1,12 +1,13 @@
 'use client';
 
 import type { TicketResponse, TicketVisibility } from '@trybun/contracts/tickets';
+import { ControlError } from '@trybun/ui/components/control-error';
 import { Text } from '@trybun/ui/components/text';
 import { announce } from '@trybun/ui/lib/announce';
 import { useTranslations } from 'next-intl';
 import { useSetTicketVisibility } from '../mutations.js';
 import { shownVisibility, ticketVisibilityOptions } from '../visibility.js';
-import { useShowTicketChangeError } from './use-ticket-change-error.js';
+import { useTicketChoiceError } from './use-ticket-change-error.js';
 import { VisibilityChoice } from './visibility-choice.js';
 
 /**
@@ -15,12 +16,13 @@ import { VisibilityChoice } from './visibility-choice.js';
  * the form. A pending request shows **All customers**; choosing **Only me** or **My organization**
  * withdraws it. The change saves on selection, and the choice and the text above it show the
  * outcome (#719 step 4b2a); a choice made while one is pending
- * waits for it (#775).
+ * waits for it (#775), and a refusal shows the saved value again with its error under the choice
+ * (§18 situation map, A1).
  */
 export function PortalVisibility({ ticket }: { ticket: TicketResponse }) {
   const t = useTranslations('tickets');
   const setVisibility = useSetTicketVisibility(ticket.id);
-  const showError = useShowTicketChangeError();
+  const error = useTicketChoiceError();
   const options = ticketVisibilityOptions(ticket);
   const shown =
     setVisibility.isPending && setVisibility.variables.ticket.id === ticket.id
@@ -35,11 +37,12 @@ export function PortalVisibility({ ticket }: { ticket: TicketResponse }) {
     // only asks the team: the waiting text that says so appears away from the focus, so it is said,
     // after the warning that appeared with the choice – in one message, as a second would replace
     // the first in the live region (§18 situation map, question 16).
+    error.clear();
     void setVisibility.mutateAsync({ ticket, input: { visibility } }).then(() => {
       if (visibility === 'all_customers') {
         announce(`${t('visibility.warning')} ${t('visibility.pending')}`);
       }
-    }, showError);
+    }, error.fail);
   };
 
   return (
@@ -61,9 +64,12 @@ export function PortalVisibility({ ticket }: { ticket: TicketResponse }) {
           options={options}
           value={shown}
           isWarningSaid={false}
+          pending={setVisibility.isPending}
+          describedBy={error.describedBy}
           onValueChange={choose}
         />
       )}
+      <ControlError {...error.props} />
     </div>
   );
 }

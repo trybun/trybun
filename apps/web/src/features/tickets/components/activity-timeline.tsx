@@ -4,9 +4,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Ticket } from '@trybun/contracts/tickets';
 import { Field, FieldLabel } from '@trybun/ui/components/field';
 import { Section } from '@trybun/ui/components/section';
+import { ControlError, useControlError } from '@trybun/ui/components/control-error';
+import { PendingSpinner } from '@trybun/ui/components/pending-spinner';
 import { Switch } from '@trybun/ui/components/switch';
 import { Text } from '@trybun/ui/components/text';
-import { toast } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
@@ -24,9 +25,11 @@ import { usePersonName } from '../../users/components/person-name.js';
  * notes and events, internal and public, oldest first, 50 per page with **Show more** at the end,
  * and the comment field.
  *
- * **Hide events** is a setting of the account (Q5), so it follows the person to every device; it
- * changes at once and returns when saving fails; it waits for the server's answer before the
- * next change. While it is on, the timeline holds only the comments.
+ * **Hide events** is a setting of the account (Q5), so it follows the person to every device. It
+ * saves on selection (§18 situation map, A1 and D): it changes at once and is never disabled, a
+ * second change waits for the first (the queue of `useUpdateCurrentUser`), a spinner shows after
+ * about 1 s, and a refusal returns it with its error under it. While it is on, the timeline holds
+ * only the comments.
  */
 export function ActivityTimeline({
   ticket,
@@ -41,7 +44,11 @@ export function ActivityTimeline({
   const user = useQuery(currentUserQueryOptions(browserApiClient));
   const updateCurrentUser = useUpdateCurrentUser();
   const queryClient = useQueryClient();
-  const isHidden = user.data?.hideTimelineEvents === true;
+  const error = useControlError();
+  // The choice waiting in the queue, else the account's (#775).
+  const isHidden =
+    (updateCurrentUser.isPending ? updateCurrentUser.variables.hideTimelineEvents : undefined) ??
+    user.data?.hideTimelineEvents === true;
   return (
     <Section
       headingId="ticket-activity"
@@ -49,27 +56,36 @@ export function ActivityTimeline({
       className="gap-3"
       actions={
         user.data !== undefined && (
-          <Field orientation="horizontal" className="w-fit">
-            <Switch
-              checked={isHidden}
-              // One change at a time: a later answer never overwrites a newer choice.
-              disabled={updateCurrentUser.isPending}
-              onCheckedChange={(checked) =>
-                updateCurrentUser.mutate(
-                  { hideTimelineEvents: checked },
-                  {
-                    onError: (error) => toast.add({ title: errorMessage(error), type: 'error' }),
-                    // The API decides what the timeline holds with the stored setting (§4.5).
-                    onSettled: () =>
-                      void queryClient.invalidateQueries({
-                        queryKey: timelineQueryOptions(browserApiClient, ticket.id).queryKey,
-                      }),
-                  },
-                )
-              }
-            />
-            <FieldLabel>{t('timeline.hideEvents')}</FieldLabel>
-          </Field>
+          <div className="flex flex-col items-end gap-1">
+            <Field orientation="horizontal" className="w-fit">
+              <Switch
+                checked={isHidden}
+                aria-describedby={error.describedBy}
+                onCheckedChange={(checked) => {
+                  error.clear();
+                  updateCurrentUser.mutate(
+                    { hideTimelineEvents: checked },
+                    {
+                      onError: (refusal) => error.show(errorMessage(refusal)),
+                      // The API decides what the timeline holds with the stored setting (§4.5).
+                      onSettled: () =>
+                        void queryClient.invalidateQueries({
+                          queryKey: timelineQueryOptions(browserApiClient, ticket.id).queryKey,
+                        }),
+                    },
+                  );
+                }}
+              />
+              <FieldLabel>{t('timeline.hideEvents')}</FieldLabel>
+              {/* Its place is kept, so the switch never moves under the pointer. */}
+              <span className="inline-flex size-icon">
+                {updateCurrentUser.isPending && (
+                  <PendingSpinner slot="hide-events-pending" delayed />
+                )}
+              </span>
+            </Field>
+            <ControlError {...error.props} />
+          </div>
         )
       }
     >

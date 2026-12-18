@@ -22,7 +22,8 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
   },
 }));
 const toastAdd = vi.hoisted(() => vi.fn());
-vi.mock('@trybun/ui/components/toast', () => ({
+vi.mock('@trybun/ui/components/toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@trybun/ui/components/toast')>()),
   toast: { add: toastAdd },
 }));
 vi.mock('next/navigation.js', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -280,6 +281,31 @@ describe('VisibilityControl', () => {
     await waitFor(() =>
       expect(screen.getByRole('combobox', { name: 'Visibility' }).textContent).toContain('Only me'),
     );
+    expect(toastAdd).not.toHaveBeenCalled();
+  });
+
+  it('shows the saved visibility again with the error under the picker when the change is refused (A1)', async () => {
+    const user = userEvent.setup();
+    renderAnnouncer();
+    const shared = ticketResponse({
+      visibility: 'my_organization',
+      allowedActions: ['read', 'set_visibility_only_me', 'set_visibility_all_customers'],
+    });
+    answer(shared);
+    fake.on('PUT /api/v1/tickets/{ticketId}/visibility', {
+      status: 412,
+      error: problem(412, 'request.precondition_failed'),
+    });
+    renderView();
+
+    await user.click(await screen.findByRole('combobox', { name: 'Visibility' }));
+    await user.click(await screen.findByRole('option', { name: 'Only me' }));
+
+    const picker = screen.getByRole('combobox', { name: 'Visibility' });
+    await waitFor(() => expect(picker.getAttribute('aria-describedby')).not.toBeNull());
+    const error = document.getElementById(picker.getAttribute('aria-describedby')!)!;
+    expect(error.closest('[data-slot="control-error"]')).not.toBeNull();
+    await waitFor(() => expect(picker.textContent).toContain('My organization'));
     expect(toastAdd).not.toHaveBeenCalled();
   });
 

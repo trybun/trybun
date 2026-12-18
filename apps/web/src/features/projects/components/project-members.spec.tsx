@@ -112,4 +112,114 @@ describe('ProjectMembers', () => {
     expect(toasts).not.toHaveBeenCalled();
     toasts.mockRestore();
   });
+
+  describe('the role, saved on selection (§18 situation map, A1 and D)', () => {
+    const ANNA = member('0199a3f0-0000-7000-8000-000000000011', 'Anna Nowak', 'project_manager');
+    const DEV = member('0199a3f0-0000-7000-8000-000000000012', 'Dev Eloper', 'developer');
+
+    /** The members; the count of Project managers answers the members whose role is asked. */
+    function answerMembers(...members: ProjectMember[]) {
+      fake.on('GET /api/v1/projects/{projectId}/members', (init) => {
+        const role = (init as { params: { query?: { role?: string } } }).params.query?.role;
+        const items = role === undefined ? members : members.filter((m) => m.role === role);
+        return { data: { items, nextCursor: null } };
+      });
+      fake.on('GET /api/v1/invitations', { data: { items: [], nextCursor: null } });
+    }
+
+    async function chooseRole(
+      events: ReturnType<typeof userEvent.setup>,
+      name: string,
+      role: string,
+    ) {
+      await events.click(await screen.findByRole('combobox', { name: `Role of ${name}` }));
+      await events.click(await screen.findByRole('option', { name: role }));
+    }
+
+    function errorOf(control: HTMLElement): string | null {
+      const id = control.getAttribute('aria-describedby');
+      return id === null ? null : (document.getElementById(id)?.textContent ?? null);
+    }
+
+    it('queues a second choice behind the first instead of dropping it', async () => {
+      answerMembers(ANNA, DEV);
+      const waiting: (() => void)[] = [];
+      fake.on('PATCH /api/v1/projects/{projectId}/members/{userId}', () => {
+        return new Promise((resolve) => {
+          waiting.push(() => resolve({ data: {} }));
+        });
+      });
+      const events = userEvent.setup();
+      renderInApp(<ProjectMembers project={PROJECT} />);
+
+      await chooseRole(events, 'Dev Eloper', 'Project manager');
+      await chooseRole(events, 'Dev Eloper', 'Developer');
+
+      const trigger = screen.getByRole('combobox', { name: 'Role of Dev Eloper' });
+      // Never disabled; the last choice shows at once and waits for the first.
+      expect(trigger.hasAttribute('data-disabled')).toBe(false);
+      expect(trigger.textContent).toContain('Developer');
+      const patches = () => fake.callsTo('PATCH /api/v1/projects/{projectId}/members/{userId}');
+      await waitFor(() => expect(patches()).toHaveLength(1));
+      waiting.shift()?.();
+      await waitFor(() => expect(patches()).toHaveLength(2));
+      expect(patches().map(({ init }) => (init as { body: unknown }).body)).toEqual([
+        { role: 'project_manager' },
+        { role: 'developer' },
+      ]);
+      waiting.shift()?.();
+    });
+
+    it('shows the saved role again with the error under the select when the change is refused', async () => {
+      answerMembers(ANNA, DEV);
+      fake.on('PATCH /api/v1/projects/{projectId}/members/{userId}', {
+        status: 403,
+        error: {
+          type: 'about:blank',
+          title: 'Forbidden',
+          status: 403,
+          code: 'request.forbidden',
+        },
+      });
+      const toasts = vi.spyOn(toast, 'add');
+      const events = userEvent.setup();
+      renderAnnouncer();
+      renderInApp(<ProjectMembers project={PROJECT} />);
+
+      await chooseRole(events, 'Dev Eloper', 'Project manager');
+
+      const trigger = screen.getByRole('combobox', { name: 'Role of Dev Eloper' });
+      await waitFor(() => expect(errorOf(trigger)).toBe('You are not allowed to do this.'));
+      expect(announced()).toBe('You are not allowed to do this.');
+      expect(trigger.textContent).toContain('Developer');
+      expect(toasts).not.toHaveBeenCalled();
+      toasts.mockRestore();
+    });
+
+    it('confirms the demotion of the last Project manager and gives the focus back to the select', async () => {
+      answerMembers(ANNA, DEV);
+      fake.on('PATCH /api/v1/projects/{projectId}/members/{userId}', { data: {} });
+      const events = userEvent.setup();
+      renderInApp(<ProjectMembers project={PROJECT} />);
+
+      await chooseRole(events, 'Anna Nowak', 'Developer');
+      const dialog = await screen.findByRole('alertdialog');
+      // The recorded exception of D: a confirmation in the default style.
+      expect(dialog.textContent).toContain('This project will have no Project manager.');
+      expect(fake.callsTo('PATCH /api/v1/projects/{projectId}/members/{userId}')).toHaveLength(0);
+      await events.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+      const trigger = screen.getByRole('combobox', { name: 'Role of Anna Nowak' });
+      await waitFor(() => expect(document.activeElement).toBe(trigger));
+      expect(trigger.textContent).toContain('Project manager');
+
+      await chooseRole(events, 'Anna Nowak', 'Developer');
+      const again = await screen.findByRole('alertdialog');
+      await events.click(within(again).getByRole('button', { name: 'Change role' }));
+      await waitFor(() =>
+        expect(fake.callsTo('PATCH /api/v1/projects/{projectId}/members/{userId}')).toHaveLength(1),
+      );
+      await waitFor(() => expect(document.activeElement).toBe(trigger));
+    });
+  });
 });

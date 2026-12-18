@@ -66,6 +66,36 @@ export const Default: Story = {
 
 export const WithValue: Story = { args: { defaultValue: 'normal' } };
 
+// A choice that saves on selection while it is saved (§18 situation map, A1): the trigger stays
+// enabled with the new value, and a spinner fades in beside the chevron only after about 1 s.
+export const Pending: Story = {
+  args: { defaultValue: 'high' },
+  render: (args: ComponentProps<typeof Select>) => (
+    <Select {...args}>
+      <SelectTrigger aria-label="Priority" className="w-48" pending>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {PRIORITIES.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const trigger = canvas.getByRole('combobox', { name: 'Priority' });
+    await expect(trigger).toBeEnabled();
+    await expect(trigger).toHaveTextContent('High');
+    const spinner = canvasElement.querySelector<HTMLElement>('[data-slot="select-pending"]')!;
+    await expect(spinner).toHaveAttribute('aria-hidden', 'true');
+    // Hidden at first: a faster change needs no sign (NN/g), then it shows.
+    await expect(getComputedStyle(spinner).opacity).toBe('0');
+    await waitFor(() => expect(getComputedStyle(spinner).opacity).toBe('1'), { timeout: 3000 });
+  },
+};
+
 export const Disabled: Story = { args: { disabled: true, defaultValue: 'normal' } };
 
 export const Open: Story = { args: { defaultOpen: true, defaultValue: 'normal' } };

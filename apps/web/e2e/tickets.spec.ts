@@ -251,8 +251,7 @@ test.describe('assignment in the team ticket view', () => {
       }).toPass();
       expect((await saved).status()).toBe(200);
       await expect(ticket.details).toContainText('Dorota Developer');
-      // Its inverse would assign someone else, which the Developer may not: no Undo (Q10), so no
-      // toast – the take-over is said, as its button only changes its label (#719 step 4b2a).
+      // No toast: the take-over is said, as its button only changes its label (§18.5).
       await expect(page.locator('[data-slot="announcer"]')).toHaveText('Assigned to you');
       await expect(ticket.toast('Assigned to you')).toHaveCount(0);
       expect((await ticketOf(developer, identifier)).assignee?.id).toBe(developerId);
@@ -271,7 +270,7 @@ test.describe('assignment in the team ticket view', () => {
   test.describe('as a Project manager', () => {
     test.use({ storageState: MANAGER_STORAGE_STATE });
 
-    test('a Project manager assigns anyone from the picker, and Undo returns', async ({
+    test('a Project manager assigns anyone from the picker, saved on selection without Undo', async ({
       page,
       baseURL,
     }, testInfo) => {
@@ -296,23 +295,19 @@ test.describe('assignment in the team ticket view', () => {
         await ((page.viewportSize()?.width ?? 0) < TABLET_BREAKPOINT_PX
           ? expect(ticket.assigneePicker).toHaveAccessibleName('Assignee: Dorota Developer')
           : expect(ticket.assigneePicker).toHaveValue('Dorota Developer'));
-        const toast = ticket.toast('Assigned to Dorota Developer');
-        await expect(toast).toBeVisible();
         // The field keeps the focus through the save: no field is disabled while it runs (#775).
         await expect(ticket.assigneePicker).toBeFocused();
         expect(await seriousViolations(page)).toEqual([]);
         await expectTouchTarget(ticket.assigneePicker, minimumTargetSize(testInfo));
+        await expect
+          .poll(async () => (await ticketOf(manager, identifier)).assignee?.displayName)
+          .toBe('Dorota Developer');
+        // The picker is its own way back: no message and no Undo (ADR 0029).
+        await expect(ticket.toast('Assigned to Dorota Developer')).toHaveCount(0);
 
-        const undone = page.waitForResponse(
-          (response) =>
-            new URL(response.url()).pathname.startsWith('/api/v1/tickets/') &&
-            response.request().method() === 'PATCH',
-        );
-        await toast.getByRole('button', { name: 'Undo' }).click();
-        // Undo closes its toast at once, so it cannot be pressed twice.
-        await expect(toast).toBeHidden();
-        expect((await undone).status()).toBe(200);
-        expect((await ticketOf(manager, identifier)).assignee).toBeNull();
+        // Choosing the previous value is the way back.
+        await ticket.assign('Unassigned');
+        await expect.poll(async () => (await ticketOf(manager, identifier)).assignee).toBeNull();
       } finally {
         expect(await setAssignee(manager, identifier, null)).toBe(200);
         await manager.dispose();
