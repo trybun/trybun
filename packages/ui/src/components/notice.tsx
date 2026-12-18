@@ -20,6 +20,7 @@ function Notice({
   title,
   headingLevel = 1,
   headingId,
+  isPageHeading = false,
   render,
   children,
   action,
@@ -30,6 +31,11 @@ function Notice({
   headingLevel?: HeadingLevel;
   /** The id of the heading; with `render` it also names the element (`aria-labelledby`). */
   headingId?: string;
+  /**
+   * The notice stands in for a page – not found, an error, too many requests –, so its heading is
+   * the page's (`data-page-heading`, as `PageHeader` marks it), where an arrival puts the focus.
+   */
+  isPageHeading?: boolean;
   children?: ReactNode;
   /** The next step: a button or a link styled as one. */
   action?: ReactNode;
@@ -44,7 +50,11 @@ function Notice({
         'aria-labelledby': render === undefined ? undefined : headingId,
         children: (
           <>
-            <Heading level={headingLevel} id={headingId}>
+            <Heading
+              level={headingLevel}
+              id={headingId}
+              data-page-heading={isPageHeading ? '' : undefined}
+            >
               {title}
             </Heading>
             {children ? (
