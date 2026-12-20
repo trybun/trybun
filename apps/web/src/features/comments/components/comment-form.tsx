@@ -16,10 +16,13 @@ import {
 import { RadioGroup, RadioGroupItem } from '@trybun/ui/components/radio-group';
 import { cn } from '@trybun/ui/lib/utils';
 import { Text } from '@trybun/ui/components/text';
+import { announceChange } from '@trybun/ui/components/toast';
+import { useFocusWhenShown } from '@trybun/ui/hooks/use-focus-when-shown';
 import { LockIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
@@ -33,7 +36,9 @@ import { newTicketHref } from '../../portal/hrefs.js';
 import { projectQueryOptions } from '../../projects/queries.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
+import { draftTextKind } from '../comment-text-kind.js';
 import { useAddComment } from '../mutations.js';
+import { useCommentBodyError } from '../use-comment-body-error.js';
 import { useMentionSearch } from '../use-mention-search.js';
 
 const commentFormSchema = z.object({
@@ -124,12 +129,25 @@ function NewCommentForm({
   const isDirty = form.formState.dirtyFields.body === true;
   const leaving = useUnsavedChanges(isDirty);
   const isNote = kind === 'internal';
+  const textKind = draftTextKind(kind, isTeam);
+  const bodyErrorMessage = useCommentBodyError(textKind);
+  const [editorRound, setEditorRound] = useState(0);
+  const { request: focusFieldAfterAdd, target: fieldAfterAdd } =
+    useFocusWhenShown<HTMLTextAreaElement>();
 
   const submit = form.handleSubmit(async (values) => {
     try {
       await addComment.mutateAsync({ ticketId: ticket.id, input: values });
-      // A new form preselects the internal note again (§6.1).
+      // Shown at the end of the timeline, away from the form (A2); named by its kind (§6.1).
+      announceChange(t(`added.${draftTextKind(values.kind, isTeam)}`));
+      // A new form preselects the internal note again (§6.1), in a new editor on its Write tab, as
+      // GitHub's: a comment sent from the Preview tab would leave the field hidden.
       form.reset({ kind: initialKind, body: '', attachmentIds: [] });
+      setEditorRound((round) => round + 1);
+      // The focus waits in the field to write the next one, as after any inline add (open question 3
+      // of the situation map) – once the reset form is shown, so the field's label says the kind it
+      // was reset to.
+      focusFieldAfterAdd();
     } catch (error) {
       // A refused mention points at the text (§17.2): shown under the field.
       const bodyError = (error instanceof ApiError ? fieldErrorsOf(error) : []).find(
@@ -194,10 +212,14 @@ function NewCommentForm({
         render={({ field, fieldState }) => (
           <Field invalid={fieldState.invalid}>
             <FieldLabel className={canAddNote ? 'sr-only' : undefined}>
-              {isNote ? t('kinds.internal') : t('commentLabel')}
+              {isTeam ? t(`kinds.${kind}`) : t('commentLabel')}
             </FieldLabel>
             <LazyMarkdownEditor
-              ref={field.ref}
+              key={editorRound}
+              ref={(element: HTMLTextAreaElement | null) => {
+                field.ref(element);
+                fieldAfterAdd(element);
+              }}
               name={field.name}
               value={field.value}
               onValueChange={field.onChange}
@@ -211,9 +233,7 @@ function NewCommentForm({
             <FieldError
               errors={[
                 fieldState.error && {
-                  message: errorMessage(fieldState.error.message, {
-                    'string.empty': t('bodyRequired'),
-                  }),
+                  message: bodyErrorMessage(fieldState.error.message),
                 },
               ]}
             />

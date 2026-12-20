@@ -3,7 +3,7 @@
 import type { TicketResponse, TicketVisibility } from '@trybun/contracts/tickets';
 import { ControlError } from '@trybun/ui/components/control-error';
 import { Text } from '@trybun/ui/components/text';
-import { announce } from '@trybun/ui/lib/announce';
+import { announceChange } from '@trybun/ui/components/toast';
 import { useTranslations } from 'next-intl';
 import { useSetTicketVisibility } from '../mutations.js';
 import { shownVisibility, ticketVisibilityOptions } from '../visibility.js';
@@ -36,11 +36,12 @@ export function PortalVisibility({ ticket }: { ticket: TicketResponse }) {
     // The choice keeps the focus and shows the outcome (#719 step 4b2a). A choice of All customers
     // only asks the team: the waiting text that says so appears away from the focus, so it is said,
     // after the warning that appeared with the choice – in one message, as a second would replace
-    // the first in the live region (§18 situation map, question 16).
+    // the first in the live region (§18 situation map, question 16). The message is the outcome of
+    // the change, so it goes through announceChange(), the warning with it (A2).
     error.clear();
     void setVisibility.mutateAsync({ ticket, input: { visibility } }).then(() => {
       if (visibility === 'all_customers') {
-        announce(`${t('visibility.warning')} ${t('visibility.pending')}`);
+        announceChange(`${t('visibility.warning')} ${t('visibility.pending')}`);
       }
     }, error.fail);
   };

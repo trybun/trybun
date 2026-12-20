@@ -30,6 +30,7 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { useRedactComment, useRedactDescription } from '../mutations.js';
+import { commentTextKind } from '../comment-text-kind.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
 import { usePersonName } from '../../users/components/person-name.js';
 
@@ -64,6 +65,8 @@ export function RedactionDialog({
   const redactComment = useRedactComment();
   const redactDescription = useRedactDescription();
   const [body, setBody] = useState('comment' in text ? text.comment.body : text.ticket.description);
+  // The dialog names what it redacts: the description, or the comment by its kind (§6.1).
+  const redactedKind = 'comment' in text ? commentTextKind(text.comment) : 'description';
   const options =
     'comment' in text
       ? commentRevisionsQueryOptions(browserApiClient, text.comment.id)
@@ -123,9 +126,7 @@ export function RedactionDialog({
           className="flex flex-col gap-4"
         >
           <DialogHeader>
-            <DialogTitle>
-              {'comment' in text ? t('redaction.commentTitle') : t('redaction.descriptionTitle')}
-            </DialogTitle>
+            <DialogTitle>{t(`redaction.title.${redactedKind}`)}</DialogTitle>
             <DialogDescription>{t('redaction.description')}</DialogDescription>
           </DialogHeader>
           <Alert variant="warning">
@@ -204,7 +205,7 @@ export function RedactionDialog({
                   revisions.isFetchingNextPage
                 }
               >
-                {t('redaction.confirm')}
+                {t(`redaction.confirm.${redactedKind}`)}
               </Button>
             )}
           </DialogFooter>

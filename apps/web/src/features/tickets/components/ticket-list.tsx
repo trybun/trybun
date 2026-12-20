@@ -21,8 +21,7 @@ import {
 } from '@trybun/ui/components/select';
 import { Tabs, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
 import { Text } from '@trybun/ui/components/text';
-import { toast } from '@trybun/ui/components/toast';
-import { announce } from '@trybun/ui/lib/announce';
+import { announceChange, toast } from '@trybun/ui/components/toast';
 import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { cn } from '@trybun/ui/lib/utils';
 import { SearchXIcon, TicketIcon } from 'lucide-react';
@@ -175,14 +174,14 @@ function SharingActions({ ticket }: { ticket: TicketListItem }) {
           ticket={version}
           approve
           viewHref={ticketHref(ticket)}
-          onDone={() => announce(t('approved', { identifier: ticket.identifier }))}
+          onDone={() => announceChange(t('approved', { identifier: ticket.identifier }))}
           onClose={() => setDialog(null)}
         />
       )}
       {dialog === 'refuse' && (
         <LazyRefuseSharingDialog
           ticket={version}
-          onDone={() => announce(t('refused', { identifier: ticket.identifier }))}
+          onDone={() => announceChange(t('refused', { identifier: ticket.identifier }))}
           onClose={() => setDialog(null)}
         />
       )}

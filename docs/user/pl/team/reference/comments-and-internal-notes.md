@@ -14,7 +14,7 @@ Nad formularzem wybierz rodzaj:
 | **Notatka wewnętrzna** | Tylko zespół projektu i Administrator. Nigdy nie trafia do klientów | **Dodaj notatkę wewnętrzną** |
 | **Komentarz publiczny** | Zespół i klienci, którzy widzą zgłoszenie – zobacz **Kto widzi komentarz publiczny** poniżej | **Skomentuj publicznie** |
 
-**Notatka wewnętrzna** jest wybrana w każdym nowym formularzu, więc nic nie trafi do klienta przez przypadek. Na osi czasu i w formularzu notatka wewnętrzna ma własne tło, ikonę kłódki i etykietę **Notatka wewnętrzna**.
+**Notatka wewnętrzna** jest wybrana w każdym nowym formularzu, więc nic nie trafi do klienta przez przypadek. Na osi czasu i w formularzu notatka wewnętrzna ma własne tło, ikonę kłódki i etykietę **Notatka wewnętrzna**. Przyciski, pytania i komunikaty dotyczące komentarza też nazywają jego rodzaj, na przykład **Usuń notatkę wewnętrzną** albo „Dodano komentarz publiczny”.
 
 Rodzaj komentarza nigdy się nie zmienia. Aby opublikować treść notatki, napisz komentarz publiczny.
 
@@ -44,7 +44,7 @@ Klienci mogą wzmiankować tylko członków zespołu, którzy biorą udział w z
 Otwórz menu **⋯** swojego komentarza albo notatki:
 
 - **Edytuj** zmienia tekst w miejscu. Komentarz edytuje tylko jego autor, także w zamkniętym zgłoszeniu. Komentarz pokazuje potem **edytowano**.
-- **Usuń** po potwierdzeniu usuwa komentarz wraz z jego plikami; nie można tego cofnąć. Autor usuwa własne komentarze; zespół może usunąć każdy komentarz. Oś czasu zespołu zachowuje wpis **Komentarz usunięty** z informacją, kto i kiedy go usunął; klienci po prostu przestają widzieć komentarz.
+- **Usuń** po potwierdzeniu usuwa komentarz wraz z jego plikami; nie można tego cofnąć. Autor usuwa własne komentarze; zespół może usunąć każdy komentarz. Oś czasu zespołu zachowuje wpis **Notatka wewnętrzna usunięta** albo **Komentarz publiczny usunięty** z informacją, kto i kiedy go usunął; klienci po prostu przestają widzieć komentarz.
 
 ## Historia edycji
 

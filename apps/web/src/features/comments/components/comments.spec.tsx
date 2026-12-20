@@ -3,7 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Comment, EndUserComment } from '@trybun/contracts/comments';
 import type { Ticket } from '@trybun/contracts/tickets';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
@@ -114,6 +114,31 @@ function teamComment(overrides: Partial<Comment> = {}): Comment {
   };
 }
 
+/** A comment as the portal sees it: without its kind, as every comment there is public. */
+function portalComment(overrides: Partial<EndUserComment> = {}): EndUserComment {
+  const { id, ticketId, author, body, mentions, attachments, editedAt, version, createdAt } =
+    teamComment();
+  return {
+    ...{ id, ticketId, author, body, mentions, attachments, editedAt, version, createdAt },
+    allowedActions: ['read', 'update', 'delete', 'read_revisions'],
+    ...overrides,
+  };
+}
+
+/** A refusal of a comment's text by the API (§17.2). */
+function refusedBody(code: 'comment.mention_not_allowed' | 'comment.too_many_mentions') {
+  return {
+    status: 422,
+    error: {
+      type: 'about:blank',
+      title: 'Unprocessable Content',
+      status: 422,
+      code,
+      errors: [{ pointer: '/body', code: 'field.invalid', detail: code }],
+    },
+  };
+}
+
 function answer(items: object[]) {
   fake.on('GET /api/v1/tickets/{ticketId}/timeline', { data: { items, nextCursor: null } });
   fake.on('GET /api/v1/attachments', { data: { items: [] } });
@@ -183,6 +208,141 @@ describe('the comment field', () => {
     );
   });
 
+  it.each([
+    ['an internal note', 'Add internal note', 'internal', 'Internal note added'],
+    ['a public comment', 'Comment publicly', 'public', 'Public comment added'],
+  ] as const)(
+    'says %s added by its kind, and gives the focus to the emptied field (A2)',
+    async (_kind, submit, kind, message) => {
+      const user = userEvent.setup();
+      answer([]);
+      fake.on('POST /api/v1/tickets/{ticketId}/comments', { data: teamComment({ kind }) });
+      renderTimeline(
+        ticketResponse({ allowedActions: ['read', 'add_comment', 'add_internal_note'] }),
+      );
+      renderAnnouncer();
+
+      if (kind === 'public')
+        await user.click(screen.getByRole('radio', { name: 'Public comment' }));
+      await user.type(await screen.findByRole('textbox'), 'Root cause found');
+      // What a screen reader says when a field takes the focus: its label at that moment.
+      const labelsOnFocus: (string | null | undefined)[] = [];
+      const recordLabel = ({ target }: FocusEvent) => {
+        if (target instanceof HTMLTextAreaElement)
+          labelsOnFocus.push(target.labels[0]?.textContent);
+      };
+      document.addEventListener('focusin', recordLabel);
+      onTestFinished(() => document.removeEventListener('focusin', recordLabel));
+      await user.click(screen.getByRole('button', { name: submit }));
+
+      await waitFor(() => expect(announced()).toBe(message));
+      // The form starts again with an internal note, whose new field takes the focus already named
+      // so.
+      const field = screen.getByRole('textbox', { name: 'Internal note' });
+      await waitFor(() => expect(document.activeElement).toBe(field));
+      expect(labelsOnFocus).toEqual(['Internal note']);
+      expect((field as HTMLTextAreaElement).value).toBe('');
+    },
+  );
+
+  it('says a comment added in the portal without a kind, and gives the focus to the field', async () => {
+    const user = userEvent.setup();
+    answer([]);
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', { data: portalComment() });
+    renderTimeline(ticketResponse({ allowedActions: ['read', 'add_comment'] }), false);
+    renderAnnouncer();
+
+    const field = await screen.findByRole('textbox', { name: 'Comment' });
+    await user.type(field, 'Thanks');
+    await user.click(screen.getByRole('button', { name: 'Comment' }));
+
+    await waitFor(() => expect(announced()).toBe('Comment added'));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Comment' })),
+    );
+  });
+
+  it('gives a new editor on its Write tab after a comment sent from the Preview tab', async () => {
+    const user = userEvent.setup();
+    answer([]);
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', { data: teamComment() });
+    renderTimeline(
+      ticketResponse({ allowedActions: ['read', 'add_comment', 'add_internal_note'] }),
+    );
+
+    await user.type(await screen.findByRole('textbox'), 'Root cause found');
+    await user.click(screen.getByRole('tab', { name: 'Preview' }));
+    await user.click(screen.getByRole('button', { name: 'Add internal note' }));
+
+    const field = await screen.findByRole('textbox', { name: 'Internal note' });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(screen.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it.each([
+    [
+      'comment.mention_not_allowed',
+      'You can mention only people who can see this ticket and this internal note.',
+    ],
+    ['comment.too_many_mentions', 'An internal note can mention at most 50 people.'],
+  ] as const)('names the kind in the refusal %s of a note (§6.1)', async (code, message) => {
+    const user = userEvent.setup();
+    answer([]);
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', refusedBody(code));
+    renderTimeline(
+      ticketResponse({ allowedActions: ['read', 'add_comment', 'add_internal_note'] }),
+    );
+
+    await user.type(await screen.findByRole('textbox'), 'Ask @someone');
+    await user.click(screen.getByRole('button', { name: 'Add internal note' }));
+
+    expect(await screen.findByText(message)).toBeDefined();
+  });
+
+  it('names no kind in the portal: the field, its errors, the editor and its message (§6.1)', async () => {
+    const user = userEvent.setup();
+    answer([{ type: 'comment', comment: portalComment() }]);
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', refusedBody('comment.mention_not_allowed'));
+    fake.on('PATCH /api/v1/comments/{commentId}', {
+      data: portalComment({ body: 'Checked again', version: 2 }),
+    });
+    renderTimeline(ticketResponse({ allowedActions: ['read', 'add_comment'] }), false);
+    renderAnnouncer();
+
+    await user.click(await screen.findByRole('button', { name: 'Comment' }));
+    expect(await screen.findByText('Write the comment')).toBeDefined();
+    await user.type(screen.getByRole('textbox', { name: 'Comment' }), 'Ask @someone');
+    await user.click(screen.getByRole('button', { name: 'Comment' }));
+    expect(
+      await screen.findByText(
+        'You can mention only people who can see this ticket and this comment.',
+      ),
+    ).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const editor = await screen.findByRole('textbox', { name: 'Edit the comment' });
+    await user.type(editor, ' again');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(announced()).toBe('Comment saved'));
+  });
+
+  it('names the field and its error by the kind of the comment written (§6.1)', async () => {
+    const user = userEvent.setup();
+    answer([]);
+    renderTimeline(
+      ticketResponse({ allowedActions: ['read', 'add_comment', 'add_internal_note'] }),
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Add internal note' }));
+    expect(await screen.findByText('Write the internal note')).toBeDefined();
+
+    await user.click(screen.getByRole('radio', { name: 'Public comment' }));
+    expect(screen.getByRole('textbox', { name: 'Public comment' })).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Comment publicly' }));
+    expect(await screen.findByText('Write the public comment')).toBeDefined();
+  });
+
   it('sends a note pending with the focus, never for a refused empty one (§18.5)', async () => {
     const user = userEvent.setup();
     answer([]);
@@ -239,9 +399,9 @@ describe('the preview of a comment', () => {
     });
     renderTimeline(ticketResponse());
 
-    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the internal note' }));
     await user.click(await dialog.findByRole('tab', { name: 'Preview' }));
 
     const preview = (await dialog.findByText('Checked the logs', { selector: 'p' })).closest(
@@ -260,14 +420,14 @@ describe('the preview of a comment', () => {
     renderTimeline(ticketResponse());
     renderAnnouncer();
 
-    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
-    const redact = dialog.getByRole('button', { name: 'Redact comment' });
+    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the internal note' }));
+    const redact = dialog.getByRole('button', { name: 'Redact internal note' });
     await waitFor(() => expect(redact.hasAttribute('disabled')).toBe(false));
     await user.click(redact);
 
-    await expectPending(redact, 'Redact comment', 'Redacting…');
+    await expectPending(redact, 'Redact internal note', 'Redacting…');
     reply({ data: teamComment() });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -329,7 +489,7 @@ describe('a comment', () => {
 
     expect(await screen.findByText('edited')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'edited – show the edit history' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Actions of the comment' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Actions of the/ })).toBeNull();
   });
 
   it('deletes a comment after the confirmation, with the version the person has seen', async () => {
@@ -338,10 +498,12 @@ describe('a comment', () => {
     fake.on('DELETE /api/v1/comments/{commentId}', { status: 204 });
     renderTimeline(ticketResponse());
 
-    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-    const dialog = within(await screen.findByRole('alertdialog', { name: 'Delete this comment?' }));
-    await user.click(dialog.getByRole('button', { name: 'Delete comment' }));
+    const dialog = within(
+      await screen.findByRole('alertdialog', { name: 'Delete this internal note?' }),
+    );
+    await user.click(dialog.getByRole('button', { name: 'Delete internal note' }));
 
     await waitFor(() =>
       expect(fake.callsTo('DELETE /api/v1/comments/{commentId}')[0]?.init).toMatchObject({
@@ -362,20 +524,24 @@ describe('a comment', () => {
     const reply = fake.hold('DELETE /api/v1/comments/{commentId}');
     renderTimeline(ticketResponse());
 
-    const [actions] = await screen.findAllByRole('button', { name: 'Actions of the comment' });
+    const [actions] = await screen.findAllByRole('button', {
+      name: 'Actions of the internal note',
+    });
     await user.click(actions!);
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-    const dialog = within(await screen.findByRole('alertdialog', { name: 'Delete this comment?' }));
-    await user.click(dialog.getByRole('button', { name: 'Delete comment' }));
+    const dialog = within(
+      await screen.findByRole('alertdialog', { name: 'Delete this internal note?' }),
+    );
+    await user.click(dialog.getByRole('button', { name: 'Delete internal note' }));
     await waitFor(() => expect(announced()).toBe('Deleting…'));
     answer([{ type: 'comment', comment: next }]);
     reply({ status: 204 });
 
-    await waitFor(() => expect(announced()).toBe('Comment deleted'));
+    await waitFor(() => expect(announced()).toBe('Internal note deleted'));
     await waitFor(() => expect(screen.queryByText('Checked the logs')).toBeNull());
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'Actions of the comment' }),
+        screen.getByRole('button', { name: 'Actions of the internal note' }),
       ),
     );
   });
@@ -389,16 +555,32 @@ describe('a comment', () => {
     });
     renderTimeline(ticketResponse());
 
-    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
-    const editor = await screen.findByRole('textbox', { name: 'Edit the comment' });
+    const editor = await screen.findByRole('textbox', { name: 'Edit the internal note' });
     await user.type(editor, ' again');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(announced()).toBe('Comment saved'));
+    await waitFor(() => expect(announced()).toBe('Internal note saved'));
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Actions of the comment' }),
+      screen.getByRole('button', { name: 'Actions of the internal note' }),
     );
+  });
+
+  it('refuses an emptied comment with the error that names its kind (§6.1)', async () => {
+    const user = userEvent.setup();
+    answer([
+      { type: 'comment', comment: teamComment({ kind: 'public', audience: 'all_customers' }) },
+    ]);
+    renderTimeline(ticketResponse());
+
+    await user.click(await screen.findByRole('button', { name: 'Actions of the public comment' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    await user.clear(await screen.findByRole('textbox', { name: 'Edit the public comment' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Write the public comment')).toBeDefined();
+    expect(fake.callsTo('PATCH /api/v1/comments/{commentId}')).toHaveLength(0);
   });
 
   it('closes an unchanged comment on Save without a request or a message', async () => {
@@ -407,18 +589,18 @@ describe('a comment', () => {
     answer([{ type: 'comment', comment: teamComment() }]);
     renderTimeline(ticketResponse());
 
-    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
-    await screen.findByRole('textbox', { name: 'Edit the comment' });
+    await screen.findByRole('textbox', { name: 'Edit the internal note' });
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'Actions of the comment' }),
+        screen.getByRole('button', { name: 'Actions of the internal note' }),
       ),
     );
     expect(fake.callsTo('PATCH /api/v1/comments/{commentId}')).toHaveLength(0);
-    expect(announced()).not.toBe('Comment saved');
+    expect(announced()).not.toBe('Internal note saved');
   });
 
   it('gives the focus back to the menu of a comment when its editor is cancelled', async () => {
@@ -426,14 +608,14 @@ describe('a comment', () => {
     answer([{ type: 'comment', comment: teamComment() }]);
     renderTimeline(ticketResponse());
 
-    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
-    await screen.findByRole('textbox', { name: 'Edit the comment' });
+    await screen.findByRole('textbox', { name: 'Edit the internal note' });
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'Actions of the comment' }),
+        screen.getByRole('button', { name: 'Actions of the internal note' }),
       ),
     );
   });
@@ -487,24 +669,24 @@ describe('a comment', () => {
     fake.on('POST /api/v1/comments/{commentId}/redaction', { data: teamComment() });
     renderTimeline(ticketResponse());
 
-    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the internal note' }));
     await dialog.findByText(/Version 1|Anna/);
-    expect(dialog.getByRole('button', { name: 'Redact comment' }).hasAttribute('disabled')).toBe(
-      true,
-    );
+    expect(
+      dialog.getByRole('button', { name: 'Redact internal note' }).hasAttribute('disabled'),
+    ).toBe(true);
     // What **Show more** moves the focus to: the checkbox of a version, in the dialog only.
     const [version] = dialog.getAllByRole('checkbox');
     expect(version?.getAttribute('data-load-more-item')).toBe(revision(1).id);
 
     await user.click(dialog.getByRole('button', { name: 'Show more' }));
     await waitFor(() =>
-      expect(dialog.getByRole('button', { name: 'Redact comment' }).hasAttribute('disabled')).toBe(
-        false,
-      ),
+      expect(
+        dialog.getByRole('button', { name: 'Redact internal note' }).hasAttribute('disabled'),
+      ).toBe(false),
     );
-    await user.click(dialog.getByRole('button', { name: 'Redact comment' }));
+    await user.click(dialog.getByRole('button', { name: 'Redact internal note' }));
 
     await waitFor(() =>
       expect(fake.callsTo('POST /api/v1/comments/{commentId}/redaction')[0]?.init).toMatchObject({
@@ -544,14 +726,14 @@ describe('when a read is refused with 429 (#433)', () => {
     refuse('/api/v1/comments/{commentId}/revisions');
     renderTimeline(ticketResponse());
 
-    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
 
-    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the internal note' }));
     expectRetriedAlert(await dialog.findByRole('alert'), 3);
-    expect(dialog.getByRole('button', { name: 'Redact comment' }).hasAttribute('disabled')).toBe(
-      true,
-    );
+    expect(
+      dialog.getByRole('button', { name: 'Redact internal note' }).hasAttribute('disabled'),
+    ).toBe(true);
   });
 
   describe('of a later page', () => {
@@ -606,9 +788,11 @@ describe('when a read is refused with 429 (#433)', () => {
       refuseLaterPages('/api/v1/comments/{commentId}/revisions');
       renderTimeline(ticketResponse());
 
-      await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+      await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
       await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
-      const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
+      const dialog = within(
+        await screen.findByRole('dialog', { name: 'Redact the internal note' }),
+      );
       // Each version is listed by its author and time.
       await dialog.findByText(/Anna/);
       await user.click(dialog.getByRole('button', { name: 'Show more' }));
@@ -723,9 +907,9 @@ describe('the states of the lists (#620, #719 step 3b)', () => {
     fake.on('GET /api/v1/comments/{commentId}/revisions', { status: 500, error: {} });
     renderTimeline(ticketResponse());
 
-    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the internal note' }));
     const retry = await dialog.findByRole('button', { name: 'Try again' });
     fake.on('GET /api/v1/comments/{commentId}/revisions', {
       data: {
@@ -744,9 +928,9 @@ describe('the states of the lists (#620, #719 step 3b)', () => {
     await user.click(retry);
 
     await waitFor(() => expect(document.activeElement).toBe(dialog.getByRole('checkbox')));
-    expect(dialog.getByRole('button', { name: 'Redact comment' }).hasAttribute('disabled')).toBe(
-      false,
-    );
+    expect(
+      dialog.getByRole('button', { name: 'Redact internal note' }).hasAttribute('disabled'),
+    ).toBe(false);
   });
 
   it('moves the focus to the empty text when Try again of the redaction finds no earlier version (#747)', async () => {
@@ -755,9 +939,9 @@ describe('the states of the lists (#620, #719 step 3b)', () => {
     fake.on('GET /api/v1/comments/{commentId}/revisions', { status: 500, error: {} });
     renderTimeline(ticketResponse());
 
-    await user.click(await screen.findByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Redact' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the comment' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Redact the internal note' }));
     const retry = await dialog.findByRole('button', { name: 'Try again' });
     fake.on('GET /api/v1/comments/{commentId}/revisions', {
       data: { items: [], nextCursor: null },

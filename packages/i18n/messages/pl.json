@@ -571,7 +571,11 @@
         "sharingApproved": "{person} – udostępnienie wszystkim klientom",
         "sharingRejected": "{person} – odmowa udostępnienia wszystkim klientom",
         "commentEdited": "{person} – edycja komentarza",
-        "commentDeleted": "Komentarz usunięty – {person}",
+        "commentDeleted": {
+          "internal": "Notatka wewnętrzna usunięta – {person}",
+          "public": "Komentarz publiczny usunięty – {person}",
+          "comment": "Komentarz usunięty – {person}"
+        },
         "commentRedacted": "{person} – redakcja komentarza",
         "descriptionRedacted": "{person} – redakcja opisu"
       }
@@ -800,8 +804,26 @@
       "all_customers": "Widoczny dla wszystkich klientów projektu"
     },
     "commentLabel": "Komentarz",
-    "bodyRequired": "Wpisz komentarz",
-    "editLabel": "Edycja komentarza",
+    "bodyRequired": {
+      "internal": "Wpisz notatkę wewnętrzną",
+      "public": "Wpisz komentarz publiczny",
+      "comment": "Wpisz komentarz"
+    },
+    "mentionNotAllowed": {
+      "internal": "Możesz wspomnieć tylko osoby, które widzą to zgłoszenie i tę notatkę wewnętrzną.",
+      "public": "Możesz wspomnieć tylko osoby, które widzą to zgłoszenie i ten komentarz publiczny.",
+      "comment": "Możesz wspomnieć tylko osoby, które widzą to zgłoszenie i ten komentarz."
+    },
+    "tooManyMentions": {
+      "internal": "Notatka wewnętrzna może wspominać najwyżej 50 osób.",
+      "public": "Komentarz publiczny może wspominać najwyżej 50 osób.",
+      "comment": "Komentarz może wspominać najwyżej 50 osób."
+    },
+    "editLabel": {
+      "internal": "Edycja notatki wewnętrznej",
+      "public": "Edycja komentarza publicznego",
+      "comment": "Edycja komentarza"
+    },
     "submit": "Skomentuj",
     "submitInternal": "Dodaj notatkę wewnętrzną",
     "submitPublic": "Skomentuj publicznie",
@@ -811,7 +833,11 @@
     "internalNote": "Notatka wewnętrzna",
     "edited": "edytowano",
     "showHistory": "edytowano – pokaż historię edycji",
-    "actions": "Akcje komentarza",
+    "actions": {
+      "internal": "Akcje notatki wewnętrznej",
+      "public": "Akcje komentarza publicznego",
+      "comment": "Akcje komentarza"
+    },
     "edit": "Edytuj",
     "delete": "Usuń",
     "redact": "Zredaguj",
@@ -819,9 +845,21 @@
     "saving": "Zapisywanie…",
     "cancel": "Anuluj",
     "deleteDialog": {
-      "title": "Usunąć ten komentarz?",
-      "description": "Komentarz, jego wcześniejsze wersje i pliki zostaną usunięte. Tego nie można cofnąć.",
-      "confirm": "Usuń komentarz",
+      "title": {
+        "internal": "Usunąć tę notatkę wewnętrzną?",
+        "public": "Usunąć ten komentarz publiczny?",
+        "comment": "Usunąć ten komentarz?"
+      },
+      "description": {
+        "internal": "Notatka, jej wcześniejsze wersje i pliki zostaną usunięte. Tego nie można cofnąć.",
+        "public": "Komentarz, jego wcześniejsze wersje i pliki zostaną usunięte. Tego nie można cofnąć.",
+        "comment": "Komentarz, jego wcześniejsze wersje i pliki zostaną usunięte. Tego nie można cofnąć."
+      },
+      "confirm": {
+        "internal": "Usuń notatkę wewnętrzną",
+        "public": "Usuń komentarz publiczny",
+        "comment": "Usuń komentarz"
+      },
       "deleting": "Usuwanie…"
     },
     "discard": {
@@ -838,21 +876,43 @@
       "loading": "Wczytywanie wcześniejszych wersji…"
     },
     "redaction": {
-      "commentTitle": "Zredaguj komentarz",
-      "descriptionTitle": "Zredaguj opis",
+      "title": {
+        "internal": "Zredaguj notatkę wewnętrzną",
+        "public": "Zredaguj komentarz publiczny",
+        "description": "Zredaguj opis",
+        "comment": "Zredaguj komentarz"
+      },
       "description": "Zastąp treść, aby usunąć dane osobowe.",
       "warning": "Bieżąca treść zostanie zastąpiona, a zaznaczone wcześniejsze wersje usunięte. Tego nie można cofnąć. Wysłane już e-maile i kopie zapasowe zachowują wcześniejszą treść.",
       "text": "Nowa treść",
       "versions": "Wcześniejsze wersje do usunięcia",
-      "confirm": "Zredaguj komentarz",
+      "confirm": {
+        "internal": "Zredaguj notatkę wewnętrzną",
+        "public": "Zredaguj komentarz publiczny",
+        "description": "Zredaguj opis",
+        "comment": "Zredaguj komentarz"
+      },
       "redacting": "Redagowanie…",
       "loadAll": "Wyświetl wszystkie wcześniejsze wersje przed redakcją, aby żadna nie została przez pomyłkę."
     },
     "descriptionHistory": "Historia opisu",
     "redactDescription": "Zredaguj opis",
     "loadingTimeline": "Wczytywanie komentarzy i zmian…",
-    "saved": "Zapisano komentarz",
-    "deleted": "Usunięto komentarz"
+    "added": {
+      "internal": "Dodano notatkę wewnętrzną",
+      "public": "Dodano komentarz publiczny",
+      "comment": "Dodano komentarz"
+    },
+    "saved": {
+      "internal": "Zapisano notatkę wewnętrzną",
+      "public": "Zapisano komentarz publiczny",
+      "comment": "Zapisano komentarz"
+    },
+    "deleted": {
+      "internal": "Usunięto notatkę wewnętrzną",
+      "public": "Usunięto komentarz publiczny",
+      "comment": "Usunięto komentarz"
+    }
   },
   "users": {
     "accounts": {

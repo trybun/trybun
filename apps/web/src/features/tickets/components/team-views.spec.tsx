@@ -325,6 +325,8 @@ describe('TeamTicketView', () => {
     expect(sizeOf(await redaction.findByText('Plain description', { selector: 'p' }))).toBe(
       'reading',
     );
+    // The confirm button names what it redacts (§18 situation map, item 24).
+    expect(redaction.getByRole('button', { name: 'Redact description' })).toBeDefined();
   });
 
   it('shows a type not set, no assignee, the waiting reason and the organization when there is one', async () => {
@@ -428,6 +430,31 @@ describe('TeamTicketView', () => {
 });
 
 describe('Hide events', () => {
+  it('names the kind of a deleted comment as the team view names it, and "comment" without one (§6.1)', async () => {
+    const commentId = '0199a3f0-0000-7000-8000-000000000051';
+    answer(ticket(), {
+      events: [
+        event({ type: 'comment_deleted', data: { commentId, kind: 'internal' } }),
+        event({
+          id: '0199a3f0-0000-7000-8000-000000000043',
+          type: 'comment_deleted',
+          data: { commentId, kind: 'public' },
+        }),
+        event({
+          id: '0199a3f0-0000-7000-8000-000000000044',
+          type: 'comment_deleted',
+          data: { commentId },
+        }),
+      ],
+    });
+    renderInApp(<TeamTicketView identifier="ERP-12" attachmentMaxSizeMb={25} />);
+
+    const activity = within(await screen.findByRole('region', { name: 'Activity' }));
+    expect(await activity.findByText('Internal note deleted by Anna')).toBeDefined();
+    expect(activity.getByText('Public comment deleted by Anna')).toBeDefined();
+    expect(activity.getByText('Comment deleted by Anna')).toBeDefined();
+  });
+
   it('shows no events while the setting is on (Q5)', async () => {
     answer(ticket(), { hideTimelineEvents: true, events: [event({})] });
     renderInApp(<TeamTicketView identifier="ERP-12" attachmentMaxSizeMb={25} />);
