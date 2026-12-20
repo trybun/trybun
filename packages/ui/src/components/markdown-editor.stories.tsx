@@ -4,7 +4,14 @@ import { desktopSize, expectItemSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Field, FieldDescription, FieldError, FieldLabel } from './field.js';
 import { Input } from './input.js';
-import { type AddedFile, MarkdownEditor, type MentionCandidate } from './markdown-editor.js';
+import { useRef } from 'react';
+import { Button } from './button.js';
+import {
+  type AddedFile,
+  MarkdownEditor,
+  type MarkdownEditorHandle,
+  type MentionCandidate,
+} from './markdown-editor.js';
 
 const IMAGE_ID = '0b9c3f6e-2d1a-4e8b-9c7d-5a6f1e2d3c4b';
 
@@ -56,6 +63,70 @@ export const Preview: Story = {
     // Reading text by default, whatever the size of the tabs around it.
     const text = canvasElement.querySelector('[data-slot="markdown"] li')!;
     await expect(getComputedStyle(text).fontSize).toBe('16px');
+  },
+};
+
+function FocusRequests(props: Story['args']) {
+  const editor = useRef<MarkdownEditorHandle>(null);
+  return (
+    <div className="flex max-w-2xl flex-col gap-4">
+      <Field>
+        <FieldLabel>Description</FieldLabel>
+        <MarkdownEditor {...props} ref={editor} />
+      </Field>
+      <div className="flex gap-2">
+        <Button
+          type="button"
+          onClick={() => {
+            // As React Hook Form does for an invalid submit: twice.
+            editor.current?.focus();
+            editor.current?.focus();
+          }}
+        >
+          Focus the text
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            // As `setFocus(…, { shouldSelect: true })` does.
+            editor.current?.focus();
+            editor.current?.select();
+          }}
+        >
+          Select the text
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A focus request for the text – an error of the form, `setFocus` – selects the Write tab when
+ * Preview is shown and focuses the textarea, which Preview hides (§18.5, #790). On Write it only
+ * focuses.
+ */
+export const FocusFromPreview: Story = {
+  args: { defaultValue: 'Steps to reproduce' },
+  render: (args) => <FocusRequests {...args} />,
+  play: async ({ canvas, userEvent }) => {
+    const write = canvas.getByRole('tab', { name: 'Write' });
+    const textarea = canvas.getByRole<HTMLTextAreaElement>('textbox', { name: 'Description' });
+    await userEvent.click(canvas.getByRole('tab', { name: 'Preview' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Focus the text' }));
+    await expect(write).toHaveAttribute('aria-selected', 'true');
+    await expect(textarea).toBeVisible();
+    await expect(textarea).toHaveFocus();
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Focus the text' }));
+    await expect(textarea).toHaveFocus();
+    await expect(write).toHaveAttribute('aria-selected', 'true');
+
+    await userEvent.click(canvas.getByRole('tab', { name: 'Preview' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Select the text' }));
+    await expect(textarea).toHaveFocus();
+    await expect(textarea.selectionStart).toBe(0);
+    await expect(textarea.selectionEnd).toBe('Steps to reproduce'.length);
   },
 };
 

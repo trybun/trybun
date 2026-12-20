@@ -10,15 +10,20 @@ import { useState } from 'react';
  * changed (§18 situation map, the focus table): `request()` after the action, `target` as the `ref`
  * of the element. The element may appear only after the page has read its data again; the focus
  * goes to it then, once, through `moveFocusTo`, which makes a text focusable for the moment
- * (ADR 0024).
+ * (ADR 0024). A component that gives a focus handle as its `ref` instead of an element (the
+ * Markdown editor, #790) is asked through the handle's own `focus()`.
  */
-export function useFocusWhenShown<Shown extends HTMLElement>() {
+export function useFocusWhenShown<Shown extends HTMLElement | { focus: () => void }>() {
   const [isRequested, setIsRequested] = useState(false);
   return {
     request: () => setIsRequested(true),
     target: (element: Shown | null) => {
       if (element !== null && isRequested) {
-        moveFocusTo(element);
+        if (element instanceof HTMLElement) {
+          moveFocusTo(element);
+        } else {
+          element.focus();
+        }
         setIsRequested(false);
       }
     },

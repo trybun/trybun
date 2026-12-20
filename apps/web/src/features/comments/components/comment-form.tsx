@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { type CommentKind, commentBodySchema, commentKindSchema } from '@trybun/contracts/comments';
 import type { TicketResponse } from '@trybun/contracts/tickets';
 import { Button, buttonVariants } from '@trybun/ui/components/button';
+import type { MarkdownEditorHandle } from '@trybun/ui/components/markdown-editor';
 import {
   Field,
   FieldError,
@@ -133,7 +134,7 @@ function NewCommentForm({
   const bodyErrorMessage = useCommentBodyError(textKind);
   const [editorRound, setEditorRound] = useState(0);
   const { request: focusFieldAfterAdd, target: fieldAfterAdd } =
-    useFocusWhenShown<HTMLTextAreaElement>();
+    useFocusWhenShown<MarkdownEditorHandle>();
 
   const submit = form.handleSubmit(async (values) => {
     try {
@@ -216,7 +217,7 @@ function NewCommentForm({
             </FieldLabel>
             <LazyMarkdownEditor
               key={editorRound}
-              ref={(element: HTMLTextAreaElement | null) => {
+              ref={(element: MarkdownEditorHandle | null) => {
                 field.ref(element);
                 fieldAfterAdd(element);
               }}

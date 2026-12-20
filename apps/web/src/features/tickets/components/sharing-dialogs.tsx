@@ -179,6 +179,7 @@ export function RefuseSharingDialog({
               <Field invalid={fieldState.invalid}>
                 <FieldLabel>{t('reason')}</FieldLabel>
                 <LazyMarkdownEditor
+                  ref={field.ref}
                   name={field.name}
                   value={field.value}
                   onValueChange={field.onChange}

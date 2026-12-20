@@ -24,7 +24,7 @@
 The editor works like GitHub's (issues and pull requests) and is based on **GitHub Flavored Markdown (GFM)**. It is used for ticket descriptions, comments and notes.
 
 - toolbar with basic formatting (bold, italic, headings, lists, quotes, links, code),
-- "Write" and "Preview" tabs (PL: „Pisz”, „Podgląd”); the preview renders the text exactly as it appears after saving, an empty text shows "Nothing to preview" (PL: „Brak podglądu”),
+- "Write" and "Preview" tabs (PL: „Pisz”, „Podgląd”); the preview renders the text exactly as it appears after saving, an empty text shows "Nothing to preview" (PL: „Brak podglądu”); an error of the text sent from Preview selects Write and puts the focus in the text, so it is read with its error ([§18.5](18-code-patterns.md#185-web-application)),
 - inserting images and files by drag and drop, pasting from the clipboard, or choosing from disk with the "Attach files" button (attachments, [§13.3](13-non-functional.md)); a paste that carries text as well as files (e.g. a range copied from a spreadsheet) pastes the text; a file appears, on a line of its own at the cursor (as GitHub inserts uploads), as the placeholder `[Uploading name…]()` until it is uploaded, then as `![name](/api/v1/attachments/{id}/content)` for an image or `[name](…)` for another file,
 - task lists (`- [ ]`), code blocks with syntax highlighting, tables,
 - in comments and internal notes, typing `@` opens a list of the people who may be mentioned ([§6.1](#61-comments-and-internal-notes)), searched on the server by display name (at most 10, team members first; the query is sent in the body, never in the URL); choosing a person inserts the token `@{<userId>}`, which the Write tab shows as it is (as GitHub shows `@login`),

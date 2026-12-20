@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachmentResponse } from '../../../../test/factories/attachment.factory.js';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
+import { expectFocusedFieldError } from '../../../../test/dom/form-error.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import {
   announced,
@@ -165,6 +166,31 @@ describe('NewTicketForm', () => {
     // The refused field takes focus, which reads its error (#591).
     expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Title' }));
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it('gives a field error of the description sent from Preview the focus in the field (#790)', async () => {
+    const events = userEvent.setup();
+    fake.on('POST /api/v1/tickets', {
+      status: 422,
+      error: {
+        type: 'about:blank',
+        title: 'Unprocessable Content',
+        status: 422,
+        code: 'request.validation_failed',
+        errors: [{ pointer: '/description', code: 'string.too_long', detail: 'Too long' }],
+      },
+    });
+    renderInApp(
+      <NewTicketForm projectId={PROJECT_ID} visibilityOptions={ONLY_ME} attachmentMaxSizeMb={25} />,
+    );
+
+    await events.type(screen.getByRole('textbox', { name: 'Title' }), 'A title');
+    await events.type(await screen.findByRole('textbox', { name: 'Description' }), 'Long text');
+    await events.click(screen.getByRole('tab', { name: 'Preview' }));
+    await events.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await expectFocusedFieldError(screen.getByRole('textbox', { name: 'Description' }), 'Too long');
+    expect(screen.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('creates one ticket on a double press (Q20)', async () => {
