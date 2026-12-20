@@ -18,6 +18,7 @@ import { LazyAttachmentDrafts } from '../../attachments/components/lazy-attachme
 import { useAttachmentDrafts } from '../../attachments/use-attachment-drafts.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
+import { commentTextKind } from '../comment-text-kind.js';
 import { useUpdateComment } from '../mutations.js';
 import { useMentionSearch } from '../use-mention-search.js';
 import { useMentionedPeople } from '../use-mentioned-people.js';
@@ -50,6 +51,7 @@ export function CommentEditForm({
   const updateComment = useUpdateComment();
   const mentions = useMentionedPeople(comment.mentions);
   const kind = 'kind' in comment ? comment.kind : 'public';
+  const textKind = commentTextKind(comment);
   const mentionSearch = useMentionSearch(comment.ticketId, kind);
   const form = useForm<EditValues>({
     resolver: zodResolver(editFormSchema, FORM_ERROR_MAP),
@@ -73,7 +75,7 @@ export function CommentEditForm({
     try {
       await updateComment.mutateAsync({ comment, input: values });
       // Shown in the comment, away from the focus that returns to its menu (A4).
-      announceChange(t('saved'));
+      announceChange(t(`saved.${textKind}`));
       onClose();
     } catch (error) {
       // A refused mention points at the text (§17.2): shown under the field.
@@ -95,7 +97,7 @@ export function CommentEditForm({
         name="body"
         render={({ field, fieldState }) => (
           <Field invalid={fieldState.invalid}>
-            <FieldLabel className="sr-only">{t('editLabel')}</FieldLabel>
+            <FieldLabel className="sr-only">{t(`editLabel.${textKind}`)}</FieldLabel>
             <LazyMarkdownEditor
               ref={field.ref}
               name={field.name}
@@ -109,7 +111,13 @@ export function CommentEditForm({
               {...attachments.editorProps}
             />
             <FieldError
-              errors={[fieldState.error && { message: errorMessage(fieldState.error.message) }]}
+              errors={[
+                fieldState.error && {
+                  message: errorMessage(fieldState.error.message, {
+                    'string.empty': t(`bodyRequired.${textKind}`),
+                  }),
+                },
+              ]}
             />
           </Field>
         )}

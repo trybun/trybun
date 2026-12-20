@@ -571,7 +571,11 @@
         "sharingApproved": "{person} shared the ticket with all customers",
         "sharingRejected": "{person} did not share the ticket with all customers",
         "commentEdited": "{person} edited a comment",
-        "commentDeleted": "Comment deleted by {person}",
+        "commentDeleted": {
+          "internal": "Internal note deleted by {person}",
+          "public": "Public comment deleted by {person}",
+          "comment": "Comment deleted by {person}"
+        },
         "commentRedacted": "{person} redacted a comment",
         "descriptionRedacted": "{person} redacted the description"
       }
@@ -800,8 +804,16 @@
       "all_customers": "Visible to all customers of the project"
     },
     "commentLabel": "Comment",
-    "bodyRequired": "Write the comment",
-    "editLabel": "Edit the comment",
+    "bodyRequired": {
+      "internal": "Write the internal note",
+      "public": "Write the public comment",
+      "comment": "Write the comment"
+    },
+    "editLabel": {
+      "internal": "Edit the internal note",
+      "public": "Edit the public comment",
+      "comment": "Edit the comment"
+    },
     "submit": "Comment",
     "submitInternal": "Add internal note",
     "submitPublic": "Comment publicly",
@@ -811,7 +823,11 @@
     "internalNote": "Internal note",
     "edited": "edited",
     "showHistory": "edited – show the edit history",
-    "actions": "Actions of the comment",
+    "actions": {
+      "internal": "Actions of the internal note",
+      "public": "Actions of the public comment",
+      "comment": "Actions of the comment"
+    },
     "edit": "Edit",
     "delete": "Delete",
     "redact": "Redact",
@@ -819,9 +835,21 @@
     "saving": "Saving…",
     "cancel": "Cancel",
     "deleteDialog": {
-      "title": "Delete this comment?",
-      "description": "The comment, its earlier versions and its files are deleted. This cannot be undone.",
-      "confirm": "Delete comment",
+      "title": {
+        "internal": "Delete this internal note?",
+        "public": "Delete this public comment?",
+        "comment": "Delete this comment?"
+      },
+      "description": {
+        "internal": "The note, its earlier versions and its files are deleted. This cannot be undone.",
+        "public": "The comment, its earlier versions and its files are deleted. This cannot be undone.",
+        "comment": "The comment, its earlier versions and its files are deleted. This cannot be undone."
+      },
+      "confirm": {
+        "internal": "Delete internal note",
+        "public": "Delete public comment",
+        "comment": "Delete comment"
+      },
       "deleting": "Deleting…"
     },
     "discard": {
@@ -838,21 +866,41 @@
       "loading": "Loading earlier versions…"
     },
     "redaction": {
-      "commentTitle": "Redact the comment",
-      "descriptionTitle": "Redact the description",
+      "title": {
+        "internal": "Redact the internal note",
+        "public": "Redact the public comment",
+        "description": "Redact the description"
+      },
       "description": "Replace the text to remove personal data.",
       "warning": "The current text is replaced and the selected earlier versions are deleted. This cannot be undone. E-mails already sent and backups keep the earlier text.",
       "text": "New text",
       "versions": "Earlier versions to delete",
-      "confirm": "Redact comment",
+      "confirm": {
+        "internal": "Redact internal note",
+        "public": "Redact public comment",
+        "description": "Redact description"
+      },
       "redacting": "Redacting…",
       "loadAll": "List every earlier version before redacting, so none is kept by mistake."
     },
     "descriptionHistory": "Description history",
     "redactDescription": "Redact the description",
     "loadingTimeline": "Loading comments and changes…",
-    "saved": "Comment saved",
-    "deleted": "Comment deleted"
+    "added": {
+      "internal": "Internal note added",
+      "public": "Public comment added",
+      "comment": "Comment added"
+    },
+    "saved": {
+      "internal": "Internal note saved",
+      "public": "Public comment saved",
+      "comment": "Comment saved"
+    },
+    "deleted": {
+      "internal": "Internal note deleted",
+      "public": "Public comment deleted",
+      "comment": "Comment deleted"
+    }
   },
   "users": {
     "accounts": {

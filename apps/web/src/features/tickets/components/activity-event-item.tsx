@@ -67,6 +67,7 @@ function useEventText(event: ActivityEventResponse): ReactNode {
   const person = event.actor === null ? t('timeline.system') : personName(event.actor);
   // A comment event (S1-12) carries only the comment's ID, never a changed value.
   const data = event.data !== null && 'from' in event.data ? event.data : null;
+  const commentKind = event.data !== null && 'kind' in event.data ? event.data.kind : undefined;
   const assignee = (value: ActivityEventValue | undefined) => personName(personSnapshotOf(value));
   // A status or a priority is its badge; a value this version does not know stays its code.
   const status = (value: unknown) => () => {
@@ -152,7 +153,8 @@ function useEventText(event: ActivityEventResponse): ReactNode {
     case 'comment_edited':
       return t('timeline.events.commentEdited', { person });
     case 'comment_deleted':
-      return t('timeline.events.commentDeleted', { person });
+      // Only the deletion keeps the comment's kind, named as the team view names it (§6.1).
+      return t(`timeline.events.commentDeleted.${commentKind ?? 'comment'}`, { person });
     case 'comment_redacted':
       return t('timeline.events.commentRedacted', { person });
     case 'description_redacted':

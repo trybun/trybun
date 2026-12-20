@@ -64,6 +64,13 @@ export function RedactionDialog({
   const redactComment = useRedactComment();
   const redactDescription = useRedactDescription();
   const [body, setBody] = useState('comment' in text ? text.comment.body : text.ticket.description);
+  // The dialog names what it redacts: the description, or the comment by its kind (§6.1). Only the
+  // team redacts, and a comment without a kind is public.
+  const redactedKind = !('comment' in text)
+    ? 'description'
+    : 'kind' in text.comment
+      ? text.comment.kind
+      : 'public';
   const options =
     'comment' in text
       ? commentRevisionsQueryOptions(browserApiClient, text.comment.id)
@@ -123,9 +130,7 @@ export function RedactionDialog({
           className="flex flex-col gap-4"
         >
           <DialogHeader>
-            <DialogTitle>
-              {'comment' in text ? t('redaction.commentTitle') : t('redaction.descriptionTitle')}
-            </DialogTitle>
+            <DialogTitle>{t(`redaction.title.${redactedKind}`)}</DialogTitle>
             <DialogDescription>{t('redaction.description')}</DialogDescription>
           </DialogHeader>
           <Alert variant="warning">
@@ -204,7 +209,7 @@ export function RedactionDialog({
                   revisions.isFetchingNextPage
                 }
               >
-                {t('redaction.confirm')}
+                {t(`redaction.confirm.${redactedKind}`)}
               </Button>
             )}
           </DialogFooter>

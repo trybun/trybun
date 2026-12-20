@@ -21,6 +21,25 @@ const LINK_PARTS_FROM_WRAPPERS = {
     'Import the link part from features/app-shell/components, which binds the link of Next.js (§18.6).',
 };
 
+/**
+ * The places that say a text through the raw `announce()` of `@trybun/ui` (§18 situation map): a
+ * warning that appears after a choice (item 51), and the regions left to round 2 of the map. Every
+ * other result of a change shown in place is said through `announceChange()` (A2), one API.
+ */
+export const RAW_ANNOUNCE_MODULES = [
+  'src/features/tickets/components/visibility-choice.tsx',
+  'src/features/app-shell/components/query-error-retry.tsx',
+  'src/features/app-shell/use-empty-announcement.ts',
+  'src/features/app-shell/alert-said-again.ts',
+];
+
+/** The raw `announce()` outside the places that keep it (§18 situation map, A2). */
+const RAW_ANNOUNCE = {
+  group: ['@trybun/ui/lib/announce'],
+  message:
+    'Say the result of a change with announceChange() of @trybun/ui/components/toast (§18 situation map, A2); the raw announce() stays in RAW_ANNOUNCE_MODULES only.',
+};
+
 /** The test of the E2E specs, the one module that imports the test of Playwright (#730). */
 const E2E_TEST_MODULE = 'e2e/test.ts';
 
@@ -96,6 +115,13 @@ export function nextjs({ allowedPackages, root }) {
     {
       name: 'trybun/next-link-parts',
       ignores: LINK_PART_WRAPPERS,
+      rules: { 'no-restricted-imports': restrictedImports(LINK_PARTS_FROM_WRAPPERS, RAW_ANNOUNCE) },
+    },
+    {
+      name: 'trybun/next-raw-announce',
+      // The places that keep the raw announce(). The rule replaces the one of
+      // `trybun/next-link-parts`, so it keeps its pattern.
+      files: RAW_ANNOUNCE_MODULES,
       rules: { 'no-restricted-imports': restrictedImports(LINK_PARTS_FROM_WRAPPERS) },
     },
     {

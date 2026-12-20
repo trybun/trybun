@@ -14,7 +14,7 @@ Above the form, choose the kind:
 | **Internal note** | The team of the project and the Administrator only. It never reaches customers | **Add internal note** |
 | **Public comment** | The team and the customers who see the ticket, see **Who sees a public comment** below | **Comment publicly** |
 
-**Internal note** is preselected on every new form, so nothing reaches a customer by accident. In the timeline and in the form, an internal note has its own background, a lock icon and the label **Internal note**.
+**Internal note** is preselected on every new form, so nothing reaches a customer by accident. In the timeline and in the form, an internal note has its own background, a lock icon and the label **Internal note**. The buttons, questions and messages about a comment name its kind too, for example **Delete internal note** or "Public comment added".
 
 The kind of a comment never changes. To publish what a note says, write a public comment.
 
@@ -44,7 +44,7 @@ Customers can mention only the team members who take part in the ticket – its 
 Open the **⋯** menu of your comment or note:
 
 - **Edit** changes the text in place. Only the author edits a comment, also on a closed ticket. The comment then shows **edited**.
-- **Delete** removes the comment with its files after a confirmation; it cannot be undone. The author deletes their own comments; the team can delete any comment. The team timeline keeps the entry **Comment deleted** with who deleted it and when; customers simply no longer see the comment.
+- **Delete** removes the comment with its files after a confirmation; it cannot be undone. The author deletes their own comments; the team can delete any comment. The team timeline keeps the entry **Internal note deleted** or **Public comment deleted** with who deleted it and when; customers simply no longer see the comment.
 
 ## Edit history
 

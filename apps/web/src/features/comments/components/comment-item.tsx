@@ -25,6 +25,7 @@ import { attachmentStateOf } from '../../attachments/attachment-state.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useDeleteComment } from '../mutations.js';
 import { useMentionedPeople } from '../use-mentioned-people.js';
+import { commentTextKind } from '../comment-text-kind.js';
 import { CommentEditForm } from './comment-edit-form.js';
 import { LazyRedactionDialog } from './lazy-redaction-dialog.js';
 import { LazyRevisionsDialog } from './lazy-revisions-dialog.js';
@@ -66,6 +67,7 @@ export function CommentItem({
   const { request: returnFocusToMenu, target: menuTrigger } =
     useFocusWhenShown<HTMLButtonElement>();
   const isNote = isInternalNote(comment);
+  const textKind = commentTextKind(comment);
   const textSize = isTeam ? 'compact' : 'reading';
   const can = (action: CommentResponse['allowedActions'][number]) =>
     comment.allowedActions.includes(action);
@@ -106,7 +108,7 @@ export function CommentItem({
             <DropdownMenuTrigger
               ref={menuTrigger}
               render={<Button variant="ghost" size="icon" />}
-              aria-label={t('actions')}
+              aria-label={t(`actions.${textKind}`)}
             >
               <EllipsisIcon aria-hidden />
             </DropdownMenuTrigger>
@@ -166,16 +168,16 @@ export function CommentItem({
       )}
       {dialog === 'delete' && (
         <LazyConfirmDialog
-          title={t('deleteDialog.title')}
-          description={t('deleteDialog.description')}
-          confirmLabel={t('deleteDialog.confirm')}
+          title={t(`deleteDialog.title.${textKind}`)}
+          description={t(`deleteDialog.description.${textKind}`)}
+          confirmLabel={t(`deleteDialog.confirm.${textKind}`)}
           cancelLabel={t('cancel')}
           isDestructive
           pendingMessage={t('deleteDialog.deleting')}
           onConfirm={async () => {
             await deleteComment.mutateAsync({ comment });
             // The timeline keeps the focus at the comment's place (A2).
-            announceChange(t('deleted'));
+            announceChange(t(`deleted.${textKind}`));
           }}
           onClose={() => setDialog(null)}
         />

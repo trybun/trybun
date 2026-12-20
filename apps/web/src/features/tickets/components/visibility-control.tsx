@@ -8,7 +8,7 @@ import {
 import { Badge } from '@trybun/ui/components/badge';
 import { ControlError } from '@trybun/ui/components/control-error';
 import { Button } from '@trybun/ui/components/button';
-import { announce } from '@trybun/ui/lib/announce';
+import { announceChange } from '@trybun/ui/components/toast';
 import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
@@ -130,7 +130,7 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
           ticket={ticket}
           approve={dialog === 'approve'}
           successFocus={focusOutcome}
-          onDone={() => announce(t('visibility.shared'))}
+          onDone={() => announceChange(t('visibility.shared'))}
           onClose={close}
         />
       )}
@@ -138,7 +138,7 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
         <LazyRefuseSharingDialog
           ticket={ticket}
           successFocus={focusOutcome}
-          onDone={() => announce(t('visibility.refused'))}
+          onDone={() => announceChange(t('visibility.refused'))}
           onClose={close}
         />
       )}

@@ -257,6 +257,22 @@ describe('lint rules', () => {
       'no-restricted-imports',
     ],
     [
+      'the raw announce() outside the places that keep it (§18 situation map, A2)',
+      web,
+      'web',
+      'src/features/comments/components/comment-form.tsx',
+      "import { announce } from '@trybun/ui/lib/announce';\nexport const x = announce;\n",
+      'no-restricted-imports',
+    ],
+    [
+      'a link part from the library in a place that keeps the raw announce() (§18 situation map, A2)',
+      web,
+      'web',
+      'src/features/tickets/components/visibility-choice.tsx',
+      "import { TextLink } from '@trybun/ui/components/text-link';\nexport const x = TextLink;\n",
+      'no-restricted-imports',
+    ],
+    [
       'the plain cn package in the web application, beside the rule of the link parts (#614)',
       web,
       'web',
@@ -1028,6 +1044,20 @@ describe('lint rules', () => {
       'web',
       'src/features/app-shell/components/text-link.tsx',
       "import { TextLink as UiTextLink } from '@trybun/ui/components/text-link';\nexport const TextLink = UiTextLink;\n",
+    ],
+    [
+      'the raw announce() in a place that keeps it (§18 situation map, A2)',
+      web,
+      'web',
+      'src/features/tickets/components/visibility-choice.tsx',
+      "import { announce } from '@trybun/ui/lib/announce';\nexport const x = announce;\n",
+    ],
+    [
+      'announceChange() in the web application (§18 situation map, A2)',
+      web,
+      'web',
+      'src/features/comments/components/comment-form.tsx',
+      "import { announceChange } from '@trybun/ui/components/toast';\nexport const x = announceChange;\n",
     ],
     [
       'a link part imported from its wrapper, and other parts from the library (#614)',
