@@ -30,6 +30,7 @@ import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { useRedactComment, useRedactDescription } from '../mutations.js';
+import { commentTextKind } from '../comment-text-kind.js';
 import { commentRevisionsQueryOptions, descriptionRevisionsQueryOptions } from '../queries.js';
 import { usePersonName } from '../../users/components/person-name.js';
 
@@ -64,13 +65,8 @@ export function RedactionDialog({
   const redactComment = useRedactComment();
   const redactDescription = useRedactDescription();
   const [body, setBody] = useState('comment' in text ? text.comment.body : text.ticket.description);
-  // The dialog names what it redacts: the description, or the comment by its kind (§6.1). Only the
-  // team redacts, and a comment without a kind is public.
-  const redactedKind = !('comment' in text)
-    ? 'description'
-    : 'kind' in text.comment
-      ? text.comment.kind
-      : 'public';
+  // The dialog names what it redacts: the description, or the comment by its kind (§6.1).
+  const redactedKind = 'comment' in text ? commentTextKind(text.comment) : 'description';
   const options =
     'comment' in text
       ? commentRevisionsQueryOptions(browserApiClient, text.comment.id)

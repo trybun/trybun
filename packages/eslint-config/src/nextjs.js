@@ -118,7 +118,14 @@ export function nextjs({ allowedPackages, root }) {
       rules: { 'no-restricted-imports': restrictedImports(LINK_PARTS_FROM_WRAPPERS, RAW_ANNOUNCE) },
     },
     {
-      name: 'trybun/next-raw-announce',
+      name: 'trybun/next-link-part-wrappers',
+      // The wrappers may import their link parts, never the raw announce(); `trybun/next-link-parts`
+      // leaves them out.
+      files: LINK_PART_WRAPPERS,
+      rules: { 'no-restricted-imports': restrictedImports(RAW_ANNOUNCE) },
+    },
+    {
+      name: 'trybun/next-raw-announce-modules',
       // The places that keep the raw announce(). The rule replaces the one of
       // `trybun/next-link-parts`, so it keeps its pattern.
       files: RAW_ANNOUNCE_MODULES,
@@ -127,11 +134,11 @@ export function nextjs({ allowedPackages, root }) {
     {
       name: 'trybun/next-e2e-test',
       // Every E2E spec uses the test of e2e/test.ts, which fails it on the errors of the browser
-      // (#730). The rule replaces the one of `trybun/next-link-parts`, so it keeps its pattern.
+      // (#730). The rule replaces the one of `trybun/next-link-parts`, so it keeps its patterns.
       files: ['e2e/**'],
       ignores: [E2E_TEST_MODULE],
       rules: {
-        'no-restricted-imports': restrictedImports(LINK_PARTS_FROM_WRAPPERS, {
+        'no-restricted-imports': restrictedImports(LINK_PARTS_FROM_WRAPPERS, RAW_ANNOUNCE, {
           group: ['@playwright/test'],
           importNames: ['test'],
           message: `Import test from ${E2E_TEST_MODULE}, which fails a test on the errors of the browser (#730).`,

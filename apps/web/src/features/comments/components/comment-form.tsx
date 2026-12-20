@@ -22,6 +22,7 @@ import { LockIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
@@ -37,6 +38,7 @@ import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialo
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { draftTextKind } from '../comment-text-kind.js';
 import { useAddComment } from '../mutations.js';
+import { useCommentBodyError } from '../use-comment-body-error.js';
 import { useMentionSearch } from '../use-mention-search.js';
 
 const commentFormSchema = z.object({
@@ -128,6 +130,8 @@ function NewCommentForm({
   const leaving = useUnsavedChanges(isDirty);
   const isNote = kind === 'internal';
   const textKind = draftTextKind(kind, isTeam);
+  const bodyErrorMessage = useCommentBodyError(textKind);
+  const [editorRound, setEditorRound] = useState(0);
   const { request: focusFieldAfterAdd, target: fieldAfterAdd } =
     useFocusWhenShown<HTMLTextAreaElement>();
 
@@ -136,8 +140,10 @@ function NewCommentForm({
       await addComment.mutateAsync({ ticketId: ticket.id, input: values });
       // Shown at the end of the timeline, away from the form (A2); named by its kind (§6.1).
       announceChange(t(`added.${draftTextKind(values.kind, isTeam)}`));
-      // A new form preselects the internal note again (§6.1).
+      // A new form preselects the internal note again (§6.1), in a new editor on its Write tab, as
+      // GitHub's: a comment sent from the Preview tab would leave the field hidden.
       form.reset({ kind: initialKind, body: '', attachmentIds: [] });
+      setEditorRound((round) => round + 1);
       // The focus waits in the field to write the next one, as after any inline add (open question 3
       // of the situation map) – once the reset form is shown, so the field's label says the kind it
       // was reset to.
@@ -209,6 +215,7 @@ function NewCommentForm({
               {isTeam ? t(`kinds.${kind}`) : t('commentLabel')}
             </FieldLabel>
             <LazyMarkdownEditor
+              key={editorRound}
               ref={(element: HTMLTextAreaElement | null) => {
                 field.ref(element);
                 fieldAfterAdd(element);
@@ -226,9 +233,7 @@ function NewCommentForm({
             <FieldError
               errors={[
                 fieldState.error && {
-                  message: errorMessage(fieldState.error.message, {
-                    'string.empty': t(`bodyRequired.${textKind}`),
-                  }),
+                  message: bodyErrorMessage(fieldState.error.message),
                 },
               ]}
             />

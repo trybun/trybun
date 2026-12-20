@@ -265,6 +265,22 @@ describe('lint rules', () => {
       'no-restricted-imports',
     ],
     [
+      'the raw announce() in a wrapper of a link part (§18 situation map, A2)',
+      web,
+      'web',
+      'src/features/app-shell/components/text-link.tsx',
+      "import { announce } from '@trybun/ui/lib/announce';\nexport const x = announce;\n",
+      'no-restricted-imports',
+    ],
+    [
+      'the raw announce() in the E2E code, next to the e2e test rule (§18 situation map, A2)',
+      web,
+      'web',
+      'e2e/pages/tickets.page.ts',
+      "import { announce } from '@trybun/ui/lib/announce';\nexport const x = announce;\n",
+      'no-restricted-imports',
+    ],
+    [
       'a link part from the library in a place that keeps the raw announce() (§18 situation map, A2)',
       web,
       'web',

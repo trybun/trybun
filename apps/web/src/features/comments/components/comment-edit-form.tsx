@@ -20,6 +20,7 @@ import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialo
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { commentTextKind } from '../comment-text-kind.js';
 import { useUpdateComment } from '../mutations.js';
+import { useCommentBodyError } from '../use-comment-body-error.js';
 import { useMentionSearch } from '../use-mention-search.js';
 import { useMentionedPeople } from '../use-mentioned-people.js';
 
@@ -52,6 +53,7 @@ export function CommentEditForm({
   const mentions = useMentionedPeople(comment.mentions);
   const kind = 'kind' in comment ? comment.kind : 'public';
   const textKind = commentTextKind(comment);
+  const bodyErrorMessage = useCommentBodyError(textKind);
   const mentionSearch = useMentionSearch(comment.ticketId, kind);
   const form = useForm<EditValues>({
     resolver: zodResolver(editFormSchema, FORM_ERROR_MAP),
@@ -113,9 +115,7 @@ export function CommentEditForm({
             <FieldError
               errors={[
                 fieldState.error && {
-                  message: errorMessage(fieldState.error.message, {
-                    'string.empty': t(`bodyRequired.${textKind}`),
-                  }),
+                  message: bodyErrorMessage(fieldState.error.message),
                 },
               ]}
             />

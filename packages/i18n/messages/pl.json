@@ -809,6 +809,16 @@
       "public": "Wpisz komentarz publiczny",
       "comment": "Wpisz komentarz"
     },
+    "mentionNotAllowed": {
+      "internal": "Możesz wspomnieć tylko osoby, które widzą to zgłoszenie i tę notatkę wewnętrzną.",
+      "public": "Możesz wspomnieć tylko osoby, które widzą to zgłoszenie i ten komentarz publiczny.",
+      "comment": "Możesz wspomnieć tylko osoby, które widzą to zgłoszenie i ten komentarz."
+    },
+    "tooManyMentions": {
+      "internal": "Notatka wewnętrzna może wspominać najwyżej 50 osób.",
+      "public": "Komentarz publiczny może wspominać najwyżej 50 osób.",
+      "comment": "Komentarz może wspominać najwyżej 50 osób."
+    },
     "editLabel": {
       "internal": "Edycja notatki wewnętrznej",
       "public": "Edycja komentarza publicznego",
@@ -869,7 +879,8 @@
       "title": {
         "internal": "Zredaguj notatkę wewnętrzną",
         "public": "Zredaguj komentarz publiczny",
-        "description": "Zredaguj opis"
+        "description": "Zredaguj opis",
+        "comment": "Zredaguj komentarz"
       },
       "description": "Zastąp treść, aby usunąć dane osobowe.",
       "warning": "Bieżąca treść zostanie zastąpiona, a zaznaczone wcześniejsze wersje usunięte. Tego nie można cofnąć. Wysłane już e-maile i kopie zapasowe zachowują wcześniejszą treść.",
@@ -878,7 +889,8 @@
       "confirm": {
         "internal": "Zredaguj notatkę wewnętrzną",
         "public": "Zredaguj komentarz publiczny",
-        "description": "Zredaguj opis"
+        "description": "Zredaguj opis",
+        "comment": "Zredaguj komentarz"
       },
       "redacting": "Redagowanie…",
       "loadAll": "Wyświetl wszystkie wcześniejsze wersje przed redakcją, aby żadna nie została przez pomyłkę."

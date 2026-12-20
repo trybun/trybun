@@ -3,7 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Comment, EndUserComment } from '@trybun/contracts/comments';
 import type { Ticket } from '@trybun/contracts/tickets';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
@@ -114,6 +114,31 @@ function teamComment(overrides: Partial<Comment> = {}): Comment {
   };
 }
 
+/** A comment as the portal sees it: without its kind, as every comment there is public. */
+function portalComment(overrides: Partial<EndUserComment> = {}): EndUserComment {
+  const { id, ticketId, author, body, mentions, attachments, editedAt, version, createdAt } =
+    teamComment();
+  return {
+    ...{ id, ticketId, author, body, mentions, attachments, editedAt, version, createdAt },
+    allowedActions: ['read', 'update', 'delete', 'read_revisions'],
+    ...overrides,
+  };
+}
+
+/** A refusal of a comment's text by the API (§17.2). */
+function refusedBody(code: 'comment.mention_not_allowed' | 'comment.too_many_mentions') {
+  return {
+    status: 422,
+    error: {
+      type: 'about:blank',
+      title: 'Unprocessable Content',
+      status: 422,
+      code,
+      errors: [{ pointer: '/body', code: 'field.invalid', detail: code }],
+    },
+  };
+}
+
 function answer(items: object[]) {
   fake.on('GET /api/v1/tickets/{ticketId}/timeline', { data: { items, nextCursor: null } });
   fake.on('GET /api/v1/attachments', { data: { items: [] } });
@@ -199,17 +224,21 @@ describe('the comment field', () => {
 
       if (kind === 'public')
         await user.click(screen.getByRole('radio', { name: 'Public comment' }));
-      const field = await screen.findByRole('textbox');
-      await user.type(field, 'Root cause found');
-      // What a screen reader says when the field takes the focus: its label at that moment.
+      await user.type(await screen.findByRole('textbox'), 'Root cause found');
+      // What a screen reader says when a field takes the focus: its label at that moment.
       const labelsOnFocus: (string | null | undefined)[] = [];
-      field.addEventListener('focus', () =>
-        labelsOnFocus.push((field as HTMLTextAreaElement).labels?.[0]?.textContent),
-      );
+      const recordLabel = ({ target }: FocusEvent) => {
+        if (target instanceof HTMLTextAreaElement)
+          labelsOnFocus.push(target.labels[0]?.textContent);
+      };
+      document.addEventListener('focusin', recordLabel);
+      onTestFinished(() => document.removeEventListener('focusin', recordLabel));
       await user.click(screen.getByRole('button', { name: submit }));
 
       await waitFor(() => expect(announced()).toBe(message));
-      // The form starts again with an internal note, whose field takes the focus already named so.
+      // The form starts again with an internal note, whose new field takes the focus already named
+      // so.
+      const field = screen.getByRole('textbox', { name: 'Internal note' });
       await waitFor(() => expect(document.activeElement).toBe(field));
       expect(labelsOnFocus).toEqual(['Internal note']);
       expect((field as HTMLTextAreaElement).value).toBe('');
@@ -219,7 +248,7 @@ describe('the comment field', () => {
   it('says a comment added in the portal without a kind, and gives the focus to the field', async () => {
     const user = userEvent.setup();
     answer([]);
-    fake.on('POST /api/v1/tickets/{ticketId}/comments', { data: teamComment({ kind: 'public' }) });
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', { data: portalComment() });
     renderTimeline(ticketResponse({ allowedActions: ['read', 'add_comment'] }), false);
     renderAnnouncer();
 
@@ -228,7 +257,74 @@ describe('the comment field', () => {
     await user.click(screen.getByRole('button', { name: 'Comment' }));
 
     await waitFor(() => expect(announced()).toBe('Comment added'));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Comment' })),
+    );
+  });
+
+  it('gives a new editor on its Write tab after a comment sent from the Preview tab', async () => {
+    const user = userEvent.setup();
+    answer([]);
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', { data: teamComment() });
+    renderTimeline(
+      ticketResponse({ allowedActions: ['read', 'add_comment', 'add_internal_note'] }),
+    );
+
+    await user.type(await screen.findByRole('textbox'), 'Root cause found');
+    await user.click(screen.getByRole('tab', { name: 'Preview' }));
+    await user.click(screen.getByRole('button', { name: 'Add internal note' }));
+
+    const field = await screen.findByRole('textbox', { name: 'Internal note' });
     await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(screen.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it.each([
+    [
+      'comment.mention_not_allowed',
+      'You can mention only people who can see this ticket and this internal note.',
+    ],
+    ['comment.too_many_mentions', 'An internal note can mention at most 50 people.'],
+  ] as const)('names the kind in the refusal %s of a note (§6.1)', async (code, message) => {
+    const user = userEvent.setup();
+    answer([]);
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', refusedBody(code));
+    renderTimeline(
+      ticketResponse({ allowedActions: ['read', 'add_comment', 'add_internal_note'] }),
+    );
+
+    await user.type(await screen.findByRole('textbox'), 'Ask @someone');
+    await user.click(screen.getByRole('button', { name: 'Add internal note' }));
+
+    expect(await screen.findByText(message)).toBeDefined();
+  });
+
+  it('names no kind in the portal: the field, its errors, the editor and its message (§6.1)', async () => {
+    const user = userEvent.setup();
+    answer([{ type: 'comment', comment: portalComment() }]);
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', refusedBody('comment.mention_not_allowed'));
+    fake.on('PATCH /api/v1/comments/{commentId}', {
+      data: portalComment({ body: 'Checked again', version: 2 }),
+    });
+    renderTimeline(ticketResponse({ allowedActions: ['read', 'add_comment'] }), false);
+    renderAnnouncer();
+
+    await user.click(await screen.findByRole('button', { name: 'Comment' }));
+    expect(await screen.findByText('Write the comment')).toBeDefined();
+    await user.type(screen.getByRole('textbox', { name: 'Comment' }), 'Ask @someone');
+    await user.click(screen.getByRole('button', { name: 'Comment' }));
+    expect(
+      await screen.findByText(
+        'You can mention only people who can see this ticket and this comment.',
+      ),
+    ).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Actions of the comment' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const editor = await screen.findByRole('textbox', { name: 'Edit the comment' });
+    await user.type(editor, ' again');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(announced()).toBe('Comment saved'));
   });
 
   it('names the field and its error by the kind of the comment written (§6.1)', async () => {
