@@ -1,6 +1,7 @@
 'use client';
 
 import { Select as SelectPrimitive } from '@base-ui/react/select';
+import { PendingSpinner } from '@trybun/ui/components/pending-spinner';
 import { cn } from '@trybun/ui/lib/utils';
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
@@ -31,10 +32,16 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
 function SelectTrigger({
   className,
   size = 'default',
+  pending = false,
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
   size?: 'sm' | 'default';
+  /**
+   * A choice that saves on selection is being saved: a spinner beside the chevron after about 1 s
+   * (§18 situation map, A1). The trigger stays enabled and shows the new value.
+   */
+  pending?: boolean;
 }) {
   return (
     <SelectPrimitive.Trigger
@@ -47,6 +54,7 @@ function SelectTrigger({
       {...props}
     >
       {children}
+      {pending && <PendingSpinner slot="select-pending" delayed />}
       <SelectPrimitive.Icon
         render={<ChevronDownIcon className="pointer-events-none size-icon text-muted-foreground" />}
       />

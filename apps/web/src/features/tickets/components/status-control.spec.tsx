@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { Ticket, TicketStatus, TicketWaitingReason } from '@trybun/contracts/tickets';
+import type { Ticket, TicketStatus } from '@trybun/contracts/tickets';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
@@ -17,13 +17,9 @@ vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
   },
 }));
 const toastAdd = vi.hoisted(() => vi.fn());
-// An undo toast is recorded with the same calls, with its `onUndo`: its label and the rest of its
-// behaviour are tested with the real toaster (`undo-toast.spec.tsx`, the stories of the toast).
-vi.mock('@trybun/ui/components/toast', () => ({
+vi.mock('@trybun/ui/components/toast', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@trybun/ui/components/toast')>()),
   toast: { add: toastAdd },
-  undoToast: (options: { title: string; onUndo: () => void }) => {
-    toastAdd({ ...options, type: 'success' });
-  },
 }));
 vi.mock('next/navigation.js', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -41,7 +37,6 @@ vi.stubGlobal('matchMedia', (query: string) => ({
 Object.defineProperty(document, 'execCommand', { value: () => false });
 
 const { TeamTicketView } = await import('./team-ticket-view.js');
-const { hasStatusUndo } = await import('./status-control.js');
 // The lazily loaded editor is imported before the tests (#511): its first import takes ~0.7 s
 // alone and longer under the whole suite, past the 1 s of `findBy*`, so a wait would measure
 // the module load instead of the component.
@@ -96,7 +91,6 @@ function lastToast() {
   return toastAdd.mock.calls.at(-1)?.[0] as {
     title: string;
     type: string;
-    onUndo?: () => void;
   };
 }
 
@@ -118,52 +112,8 @@ afterEach(() => {
   toastAdd.mockClear();
 });
 
-describe('hasStatusUndo', () => {
-  const at = (status: TicketStatus, waitingReason: TicketWaitingReason | null = null) => ({
-    status,
-    waitingReason,
-  });
-
-  it.each([
-    ['between non-terminal statuses', at('in_progress'), at('todo'), 'todo', true],
-    ['from the initial status', at('new'), at('triage'), 'triage', true],
-    [
-      'into a wait for information',
-      at('in_progress'),
-      at('waiting_for_requester', 'information'),
-      'waiting_for_requester',
-      true,
-    ],
-    [
-      'out of a wait for information',
-      at('waiting_for_requester', 'information'),
-      at('in_progress'),
-      'in_progress',
-      true,
-    ],
-    [
-      'out of a wait for confirmation',
-      at('waiting_for_requester', 'confirmation'),
-      at('in_progress'),
-      'in_progress',
-      false,
-    ],
-    ['into a terminal status', at('in_verification'), at('done'), 'done', false],
-    ['out of a terminal status (a reopen)', at('done'), at('todo'), 'todo', false],
-    [
-      'a redirected done',
-      at('in_verification'),
-      at('waiting_for_requester', 'confirmation'),
-      'done',
-      false,
-    ],
-  ] as const)('%s: %s', (_case, before, after, requested, expected) => {
-    expect(hasStatusUndo(before, after, requested)).toBe(expected);
-  });
-});
-
 describe('StatusControl', () => {
-  it('changes the status with If-Match and Undo sends the previous status back (Q10)', async () => {
+  it('saves the status on selection with If-Match, without a message or Undo (A1, ADR 0029)', async () => {
     answer(ticketResponse());
     fake.on('PUT /api/v1/tickets/{ticketId}/status', (init) => {
       const { status } = (init as { body: { status: TicketStatus } }).body;
@@ -173,18 +123,45 @@ describe('StatusControl', () => {
 
     await chooseStatus('In verification');
 
-    await waitFor(() => expect(lastToast()?.title).toBe('Status changed to In verification'));
-    expect(statusCalls()[0]?.init).toMatchObject({
-      headers: { 'If-Match': 'W/"3"' },
-      body: { status: 'in_verification' },
-    });
-    lastToast().onUndo?.();
     await waitFor(() =>
-      expect(statusCalls()[1]?.init).toMatchObject({
-        headers: { 'If-Match': 'W/"4"' },
-        body: { status: 'in_progress' },
+      expect(statusCalls()[0]?.init).toMatchObject({
+        headers: { 'If-Match': 'W/"3"' },
+        body: { status: 'in_verification' },
       }),
     );
+    const picker = screen.getByRole('combobox', { name: 'Status' });
+    await waitFor(() => expect(picker.textContent).toContain('In verification'));
+    // The picker is its own way back: no toast, no Undo, and the focus stays on it.
+    expect(toastAdd).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(picker);
+  });
+
+  it('shows the saved status again with the error under the picker when the change is refused', async () => {
+    const user = userEvent.setup();
+    renderAnnouncer();
+    answer(ticketResponse());
+    fake.on('PUT /api/v1/tickets/{ticketId}/status', {
+      status: 412,
+      error: problem(412, 'request.precondition_failed'),
+    });
+    renderView();
+
+    await chooseStatus('In verification');
+
+    const picker = screen.getByRole('combobox', { name: 'Status' });
+    await waitFor(() => expect(picker.getAttribute('aria-describedby')).not.toBeNull());
+    const error = document.getElementById(picker.getAttribute('aria-describedby')!)!;
+    expect(error.textContent).toBe(CONFLICT);
+    expect(picker.textContent).toContain('In progress');
+    expect(toastAdd).not.toHaveBeenCalled();
+
+    // The next choice clears it.
+    fake.on('PUT /api/v1/tickets/{ticketId}/status', {
+      data: ticketResponse({ status: 'todo', version: 4 }),
+    });
+    await user.click(picker);
+    await user.click(await screen.findByRole('option', { name: 'To do' }));
+    await waitFor(() => expect(picker.getAttribute('aria-describedby')).toBeNull());
   });
 
   it('groups the nine statuses by kind', async () => {
@@ -209,7 +186,7 @@ describe('StatusControl', () => {
     ]);
   });
 
-  it('explains a done redirected to the confirmation of the requester, without Undo', async () => {
+  it('explains a done redirected to the confirmation of the requester', async () => {
     answer(ticketResponse({ status: 'in_verification' }));
     fake.on('PUT /api/v1/tickets/{ticketId}/status', {
       data: ticketResponse({
@@ -232,7 +209,7 @@ describe('StatusControl', () => {
     expect(await screen.findByText('Waiting for confirmation')).toBeDefined();
   });
 
-  it('offers no Undo for a move into a terminal status', async () => {
+  it('shows a move into a terminal status on the picker, without a message', async () => {
     answer(ticketResponse({ source: 'developer' }));
     fake.on('PUT /api/v1/tickets/{ticketId}/status', {
       data: ticketResponse({ status: 'done', version: 4 }),
@@ -241,7 +218,7 @@ describe('StatusControl', () => {
 
     await chooseStatus('Done');
 
-    // No Undo, so no toast: the picker keeps the focus and shows the new status (#719 step 4b2a).
+    // The picker keeps the focus and shows the new status: no message (A1).
     await waitFor(() => expect(statusCalls()).toHaveLength(1));
     await waitFor(() =>
       expect(screen.getByRole('combobox', { name: 'Status' }).textContent).toContain('Done'),
@@ -302,7 +279,7 @@ describe('the reject dialog', () => {
     expect(empty.getAttribute('data-variant')).toBe('body');
   });
 
-  it('requires a reason, then rejects with it and offers no Undo', async () => {
+  it('requires a reason, then rejects with it', async () => {
     answer(ticketResponse());
     fake.on('PUT /api/v1/tickets/{ticketId}/status', {
       data: ticketResponse({ status: 'rejected' }),

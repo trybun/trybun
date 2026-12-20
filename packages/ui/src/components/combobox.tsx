@@ -1,6 +1,7 @@
 'use client';
 
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
+import { PendingSpinner } from '@trybun/ui/components/pending-spinner';
 import { cn } from '@trybun/ui/lib/utils';
 import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -20,15 +21,31 @@ const Combobox = ComboboxPrimitive.Root;
  * The input with a button that opens the list. Base UI keeps the button out of the tab order: the
  * keyboard opens the list from the input with the arrow keys.
  */
-function ComboboxInput({ className, ...props }: ComboboxPrimitive.Input.Props) {
+function ComboboxInput({
+  className,
+  pending = false,
+  ...props
+}: ComboboxPrimitive.Input.Props & {
+  /**
+   * A choice that saves on selection is being saved: a spinner beside the button of the list after
+   * about 1 s (§18 situation map, A1). The input stays enabled and shows the new value.
+   */
+  pending?: boolean;
+}) {
   const t = useTranslations('ui');
   return (
     <div data-slot="combobox-input-group" className={cn('relative w-full', className)}>
       <ComboboxPrimitive.Input
         data-slot="combobox-input"
-        className="h-control w-full min-w-0 rounded-control border border-input bg-transparent py-1 pr-control pl-3 text-base transition-colors placeholder:text-muted-foreground hover:border-input-hover focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive xl:pointer-fine:pl-2.5 xl:pointer-fine:text-sm"
+        data-pending={pending ? '' : undefined}
+        className="h-control w-full min-w-0 rounded-control border border-input bg-transparent py-1 pr-control pl-3 text-base transition-colors placeholder:text-muted-foreground hover:border-input-hover focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive data-pending:pr-control-pending xl:pointer-fine:pl-2.5 xl:pointer-fine:text-sm"
         {...props}
       />
+      {pending && (
+        <span className="pointer-events-none absolute inset-y-0 right-control flex items-center text-muted-foreground">
+          <PendingSpinner slot="combobox-pending" delayed />
+        </span>
+      )}
       <ComboboxPrimitive.Trigger
         data-slot="combobox-trigger"
         className="absolute inset-y-0 right-0 flex w-control items-center justify-center rounded-r-control text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"

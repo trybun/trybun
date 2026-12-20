@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { LIST_SEARCH_QUERY_MAX_LENGTH } from '@trybun/contracts/pagination';
 import type { Ticket } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
+import { ControlError } from '@trybun/ui/components/control-error';
+import { PendingSpinner } from '@trybun/ui/components/pending-spinner';
 import {
   Combobox,
   ComboboxContent,
@@ -38,9 +40,10 @@ const UNASSIGNED = 'unassigned';
  * searched on the server – **Assign to me** first while the person can be assigned in the project
  * (an Administrator outside it cannot), **Unassigned** last; with only `assign_self` **Assign to
  * me** (also taking over a ticket assigned to someone else) or **Unassign me**, no picker;
- * otherwise the assignee as text. Every change saves at once with **Undo**, except a take-over
- * with only `assign_self`: its inverse would assign another person, which `assign_self` does not
- * allow (Q10). The server still checks every assignment.
+ * otherwise the assignee as text. A choice of the picker saves at once, without a message or Undo
+ * – the picker is its own way back (§18 situation map, A1 and D; ADR 0029); **Assign to me** and
+ * **Unassign me** say their outcome, as the pressed button only changes its label. A refusal shows
+ * its error under the control. The server still checks every assignment.
  */
 export function AssigneeControl({ ticket }: { ticket: Ticket }) {
   const t = useTranslations('tickets');
@@ -50,8 +53,8 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
   const current = ticket.assignee;
   const personName = usePersonName();
   const currentName = current === null ? t('view.unassigned') : personName(current);
-  // The names of the people a pending change – or its Undo – assigns, so the picker shows the
-  // chosen person at once, as the other fields do (#775).
+  // The names of the people a pending change assigns, so the picker shows the chosen person at
+  // once, as the other fields do (#775).
   const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
   const sent = change.isPending ? change.variables?.input : undefined;
   const sentAssignee = sent !== undefined && 'assigneeId' in sent ? sent.assigneeId : undefined;
@@ -64,41 +67,35 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
             sentAssignee === null ? t('view.unassigned') : (names.get(sentAssignee) ?? currentName),
         };
 
-  const assign = (assigneeId: string | null, label: string, withUndo = true) => {
+  const assign = (assigneeId: string | null, label: string, outcome?: string) => {
     setNames((known) => {
       const next = new Map(known);
       if (assigneeId !== null) next.set(assigneeId, label);
       if (selected.value !== null) next.set(selected.value, selected.label);
       return next;
     });
-    // Undo returns to the person shown when the choice was made (#775).
-    change.apply(
-      { assigneeId },
-      withUndo ? { assigneeId: selected.value } : undefined,
-      assigneeId === null
-        ? t('view.changed.unassigned')
-        : assigneeId === me
-          ? t('view.changed.assignedToMe')
-          : t('view.changed.assigned', { name: label }),
-      // A take-over has no Undo: its button only changes its label, which is not announced.
-      { announce: true },
-    );
+    change.apply({ assigneeId }, { outcome });
   };
 
   if (ticket.allowedActions.includes('assign')) {
     return (
-      <AssigneePicker
-        projectId={ticket.projectId}
-        me={me}
-        selected={selected}
-        headingLevel={3}
-        onAssign={(assigneeId, label) => assign(assigneeId, label)}
-      />
+      <>
+        <AssigneePicker
+          projectId={ticket.projectId}
+          me={me}
+          selected={selected}
+          headingLevel={3}
+          pending={change.isPending}
+          aria-describedby={change.error.describedBy}
+          onAssign={(assigneeId, label) => assign(assigneeId, label)}
+        />
+        <ControlError {...change.error.props} className="mt-1" />
+      </>
     );
   }
   if (ticket.allowedActions.includes('assign_self') && me !== undefined) {
     const isMine = selected.value === me;
-    // Pending while the change this button sends – or its Undo – is under way. Its label and
+    // Pending while the change this button sends is under way. Its label and
     // message are those of what was sent: the ticket in the cache changes before the change has
     // ended (the reads after it), which would swap the label of the pressed button (§18.5).
     const isAssigning = sent !== undefined && 'assigneeId' in sent;
@@ -112,15 +109,16 @@ export function AssigneeControl({ ticket }: { ticket: Ticket }) {
           className="w-full lg:w-fit"
           pending={isAssigning}
           pendingMessage={isUnassigning ? t('view.unassigning') : t('view.assigning')}
+          aria-describedby={change.error.describedBy}
           onClick={() =>
             isMine
-              ? assign(null, '')
-              : // Taking over from someone else has no Undo; an unassigned ticket's has.
-                assign(me, '', selected.value === null)
+              ? assign(null, '', t('view.changed.unassigned'))
+              : assign(me, '', t('view.changed.assignedToMe'))
           }
         >
           {isUnassigning ? t('view.unassignMe') : t('view.assignToMe')}
         </Button>
+        <ControlError {...change.error.props} />
       </div>
     );
   }
@@ -142,6 +140,7 @@ export function AssigneePicker({
   headingLevel,
   onAssign,
   ref,
+  pending = false,
   'aria-describedby': describedBy,
 }: {
   projectId: string;
@@ -158,8 +157,13 @@ export function AssigneePicker({
   onAssign: (assigneeId: string | null, label: string) => void;
   /** The control a form focuses when the assignee is refused (#591). */
   ref?: Ref<HTMLElement>;
-  /** The error of the field for the button of the bottom sheet, which Base UI does not link. */
+  /**
+   * The error of the control: of the field in a form, for the button of the bottom sheet, which
+   * Base UI does not link; of a refused assignment in the ticket view, for both controls.
+   */
   'aria-describedby'?: string;
+  /** An assignment that saves on selection is being saved (§18 situation map, A1). */
+  pending?: boolean;
 }) {
   const t = useTranslations('tickets');
   const personName = usePersonName();
@@ -244,7 +248,10 @@ export function AssigneePicker({
           }}
         >
           <span className="truncate">{currentName}</span>
-          <ChevronDownIcon aria-hidden className="text-muted-foreground" />
+          <span className="flex items-center gap-1.5">
+            {pending && <PendingSpinner slot="field-picker-pending" delayed />}
+            <ChevronDownIcon aria-hidden className="text-muted-foreground" />
+          </span>
         </Button>
         {isOpen && (
           <LazyFieldSheet
@@ -307,6 +314,9 @@ export function AssigneePicker({
         <ComboboxInput
           ref={ref as Ref<HTMLInputElement>}
           aria-label={label}
+          // Only an error of its own: in a form, the field links its error itself.
+          {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })}
+          pending={pending}
           placeholder={currentName}
           maxLength={LIST_SEARCH_QUERY_MAX_LENGTH}
         />

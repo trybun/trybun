@@ -6,6 +6,7 @@ import {
   ticketVisibilitySchema,
 } from '@trybun/contracts/tickets';
 import { Badge } from '@trybun/ui/components/badge';
+import { ControlError } from '@trybun/ui/components/control-error';
 import { Button } from '@trybun/ui/components/button';
 import { announce } from '@trybun/ui/lib/announce';
 import { moveFocusTo } from '@trybun/ui/lib/move-focus';
@@ -15,7 +16,7 @@ import { useSetTicketVisibility } from '../mutations.js';
 import { ticketVisibilityOptions } from '../visibility.js';
 import { FieldPicker } from './field-picker.js';
 import { LazyRefuseSharingDialog, LazyShareDialog } from './lazy-sharing-dialogs.js';
-import { useShowTicketChangeError } from './use-ticket-change-error.js';
+import { useTicketChoiceError } from './use-ticket-change-error.js';
 
 type SharingDialog = 'share' | 'approve' | 'refuse';
 
@@ -31,7 +32,7 @@ type SharingDialog = 'share' | 'approve' | 'refuse';
 export function VisibilityControl({ ticket }: { ticket: Ticket }) {
   const t = useTranslations('tickets');
   const setVisibility = useSetTicketVisibility(ticket.id);
-  const showError = useShowTicketChangeError();
+  const error = useTicketChoiceError();
   const [dialog, setDialog] = useState<SharingDialog | null>(null);
   const options = ticketVisibilityOptions(ticket);
   const can = (action: Ticket['allowedActions'][number]) => ticket.allowedActions.includes(action);
@@ -49,8 +50,10 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
       setDialog('share');
       return;
     }
-    // The picker keeps the focus and shows the new value: no message (#719 step 4b2a).
-    void setVisibility.mutateAsync({ ticket, input: { visibility } }).catch(showError);
+    // The picker keeps the focus and shows the new value: no message (A1); a refusal shows its
+    // error under it.
+    error.clear();
+    void setVisibility.mutateAsync({ ticket, input: { visibility } }).catch(error.fail);
   };
   const close = () => setDialog(null);
   // A decided request takes its actions with it: the dialog gives the focus to the picker, which
@@ -88,11 +91,14 @@ export function VisibilityControl({ ticket }: { ticket: Ticket }) {
               })),
             },
           ]}
+          pending={setVisibility.isPending}
+          describedBy={error.describedBy}
           onValueChange={choose}
         />
       ) : (
         <span ref={value}>{t(`visibilities.${ticket.visibility}`)}</span>
       )}
+      <ControlError {...error.props} />
       {ticket.sharingRequest === 'pending' && (
         <>
           <Badge variant="secondary">{t('visibility.sharingRequested')}</Badge>

@@ -499,9 +499,6 @@
       "saving": "Zapisywanie…",
       "cancel": "Anuluj",
       "changed": {
-        "type": "Zmieniono typ: {type}",
-        "priority": "Zmieniono priorytet: {priority}",
-        "assigned": "Przypisano: {name}",
         "assignedToMe": "Przypisano do Ciebie",
         "unassigned": "Usunięto przypisanie"
       },
@@ -586,7 +583,6 @@
         "paused": "Wstrzymane",
         "terminal": "Zamknięte"
       },
-      "changed": "Zmieniono status: {status}",
       "confirmationRequested": "Poprosiliśmy zgłaszającego o potwierdzenie rozwiązania problemu. Zgłoszenie zamknie się automatycznie po 7 dniach.",
       "cancel": "Anuluj",
       "rejectTitle": "Odrzuć {identifier}",

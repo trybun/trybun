@@ -499,9 +499,6 @@
       "saving": "Saving…",
       "cancel": "Cancel",
       "changed": {
-        "type": "Type changed to {type}",
-        "priority": "Priority changed to {priority}",
-        "assigned": "Assigned to {name}",
         "assignedToMe": "Assigned to you",
         "unassigned": "Assignee removed"
       },
@@ -586,7 +583,6 @@
         "paused": "Paused",
         "terminal": "Closed"
       },
-      "changed": "Status changed to {status}",
       "confirmationRequested": "The requester is asked to confirm that the problem is solved. The ticket closes automatically after 7 days.",
       "cancel": "Cancel",
       "rejectTitle": "Reject {identifier}",

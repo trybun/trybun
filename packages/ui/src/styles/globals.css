@@ -356,6 +356,8 @@
    */
   --spacing-control: var(--control-height);
   --spacing-control-sm: var(--control-sm-height);
+  /* The end of an input with its list button and a pending spinner beside it (`ComboboxInput`). */
+  --spacing-control-pending: calc(var(--control-height) + 1.25rem);
   --spacing-menu-item: var(--menu-item-height);
   --spacing-nav-item: var(--nav-item-height);
   --spacing-row: var(--row-height);
@@ -442,6 +444,12 @@
     var(--animation-delay-skeleton) both;
   --animate-skeleton-pulse: skeleton-pulse var(--animation-duration-skeleton-pulse)
     var(--ease-default) var(--animation-delay-skeleton) 2;
+  /*
+   * The spinner of a choice that saves on selection (§18 situation map, A1, open question 2): the
+   * same 1 s as a skeleton – a faster change needs no sign (NN/g) –, then it fades in.
+   */
+  --animate-pending-reveal: skeleton-reveal var(--transition-duration-default) var(--ease-default)
+    var(--animation-delay-skeleton) both;
 
   @keyframes skeleton-reveal {
     from {

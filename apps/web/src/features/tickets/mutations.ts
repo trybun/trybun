@@ -120,10 +120,9 @@ function useTicketChange<TInput>(
 
 /**
  * What a change of a ticket in the view does (§18.5): the ticket the API returns replaces the
- * cached one – so a following change, or its Undo, sends the new version – and its timeline and
- * the lists are read again. A refused change (`412` after someone else's change, `403`, `422`)
- * reads the ticket again, so the view shows what the server holds; it is never retried. The query
- * client ends the Undo of an earlier change (ADR 0030).
+ * cached one – so a following change sends the new version – and its timeline and the lists are
+ * read again. A refused change (`412` after someone else's change, `403`, `422`) reads the ticket
+ * again, so the view shows what the server holds; it is never retried.
  */
 function useTicketChangeCallbacks() {
   const queryClient = useQueryClient();
@@ -154,7 +153,7 @@ function useTicketChangeCallbacks() {
 
 /**
  * Changes the title, the description, the type, the priority or the assignee of a ticket (§3.2)
- * with `If-Match`. The view sends the inverse change with the returned version as Undo (Q10).
+ * with `If-Match`.
  */
 export function useUpdateTicket(ticketId: string) {
   return useTicketChange(ticketId, (ticket, input: UpdateTicketDto) =>

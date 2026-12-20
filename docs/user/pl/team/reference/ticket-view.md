@@ -1,6 +1,6 @@
 ---
 title: Widok zgłoszenia
-description: Części zgłoszenia dla zespołu – tytuł, opis, pliki, pola i aktywność – oraz jak zmiany są zapisywane i cofane.
+description: Części zgłoszenia dla zespołu – tytuł, opis, pliki, pola i aktywność – oraz jak zmiany są zapisywane.
 views: ['/tickets/[identifier]']
 ---
 
@@ -34,18 +34,18 @@ Opis jest wyświetlany ze sformatowaniem ([formatowanie tekstu](../../end-user/r
 
 Aby zmienić wiele zgłoszeń w jednym kroku, użyj listy: zobacz [Zmień wiele zgłoszeń naraz](../how-to/change-many-tickets-at-once.md).
 
-## Zapisywanie i cofanie
+## Zapisywanie
 
-Typ, priorytet i osoba przypisana zapisują się od razu po wybraniu wartości, a pole od razu pokazuje nową wartość. Komunikat oferuje **Cofnij**, dopóki go nie zamkniesz, nie pojawi się kolejny komunikat albo nie wprowadzisz kolejnej zmiany. **Cofnij** przywraca poprzednią wartość – to osobna zmiana, która także pojawia się w aktywności. Z klawiatury do komunikatu przejdziesz klawiszem **F6**. Po ustawieniu typu zgłoszenia, które miało typ **Nie ustawiono**, ani po zmianie statusu, której nie da się cofnąć (np. **Zakończone**), nie ma opcji **Cofnij** – a więc i komunikatu.
+Status, osoba przypisana, typ, priorytet i widoczność zapisują się od razu po wybraniu wartości, a pole od razu pokazuje nową wartość. Aby wrócić do poprzedniej wartości, wybierz ją ponownie. Kolejną zmianę możesz wprowadzić od razu: zapisze się po poprzedniej. Jeśli zapis trwa dłużej niż chwilę, w polu pojawia się wskaźnik ładowania.
 
 Tytuł i opis zapisują się dopiero po wybraniu **Zapisz**.
 
-Jeśli w międzyczasie ktoś inny zmienił zgłoszenie, Trybun o tym informuje i ponownie wyświetla zgłoszenie; wpisany tekst zostaje w polu, więc możesz go zapisać jeszcze raz. **Cofnij**, które nie jest już możliwe – na przykład dlatego, że poprzedniej osoby nie można już przypisać – pokazuje powód i nie jest ponawiane.
+Jeśli zmiany nie da się zapisać – na przykład dlatego, że w międzyczasie ktoś inny zmienił zgłoszenie – pole znów pokazuje zapisaną wartość, a pod nim pojawia się powód; Trybun ponownie wyświetla zgłoszenie. Tekst wpisany w tytule lub opisie zostaje w polu, więc możesz go zapisać jeszcze raz.
 
 ## Przypisywanie
 
 - **Kierownik projektu i Administrator**: wybierz dowolną osobę, którą można przypisać w projekcie – wyszukaj ją po nazwie lub loginie GitHub. **Przypisz do mnie** jest pierwszą opcją, gdy Ciebie także można przypisać, a **Nieprzypisane** – ostatnią.
-- **Developer**: **Przypisz do mnie** przypisuje zgłoszenie do Ciebie, także gdy jest przypisane do kogoś innego; **Usuń moje przypisanie** usuwa Cię z niego. Developer nie może przypisywać innych osób. Przejęcie zgłoszenia od innej osoby nie ma opcji **Cofnij**.
+- **Developer**: **Przypisz do mnie** przypisuje zgłoszenie do Ciebie, także gdy jest przypisane do kogoś innego; **Usuń moje przypisanie** usuwa Cię z niego. Developer nie może przypisywać innych osób.
 
 ## Statusy
 
@@ -55,7 +55,7 @@ Nowy status wybierz w polu **Status**:
 - **Duplikat** wymaga podania **Oryginalnego zgłoszenia** z tego samego projektu – wpisz jego identyfikator, na przykład `ERP-7` albo samo `7`, sprawdź jego tytuł i wybierz **Oznacz jako duplikat**.
 - **Zakończone** w projekcie, który prosi zgłaszających o potwierdzenie rozwiązania ([ustawienia projektu](project-settings.md)), przenosi zgłoszenie do statusu **Czeka na zgłaszającego** z komunikatem „Poprosiliśmy zgłaszającego o potwierdzenie rozwiązania problemu. Zgłoszenie zamknie się automatycznie po 7 dniach.”
 
-Zmiana między statusami, które nie są zamknięte, oferuje **Cofnij**. Zamknięcie lub ponowne otwarcie zgłoszenia, **Odrzucone**, **Duplikat**, **Zakończone**, które czeka na potwierdzenie, oraz wyjście ze stanu **Oczekuje na potwierdzenie** nie mają opcji **Cofnij**.
+Aby przywrócić status, wybierz poprzedni; **Odrzucone** i **Duplikat** najpierw proszą o dodatkowe informacje.
 
 ## Aktywność
 
