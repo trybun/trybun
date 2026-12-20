@@ -271,6 +271,35 @@ describe('NewTicketForm', () => {
     });
   });
 
+  it('gives the focus to the description on Write when the last file is removed from Preview (#790)', async () => {
+    const events = userEvent.setup();
+    const attachmentId = '0199a3f0-0000-7000-8000-0000000000a1';
+    fake.on('POST /api/v1/attachments', {
+      status: 201,
+      data: { items: [attachmentResponse({ id: attachmentId, fileName: 'log.txt' })] },
+    });
+    fake.on('GET /api/v1/attachments', {
+      data: { items: [attachmentResponse({ id: attachmentId })], nextCursor: null },
+    });
+    fake.on('DELETE /api/v1/attachments/{attachmentId}', { status: 204 });
+    renderInApp(
+      <NewTicketForm projectId={PROJECT_ID} visibilityOptions={ONLY_ME} attachmentMaxSizeMb={25} />,
+    );
+    const description = await screen.findByRole('textbox', { name: 'Description' });
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (input === null) {
+      throw new Error('The editor has no file input');
+    }
+    await events.upload(input, new File(['log'], 'log.txt', { type: 'text/plain' }));
+    const remove = await screen.findByRole('button', { name: 'Delete log.txt' });
+
+    await events.click(screen.getByRole('tab', { name: 'Preview' }));
+    await events.click(remove);
+
+    await waitFor(() => expect(document.activeElement).toBe(description));
+    expect(screen.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
+  });
+
   // S1-11: the options the API allows, Only me by default, the warning of §5.1.
   it('offers no visibility control with only_me as the only option', () => {
     renderInApp(

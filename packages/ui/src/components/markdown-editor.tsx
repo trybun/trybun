@@ -261,10 +261,6 @@ function MarkdownEditor({
 
   const showTab = (next: 'write' | 'preview') => {
     tabRef.current = next;
-    if (next === 'preview') {
-      // The writer chose Preview after the request: a later Write is theirs, not the request's.
-      focusRequestRef.current = null;
-    }
     setTab(next);
   };
 
@@ -277,8 +273,9 @@ function MarkdownEditor({
           textareaRef.current?.focus(options);
           return;
         }
-        // React Hook Form may ask twice for one submit: the request is kept once.
-        focusRequestRef.current = { options, isSelect: focusRequestRef.current?.isSelect ?? false };
+        // `tabRef` is Write from here on, so a second request before the render (React Hook Form
+        // asks twice for an invalid submit) focuses the textarea at once.
+        focusRequestRef.current = { options, isSelect: false };
         showTab('write');
       },
       select: () => {

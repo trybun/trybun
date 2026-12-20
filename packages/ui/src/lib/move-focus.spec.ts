@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { moveFocusTo } from './move-focus.js';
+import { moveFocusTo, releaseMovedFocus } from './move-focus.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -84,5 +84,16 @@ describe('moveFocusTo', () => {
     target.blur();
 
     expect(target.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('releases the element it focused when the focus is moved by other means (#790)', () => {
+    const { target } = place();
+    moveFocusTo(target);
+    // WebKit fires no `blur` when the focused element leaves the page.
+    target.remove();
+
+    releaseMovedFocus();
+
+    expect(target.hasAttribute('tabindex')).toBe(false);
   });
 });

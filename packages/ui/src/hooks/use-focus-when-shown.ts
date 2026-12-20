@@ -1,6 +1,6 @@
 'use client';
 
-import { moveFocusTo } from '@trybun/ui/lib/move-focus';
+import { moveFocusTo, releaseMovedFocus } from '@trybun/ui/lib/move-focus';
 import { useState } from 'react';
 
 /**
@@ -22,6 +22,7 @@ export function useFocusWhenShown<Shown extends HTMLElement | { focus: () => voi
         if (element instanceof HTMLElement) {
           moveFocusTo(element);
         } else {
+          releaseMovedFocus();
           element.focus();
         }
         setIsRequested(false);
