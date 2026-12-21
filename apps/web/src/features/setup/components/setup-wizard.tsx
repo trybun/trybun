@@ -90,8 +90,9 @@ export function SetupWizard() {
         focusOutcome();
       }}
       onTokenRejected={() => {
-        focusOutcome();
-        void queryClient.invalidateQueries({ queryKey: ['setup'] });
+        // The message comes with the status read again: the focus is asked for once the reading
+        // has ended, so no request is left waiting for a message that never comes.
+        void queryClient.invalidateQueries({ queryKey: ['setup'] }).then(focusOutcome);
       }}
     />
   );

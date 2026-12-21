@@ -162,6 +162,38 @@ describe('SetupWizard', () => {
     expect(screen.queryByText('Checking the setup link…')).toBeNull();
   });
 
+  it('hands the focus to the alert of a refused check that replaces the form after the token is refused on submit (§18 A7)', async () => {
+    let isRefused = false;
+    fake.on('GET /api/v1/setup', { data: SETUP });
+    fake.on('POST /api/v1/setup/token-verification', () =>
+      isRefused
+        ? {
+            status: 429,
+            error: {
+              type: 'about:blank',
+              title: 'Too Many Requests',
+              status: 429,
+              code: 'request.rate_limited',
+            },
+          }
+        : { data: SETUP },
+    );
+    fake.on('POST /api/v1/setup/administrator', () => {
+      isRefused = true;
+      return {
+        status: 400,
+        error: { type: 'about:blank', title: 'Refused', status: 400, code: 'setup.token_invalid' },
+      };
+    });
+    const events = userEvent.setup();
+    renderInApp(<SetupWizard />);
+
+    await submitForm(events);
+
+    const alert = await screen.findByRole('alert');
+    await waitFor(() => expect(document.activeElement).toBe(alert));
+  });
+
   it('keeps the form when a later read of the status fails (#433)', async () => {
     let isFailing = false;
     fake.on('GET /api/v1/setup', () => (isFailing ? { status: 500, error: {} } : { data: SETUP }));
