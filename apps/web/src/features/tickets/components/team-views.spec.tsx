@@ -430,30 +430,31 @@ describe('TeamTicketView', () => {
 });
 
 describe('Hide events', () => {
-  it('names the kind of a deleted comment as the team view names it, and "comment" without one (§6.1)', async () => {
-    const commentId = '0199a3f0-0000-7000-8000-000000000051';
-    answer(ticket(), {
-      events: [
-        event({ type: 'comment_deleted', data: { commentId, kind: 'internal' } }),
-        event({
-          id: '0199a3f0-0000-7000-8000-000000000043',
-          type: 'comment_deleted',
-          data: { commentId, kind: 'public' },
-        }),
-        event({
-          id: '0199a3f0-0000-7000-8000-000000000044',
-          type: 'comment_deleted',
-          data: { commentId },
-        }),
-      ],
-    });
-    renderInApp(<TeamTicketView identifier="ERP-12" attachmentMaxSizeMb={25} />);
+  it.each([
+    ['comment_edited', 'Anna edited an internal note', 'Anna edited a public comment'],
+    ['comment_deleted', 'Internal note deleted by Anna', 'Public comment deleted by Anna'],
+    ['comment_redacted', 'Anna redacted an internal note', 'Anna redacted a public comment'],
+  ] as const)(
+    'names the kind of the comment in the entry %s, as the team view names it (§6.1, S1-22)',
+    async (type, internalText, publicText) => {
+      const commentId = '0199a3f0-0000-7000-8000-000000000051';
+      answer(ticket(), {
+        events: [
+          event({ type, data: { commentId, kind: 'internal' } }),
+          event({
+            id: '0199a3f0-0000-7000-8000-000000000043',
+            type,
+            data: { commentId, kind: 'public' },
+          }),
+        ],
+      });
+      renderInApp(<TeamTicketView identifier="ERP-12" attachmentMaxSizeMb={25} />);
 
-    const activity = within(await screen.findByRole('region', { name: 'Activity' }));
-    expect(await activity.findByText('Internal note deleted by Anna')).toBeDefined();
-    expect(activity.getByText('Public comment deleted by Anna')).toBeDefined();
-    expect(activity.getByText('Comment deleted by Anna')).toBeDefined();
-  });
+      const activity = within(await screen.findByRole('region', { name: 'Activity' }));
+      expect(await activity.findByText(internalText)).toBeDefined();
+      expect(activity.getByText(publicText)).toBeDefined();
+    },
+  );
 
   it('shows no events while the setting is on (Q5)', async () => {
     answer(ticket(), { hideTimelineEvents: true, events: [event({})] });

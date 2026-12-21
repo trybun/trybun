@@ -8,10 +8,8 @@ import type {
   ActivityEventValue,
   ListActivityEventsQuery,
 } from '@trybun/contracts/activity-events';
-import {
-  activityEventDataSchema,
-  activityEventTypeSchema,
-} from '@trybun/contracts/activity-events';
+import { activityEventTypeSchema } from '@trybun/contracts/activity-events';
+import type { CommentKind } from '@trybun/contracts/comments';
 import { z } from 'zod';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { UserPrincipal } from '../../platform/authentication/principal.js';
@@ -24,12 +22,27 @@ import {
   personReference,
   visiblePerson,
 } from '../users/visible-person.js';
+import { deletedCommentKinds } from './activity-events.sql.js';
+import {
+  commentIdsWithoutKind,
+  type ReadActivityEventData,
+  readActivityEventDataSchema,
+  withCommentKind,
+} from './domain/comment-kinds.js';
 import { originalIdsOf, toEndUserEvent } from './domain/end-user-events.js';
 import { fieldChanges, type TrackedTicketFields } from './domain/field-changes.js';
 import {
   type StoredActivityEventData,
   storedActivityEventDataSchema,
 } from './domain/stored-data.js';
+
+/**
+ * The kinds of existing comments by their IDs, read by the module that owns them (§18.3): the
+ * caller passes it, as the comments module records its events through this one.
+ */
+export type CommentKindsOf = (
+  commentIds: readonly string[],
+) => Promise<ReadonlyMap<string, CommentKind>>;
 
 /** Who made a change: a person, or the system for an automatic change (§4.5). */
 export type ActivityActor = { userId: string } | { automaticSource: ActivityEventSource };
@@ -49,11 +62,16 @@ type EventRow = Prisma.ActivityEventGetPayload<{ select: typeof EVENT_SELECT }>;
  * The response shape of an event (§18.3): the actor's reference as it is now, the snapshots of
  * `data` as they were at the time of the change.
  */
-function toEventResponse(principal: UserPrincipal, row: EventRow): ActivityEvent {
+function toEventResponse(
+  principal: UserPrincipal,
+  row: EventRow,
+  data: ReadActivityEventData | null,
+  commentKinds: ReadonlyMap<string, CommentKind>,
+): ActivityEvent {
   return {
     id: row.id,
     type: activityEventTypeSchema.parse(row.type),
-    data: row.data === null ? null : activityEventDataSchema.parse(row.data),
+    data: withCommentKind(data, commentKinds),
     actor: row.actor === null ? null : personReference(principal, row.actor),
     automaticSource: row.automaticSource,
     createdAt: row.createdAt.toISOString(),
@@ -182,6 +200,7 @@ export class ActivityEventsService {
     ticketId: string,
     query: ListActivityEventsQuery,
     readableTickets: Prisma.TicketWhereInput,
+    commentKindsOf: CommentKindsOf,
   ): Promise<ActivityEventPage> {
     const after = decodeCursor(query.cursor, eventSortKeySchema);
     const items = await this.eventsForViewer(
@@ -189,6 +208,7 @@ export class ActivityEventsService {
       ticketId,
       { afterId: after?.[0] ?? null, take: query.limit + 1 },
       readableTickets,
+      commentKindsOf,
     );
     const page = items.slice(0, query.limit);
     const last = page.at(-1);
@@ -209,6 +229,7 @@ export class ActivityEventsService {
     ticketId: string,
     { afterId, take }: { afterId: string | null; take: number },
     readableTickets: Prisma.TicketWhereInput,
+    commentKindsOf: CommentKindsOf,
   ): Promise<ActivityEventResponse[]> {
     const isEndUser = principal.userKind === 'end_user';
     const rows = await this.prisma.activityEvent.findMany({
@@ -221,7 +242,13 @@ export class ActivityEventsService {
       orderBy: { id: 'asc' },
       take,
     });
-    const events = rows.map((row) => toEventResponse(principal, row));
+    const data = rows.map((row) =>
+      row.data === null ? null : readActivityEventDataSchema.parse(row.data),
+    );
+    const kinds = await this.kindsOfComments(commentIdsWithoutKind(data), commentKindsOf);
+    const events = rows.map((row, index) =>
+      toEventResponse(principal, row, data[index] ?? null, kinds),
+    );
     if (!isEndUser) {
       // Only the team reads the events that hold people: end users get no assignee changes (Q11).
       const personIds = [...new Set(events.flatMap(personSnapshotIdsOf))];
@@ -259,5 +286,21 @@ export class ActivityEventsService {
         ? { ...endUserEvent, actor: null }
         : endUserEvent;
     });
+  }
+
+  /**
+   * The kinds of the comments of events stored without one (S1-22 PR 6a2): a deleted comment's from
+   * its `comment_deleted` event, an existing one's from the comments module.
+   */
+  private async kindsOfComments(
+    commentIds: readonly string[],
+    commentKindsOf: CommentKindsOf,
+  ): Promise<ReadonlyMap<string, CommentKind>> {
+    if (commentIds.length === 0) {
+      return new Map();
+    }
+    const deleted = await deletedCommentKinds(this.prisma, commentIds);
+    const existing = commentIds.filter((id) => !deleted.has(id));
+    return new Map([...deleted, ...(existing.length === 0 ? [] : await commentKindsOf(existing))]);
   }
 }

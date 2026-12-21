@@ -65,9 +65,11 @@ function useEventText(event: ActivityEventResponse): ReactNode {
   const t = useTranslations('tickets');
   const personName = usePersonName();
   const person = event.actor === null ? t('timeline.system') : personName(event.actor);
-  // A comment event (S1-12) carries only the comment's ID, never a changed value.
+  // The changed value of a change event; a comment event (S1-12) has none.
   const data = event.data !== null && 'from' in event.data ? event.data : null;
-  const commentKind = event.data !== null && 'kind' in event.data ? event.data.kind : undefined;
+  // The comment of a comment event and its kind, which every entry names as the team view names
+  // it (§6.1, S1-22 question 34); the API gives the kind of every such event.
+  const comment = event.data !== null && 'commentId' in event.data ? event.data : null;
   const assignee = (value: ActivityEventValue | undefined) => personName(personSnapshotOf(value));
   // A status or a priority is its badge; a value this version does not know stays its code.
   const status = (value: unknown) => () => {
@@ -151,12 +153,11 @@ function useEventText(event: ActivityEventResponse): ReactNode {
     case 'sharing_rejected':
       return t('timeline.events.sharingRejected', { person });
     case 'comment_edited':
-      return t('timeline.events.commentEdited', { person });
+      return comment && t(`timeline.events.commentEdited.${comment.kind}`, { person });
     case 'comment_deleted':
-      // Only the deletion keeps the comment's kind, named as the team view names it (§6.1).
-      return t(`timeline.events.commentDeleted.${commentKind ?? 'comment'}`, { person });
+      return comment && t(`timeline.events.commentDeleted.${comment.kind}`, { person });
     case 'comment_redacted':
-      return t('timeline.events.commentRedacted', { person });
+      return comment && t(`timeline.events.commentRedacted.${comment.kind}`, { person });
     case 'description_redacted':
       return t('timeline.events.descriptionRedacted', { person });
   }

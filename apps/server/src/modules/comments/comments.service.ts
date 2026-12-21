@@ -128,7 +128,7 @@ export class CommentsService {
   /**
    * Edits the own comment or note (§6.1, S1-12 Q12): the replaced text becomes a content revision
    * with its author and the time it was written, the comment gets the edit marker, and the team
-   * timeline the internal event `comment_edited` without content (Q6). The kind and the audience
+   * timeline the internal event `comment_edited` with its kind and without content (Q6, S1-22). The kind and the audience
    * never change; further own drafts may be linked. The project is locked in share mode, so an
    * archiving waits for the edit or refuses it (§7.3).
    */
@@ -155,7 +155,11 @@ export class CommentsService {
         );
         await this.revisions.record(tx, { commentId: before.id }, replacedVersionOf(before));
         await this.activityEvents.record(tx, { userId: principal.userId }, before.ticketId, [
-          { type: 'comment_edited', data: { commentId: before.id }, isPublic: false },
+          {
+            type: 'comment_edited',
+            data: { commentId: before.id, kind: before.kind },
+            isPublic: false,
+          },
         ]);
         const ticket = await tx.ticket.findUniqueOrThrow({
           where: { id: before.ticketId },
@@ -188,7 +192,7 @@ export class CommentsService {
    * Redacts a comment or a note (§6.1, §13.2, S1-12 Q9): the new text replaces the current one,
    * which is never kept, and the listed revisions are deleted, so after the default selection no
    * row holds the earlier text. It marks the comment edited, writes the internal event
-   * `comment_redacted` and the audit entry `comment.redacted`, none with content; the mentions are
+   * `comment_redacted` with its kind and the audit entry `comment.redacted`, none with content; the mentions are
    * read again from the new text. A stale version gets `412`, so nobody redacts a text they have
    * not seen.
    */
@@ -226,7 +230,11 @@ export class CommentsService {
         before.mentions.map(({ user }) => user.id),
       );
       await this.activityEvents.record(tx, { userId: principal.userId }, before.ticketId, [
-        { type: 'comment_redacted', data: { commentId: before.id }, isPublic: false },
+        {
+          type: 'comment_redacted',
+          data: { commentId: before.id, kind: before.kind },
+          isPublic: false,
+        },
       ]);
       await this.auditLog.record(tx, {
         action: 'comment.redacted',
@@ -316,6 +324,18 @@ export class CommentsService {
   }
 
   /**
+   * The kinds of comments by their IDs, for the activity events of an edit or a redaction stored
+   * without it (S1-22 PR 6a2). Only the team reads those internal events.
+   */
+  async kindsOf(commentIds: readonly string[]): Promise<Map<string, CommentKind>> {
+    const rows = await this.prisma.comment.findMany({
+      where: { id: { in: [...commentIds] } },
+      select: { id: true, kind: true },
+    });
+    return new Map(rows.map(({ id, kind }) => [id, kind]));
+  }
+
+  /**
    * The timeline of a ticket, oldest first (S1-12 Q11): its comments and its activity events in
    * one list, merged by their time-ordered IDs, the last ID as the cursor. Each page takes the
    * next `limit` items of both lists. With **Hide events** on (§4.5, S1-10), the account sees
@@ -342,6 +362,7 @@ export class CommentsService {
             ticketId,
             { afterId, take },
             accessibleBy(ability, 'read').ofType(TICKET),
+            (ids) => this.kindsOf(ids),
           ),
     ]);
     const comments = await this.toResponses(this.prisma, principal, ability, rows);

@@ -4591,7 +4591,7 @@ export interface operations {
                                 /** Format: uuid */
                                 commentId: string;
                                 /** @enum {string} */
-                                kind?: "public" | "internal";
+                                kind: "public" | "internal";
                             }) | null;
                             actor: {
                                 /** Format: uuid */
@@ -5125,7 +5125,7 @@ export interface operations {
                                     /** Format: uuid */
                                     commentId: string;
                                     /** @enum {string} */
-                                    kind?: "public" | "internal";
+                                    kind: "public" | "internal";
                                 }) | null;
                                 actor: {
                                     /** Format: uuid */

@@ -14122,7 +14122,8 @@
                                       }
                                     },
                                     "required": [
-                                      "commentId"
+                                      "commentId",
+                                      "kind"
                                     ],
                                     "additionalProperties": false
                                   }
@@ -16105,7 +16106,8 @@
                                               }
                                             },
                                             "required": [
-                                              "commentId"
+                                              "commentId",
+                                              "kind"
                                             ],
                                             "additionalProperties": false
                                           }

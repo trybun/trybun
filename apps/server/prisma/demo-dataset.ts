@@ -1080,7 +1080,7 @@ function buildDemoTickets(
         id: demoTimeId(editedAt, 1600 + index),
         ticketId: ticket.id ?? '',
         type: 'comment_edited',
-        data: { commentId },
+        data: { commentId, kind: comment.kind },
         actorId: authorId,
         createdAt: editedAt,
       });

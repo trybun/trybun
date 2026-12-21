@@ -104,11 +104,13 @@ export type ActivityEventChangeData = z.infer<typeof activityEventChangeDataSche
 
 /**
  * The data of an event about a comment (`comment_edited`, `comment_deleted`, `comment_redacted`,
- * S1-12): only the comment's ID and, for a deletion, its kind – never its text or author (Q7).
+ * S1-12): only the comment's ID and its kind, which the team timeline names (S1-22, question 34) –
+ * never its text or author (Q7). The kind of a comment never changes, so it is the kind at the time
+ * of the event; the events stored before it was recorded were backfilled from the comments.
  */
 export const activityEventCommentDataSchema = z.object({
   commentId: z.uuid(),
-  kind: z.enum(['public', 'internal']).optional(),
+  kind: z.enum(['public', 'internal']),
 });
 export type ActivityEventCommentData = z.infer<typeof activityEventCommentDataSchema>;
 

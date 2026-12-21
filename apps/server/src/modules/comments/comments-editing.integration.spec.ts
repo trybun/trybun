@@ -140,7 +140,7 @@ describe('editing comments and descriptions', { timeout: 30_000 }, () => {
     expect(events).toMatchObject([
       {
         type: 'comment_edited',
-        data: { commentId: comment.id },
+        data: { commentId: comment.id, kind: comment.kind },
         isPublic: false,
         actorId: requester.id,
       },

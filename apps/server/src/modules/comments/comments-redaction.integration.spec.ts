@@ -119,7 +119,12 @@ describe('redaction', { timeout: 30_000 }, () => {
     expect(await rowsWith(SECRET)).toEqual(['tickets']);
     expect(await prisma.activityEvent.findMany({ where: { ticketId: ticket.id } })).toMatchObject([
       { type: 'comment_edited' },
-      { type: 'comment_redacted', data: { commentId: id }, isPublic: false, actorId: developer.id },
+      {
+        type: 'comment_redacted',
+        data: { commentId: id, kind: 'public' },
+        isPublic: false,
+        actorId: developer.id,
+      },
     ]);
     expect(await prisma.auditLogEntry.findMany({ where: { targetId: id } })).toMatchObject([
       { action: 'comment.redacted', actorId: developer.id, details: { ticketId: ticket.id } },

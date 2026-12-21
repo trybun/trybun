@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import type { ActivityEventPage } from '@trybun/contracts/activity-events';
 import type { CommentPage, CommentResponse, TimelinePage } from '@trybun/contracts/comments';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -183,6 +184,53 @@ describe('reading comments', { timeout: 30_000 }, () => {
       items: [{ type: 'event', event: { id: last.id } }],
       nextCursor: null,
     });
+  });
+
+  it('names the kind of a comment in its edit and redaction events stored without it (S1-22 PR 6a2)', async () => {
+    const { developer, ticket } = await setUp();
+    const note = await createComment(prisma, {
+      ticketId: ticket.id,
+      authorId: developer.id,
+      kind: 'internal',
+    });
+    const deletedId = randomUUID();
+    // Events as they were stored before the kind: the history is immutable, so they stay (§4.5).
+    const edited = await createActivityEvent(prisma, {
+      ticketId: ticket.id,
+      actorId: developer.id,
+      type: 'comment_edited',
+      data: { commentId: note.id },
+    });
+    const redacted = await createActivityEvent(prisma, {
+      ticketId: ticket.id,
+      actorId: developer.id,
+      type: 'comment_redacted',
+      data: { commentId: deletedId },
+    });
+    await createActivityEvent(prisma, {
+      ticketId: ticket.id,
+      actorId: developer.id,
+      type: 'comment_deleted',
+      data: { commentId: deletedId, kind: 'public' },
+    });
+
+    const timeline = (await get(developer, `/tickets/${ticket.id}/timeline`)).body as TimelinePage;
+    const events = (await get(developer, `/tickets/${ticket.id}/activity-events`))
+      .body as ActivityEventPage;
+
+    for (const items of [
+      timeline.items.flatMap((item) => (item.type === 'event' ? [item.event] : [])),
+      events.items,
+    ]) {
+      expect(items.find(({ id }) => id === edited.id)?.data).toEqual({
+        commentId: note.id,
+        kind: 'internal',
+      });
+      expect(items.find(({ id }) => id === redacted.id)?.data).toEqual({
+        commentId: deletedId,
+        kind: 'public',
+      });
+    }
   });
 
   it('shows only comments in the timeline with Hide events on (§4.5)', async () => {
