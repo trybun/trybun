@@ -61,7 +61,7 @@ When a comment or a description contains something that must not stay – a pass
 3. Choose the earlier versions to remove. All are selected; clear those you want to keep.
 4. Confirm. Redaction cannot be undone.
 
-The timeline shows **Content redacted** to the team. E-mails that were already sent and the backups keep the earlier text; backups until they are replaced by newer ones.
+The team's timeline keeps an entry with who redacted it and what: **redacted an internal note**, **redacted a public comment** or **redacted the description**. E-mails that were already sent and the backups keep the earlier text; backups until they are replaced by newer ones.
 
 ## Hide events
 

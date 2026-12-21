@@ -1304,7 +1304,7 @@ export class TicketsService {
       ticketId,
       query,
       accessibleBy(this.abilities.forPrincipal(principal), 'read').ofType(TICKET),
-      (ids) => this.comments.kindsOf(ids),
+      (ids) => this.comments.kindsOf(ticketId, ids),
     );
   }
 

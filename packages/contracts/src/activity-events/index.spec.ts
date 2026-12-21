@@ -83,6 +83,25 @@ describe('activityEventSchema', () => {
 
     expect(activityEventSchema.parse(event)).toEqual(event);
   });
+
+  it.each(['comment_edited', 'comment_deleted', 'comment_redacted'] as const)(
+    'requires the kind of the comment of %s (S1-22 PR 6a2)',
+    (type) => {
+      const event = {
+        id: ID,
+        type,
+        data: { commentId: ID, kind: 'internal' },
+        actor: null,
+        automaticSource: 'system',
+        createdAt: '2026-11-04T10:00:00.000Z',
+      };
+
+      expect(activityEventSchema.parse(event)).toEqual(event);
+      expect(activityEventSchema.safeParse({ ...event, data: { commentId: ID } }).success).toBe(
+        false,
+      );
+    },
+  );
 });
 
 describe('endUserActivityEventSchema', () => {

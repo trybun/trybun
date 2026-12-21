@@ -128,9 +128,9 @@ export class CommentsService {
   /**
    * Edits the own comment or note (§6.1, S1-12 Q12): the replaced text becomes a content revision
    * with its author and the time it was written, the comment gets the edit marker, and the team
-   * timeline the internal event `comment_edited` with its kind and without content (Q6, S1-22). The kind and the audience
-   * never change; further own drafts may be linked. The project is locked in share mode, so an
-   * archiving waits for the edit or refuses it (§7.3).
+   * timeline the internal event `comment_edited` with its kind and without content (Q6, S1-22). The
+   * kind and the audience never change; further own drafts may be linked. The project is locked in
+   * share mode, so an archiving waits for the edit or refuses it (§7.3).
    */
   async update(
     principal: UserPrincipal,
@@ -192,9 +192,9 @@ export class CommentsService {
    * Redacts a comment or a note (§6.1, §13.2, S1-12 Q9): the new text replaces the current one,
    * which is never kept, and the listed revisions are deleted, so after the default selection no
    * row holds the earlier text. It marks the comment edited, writes the internal event
-   * `comment_redacted` with its kind and the audit entry `comment.redacted`, none with content; the mentions are
-   * read again from the new text. A stale version gets `412`, so nobody redacts a text they have
-   * not seen.
+   * `comment_redacted` with its kind and the audit entry `comment.redacted`, none with content; the
+   * mentions are read again from the new text. A stale version gets `412`, so nobody redacts a text
+   * they have not seen.
    */
   async redact(
     principal: UserPrincipal,
@@ -324,12 +324,15 @@ export class CommentsService {
   }
 
   /**
-   * The kinds of comments by their IDs, for the activity events of an edit or a redaction stored
-   * without it (S1-22 PR 6a2). Only the team reads those internal events.
+   * The kinds of comments of a ticket by their IDs, for the activity events of an edit or a
+   * redaction stored without it (S1-22 PR 6a2). Only the team reads those internal events.
    */
-  async kindsOf(commentIds: readonly string[]): Promise<Map<string, CommentKind>> {
+  async kindsOf(
+    ticketId: string,
+    commentIds: readonly string[],
+  ): Promise<Map<string, CommentKind>> {
     const rows = await this.prisma.comment.findMany({
-      where: { id: { in: [...commentIds] } },
+      where: { ticketId, id: { in: [...commentIds] } },
       select: { id: true, kind: true },
     });
     return new Map(rows.map(({ id, kind }) => [id, kind]));
@@ -362,7 +365,7 @@ export class CommentsService {
             ticketId,
             { afterId, take },
             accessibleBy(ability, 'read').ofType(TICKET),
-            (ids) => this.kindsOf(ids),
+            (ids) => this.kindsOf(ticketId, ids),
           ),
     ]);
     const comments = await this.toResponses(this.prisma, principal, ability, rows);

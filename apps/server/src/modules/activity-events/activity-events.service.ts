@@ -245,7 +245,7 @@ export class ActivityEventsService {
     const data = rows.map((row) =>
       row.data === null ? null : readActivityEventDataSchema.parse(row.data),
     );
-    const kinds = await this.kindsOfComments(commentIdsWithoutKind(data), commentKindsOf);
+    const kinds = await this.kindsOfComments(ticketId, commentIdsWithoutKind(data), commentKindsOf);
     const events = rows.map((row, index) =>
       toEventResponse(principal, row, data[index] ?? null, kinds),
     );
@@ -293,13 +293,14 @@ export class ActivityEventsService {
    * its `comment_deleted` event, an existing one's from the comments module.
    */
   private async kindsOfComments(
+    ticketId: string,
     commentIds: readonly string[],
     commentKindsOf: CommentKindsOf,
   ): Promise<ReadonlyMap<string, CommentKind>> {
     if (commentIds.length === 0) {
       return new Map();
     }
-    const deleted = await deletedCommentKinds(this.prisma, commentIds);
+    const deleted = await deletedCommentKinds(this.prisma, ticketId, commentIds);
     const existing = commentIds.filter((id) => !deleted.has(id));
     return new Map([...deleted, ...(existing.length === 0 ? [] : await commentKindsOf(existing))]);
   }

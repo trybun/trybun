@@ -8,9 +8,9 @@ import { z } from 'zod';
 
 /**
  * The data of an event as it is read (§4.5). An edit and a redaction of a comment stored no kind
- * before S1-22 PR 6a2; the history is immutable, so those events stay as they are and get the kind
- * when they are read (`withCommentKind`) – the kind of a comment never changes, so it is the kind at
- * the time of the event. Every event written since stores it.
+ * before S1-22 PR 6a2; the history is immutable, so those events stay as they are and get the
+ * kind when they are read (`withCommentKind`) – the kind of a comment never changes, so it is the
+ * kind at the time of the event. Every event written since stores it.
  */
 export const readActivityEventDataSchema = z.union([
   activityEventChangeDataSchema,
