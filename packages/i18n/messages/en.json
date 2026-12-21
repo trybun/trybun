@@ -755,7 +755,7 @@
         "unassigned": "Unassigned",
         "people": "People",
         "updated": "{count, plural, one {# ticket updated} other {# tickets updated}}",
-        "waiting": "{count, plural, one {# is waiting for the requester's confirmation} other {# are waiting for the requester's confirmation}}",
+        "waiting": "{count, plural, one {In # ticket, the requester is asked to confirm that the problem is solved. Without an answer, the ticket closes automatically 7 days after the request.} other {In # tickets, the requesters are asked to confirm that the problem is solved. Without an answer, these tickets close automatically 7 days after the request.}}",
         "resultTitle": "{changed} of {total} tickets updated",
         "resultDescription": "These tickets were not changed:",
         "left": "{count, plural, one {# ticket no longer matches the list and left the selection.} other {# tickets no longer match the list and left the selection.}}",

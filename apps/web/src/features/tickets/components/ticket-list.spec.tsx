@@ -556,6 +556,388 @@ describe('TicketList', () => {
     });
   });
 
+  describe('the bulk bar while a change is sent and after it (§18 situation map, item 7)', () => {
+    /** Renders the list of `items` and selects them in the table; gives the bar. */
+    async function selectAll(events: ReturnType<typeof userEvent.setup>, items: TicketListItem[]) {
+      answerList(items);
+      renderInApp(
+        <TicketList
+          state={stateOfView('my_open_tickets')}
+          currentUserId={ME}
+          organizationsExist={false}
+        />,
+      );
+      renderAnnouncer();
+      await screen.findAllByRole('link', { name: items[0]!.title });
+      const table = screen.getByRole('table');
+      for (const item of items) {
+        await events.click(
+          within(table).getByRole('checkbox', { name: `Select ${item.identifier}` }),
+        );
+      }
+      return { table, bar: screen.getByRole('region', { name: 'Bulk actions' }) };
+    }
+
+    it('keeps the sending picker pending and the others focusable without taking a press', async () => {
+      const events = userEvent.setup();
+      const only = ticket(1);
+      const { bar } = await selectAll(events, [only]);
+      const reply = fake.hold('POST /api/v1/tickets/bulk-changes');
+
+      const priority = within(bar).getByRole('combobox', { name: 'Priority' });
+      await events.click(priority);
+      await events.click(await screen.findByRole('option', { name: 'Low' }));
+
+      const status = within(bar).getByRole('combobox', { name: 'Status' });
+      const clear = within(bar).getByRole('button', { name: 'Clear selection' });
+      for (const control of [status, clear]) {
+        expect(control.getAttribute('aria-disabled')).toBe('true');
+        expect(control.hasAttribute('disabled')).toBe(false);
+      }
+      expect(priority.getAttribute('aria-disabled')).toBe('true');
+      // The other picker does not open while the change is sent.
+      await events.click(status);
+      expect(screen.queryByRole('option', { name: 'Done' })).toBeNull();
+      await events.click(clear);
+      expect(within(bar).getByText('1 selected')).toBeDefined();
+      reply({
+        data: { results: [{ id: only.id, status: 200, ticket: { ...only, priority: 'low' } }] },
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull(),
+      );
+    });
+
+    it('gives the focus back to the checkbox used last when a full change takes the bar away', async () => {
+      const events = userEvent.setup();
+      const [first, second] = [ticket(1), ticket(2)];
+      fake.on('POST /api/v1/tickets/bulk-changes', {
+        data: {
+          results: [
+            { id: first.id, status: 200, ticket: { ...first, priority: 'low', version: 4 } },
+            { id: second.id, status: 200, ticket: { ...second, priority: 'low', version: 4 } },
+          ],
+        },
+      });
+      const { table, bar } = await selectAll(events, [first, second]);
+
+      await events.click(within(bar).getByRole('combobox', { name: 'Priority' }));
+      await events.click(await screen.findByRole('option', { name: 'Low' }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull(),
+      );
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(table).getByRole('checkbox', { name: 'Select ERP-2' }),
+        ),
+      );
+      // The recorded exception: the result of the bar that left stays until it is closed.
+      expect(toastAdd).toHaveBeenCalledWith(
+        expect.objectContaining({ title: '2 tickets updated', type: 'success', timeout: 0 }),
+      );
+    });
+
+    it('gives the focus back to the checkbox used last after Clear selection', async () => {
+      const events = userEvent.setup();
+      const { table, bar } = await selectAll(events, [ticket(1), ticket(2)]);
+
+      await events.click(within(bar).getByRole('button', { name: 'Clear selection' }));
+
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(table).getByRole('checkbox', { name: 'Select ERP-2' }),
+        ),
+      );
+    });
+
+    it('shows a change refused as a whole at the bar, linked to its picker, without a toast', async () => {
+      const events = userEvent.setup();
+      fake.on('POST /api/v1/tickets/bulk-changes', {
+        status: 500,
+        error: { type: 'about:blank', title: 'Internal Server Error', status: 500 },
+      });
+      const { bar } = await selectAll(events, [ticket(1)]);
+      const priority = within(bar).getByRole('combobox', { name: 'Priority' });
+
+      await events.click(priority);
+      await events.click(await screen.findByRole('option', { name: 'Low' }));
+
+      await waitFor(() => expect(priority.getAttribute('aria-describedby')).not.toBeNull());
+      const error = document.getElementById(priority.getAttribute('aria-describedby')!)!;
+      expect(bar.contains(error)).toBe(true);
+      expect(announced()).toContain(error.textContent);
+      expect(
+        within(bar).getByRole('combobox', { name: 'Status' }).getAttribute('aria-describedby'),
+      ).toBeNull();
+      expect(toastAdd).not.toHaveBeenCalled();
+    });
+
+    it('keeps bulk reject open and pending, with a refusal inside, then closes it on success', async () => {
+      const events = userEvent.setup();
+      const only = ticket(1);
+      const { table, bar } = await selectAll(events, [only]);
+      let isRefused = true;
+      fake.on('POST /api/v1/tickets/bulk-changes', () =>
+        isRefused
+          ? {
+              status: 500,
+              error: { type: 'about:blank', title: 'Internal Server Error', status: 500 },
+            }
+          : {
+              data: {
+                results: [{ id: only.id, status: 200, ticket: { ...only, status: 'rejected' } }],
+              },
+            },
+      );
+
+      await events.click(within(bar).getByRole('combobox', { name: 'Status' }));
+      await events.click(await screen.findByRole('option', { name: 'Rejected' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Reject 1 ticket' });
+      await events.type(
+        await within(dialog).findByRole('textbox', { name: 'Reason' }),
+        'Out of scope',
+      );
+      await events.click(within(dialog).getByRole('button', { name: 'Reject tickets' }));
+
+      await findFocusedFormError(dialog);
+      expect(screen.getByRole('dialog', { name: 'Reject 1 ticket' })).toBe(dialog);
+      expect(toastAdd).not.toHaveBeenCalled();
+
+      isRefused = false;
+      await events.click(within(dialog).getByRole('button', { name: 'Reject tickets' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          within(table).getByRole('checkbox', { name: 'Select ERP-1' }),
+        ),
+      );
+      expect(toastAdd).toHaveBeenCalledWith(
+        expect.objectContaining({ title: '1 ticket updated', timeout: 0 }),
+      );
+    });
+
+    it('takes no typeahead choice on an unavailable picker while a change is sent', async () => {
+      const events = userEvent.setup();
+      const only = ticket(1);
+      const { bar } = await selectAll(events, [only]);
+      const reply = fake.hold('POST /api/v1/tickets/bulk-changes');
+
+      await events.click(within(bar).getByRole('combobox', { name: 'Priority' }));
+      await events.click(await screen.findByRole('option', { name: 'Low' }));
+      within(bar).getByRole('combobox', { name: 'Status' }).focus();
+      await events.keyboard('D');
+
+      expect(fake.callsTo('POST /api/v1/tickets/bulk-changes')).toHaveLength(1);
+      reply({
+        data: { results: [{ id: only.id, status: 200, ticket: { ...only, priority: 'low' } }] },
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull(),
+      );
+    });
+
+    it('keeps the sheet buttons of phones focusable without taking a press while a change is sent', async () => {
+      device.isTablet = false;
+      const events = userEvent.setup();
+      const only = ticket(1);
+      answerList([only]);
+      renderInApp(
+        <TicketList
+          state={stateOfView('my_open_tickets')}
+          currentUserId={ME}
+          organizationsExist={false}
+        />,
+      );
+      await screen.findAllByRole('link', { name: 'Ticket 1' });
+      // The cards of phones: the same checkbox as in the table.
+      await events.click(screen.getAllByRole('checkbox', { name: 'Select ERP-1' })[0]!);
+      const bar = screen.getByRole('region', { name: 'Bulk actions' });
+      const reply = fake.hold('POST /api/v1/tickets/bulk-changes');
+
+      await events.click(within(bar).getByRole('button', { name: 'Priority: Priority' }));
+      await events.click(await screen.findByRole('radio', { name: 'Low' }));
+
+      const status = within(bar).getByRole('button', { name: 'Status: Status' });
+      await waitFor(() => expect(status.getAttribute('aria-disabled')).toBe('true'));
+      expect(status.hasAttribute('disabled')).toBe(false);
+      await events.click(status);
+      expect(screen.queryByRole('dialog', { name: 'Status' })).toBeNull();
+      reply({
+        data: { results: [{ id: only.id, status: 200, ticket: { ...only, priority: 'low' } }] },
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull(),
+      );
+    });
+
+    it('keeps the reject dialog from closing while its change is sent', async () => {
+      const events = userEvent.setup();
+      const only = ticket(1);
+      const { bar } = await selectAll(events, [only]);
+      const reply = fake.hold('POST /api/v1/tickets/bulk-changes');
+
+      await events.click(within(bar).getByRole('combobox', { name: 'Status' }));
+      await events.click(await screen.findByRole('option', { name: 'Rejected' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Reject 1 ticket' });
+      await events.type(
+        await within(dialog).findByRole('textbox', { name: 'Reason' }),
+        'Out of scope',
+      );
+      const reject = within(dialog).getByRole('button', { name: 'Reject tickets' });
+      await events.click(reject);
+
+      await expectPending(reject, 'Reject tickets', 'Rejecting…');
+      expect(
+        within(dialog).getByRole('button', { name: 'Cancel' }).getAttribute('aria-disabled'),
+      ).toBe('true');
+      await events.keyboard('{Escape}');
+      expect(screen.getByRole('dialog', { name: 'Reject 1 ticket' })).toBe(dialog);
+      reply({
+        data: { results: [{ id: only.id, status: 200, ticket: { ...only, status: 'rejected' } }] },
+      });
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('hands the focus to the result dialog, not to the bar behind it, after a partly done rejection', async () => {
+      const events = userEvent.setup();
+      const [first, second] = [ticket(1), ticket(2)];
+      fake.on('POST /api/v1/tickets/bulk-changes', {
+        data: {
+          results: [
+            { id: first.id, status: 200, ticket: { ...first, status: 'rejected' } },
+            { id: second.id, status: 412, code: 'request.precondition_failed' },
+          ],
+        },
+      });
+      const { bar } = await selectAll(events, [first, second]);
+      const status = within(bar).getByRole('combobox', { name: 'Status' });
+
+      await events.click(status);
+      await events.click(await screen.findByRole('option', { name: 'Rejected' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Reject 2 tickets' });
+      await events.type(
+        await within(dialog).findByRole('textbox', { name: 'Reason' }),
+        'Out of scope',
+      );
+      await events.click(within(dialog).getByRole('button', { name: 'Reject tickets' }));
+
+      const result = await screen.findByRole('dialog', { name: '1 of 2 tickets updated' });
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'Reject 2 tickets' })).toBeNull(),
+      );
+      expect(document.activeElement).not.toBe(status);
+      await waitFor(() => expect(result.contains(document.activeElement)).toBe(true));
+    });
+
+    it('shows a retry refused as a whole inside the result dialog', async () => {
+      const events = userEvent.setup();
+      const [first, second] = [ticket(1), ticket(2)];
+      let isRetry = false;
+      fake.on('POST /api/v1/tickets/bulk-changes', () =>
+        isRetry
+          ? {
+              status: 500,
+              error: { type: 'about:blank', title: 'Internal Server Error', status: 500 },
+            }
+          : {
+              data: {
+                results: [
+                  { id: first.id, status: 200, ticket: { ...first, priority: 'low', version: 4 } },
+                  { id: second.id, status: 412, code: 'request.precondition_failed' },
+                ],
+              },
+            },
+      );
+      const { bar } = await selectAll(events, [first, second]);
+      await events.click(within(bar).getByRole('combobox', { name: 'Priority' }));
+      await events.click(await screen.findByRole('option', { name: 'Low' }));
+      const result = await screen.findByRole('dialog', { name: '1 of 2 tickets updated' });
+      const retry = within(result).getByRole('button', { name: 'Reload and retry' });
+      await waitFor(() => expect(retry.getAttribute('aria-disabled')).not.toBe('true'));
+      isRetry = true;
+
+      await events.click(retry);
+
+      expect(await findFocusedFormError(result)).toBeDefined();
+      expect(toastAdd).not.toHaveBeenCalled();
+    });
+
+    it('gives the focus to the heading when the checkbox used last left the list with its ticket', async () => {
+      const events = userEvent.setup();
+      const [first, second, third] = [ticket(1), ticket(2), ticket(3)];
+      fake.on('POST /api/v1/tickets/bulk-changes', () => {
+        // Done takes the changed tickets out of "My open tickets".
+        answerList([third]);
+        return {
+          data: {
+            results: [
+              { id: first.id, status: 200, ticket: { ...first, status: 'done' } },
+              { id: second.id, status: 200, ticket: { ...second, status: 'done' } },
+            ],
+          },
+        };
+      });
+      answerList([first, second, third]);
+      renderInApp(
+        <>
+          <h1 id={TICKET_LIST_HEADING_ID}>Tickets</h1>
+          <TicketList
+            state={stateOfView('my_open_tickets')}
+            currentUserId={ME}
+            organizationsExist={false}
+          />
+        </>,
+      );
+      await screen.findAllByRole('link', { name: 'Ticket 1' });
+      const table = screen.getByRole('table');
+      await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-1' }));
+      await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-2' }));
+      const bar = screen.getByRole('region', { name: 'Bulk actions' });
+
+      await events.click(within(bar).getByRole('combobox', { name: 'Status' }));
+      await events.click(await screen.findByRole('option', { name: 'Done' }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole('region', { name: 'Bulk actions' })).toBeNull(),
+      );
+      await waitFor(() => expect(screen.queryByRole('link', { name: 'Ticket 1' })).toBeNull());
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Tickets' })),
+      );
+    });
+
+    it('says how many tickets now wait for the confirmation of their requesters', async () => {
+      const events = userEvent.setup();
+      const only = ticket(1);
+      fake.on('POST /api/v1/tickets/bulk-changes', {
+        data: {
+          results: [
+            {
+              id: only.id,
+              status: 200,
+              ticket: { ...only, status: 'waiting_for_requester', waitingReason: 'confirmation' },
+            },
+          ],
+        },
+      });
+      const { bar } = await selectAll(events, [only]);
+
+      await events.click(within(bar).getByRole('combobox', { name: 'Status' }));
+      await events.click(await screen.findByRole('option', { name: 'Done' }));
+
+      await waitFor(() =>
+        expect(toastAdd).toHaveBeenCalledWith(
+          expect.objectContaining({
+            description:
+              'In 1 ticket, the requester is asked to confirm that the problem is solved. Without an answer, the ticket closes automatically 7 days after the request.',
+          }),
+        ),
+      );
+    });
+  });
+
   describe('the people of the bulk Assignee (#471)', () => {
     const JAN = {
       id: '0199a3f0-0000-7000-8000-000000000032',

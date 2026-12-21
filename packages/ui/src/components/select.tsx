@@ -43,12 +43,16 @@ function SelectTrigger({
    */
   pending?: boolean;
 }) {
+  // `aria-disabled` – a trigger that takes no choice while another action runs, but keeps the
+  // focus (§18.5) – dims its border and chevron to 80 % with no hover; its text keeps its colour,
+  // as a muted placeholder dimmed to 80 % falls to 4.04:1 on the light theme (amendment of ADR
+  // 0018, maintainer 2026-12-21).
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-1.5 rounded-control border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors select-none hover:border-input-hover focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:not-aria-invalid:border-input aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-icon",
+        "group/select-trigger flex w-fit items-center justify-between gap-1.5 rounded-control border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors select-none not-aria-disabled:hover:border-input-hover focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:not-aria-invalid:border-input aria-disabled:border-input-unavailable aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-icon",
         className,
       )}
       {...props}
@@ -56,7 +60,9 @@ function SelectTrigger({
       {children}
       {pending && <PendingSpinner slot="select-pending" delayed />}
       <SelectPrimitive.Icon
-        render={<ChevronDownIcon className="pointer-events-none size-icon text-muted-foreground" />}
+        render={
+          <ChevronDownIcon className="pointer-events-none size-icon text-muted-foreground group-aria-disabled/select-trigger:opacity-80" />
+        }
       />
     </SelectPrimitive.Trigger>
   );

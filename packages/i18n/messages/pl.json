@@ -755,7 +755,7 @@
         "unassigned": "Nieprzypisane",
         "people": "Osoby",
         "updated": "{count, plural, one {Zaktualizowano # zgłoszenie} few {Zaktualizowano # zgłoszenia} many {Zaktualizowano # zgłoszeń} other {Zaktualizowano # zgłoszenia}}",
-        "waiting": "{count, plural, one {# czeka na potwierdzenie zgłaszającego} few {# czekają na potwierdzenie zgłaszającego} many {# czeka na potwierdzenie zgłaszającego} other {# czeka na potwierdzenie zgłaszającego}}",
+        "waiting": "{count, plural, one {W # zgłoszeniu zgłaszający został poproszony o potwierdzenie rozwiązania problemu. Bez odpowiedzi zgłoszenie zamknie się automatycznie 7 dni od prośby.} few {W # zgłoszeniach zgłaszający zostali poproszeni o potwierdzenie rozwiązania problemu. Bez odpowiedzi te zgłoszenia zamkną się automatycznie 7 dni od prośby.} many {W # zgłoszeniach zgłaszający zostali poproszeni o potwierdzenie rozwiązania problemu. Bez odpowiedzi te zgłoszenia zamkną się automatycznie 7 dni od prośby.} other {W # zgłoszenia zgłaszający zostali poproszeni o potwierdzenie rozwiązania problemu. Bez odpowiedzi te zgłoszenia zamkną się automatycznie 7 dni od prośby.}}",
         "resultTitle": "Zaktualizowano {changed} z {total} zgłoszeń",
         "resultDescription": "Tych zgłoszeń nie zmieniono:",
         "left": "{count, plural, one {# zgłoszenie nie pasuje już do listy i zostało odznaczone.} few {# zgłoszenia nie pasują już do listy i zostały odznaczone.} many {# zgłoszeń nie pasuje już do listy i zostało odznaczonych.} other {# zgłoszenia nie pasuje już do listy i zostało odznaczonych.}}",

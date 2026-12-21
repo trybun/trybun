@@ -60,3 +60,12 @@ Option 1, chosen by the maintainer:
 - Pending buttons and Show more look the same and stay readable in every variant and theme.
 - A pending button is a little less dimmed than Show more was. The spinner says that it is under way.
 - Contrast changes of the tokens of a filled variant must keep the label at 4.5:1 at 80 %. The story tests check the opacity. axe cannot check it, as it skips `aria-disabled` elements.
+
+## Amendment 1 (2026-12-21): a select trigger that takes no choice
+
+S1-22 PR 6d made the pickers of the bulk bar `aria-disabled` while a bulk change is sent, so they keep the focus. Dimmed to 80 % as a whole, the muted placeholder that names such a picker ("Status") falls to 4.04:1 on the light theme. The maintainer chose, in the session of 2026-12-21, to dim only what is not text:
+
+- `SelectTrigger` of `@trybun/ui` with `aria-disabled="true"` takes its border from `--input-unavailable` – `--input` mixed at 80 % with the background, 2.87:1 light and 3.42:1 dark, as the border of a bordered button at 80 % – and dims its chevron to 80 %, with no hover;
+- its text keeps its colour, so a muted placeholder keeps the 4.5:1 of `--muted-foreground` (6.49:1 light).
+
+Rejected: 90 % for the whole trigger (a second level of dimming beside the 80 % of buttons), and 80 % with the placeholder raised to the foreground colour (the name of an unavailable field would stand out more than on an available one). The story `Select/Unavailable` checks the colours.

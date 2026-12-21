@@ -77,7 +77,9 @@ Akcja jest dostępna, gdy pozwala na nią co najmniej jedno zaznaczone zgłoszen
 
 ## Wyniki
 
-Gdy wszystkie zgłoszenia zostały zmienione, informuje o tym komunikat, na przykład „Zaktualizowano 20 zgłoszeń”. Status **Zakończone** w projekcie, który prosi zgłaszających o potwierdzenie rozwiązania, liczy się jako zmiana; komunikat dodaje, ile zgłoszeń czeka na potwierdzenie zgłaszającego.
+Gdy wszystkie zgłoszenia zostały zmienione, informuje o tym komunikat, na przykład „Zaktualizowano 20 zgłoszeń”, który zostaje, dopóki go nie zamkniesz. Status **Zakończone** w projekcie, który prosi zgłaszających o potwierdzenie rozwiązania, liczy się jako zmiana; komunikat dodaje, w ilu zgłoszeniach zgłaszający zostali poproszeni o potwierdzenie i że bez odpowiedzi te zgłoszenia zamkną się automatycznie 7 dni od prośby.
+
+Jeśli zmiany w ogóle nie da się wysłać, na przykład z powodu błędu połączenia, błąd pojawia się w pasku, pod polami wyboru, i nic nie zostaje zmienione; przy statusie **Odrzucone** pojawia się w oknie powodu, które zostaje otwarte z wpisanym powodem.
 
 W przeciwnym razie okno – na telefonie na dole ekranu – podaje, ile zgłoszeń zmieniono, na przykład „Zaktualizowano 19 z 20 zgłoszeń”, i wymienia każde niezmienione zgłoszenie z identyfikatorem, tytułem i powodem:
 

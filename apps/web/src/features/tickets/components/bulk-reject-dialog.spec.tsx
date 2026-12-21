@@ -29,7 +29,15 @@ describe('BulkRejectDialog', () => {
     async (_tab, isFromPreview) => {
       const user = userEvent.setup();
       const onReject = vi.fn();
-      renderInApp(<BulkRejectDialog count={2} onReject={onReject} onClose={() => undefined} />);
+      renderInApp(
+        <BulkRejectDialog
+          count={2}
+          isPending={false}
+          onReject={onReject}
+          onClose={() => undefined}
+          finalFocus={() => null}
+        />,
+      );
       const dialog = within(await screen.findByRole('dialog', { name: 'Reject 2 tickets' }));
       const reason = await dialog.findByRole('textbox', { name: 'Reason' });
 

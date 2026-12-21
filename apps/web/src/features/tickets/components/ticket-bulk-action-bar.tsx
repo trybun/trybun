@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { BulkTicketChange, TicketListItem } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
+import { ControlError, useControlError } from '@trybun/ui/components/control-error';
 import { Text } from '@trybun/ui/components/text';
 import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
@@ -16,7 +17,6 @@ import { useQueryRetry } from '../../app-shell/use-query-retry.js';
 import { assignableMembersQueryOptions } from '../queries.js';
 import type { PickerGroup } from './field-sheet.js';
 import { FieldPicker } from './field-picker.js';
-import { LazyBulkRejectDialog } from './lazy-bulk-dialogs.js';
 import { STATUS_KINDS } from './status-control.js';
 import { usePersonName } from '../../users/components/person-name.js';
 
@@ -32,24 +32,47 @@ const NONE = 'none';
  * with **Try again** (#471) – in the bar from the tablet breakpoint on, outside the list of
  * **Assignee**, and in its bottom sheet on phones, where a taller fixed bar would cover the end of
  * the list – while **Assign to me** and **Unassigned** stay.
+ *
+ * While a change is sent, the picker that sent it is pending and keeps the focus, and the other
+ * pickers and **Clear selection** take no press but keep it too (`aria-disabled`, §18.5; React
+ * Aria's pending button). A change refused as a whole shows its error at the bar, under the
+ * pickers, linked to the picker that sent it (`ControlError`, §18 situation map, item 7); bulk
+ * reject keeps its dialog – rendered by the list, as the bar leaves with a full success – open,
+ * pending, with the refusal inside.
  */
 export function TicketBulkActionBar({
   selected,
   currentUserId,
-  isPending,
+  pendingField,
   onChange,
   onClear,
+  onReject,
 }: {
   selected: TicketListItem[];
   currentUserId: string;
-  isPending: boolean;
-  onChange: (change: BulkTicketChange) => void;
+  /** The field of the change being sent, `null` while none is. */
+  pendingField: BulkTicketChange['field'] | null;
+  /** Sends the change; rejects when the change is refused as a whole. */
+  onChange: (change: BulkTicketChange) => Promise<void>;
   onClear: () => void;
+  /** Opens the reason dialog of a bulk rejection, which the list renders: the bar may leave. */
+  onReject: () => void;
 }) {
   const t = useTranslations('tickets');
   const personName = usePersonName();
   const errorMessage = useErrorMessage();
-  const [isRejecting, setIsRejecting] = useState(false);
+  const isPending = pendingField !== null;
+  const error = useControlError();
+  const [refusedField, setRefusedField] = useState<BulkTicketChange['field'] | null>(null);
+  const send = (change: BulkTicketChange) => {
+    error.clear();
+    onChange(change).catch((refusal: unknown) => {
+      setRefusedField(change.field);
+      error.show(errorMessage(refusal));
+    });
+  };
+  const describedBy = (field: BulkTicketChange['field']) =>
+    refusedField === field ? error.describedBy : undefined;
   const isTablet = useMediaQuery(TABLET_MEDIA_QUERY);
   const allows = (...actions: TicketListItem['allowedActions']) =>
     selected.some((ticket) => actions.some((action) => ticket.allowedActions.includes(action)));
@@ -127,6 +150,7 @@ export function TicketBulkActionBar({
   return (
     <div
       ref={bar}
+      data-slot="bulk-action-bar"
       role="region"
       aria-label={t('list.selection.bar')}
       className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 border-t border-border bg-background p-3 pb-above-bottom-nav-3 shadow-overlay md:static md:z-auto md:flex-row md:flex-wrap md:items-center md:rounded-container md:border md:p-2 md:shadow-none"
@@ -141,13 +165,16 @@ export function TicketBulkActionBar({
             placeholder={t('list.bulk.status')}
             value={null}
             groups={statusGroups}
-            disabled={isPending}
+            unavailable={isPending}
+            pending={pendingField === 'status'}
+            describedBy={describedBy('status')}
             onValueChange={(status) => {
               if (status === 'rejected') {
-                setIsRejecting(true);
+                error.clear();
+                onReject();
                 return;
               }
-              onChange({
+              send({
                 field: 'status',
                 status: status as Exclude<TicketListItem['status'], 'duplicate' | 'rejected'>,
               });
@@ -160,9 +187,11 @@ export function TicketBulkActionBar({
             placeholder={t('list.bulk.priority')}
             value={null}
             groups={priorityGroups}
-            disabled={isPending}
+            unavailable={isPending}
+            pending={pendingField === 'priority'}
+            describedBy={describedBy('priority')}
             onValueChange={(priority) =>
-              onChange({ field: 'priority', priority: priority as TicketListItem['priority'] })
+              send({ field: 'priority', priority: priority as TicketListItem['priority'] })
             }
           />
         )}
@@ -172,7 +201,9 @@ export function TicketBulkActionBar({
             placeholder={t('list.bulk.assignee')}
             value={null}
             groups={assigneeGroups}
-            disabled={isPending}
+            unavailable={isPending}
+            pending={pendingField === 'assignee'}
+            describedBy={describedBy('assignee')}
             // `h3` under the `h2` title of the sheet.
             ref={assigneePicker}
             sheetBodyRef={assigneeSheet}
@@ -182,7 +213,7 @@ export function TicketBulkActionBar({
                 : assigneeSheet.current.querySelector<HTMLElement>('[role="radio"]'),
             )}
             onValueChange={(value) =>
-              onChange({
+              send({
                 field: 'assignee',
                 assigneeId: value === ME ? currentUserId : value === NONE ? null : value,
               })
@@ -195,19 +226,17 @@ export function TicketBulkActionBar({
           rendered there at all: hidden, its pending button would still speak through the
           announcer of the page. */}
       {isTablet && readError(2, 'order-last basis-full', () => assigneePicker.current)}
-      <Button type="button" variant="ghost" onClick={onClear} className="md:ml-auto">
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={isPending}
+        focusableWhenDisabled
+        onClick={onClear}
+        className="md:ml-auto"
+      >
         {t('list.selection.clear')}
       </Button>
-      {isRejecting && (
-        <LazyBulkRejectDialog
-          count={selected.length}
-          onReject={(rejectionReason) => {
-            setIsRejecting(false);
-            onChange({ field: 'status', status: 'rejected', rejectionReason });
-          }}
-          onClose={() => setIsRejecting(false)}
-        />
-      )}
+      <ControlError {...error.props} className="order-last basis-full" />
     </div>
   );
 }

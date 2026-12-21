@@ -27,6 +27,10 @@ import { LazyFieldSheet } from './lazy-field-sheet.js';
  * the choices have been read again. `pending` shows a spinner after about 1 s while the choice is
  * saved and `describedBy` links the error of a refused one (`ControlError`), both on the control
  * that keeps the focus (§18 situation map, A1); it is never disabled for a pending change.
+ * `unavailable` takes no choice while another action runs – the bulk bar while its change is sent –
+ * but keeps the focus (`aria-disabled`; its choices do not open), as every control that a pending
+ * action makes unavailable (§18.5); Base UI's `disabled` would take the trigger out of the order of
+ * focus.
  */
 export function FieldPicker({
   label,
@@ -34,6 +38,7 @@ export function FieldPicker({
   placeholder,
   groups,
   disabled = false,
+  unavailable = false,
   pending = false,
   describedBy,
   alert,
@@ -46,6 +51,7 @@ export function FieldPicker({
   placeholder: string;
   groups: PickerGroup[];
   disabled?: boolean;
+  unavailable?: boolean;
   pending?: boolean;
   describedBy?: string;
   alert?: ReactNode;
@@ -55,10 +61,13 @@ export function FieldPicker({
 }) {
   const isSheet = !useMediaQuery(TABLET_MEDIA_QUERY);
   const [isOpen, setIsOpen] = useState(false);
+  const [isSelectOpen, setIsSelectOpen] = useState(false);
   const options = groups.flatMap((group) => group.options);
   const current = options.find((option) => option.value === value)?.label ?? placeholder;
   const choose = (next: string) => {
-    if (next !== value) {
+    // An unavailable picker takes no choice, also not the typeahead of its closed select, which
+    // Base UI commits without opening the list.
+    if (!unavailable && next !== value) {
       onValueChange(next);
     }
   };
@@ -73,7 +82,8 @@ export function FieldPicker({
           aria-haspopup="dialog"
           aria-label={`${label}: ${current}`}
           aria-describedby={describedBy}
-          disabled={disabled}
+          disabled={disabled || unavailable}
+          focusableWhenDisabled={unavailable}
           className="w-full justify-between"
           onClick={() => setIsOpen(true)}
         >
@@ -102,6 +112,8 @@ export function FieldPicker({
       items={options}
       value={value}
       disabled={disabled}
+      open={isSelectOpen && !unavailable}
+      onOpenChange={(open) => setIsSelectOpen(open && !unavailable)}
       onValueChange={(next) => {
         if (typeof next === 'string') {
           choose(next);
@@ -112,6 +124,7 @@ export function FieldPicker({
         ref={ref}
         aria-label={label}
         aria-describedby={describedBy}
+        aria-disabled={unavailable || undefined}
         pending={pending}
         className="w-full"
       >

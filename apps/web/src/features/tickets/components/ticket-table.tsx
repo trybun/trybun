@@ -52,6 +52,7 @@ function SelectAllCheckbox({ table }: { table: TicketTableInstance }) {
       checked={isAll}
       indeterminate={count > 0 && !isAll}
       aria-label={t('selectAll')}
+      data-selection-checkbox=""
       disabled={rows.length === 0}
       onCheckedChange={() =>
         table.setRowSelection(
