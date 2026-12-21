@@ -94,6 +94,7 @@
   --trybun-border-hover: #bbc4c3;
   --trybun-input: #778181;
   --trybun-input-hover: #717b7b;
+  --trybun-input-unavailable: color-mix(in srgb, #778181 80%, #ffffff);
   --trybun-ring: #035f5c;
   --trybun-selected: #def4f2;
   --trybun-overlay: rgb(21 33 32 / 40%);
