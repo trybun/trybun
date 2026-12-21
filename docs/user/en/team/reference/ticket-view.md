@@ -53,7 +53,7 @@ Choose the new status in **Status**:
 
 - **Rejected** asks for the reason, which is required. The reason is added to the timeline as your public comment ([comments and internal notes](comments-and-internal-notes.md)).
 - **Duplicate** asks for the **Original ticket** of the same project – enter its identifier, for example `ERP-7` or just `7`, check its title and select **Mark as duplicate**.
-- **Done** in a project that asks requesters to confirm the solution ([project settings](project-settings.md)) moves the ticket to **Waiting for requester** instead, with the message "The requester is asked to confirm that the problem is solved. The ticket closes automatically after 7 days."
+- **Done** in a project that asks requesters to confirm the solution ([project settings](project-settings.md)) moves the ticket to **Waiting for requester** instead. While the ticket waits, the sentence under **Status** says so: "The requester is asked to confirm that the problem is solved. Without an answer, the ticket closes automatically 7 days after the request."
 
 To change a status back, choose the previous one; **Rejected** and **Duplicate** ask for more first.
 

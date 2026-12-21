@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { Ticket, TicketResponse } from '@trybun/contracts/tickets';
 import { ArchivedBanner } from '@trybun/ui/components/archived-banner';
 import { Button } from '@trybun/ui/components/button';
+import { CopyFeedback, useCopy } from '@trybun/ui/components/copy-feedback';
 import { Text } from '@trybun/ui/components/text';
 import { Timestamp } from '@trybun/ui/components/timestamp';
-import { toast } from '@trybun/ui/components/toast';
 import { CopyIcon } from 'lucide-react';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -102,28 +102,26 @@ function TicketHeader({ ticket }: { ticket: Ticket }) {
   const personName = usePersonName();
   const format = useFormatter();
   const now = useNow();
-  const copy = () =>
-    navigator.clipboard.writeText(ticket.identifier).then(
-      () =>
-        toast.add({
-          title: t('view.identifierCopied', { identifier: ticket.identifier }),
-          type: 'success',
-        }),
-      () => toast.add({ title: t('view.copyFailed'), type: 'error' }),
-    );
+  const copying = useCopy({
+    copiedMessage: t('view.identifierCopied'),
+    failedMessage: t('view.copyFailed'),
+  });
   return (
     <header className={TEAM_TICKET_VIEW_LAYOUT.header}>
-      <div className="flex items-center gap-1">
+      {/* Copy says its outcome at the button: "Copied" beside it, a failure under it (A3). */}
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
         <TicketIdentifierLine identifier={ticket.identifier} />
         <Button
           type="button"
           variant="ghost"
           size="icon"
           aria-label={t('view.copyIdentifier', { identifier: ticket.identifier })}
-          onClick={() => void copy()}
+          aria-describedby={copying.describedBy}
+          onClick={() => void copying.copy(ticket.identifier)}
         >
           <CopyIcon aria-hidden />
         </Button>
+        <CopyFeedback {...copying.feedback} errorClassName="basis-full" />
       </div>
       <TicketTitle ticket={ticket} />
       <Text className="text-muted-foreground">

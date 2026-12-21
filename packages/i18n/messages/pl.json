@@ -469,8 +469,8 @@
     },
     "view": {
       "copyIdentifier": "Kopiuj identyfikator {identifier}",
-      "identifierCopied": "Skopiowano identyfikator {identifier}",
-      "copyFailed": "Nie udało się skopiować identyfikatora.",
+      "identifierCopied": "Skopiowano",
+      "copyFailed": "Nie udało się skopiować identyfikatora. Zaznacz go i skopiuj samodzielnie.",
       "opened": "{requester} · utworzono <time>{relativeTime}</time>",
       "description": "Opis",
       "noDescription": "Brak opisu.",
@@ -592,7 +592,7 @@
         "paused": "Wstrzymane",
         "terminal": "Zamknięte"
       },
-      "confirmationRequested": "Poprosiliśmy zgłaszającego o potwierdzenie rozwiązania problemu. Zgłoszenie zamknie się automatycznie po 7 dniach.",
+      "confirmationRequested": "Zgłaszający został poproszony o potwierdzenie rozwiązania problemu. Bez odpowiedzi zgłoszenie zamknie się automatycznie 7 dni od prośby.",
       "cancel": "Anuluj",
       "rejectTitle": "Odrzuć {identifier}",
       "rejectDescription": "Powód zostanie opublikowany zgłaszającemu.",

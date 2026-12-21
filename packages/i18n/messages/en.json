@@ -469,8 +469,8 @@
     },
     "view": {
       "copyIdentifier": "Copy identifier {identifier}",
-      "identifierCopied": "Identifier {identifier} copied",
-      "copyFailed": "The identifier could not be copied.",
+      "identifierCopied": "Copied",
+      "copyFailed": "The identifier could not be copied. Select it and copy it yourself.",
       "opened": "{requester} opened <time>{relativeTime}</time>",
       "description": "Description",
       "noDescription": "No description.",
@@ -592,7 +592,7 @@
         "paused": "Paused",
         "terminal": "Closed"
       },
-      "confirmationRequested": "The requester is asked to confirm that the problem is solved. The ticket closes automatically after 7 days.",
+      "confirmationRequested": "The requester is asked to confirm that the problem is solved. Without an answer, the ticket closes automatically 7 days after the request.",
       "cancel": "Cancel",
       "rejectTitle": "Reject {identifier}",
       "rejectDescription": "The reason will be published to the requester.",

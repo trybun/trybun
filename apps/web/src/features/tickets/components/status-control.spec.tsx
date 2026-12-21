@@ -8,7 +8,15 @@ import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { problem, ticketResponse } from '../../../../test/factories/ticket.factory.js';
 import { expectFocusedFieldError, findFocusedFormError } from '../../../../test/dom/form-error.js';
-import { expectNotPending, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import {
+  announced,
+  expectNotPending,
+  expectPending,
+  renderAnnouncer,
+} from '../../../../test/dom/pending.js';
+
+/** The live region of `renderAnnouncer()`, which repeats the text it says. */
+const ANNOUNCER = '[data-slot="announcer"]';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -84,14 +92,6 @@ function answer(ticket: Ticket) {
 
 function renderView() {
   return renderInApp(<TeamTicketView identifier="ERP-12" attachmentMaxSizeMb={25} />);
-}
-
-/** The arguments of the latest toast. */
-function lastToast() {
-  return toastAdd.mock.calls.at(-1)?.[0] as {
-    title: string;
-    type: string;
-  };
 }
 
 /** The status requests sent so far. */
@@ -196,17 +196,49 @@ describe('StatusControl', () => {
       }),
     });
     renderView();
+    renderAnnouncer();
 
     await chooseStatus('Done');
 
-    await waitFor(() =>
-      expect(lastToast()).toEqual({
-        title:
-          'The requester is asked to confirm that the problem is solved. The ticket closes automatically after 7 days.',
-        type: 'info',
-      }),
-    );
+    // The picker shows another status than the one chosen: the sentence under it says why, once
+    // (A3), and stays for everyone while the ticket waits – no toast.
+    const sentence =
+      'The requester is asked to confirm that the problem is solved. Without an answer, the ticket closes automatically 7 days after the request.';
+    await waitFor(() => expect(announced()).toContain(sentence));
     expect(await screen.findByText('Waiting for confirmation')).toBeDefined();
+    expect(screen.getByText(sentence, { ignore: ANNOUNCER })).toBeDefined();
+    expect(toastAdd).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['with', ['read', 'change_status']],
+    ['without', ['read']],
+  ] as const)(
+    'explains the wait for the confirmation of the requester to everyone (%s change_status), without saying it',
+    async (_label, allowedActions) => {
+      answer(
+        ticketResponse({
+          status: 'waiting_for_requester',
+          waitingReason: 'confirmation',
+          allowedActions: [...allowedActions],
+        }),
+      );
+      renderView();
+      renderAnnouncer();
+
+      const sentence =
+        'The requester is asked to confirm that the problem is solved. Without an answer, the ticket closes automatically 7 days after the request.';
+      expect(await screen.findByText(sentence, { ignore: ANNOUNCER })).toBeDefined();
+      expect(announced() ?? '').not.toContain(sentence);
+    },
+  );
+
+  it('gives a wait for information no such sentence', async () => {
+    answer(ticketResponse({ status: 'waiting_for_requester', waitingReason: 'information' }));
+    renderView();
+
+    expect(await screen.findByText('Waiting for information')).toBeDefined();
+    expect(screen.queryByText(/closes automatically/)).toBeNull();
   });
 
   it('shows a move into a terminal status on the picker, without a message', async () => {
