@@ -155,7 +155,9 @@ export function TicketBulkActionBar({
       aria-label={t('list.selection.bar')}
       className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 border-t border-border bg-background p-3 pb-above-bottom-nav-3 shadow-overlay md:static md:z-auto md:flex-row md:flex-wrap md:items-center md:rounded-container md:border md:p-2 md:shadow-none"
     >
-      <Text variant="body-strong" className="md:mr-2" aria-live="polite">
+      {/* No live region of its own: the list says the count when the person changes the
+          selection (`announceFromElement`, item 47). */}
+      <Text variant="body-strong" className="md:mr-2" data-slot="bulk-selection-count">
         {t('list.selection.selected', { count: selected.length })}
       </Text>
       <div className="grid grid-cols-3 gap-2 md:flex md:flex-wrap">

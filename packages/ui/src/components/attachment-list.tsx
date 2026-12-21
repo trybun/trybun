@@ -3,6 +3,7 @@
 import { useRender } from '@base-ui/react/use-render';
 import { cva } from 'class-variance-authority';
 import { useKeepFocusInList } from '@trybun/ui/hooks/use-keep-focus-in-list';
+import { announce } from '@trybun/ui/lib/announce';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { cn } from '@trybun/ui/lib/utils';
 import {
@@ -22,15 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import {
-  createContext,
-  use,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-} from 'react';
+import { createContext, use, useCallback, useEffect, useRef, type ComponentProps } from 'react';
 import { Button } from '@trybun/ui/components/button';
 
 /**
@@ -106,14 +99,13 @@ interface AttachmentListContextProps {
 
 const AttachmentListContext = createContext<AttachmentListContextProps>({ announce: () => {} });
 
-interface Announcement {
-  id: number;
-  text: string;
-}
-
 /**
- * A list of attachments: one column on phones, two from the tablet breakpoint on. Its polite live
- * region announces the state changes of its items ("screenshot.png: Available"), §2.9. A file
+ * A list of attachments: one column on phones, two from the tablet breakpoint on. With
+ * `saysStates` – the files the person adds to a form, whose upload and check are the later
+ * results of their own action – the state changes of its items ("screenshot.png: Available",
+ * the words the items show) are said through the one live region of the page (`announce()`),
+ * those of one update together; a list read again in the background – the files of a ticket or a
+ * comment, also others' – says nothing (§18 situation map, item 47; questions 12 and 14). A file
  * removed while it holds the focus gives the focus to the same control of the next file, else of
  * the one before, else to the heading of the list's section – or, for the files of a form, to its
  * field (`onEmpty`) – (`keepFocusInList`, §18 situation map, the focus table).
@@ -123,22 +115,34 @@ function AttachmentList({
   children,
   ref,
   onEmpty,
+  saysStates = false,
   ...props
 }: ComponentProps<'ul'> & {
   /** Moves the focus when the last file leaves while it holds it: the field of a form's files. */
   onEmpty?: () => void;
+  /** Says the state changes of its items: the files of the person's own upload. */
+  saysStates?: boolean;
 }) {
   const list = useRef<HTMLUListElement>(null);
   useKeepFocusInList(list, onEmpty);
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-
-  // The latest few messages stay, so changes of several items in one update are all read.
-  function announce(text: string) {
-    setAnnouncements((previous) => [
-      ...previous.slice(-4),
-      { id: (previous.at(-1)?.id ?? 0) + 1, text },
-    ]);
-  }
+  // The changes of one update, said together once the update is done: the region of the page
+  // holds one message, which a second one would replace.
+  const pending = useRef<string[]>([]);
+  const announceState = useCallback(
+    (text: string) => {
+      if (!saysStates) {
+        return;
+      }
+      pending.current.push(text);
+      if (pending.current.length === 1) {
+        queueMicrotask(() => {
+          announce(pending.current.join(' '));
+          pending.current = [];
+        });
+      }
+    },
+    [saysStates],
+  );
 
   const listElement = useRender({
     defaultTagName: 'ul',
@@ -152,14 +156,7 @@ function AttachmentList({
   });
 
   return (
-    <AttachmentListContext value={{ announce }}>
-      {listElement}
-      <div role="status" aria-live="polite" className="sr-only">
-        {announcements.map((announcement) => (
-          <p key={announcement.id}>{announcement.text}</p>
-        ))}
-      </div>
-    </AttachmentListContext>
+    <AttachmentListContext value={{ announce: announceState }}>{listElement}</AttachmentListContext>
   );
 }
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient } from '@tanstack/react-query';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { TicketListItem } from '@trybun/contracts/tickets';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
@@ -560,7 +560,7 @@ describe('TicketList', () => {
     /** Renders the list of `items` and selects them in the table; gives the bar. */
     async function selectAll(events: ReturnType<typeof userEvent.setup>, items: TicketListItem[]) {
       answerList(items);
-      renderInApp(
+      const { client } = renderInApp(
         <TicketList
           state={stateOfView('my_open_tickets')}
           currentUserId={ME}
@@ -575,7 +575,7 @@ describe('TicketList', () => {
           within(table).getByRole('checkbox', { name: `Select ${item.identifier}` }),
         );
       }
-      return { table, bar: screen.getByRole('region', { name: 'Bulk actions' }) };
+      return { table, client, bar: screen.getByRole('region', { name: 'Bulk actions' }) };
     }
 
     it('keeps the sending picker pending and the others focusable without taking a press', async () => {
@@ -906,6 +906,24 @@ describe('TicketList', () => {
       await waitFor(() =>
         expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Tickets' })),
       );
+    });
+
+    it('says the count of the selection when the person changes it, never when a reading drops a ticket', async () => {
+      const events = userEvent.setup();
+      const [first, second, third] = [ticket(1), ticket(2), ticket(3)];
+      const { table, client, bar } = await selectAll(events, [first, second, third]);
+
+      // No live region of its own: the one of the page says its text (item 47).
+      expect(within(bar).getByText('3 selected').hasAttribute('aria-live')).toBe(false);
+      expect(announced()).toContain('3 selected');
+      await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-3' }));
+      await waitFor(() => expect(announced()).toContain('2 selected'));
+
+      // Someone else's change takes ERP-1 out of the list: its reading says nothing.
+      answerList([second, third]);
+      await act(() => client.refetchQueries({ queryKey: ['tickets'] }));
+      await waitFor(() => expect(within(bar).getByText('1 selected')).toBeDefined());
+      expect(announced()).not.toContain('1 selected');
     });
 
     it('says how many tickets now wait for the confirmation of their requesters', async () => {

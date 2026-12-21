@@ -25,7 +25,8 @@ export function AttachmentDrafts({
     return null;
   }
   return (
-    <AttachmentList aria-label={t('drafts')} onEmpty={onEmpty}>
+    // The person's own upload: its states are said, also after the focus has left (item 47).
+    <AttachmentList aria-label={t('drafts')} onEmpty={onEmpty} saysStates>
       {drafts.map((draft) => {
         const href = draft.id === undefined ? '' : attachmentContentPath(draft.id);
         return (

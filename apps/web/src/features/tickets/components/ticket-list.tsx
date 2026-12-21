@@ -22,6 +22,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
 import { Text } from '@trybun/ui/components/text';
 import { announceChange, toast } from '@trybun/ui/components/toast';
+import { announceFromElement } from '@trybun/ui/lib/announce-from-element';
 import { isFocusLost } from '@trybun/ui/lib/keep-focus-in-list';
 import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { cn } from '@trybun/ui/lib/utils';
@@ -353,6 +354,8 @@ function TicketResults({
   // leaves; and whether it should, once the bar has left.
   const lastCheckbox = useRef<HTMLElement | null>(null);
   const returnsFocus = useRef(false);
+  // The person changed the selection with a checkbox: the bar says its new count once rendered.
+  const isSelectionChanged = useRef(false);
   // Asks for the return once more: the reading of the list after a change may have taken the bar
   // away – its rows left the view – before the change's result is in.
   const [focusReturn, setFocusReturn] = useState(0);
@@ -456,6 +459,14 @@ function TicketResults({
     await run(outcome.change, targets, left);
   };
 
+  // The count of the selection, said when the person's own checkbox changed it – never when a
+  // reading of the list dropped a ticket (§18 situation map, item 47; question 14).
+  useEffect(() => {
+    if (isSelectionChanged.current) {
+      isSelectionChanged.current = false;
+      announceFromElement(document.querySelector('[data-slot="bulk-selection-count"]'));
+    }
+  }, [selected.length]);
   useEffect(() => {
     if (selected.length === 0 && returnsFocus.current) {
       returnsFocus.current = false;
@@ -548,6 +559,12 @@ function TicketResults({
             onFocus={(event) => {
               if (event.target.closest('[data-selection-checkbox]') !== null) {
                 lastCheckbox.current = event.target;
+              }
+            }}
+            // A press of a checkbox, by the pointer or the keyboard, is a click.
+            onClick={(event) => {
+              if ((event.target as Element).closest('[data-selection-checkbox]') !== null) {
+                isSelectionChanged.current = true;
               }
             }}
           >

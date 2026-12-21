@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { expect, fn, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
+import { Announcer } from './announcer.js';
 import { AttachmentItem, AttachmentList, type AttachmentState } from './attachment-list.js';
 
 // A thumbnail without a network request.
@@ -209,8 +210,11 @@ export const DeleteByKeyboard: Story = {
   },
 };
 
-/** An upload checked and released, as the polling of the feature delivers it. */
-function StateChangeDemo() {
+/**
+ * An upload checked and released, as the polling of the feature delivers it; `saysStates` for the
+ * files of the person's own upload, else a list read again in the background.
+ */
+function StateChangeDemo({ saysStates }: { saysStates: boolean }) {
   const [state, setState] = useState<AttachmentState>('uploading');
   useEffect(() => {
     const next: Partial<Record<AttachmentState, AttachmentState>> = {
@@ -225,40 +229,64 @@ function StateChangeDemo() {
     return () => clearTimeout(timer);
   }, [state]);
   return (
-    <AttachmentList aria-label="Attachments">
-      <AttachmentItem
-        fileName="screenshot.png"
-        size={482_133}
-        contentType="image/png"
-        href="#screenshot"
-        state={state}
-        thumbnailUrl={THUMBNAIL}
-      />
-      <AttachmentItem
-        fileName="setup.zip"
-        size={3_145_728}
-        contentType="application/zip"
-        href="#setup"
-        state={state === 'available' ? 'infected' : 'checking'}
-      />
-    </AttachmentList>
+    <>
+      <Announcer />
+      <AttachmentList aria-label="Attachments" saysStates={saysStates}>
+        <AttachmentItem
+          fileName="screenshot.png"
+          size={482_133}
+          contentType="image/png"
+          href="#screenshot"
+          state={state}
+          thumbnailUrl={THUMBNAIL}
+        />
+        <AttachmentItem
+          fileName="setup.zip"
+          size={3_145_728}
+          contentType="application/zip"
+          href="#setup"
+          state={state === 'available' ? 'infected' : 'checking'}
+        />
+      </AttachmentList>
+    </>
   );
 }
 
-// The polite live region announces each change, also of two items in one update; the first
-// render is not announced.
+/** The live region of the page (`Announcer`). */
+function announcer() {
+  return document.querySelector<HTMLElement>('[data-slot="announcer"]')!;
+}
+
+// The files of the person's own upload say each change through the live region of the page, two
+// items of one update together; the first render is not said, and the list has no region of its
+// own (§18 situation map, item 47).
 export const StateChanges: Story = {
-  render: () => <StateChangeDemo />,
+  render: () => <StateChangeDemo saysStates />,
   play: async ({ canvas }) => {
-    const region = canvas.getByRole('status');
-    await expect(region).toHaveAttribute('aria-live', 'polite');
-    await expect(region).toBeEmptyDOMElement();
-    await waitFor(() => expect(region).toHaveTextContent('screenshot.png: Checking…'));
-    await waitFor(() => expect(region).toHaveTextContent('screenshot.png: Available'));
-    await expect(region).toHaveTextContent('setup.zip: File removed: malware detected');
+    await expect(canvas.queryByRole('status')).not.toBeInTheDocument();
+    await expect(announcer()).toBeEmptyDOMElement();
+    await waitFor(() => expect(announcer()).toHaveTextContent('screenshot.png: Checking…'));
+    await waitFor(() =>
+      expect(announcer()).toHaveTextContent(
+        'screenshot.png: Available setup.zip: File removed: malware detected',
+      ),
+    );
     await expect(
       canvas.getByRole('link', { name: 'screenshot.png (opens in a new tab)' }),
     ).toBeVisible();
+  },
+};
+
+// A list read again in the background – the files of a ticket, also others' – says nothing.
+export const StateChangesUnsaid: Story = {
+  render: () => <StateChangeDemo saysStates={false} />,
+  play: async ({ canvas }) => {
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('link', { name: 'screenshot.png (opens in a new tab)' }),
+      ).toBeVisible(),
+    );
+    await expect(announcer()).toBeEmptyDOMElement();
   },
 };
 
