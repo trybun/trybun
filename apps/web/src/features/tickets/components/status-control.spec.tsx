@@ -210,16 +210,28 @@ describe('StatusControl', () => {
     expect(toastAdd).not.toHaveBeenCalled();
   });
 
-  it('explains the wait for the confirmation of the requester to everyone, without saying it', async () => {
-    answer(ticketResponse({ status: 'waiting_for_requester', waitingReason: 'confirmation' }));
-    renderView();
-    renderAnnouncer();
+  it.each([
+    ['with', ['read', 'change_status']],
+    ['without', ['read']],
+  ] as const)(
+    'explains the wait for the confirmation of the requester to everyone (%s change_status), without saying it',
+    async (_label, allowedActions) => {
+      answer(
+        ticketResponse({
+          status: 'waiting_for_requester',
+          waitingReason: 'confirmation',
+          allowedActions: [...allowedActions],
+        }),
+      );
+      renderView();
+      renderAnnouncer();
 
-    const sentence =
-      'The requester is asked to confirm that the problem is solved. Without an answer, the ticket closes automatically 7 days after the request.';
-    expect(await screen.findByText(sentence, { ignore: ANNOUNCER })).toBeDefined();
-    expect(announced() ?? '').not.toContain(sentence);
-  });
+      const sentence =
+        'The requester is asked to confirm that the problem is solved. Without an answer, the ticket closes automatically 7 days after the request.';
+      expect(await screen.findByText(sentence, { ignore: ANNOUNCER })).toBeDefined();
+      expect(announced() ?? '').not.toContain(sentence);
+    },
+  );
 
   it('gives a wait for information no such sentence', async () => {
     answer(ticketResponse({ status: 'waiting_for_requester', waitingReason: 'information' }));

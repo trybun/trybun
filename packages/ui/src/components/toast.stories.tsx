@@ -134,7 +134,7 @@ export const TallToastBehindOnPhone: Story = {
   },
 };
 
-/** A toast added from an open dialog, like "Link copied" of the invitation link (#172). */
+/** A toast added from an open dialog, as the invitation link once added "Link copied" (#172). */
 function ToastInDialogDemo() {
   const [manager] = useState(createToastManager);
   return (

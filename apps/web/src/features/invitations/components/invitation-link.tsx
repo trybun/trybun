@@ -4,9 +4,7 @@ import { Button } from '@trybun/ui/components/button';
 import { Field, FieldDescription, FieldLabel } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { DATE_TIME } from '@trybun/ui/components/timestamp';
-import { ControlError } from '@trybun/ui/components/control-error';
-import { SavedMessage } from '@trybun/ui/components/saved-message';
-import { useCopy } from '@trybun/ui/hooks/use-copy';
+import { CopyFeedback, useCopy } from '@trybun/ui/components/copy-feedback';
 import { CopyIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 
@@ -26,8 +24,13 @@ export function InvitationLink({ link, expiresAt }: { link: string; expiresAt: s
   return (
     <Field>
       <FieldLabel>{t('label')}</FieldLabel>
-      <div className="flex flex-col gap-2 md:flex-row">
-        <Input readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
+      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+        <Input
+          readOnly
+          value={link}
+          className="md:flex-1"
+          onFocus={(event) => event.currentTarget.select()}
+        />
         <Button
           type="button"
           className="md:w-fit"
@@ -37,11 +40,8 @@ export function InvitationLink({ link, expiresAt }: { link: string; expiresAt: s
           <CopyIcon aria-hidden />
           {t('copy')}
         </Button>
+        <CopyFeedback {...copying.feedback} errorClassName="md:basis-full" />
       </div>
-      {copying.copied !== null && (
-        <SavedMessage key={copying.copied.press} message={copying.copied.message} />
-      )}
-      <ControlError {...copying.errorProps} />
       <FieldDescription>
         {t('note', {
           date: format.dateTime(new Date(expiresAt), DATE_TIME),

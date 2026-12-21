@@ -469,7 +469,7 @@
     },
     "view": {
       "copyIdentifier": "Copy identifier {identifier}",
-      "identifierCopied": "Identifier {identifier} copied",
+      "identifierCopied": "Copied",
       "copyFailed": "The identifier could not be copied. Select it and copy it yourself.",
       "opened": "{requester} opened <time>{relativeTime}</time>",
       "description": "Description",

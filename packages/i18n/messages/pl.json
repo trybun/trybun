@@ -469,7 +469,7 @@
     },
     "view": {
       "copyIdentifier": "Kopiuj identyfikator {identifier}",
-      "identifierCopied": "Skopiowano identyfikator {identifier}",
+      "identifierCopied": "Skopiowano",
       "copyFailed": "Nie udało się skopiować identyfikatora. Zaznacz go i skopiuj samodzielnie.",
       "opened": "{requester} · utworzono <time>{relativeTime}</time>",
       "description": "Opis",

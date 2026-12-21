@@ -4,11 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { Ticket, TicketResponse } from '@trybun/contracts/tickets';
 import { ArchivedBanner } from '@trybun/ui/components/archived-banner';
 import { Button } from '@trybun/ui/components/button';
-import { ControlError } from '@trybun/ui/components/control-error';
-import { SavedMessage } from '@trybun/ui/components/saved-message';
+import { CopyFeedback, useCopy } from '@trybun/ui/components/copy-feedback';
 import { Text } from '@trybun/ui/components/text';
 import { Timestamp } from '@trybun/ui/components/timestamp';
-import { useCopy } from '@trybun/ui/hooks/use-copy';
 import { CopyIcon } from 'lucide-react';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -105,13 +103,13 @@ function TicketHeader({ ticket }: { ticket: Ticket }) {
   const format = useFormatter();
   const now = useNow();
   const copying = useCopy({
-    copiedMessage: t('view.identifierCopied', { identifier: ticket.identifier }),
+    copiedMessage: t('view.identifierCopied'),
     failedMessage: t('view.copyFailed'),
   });
   return (
     <header className={TEAM_TICKET_VIEW_LAYOUT.header}>
       {/* Copy says its outcome at the button: "Copied" beside it, a failure under it (A3). */}
-      <div className="flex flex-wrap items-center gap-x-1">
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
         <TicketIdentifierLine identifier={ticket.identifier} />
         <Button
           type="button"
@@ -123,10 +121,7 @@ function TicketHeader({ ticket }: { ticket: Ticket }) {
         >
           <CopyIcon aria-hidden />
         </Button>
-        {copying.copied !== null && (
-          <SavedMessage key={copying.copied.press} message={copying.copied.message} />
-        )}
-        <ControlError {...copying.errorProps} className="basis-full" />
+        <CopyFeedback {...copying.feedback} errorClassName="basis-full" />
       </div>
       <TicketTitle ticket={ticket} />
       <Text className="text-muted-foreground">

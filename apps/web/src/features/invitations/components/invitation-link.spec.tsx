@@ -45,6 +45,29 @@ describe('InvitationLink', () => {
     expect(screen.getAllByText('Link copied', { ignore: ANNOUNCER })).toHaveLength(1);
   });
 
+  it('shows only the outcome of the latest press, when an earlier copy ends later', async () => {
+    const user = userEvent.setup();
+    let refuseFirst: (reason: Error) => void = () => undefined;
+    vi.spyOn(navigator.clipboard, 'writeText')
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((_resolve, reject) => {
+            refuseFirst = reject;
+          }),
+      )
+      .mockResolvedValue();
+    const copy = renderLink();
+
+    await user.click(copy);
+    await user.click(copy);
+    expect(await screen.findByText('Link copied', { ignore: ANNOUNCER })).toBeDefined();
+    refuseFirst(new Error('denied'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(copy.getAttribute('aria-describedby')).toBeNull();
+    expect(screen.getByText('Link copied', { ignore: ANNOUNCER })).toBeDefined();
+  });
+
   it('shows a refused copy under the button, with the way to copy by hand', async () => {
     const user = userEvent.setup();
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
