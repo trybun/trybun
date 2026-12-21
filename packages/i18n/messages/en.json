@@ -570,13 +570,18 @@
         "sharingRequestWithdrawn": "{person} withdrew the request to share the ticket with all customers",
         "sharingApproved": "{person} shared the ticket with all customers",
         "sharingRejected": "{person} did not share the ticket with all customers",
-        "commentEdited": "{person} edited a comment",
+        "commentEdited": {
+          "internal": "{person} edited an internal note",
+          "public": "{person} edited a public comment"
+        },
         "commentDeleted": {
           "internal": "Internal note deleted by {person}",
-          "public": "Public comment deleted by {person}",
-          "comment": "Comment deleted by {person}"
+          "public": "Public comment deleted by {person}"
         },
-        "commentRedacted": "{person} redacted a comment",
+        "commentRedacted": {
+          "internal": "{person} redacted an internal note",
+          "public": "{person} redacted a public comment"
+        },
         "descriptionRedacted": "{person} redacted the description"
       }
     },

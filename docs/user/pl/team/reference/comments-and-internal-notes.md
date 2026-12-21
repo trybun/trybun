@@ -61,7 +61,7 @@ Gdy komentarz albo opis zawiera coś, co nie może zostać – hasło albo dane 
 3. Wybierz wcześniejsze wersje do usunięcia. Wszystkie są zaznaczone; odznacz te, które chcesz zachować.
 4. Potwierdź. Redakcji nie można cofnąć.
 
-Oś czasu pokazuje zespołowi wpis **Treść zredagowana**. Wysłane już e-maile i kopie zapasowe zachowują wcześniejszy tekst; kopie zapasowe – do czasu, aż zastąpią je nowsze.
+Oś czasu zespołu zachowuje wpis z tym, kto i co zredagował: **redakcja notatki wewnętrznej**, **redakcja komentarza publicznego** albo **redakcja opisu**. Wysłane już e-maile i kopie zapasowe zachowują wcześniejszy tekst; kopie zapasowe – do czasu, aż zastąpią je nowsze.
 
 ## Ukryj zdarzenia
 

@@ -570,13 +570,18 @@
         "sharingRequestWithdrawn": "{person} – wycofanie prośby o udostępnienie wszystkim klientom",
         "sharingApproved": "{person} – udostępnienie wszystkim klientom",
         "sharingRejected": "{person} – odmowa udostępnienia wszystkim klientom",
-        "commentEdited": "{person} – edycja komentarza",
+        "commentEdited": {
+          "internal": "{person} – edycja notatki wewnętrznej",
+          "public": "{person} – edycja komentarza publicznego"
+        },
         "commentDeleted": {
           "internal": "Notatka wewnętrzna usunięta – {person}",
-          "public": "Komentarz publiczny usunięty – {person}",
-          "comment": "Komentarz usunięty – {person}"
+          "public": "Komentarz publiczny usunięty – {person}"
         },
-        "commentRedacted": "{person} – redakcja komentarza",
+        "commentRedacted": {
+          "internal": "{person} – redakcja notatki wewnętrznej",
+          "public": "{person} – redakcja komentarza publicznego"
+        },
         "descriptionRedacted": "{person} – redakcja opisu"
       }
     },
