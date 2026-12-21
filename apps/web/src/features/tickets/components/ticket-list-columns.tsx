@@ -86,6 +86,8 @@ export function TicketCheckbox({
       checked={isSelected}
       disabled={isDisabled}
       aria-label={t('selectTicket', { identifier: ticket.identifier })}
+      // Where the focus returns when the bulk bar leaves (`TicketResults`).
+      data-selection-checkbox=""
       title={isDisabled ? t('limit') : undefined}
       onCheckedChange={(checked) => table.getRow(ticket.id).toggleSelected(checked)}
     />

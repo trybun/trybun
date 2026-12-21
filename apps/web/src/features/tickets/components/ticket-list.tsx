@@ -22,13 +22,14 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@trybun/ui/components/tabs';
 import { Text } from '@trybun/ui/components/text';
 import { announceChange, toast } from '@trybun/ui/components/toast';
+import { isFocusLost } from '@trybun/ui/lib/keep-focus-in-list';
 import { moveFocusTo } from '@trybun/ui/lib/move-focus';
 import { cn } from '@trybun/ui/lib/utils';
 import { SearchXIcon, TicketIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation.js';
 import { useTranslations } from 'next-intl';
-import { useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
@@ -48,7 +49,7 @@ import {
   withFilters,
 } from '../ticket-list.js';
 import type { UnchangedTicket } from './bulk-change-result-dialog.js';
-import { LazyBulkChangeResultDialog } from './lazy-bulk-dialogs.js';
+import { LazyBulkChangeResultDialog, LazyBulkRejectDialog } from './lazy-bulk-dialogs.js';
 import { LazyRefuseSharingDialog, LazyShareDialog } from './lazy-sharing-dialogs.js';
 import { TicketBulkActionBar } from './ticket-bulk-action-bar.js';
 import { TicketCardList } from './ticket-card-list.js';
@@ -279,6 +280,13 @@ export function TicketList({
  * one TanStack Table row model and selection (Q14), switched by CSS so the server's HTML is right
  * on every device – **Show more** (Q19), and the bulk actions with their results (Q1, Q17). While
  * the browser reads the first page, a status says so in place of the tickets (§18.5, #428).
+ *
+ * The bar leaves with the selection – after a change of every selected ticket or **Clear
+ * selection** – and with it the control that held the focus. The focus then goes back to the
+ * checkbox the person used last, of a row, a card or the header (React Spectrum's action bar
+ * restores the focus to the collection), else, when that row left the list, to the heading of the
+ * page – only when it fell to `<body>` (§18 situation map, item 7). The result of a full change is
+ * the bulk toast, the recorded exception of the map, which stays until it is closed.
  */
 function TicketResults({
   state,
@@ -314,19 +322,36 @@ function TicketResults({
   const bulkChange = useBulkChangeTickets();
   const [outcome, setOutcome] = useState<BulkOutcome | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
+  const [isRejecting, setIsRejecting] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
+  // The checkbox of the selection the person used last, where the focus returns when the bar
+  // leaves; and whether it should, once the bar has left.
+  const lastCheckbox = useRef<HTMLElement | null>(null);
+  const returnsFocus = useRef(false);
+  const isResultShown = useRef(false);
 
   // A selected ticket that left the list (after a refetch) is no longer selected (Q17).
   const selected = items.filter((ticket) => table.state.rowSelection[ticket.id] === true);
+  // Read when the reject dialog has closed, after the render that closed it.
+  const selectedCount = useRef(0);
   const sorting: TicketListSorting = { sort: state.sort, order: state.order };
 
-  const run = async (change: BulkTicketChange, targets: TicketListItem[], left = 0) => {
-    let results: BulkChangeResult[];
-    try {
-      ({ results } = await bulkChange.mutateAsync({ tickets: targets, change }));
-    } catch (error) {
-      toast.add({ title: errorMessage(error), type: 'error' });
-      return;
-    }
+  /**
+   * Sends a bulk change and shows its result. A change refused as a whole rejects, for the place
+   * that sent it to show (the bar, the reject dialog, the result dialog). `onSent` runs once the
+   * results are in, before they show: the reject dialog closes then.
+   */
+  const run = async (
+    change: BulkTicketChange,
+    targets: TicketListItem[],
+    left = 0,
+    onSent?: () => void,
+  ) => {
+    const { results }: { results: BulkChangeResult[] } = await bulkChange.mutateAsync({
+      tickets: targets,
+      change,
+    });
+    onSent?.();
     const byId = new Map(targets.map((ticket) => [ticket.id, ticket]));
     const unchanged = results.flatMap((result) => {
       const ticket = byId.get(result.id);
@@ -336,6 +361,7 @@ function TicketResults({
     // Tickets that were not changed stay selected for Reload and retry (Q17).
     table.setRowSelection(Object.fromEntries(unchanged.map(({ ticket }) => [ticket.id, true])));
     if (unchanged.length === 0 && left === 0) {
+      returnsFocus.current = true;
       setOutcome(null);
       const waiting = results.filter(
         (result) =>
@@ -349,6 +375,8 @@ function TicketResults({
         title: t('bulk.updated', { count: changed }),
         description: waiting > 0 ? t('bulk.waiting', { count: waiting }) : undefined,
         type: 'success',
+        // The recorded exception of the map: its bar has left, so the result stays until closed.
+        timeout: 0,
       });
       return;
     }
@@ -362,8 +390,11 @@ function TicketResults({
     // One press, two requests in turn – the list, then the change: pending from the first to the
     // last (§18.5).
     setIsRetrying(true);
+    setRetryError(null);
     try {
       await retryChange(outcome);
+    } catch (refusal) {
+      setRetryError(errorMessage(refusal));
     } finally {
       setIsRetrying(false);
     }
@@ -388,6 +419,32 @@ function TicketResults({
     await run(outcome.change, targets, left);
   };
 
+  // The place in the list where the focus returns when the bar has left: the checkbox used last,
+  // while it is on the page, else the heading of the page.
+  const selectionPlace = (): HTMLElement | null => {
+    const checkbox = lastCheckbox.current;
+    return checkbox?.isConnected === true
+      ? checkbox
+      : document.querySelector<HTMLElement>('main h1, [data-page-heading]');
+  };
+  const returnFocusToSelection = () => {
+    const place = selectionPlace();
+    if (place !== null) {
+      moveFocusTo(place);
+    }
+  };
+  useEffect(() => {
+    selectedCount.current = selected.length;
+    isResultShown.current = outcome !== null;
+    if (selected.length === 0 && returnsFocus.current) {
+      returnsFocus.current = false;
+      // A dialog that held the focus gives it back itself (`finalFocus`).
+      if (isFocusLost()) {
+        returnFocusToSelection();
+      }
+    }
+  });
+
   const onSort = (columnId: string) => {
     const sort = SORT_OF_COLUMN[columnId];
     if (sort !== undefined) {
@@ -409,9 +466,30 @@ function TicketResults({
         <TicketBulkActionBar
           selected={selected}
           currentUserId={currentUserId}
+          pendingField={bulkChange.isPending ? bulkChange.variables.change.field : null}
+          onChange={(change) => run(change, selected)}
+          onClear={() => {
+            returnsFocus.current = true;
+            table.resetRowSelection();
+          }}
+          onReject={() => setIsRejecting(true)}
+        />
+      )}
+      {isRejecting && (
+        <LazyBulkRejectDialog
+          count={selected.length}
           isPending={bulkChange.isPending}
-          onChange={(change) => void run(change, selected)}
-          onClear={() => table.resetRowSelection()}
+          onReject={(rejectionReason) =>
+            run({ field: 'status', status: 'rejected', rejectionReason }, selected, 0, () =>
+              setIsRejecting(false),
+            )
+          }
+          onClose={() => setIsRejecting(false)}
+          // Back to the status picker of the bar while it is there; once the bar has left with the
+          // selection, to the place in the list; none while the result dialog takes it.
+          finalFocus={() =>
+            isResultShown.current ? false : selectedCount.current > 0 ? null : selectionPlace()
+          }
         />
       )}
       {/* A refusal shows the wait of `Retry-After` (#433), `h2` under the `h1` of the page; the
@@ -429,7 +507,15 @@ function TicketResults({
       >
         {() => (
           // One element around the cards and the table, where **Show more** finds the new tickets.
-          <div ref={list} className="contents">
+          <div
+            ref={list}
+            className="contents"
+            onFocus={(event) => {
+              if (event.target.closest('[data-selection-checkbox]') !== null) {
+                lastCheckbox.current = event.target;
+              }
+            }}
+          >
             <div className="md:hidden">
               <TicketCardList table={table} rowActions={rowActions} />
             </div>
@@ -452,8 +538,12 @@ function TicketResults({
           left={outcome.left}
           isRetrying={isRetrying}
           isBusy={bulkChange.isPending || tickets.isRefetching}
+          error={retryError}
           onRetry={() => void retry()}
-          onClose={() => setOutcome(null)}
+          onClose={() => {
+            setRetryError(null);
+            setOutcome(null);
+          }}
         />
       )}
     </div>

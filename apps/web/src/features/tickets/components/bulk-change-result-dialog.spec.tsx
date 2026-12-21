@@ -36,6 +36,7 @@ describe('BulkChangeResultDialog', () => {
         left={0}
         isRetrying={false}
         isBusy={false}
+        error={null}
         onRetry={onRetry}
         onClose={() => undefined}
       />,
@@ -57,6 +58,7 @@ describe('BulkChangeResultDialog', () => {
         left={1}
         isRetrying={false}
         isBusy={false}
+        error={null}
         onRetry={() => undefined}
         onClose={() => undefined}
       />,
@@ -78,6 +80,7 @@ describe('BulkChangeResultDialog', () => {
         left={0}
         isRetrying
         isBusy
+        error={null}
         onRetry={() => undefined}
         onClose={onClose}
       />,

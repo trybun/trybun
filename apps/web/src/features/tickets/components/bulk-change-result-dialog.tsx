@@ -18,6 +18,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@trybun/ui/components/drawer';
+import { FormError } from '@trybun/ui/components/field';
 import { Identifier } from '@trybun/ui/components/identifier';
 import { Text } from '@trybun/ui/components/text';
 import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-query';
@@ -57,7 +58,8 @@ function useReason() {
  * The result of a bulk change that did not change every ticket (§8.1): "19 of 20 tickets
  * updated" and each unchanged ticket with its identifier, title and reason. **Reload and retry**
  * reads the list again and repeats the change on them – a dialog from the tablet width on, a
- * bottom sheet on phones. Open while it is rendered.
+ * bottom sheet on phones. A retry refused as a whole shows its error inside (`FormError`), as every
+ * dialog keeps its failure (§18 situation map, item 7). Open while it is rendered.
  */
 export function BulkChangeResultDialog({
   changed,
@@ -66,6 +68,7 @@ export function BulkChangeResultDialog({
   left,
   isRetrying,
   isBusy,
+  error,
   onRetry,
   onClose,
 }: {
@@ -78,6 +81,8 @@ export function BulkChangeResultDialog({
   isRetrying: boolean;
   /** Whether the list is read or changed otherwise, which a retry waits for. */
   isBusy: boolean;
+  /** The message of a retry refused as a whole, `null` without one. */
+  error: string | null;
   onRetry: () => void;
   onClose: () => void;
 }) {
@@ -105,6 +110,7 @@ export function BulkChangeResultDialog({
           </ListRow>
         ))}
       </RowList>
+      {error !== null && <FormError>{error}</FormError>}
     </div>
   );
   const actions = (
@@ -123,7 +129,9 @@ export function BulkChangeResultDialog({
       {unchanged.length > 0 && (
         <Button
           type="button"
+          // Takes no press while the list is read or changed otherwise, but keeps the focus (§18.5).
           disabled={isBusy}
+          focusableWhenDisabled
           pending={isRetrying}
           pendingMessage={t('retrying')}
           onClick={onRetry}
