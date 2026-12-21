@@ -107,9 +107,12 @@ export function TicketView({
         )}
       </div>
       <PortalVisibility ticket={data} />
-      {data.allowedActions.includes('confirm_resolution') && (
-        <ResolutionConfirmationPanel ticketId={data.id} />
-      )}
+      {/* Keyed on the ticket: the outcome of an answer belongs to its ticket only. */}
+      <ResolutionConfirmationPanel
+        key={data.id}
+        ticketId={data.id}
+        isWaiting={data.allowedActions.includes('confirm_resolution')}
+      />
       {project.data?.state === 'archived' && <ArchivedBanner title={t('archivedBanner')} />}
       <TicketDescription
         ticket={data}

@@ -285,6 +285,8 @@ test.describe('the portal of an end user with one project', () => {
     }).toPass();
 
     await expect(question).toHaveCount(0);
+    // The thanks stands in place of the question, with the focus (§18 situation map, A7).
+    await expect(page.getByText('Thank you. The ticket is resolved.')).toBeFocused();
   });
 
   test('shows the not-found page of the portal for a ticket that does not exist', async ({

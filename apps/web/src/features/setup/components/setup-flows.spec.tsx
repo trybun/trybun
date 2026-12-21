@@ -33,6 +33,20 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+/** Fills the form of the wizard and submits it. */
+async function submitForm(events: ReturnType<typeof userEvent.setup>) {
+  await events.type(await screen.findByRole('textbox', { name: 'First name' }), 'Ada');
+  await events.type(screen.getByRole('textbox', { name: 'Last name' }), 'Admin');
+  await events.type(screen.getByRole('textbox', { name: 'E-mail address' }), 'ada@example.com');
+  await events.type(screen.getByLabelText('Password'), 'correct horse battery staple');
+  await events.click(screen.getByRole('button', { name: 'Create Administrator account' }));
+}
+
+/** The region that the heading `name` names, as `SetupMessage` renders it. */
+function messageRegion(name: string) {
+  return screen.getByRole('region', { name });
+}
+
 describe('SetupWizard', () => {
   it('keeps its success message once its own creation completes the setup', async () => {
     let status: 'available' | 'completed' = 'available';
@@ -49,13 +63,13 @@ describe('SetupWizard', () => {
     const events = userEvent.setup();
     const { client } = renderInApp(<SetupWizard />);
 
-    await events.type(await screen.findByRole('textbox', { name: 'First name' }), 'Ada');
-    await events.type(screen.getByRole('textbox', { name: 'Last name' }), 'Admin');
-    await events.type(screen.getByRole('textbox', { name: 'E-mail address' }), 'ada@example.com');
-    await events.type(screen.getByLabelText('Password'), 'correct horse battery staple');
-    await events.click(screen.getByRole('button', { name: 'Create Administrator account' }));
+    await submitForm(events);
 
     expect(await screen.findByRole('heading', { name: 'Your account is ready' })).toBeTruthy();
+    // The message replaces the form, so it takes the focus (§18 situation map, A7).
+    await waitFor(() =>
+      expect(document.activeElement).toBe(messageRegion('Your account is ready')),
+    );
     // The status of the setup is fetched again, e.g. on the return to the tab.
     await client.refetchQueries({ queryKey: ['setup'] });
     await waitFor(() => expect(fake.callsTo('GET /api/v1/setup').length).toBeGreaterThan(1));
@@ -68,7 +82,45 @@ describe('SetupWizard', () => {
     renderInApp(<SetupWizard />);
 
     expect(await screen.findByRole('heading', { name: 'Trybun is already set up' })).toBeTruthy();
+    // Nothing was submitted: the message shown when the page opens leaves the focus.
+    expect(document.activeElement).toBe(document.body);
   });
+
+  it.each([
+    ['setup.token_invalid', 'This setup link is invalid or has expired'],
+    ['setup.completed', 'Trybun is already set up'],
+  ] as const)(
+    'hands the focus to the message that replaces the form when the token is refused on submit (%s, §18 A7)',
+    async (code, title) => {
+      let isRefused = false;
+      fake.on('GET /api/v1/setup', () => ({
+        data: {
+          ...SETUP,
+          status: isRefused && code === 'setup.completed' ? 'completed' : 'available',
+        },
+      }));
+      const status = code === 'setup.completed' ? 409 : 400;
+      const refusal = {
+        status,
+        error: { type: 'about:blank', title: 'Refused', status, code },
+      };
+      fake.on('POST /api/v1/setup/token-verification', () =>
+        isRefused ? refusal : { data: SETUP },
+      );
+      fake.on('POST /api/v1/setup/administrator', () => {
+        // The token was used or expired meanwhile.
+        isRefused = true;
+        return refusal;
+      });
+      const events = userEvent.setup();
+      renderInApp(<SetupWizard />);
+
+      await submitForm(events);
+
+      expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
+      await waitFor(() => expect(document.activeElement).toBe(messageRegion(title)));
+    },
+  );
 
   it('says when to try again a refused check of the link, never that it is invalid (#433)', async () => {
     fake.on('GET /api/v1/setup', { data: SETUP });
@@ -108,6 +160,38 @@ describe('SetupWizard', () => {
     );
     expect(screen.queryByRole('heading', { name: 'Too many requests' })).toBeNull();
     expect(screen.queryByText('Checking the setup link…')).toBeNull();
+  });
+
+  it('hands the focus to the alert of a refused check that replaces the form after the token is refused on submit (§18 A7)', async () => {
+    let isRefused = false;
+    fake.on('GET /api/v1/setup', { data: SETUP });
+    fake.on('POST /api/v1/setup/token-verification', () =>
+      isRefused
+        ? {
+            status: 429,
+            error: {
+              type: 'about:blank',
+              title: 'Too Many Requests',
+              status: 429,
+              code: 'request.rate_limited',
+            },
+          }
+        : { data: SETUP },
+    );
+    fake.on('POST /api/v1/setup/administrator', () => {
+      isRefused = true;
+      return {
+        status: 400,
+        error: { type: 'about:blank', title: 'Refused', status: 400, code: 'setup.token_invalid' },
+      };
+    });
+    const events = userEvent.setup();
+    renderInApp(<SetupWizard />);
+
+    await submitForm(events);
+
+    const alert = await screen.findByRole('alert');
+    await waitFor(() => expect(document.activeElement).toBe(alert));
   });
 
   it('keeps the form when a later read of the status fails (#433)', async () => {
