@@ -79,7 +79,7 @@ An action is offered when at least one selected ticket allows it. Each ticket is
 
 When every ticket was changed, a message says so, for example "20 tickets updated", and stays until you close it. A **Done** in a project that asks requesters to confirm the solution counts as changed; the message adds in how many tickets the requester is asked to confirm, and that without an answer they close automatically 7 days after the request.
 
-If the change cannot be sent at all, for example because the connection failed, the error shows under the bar and nothing is changed; for **Rejected**, it shows in the reason window, which stays open with your reason.
+If the change cannot be sent at all, for example because the connection failed, the error shows in the bar, under its pickers, and nothing is changed; for **Rejected**, it shows in the reason window, which stays open with your reason.
 
 Otherwise a window – on a phone at the bottom of the screen – says how many were changed, for example "19 of 20 tickets updated", and lists every ticket that was not changed with its identifier, title and reason:
 
