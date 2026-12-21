@@ -283,7 +283,7 @@ The one pattern for what the application does after an action of the person, by 
 | A4. An inline editor saved (title, description, comment) | the updated content; `announceChange()` ("Description saved") | the editor stays, with a `FormError` | pending Save |
 | A5. A record created and opened | the new page, focus on its `h1`; no toast | a `FormError` in the form or dialog | pending until the page has left |
 | A6. A record deleted, leaving the page | a banner on the arrival page, which takes the focus (GOV.UK notification banner): `Alert` `success`, a region named by its text, until the address changes, its query included | in the dialog, which stays open | pending until the page has left |
-| A7. A notice replaces the control (the resolution answer, setup) | the notice, which takes the focus | at the control | pending `Button` |
+| A7. A notice replaces the control (the resolution answer, setup) | the notice, which takes the focus (`useFocusWhenShown`): text in the place of what it replaces, not a banner – the resolution answer's thanks, or that the ticket no longer waits for it (a late answer, `409 ticket.resolution_confirmation_not_pending`, or the ticket read so after a failed press), stands in place of the question without the stripe of a waiting question, as GOV.UK's "Is this page useful?" thanks in place of its question; a notice shown when a page opens, with nothing sent, leaves the focus | at the control (`ControlError`), which stays for another press | pending `Button`; the question stays while its answer is sent |
 | A8. A failure with no place on the page: an Undo; Sign out and the language of the account menu | – | an error toast that is **not timed** | – |
 | A9. An Undo performed | the restored state; `announceChange()` with "… restored" ("Domain acme.com restored") | as A8 | Undo closes its toast at once (ADR 0025) |
 
@@ -338,7 +338,7 @@ The focus goes where the person continues, never to `<body>`.
 | An inline editor saved, cancelled or closed with Escape | its Edit button (for a comment, its ⋯ menu trigger) |
 | A control replaced by its counterpart | the counterpart: Archive confirmed → Unarchive in the banner; Assign to me ↔ Unassign me |
 | A banner that leaves (Unarchive in the banner) | the page's `h1` |
-| A notice replaces the control | the notice |
+| A notice replaces the control | the notice (A7); a notice shown when a page opens leaves the focus where the page put it |
 | A navigation after an action | the heading the new page marks (`data-page-heading`: `PageHeader`, the ticket's title, an organization's name, a `Notice` in place of the page) – never the `h1` of a layout – past a loading skeleton; with an arrival banner (A6), the banner. One shared arrival: `setArrival()` before the navigation, read once by `Arrival` of the shell (`features/app-shell`) from `sessionStorage` (question 29 of the change specification) |
 | Undo, Close or Escape of a toast, from the keyboard | where it was before F6 (ADR 0025; one toast shows at a time, question 13 of the change specification) |
 | A pending control | keeps the focus (never `disabled`) |
