@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { StatusText } from '@trybun/ui/components/status-text';
+import { useFocusWhenShown } from '@trybun/ui/hooks/use-focus-when-shown';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
@@ -25,7 +26,9 @@ function useSetupToken(): string | undefined {
  * The first-run wizard (§15.6): checks the token of the setup link, then shows the one-step form
  * that creates the first Administrator; a used, expired or unknown token, or a system that is set
  * up, gets its message instead. Its own creation completes the setup too, so the success message
- * wins over the completed status until the page is reloaded.
+ * wins over the completed status until the page is reloaded. What replaces the form after its
+ * submission – the success, or the message of a token refused meanwhile – takes the focus (§18
+ * situation map, A7); a message shown when the page opens does not, as nothing was submitted.
  */
 export function SetupWizard() {
   const t = useTranslations('setup');
@@ -33,6 +36,7 @@ export function SetupWizard() {
   const queryClient = useQueryClient();
   const token = useSetupToken();
   const [isCreated, setIsCreated] = useState(false);
+  const { request: focusOutcome, target: outcome } = useFocusWhenShown<HTMLElement>();
   const setup = useQuery(setupQueryOptions(browserApiClient));
   const verification = useQuery({
     ...setupTokenVerificationQueryOptions(browserApiClient, token ?? ''),
@@ -41,7 +45,7 @@ export function SetupWizard() {
 
   if (isCreated) {
     return (
-      <SetupMessage title={t('doneTitle')} signIn>
+      <SetupMessage ref={outcome} title={t('doneTitle')} signIn>
         {t('doneText')}
       </SetupMessage>
     );
@@ -50,7 +54,7 @@ export function SetupWizard() {
     setup.data?.status === 'completed' ||
     (verification.error instanceof ApiError && verification.error.code === 'setup.completed');
   if (isCompleted) {
-    return <SetupMessage title={t('completedTitle')} signIn />;
+    return <SetupMessage ref={outcome} title={t('completedTitle')} signIn />;
   }
   if (setup.isError && setup.data === undefined) {
     // Without the status the token is never checked: the failure is shown instead of the check
@@ -63,11 +67,11 @@ export function SetupWizard() {
   if (isRateLimited(verification.error)) {
     // Only a temporary limit, never an invalid link (#433); `h2` under the `h1` of the page, as
     // the setup messages. **Reload page** keeps the token in the fragment of the address.
-    return <RateLimitedAlert error={verification.error} headingLevel={2} />;
+    return <RateLimitedAlert ref={outcome} error={verification.error} headingLevel={2} />;
   }
   if (token === '' || verification.isError) {
     return (
-      <SetupMessage title={t('invalidTitle')}>
+      <SetupMessage ref={outcome} title={t('invalidTitle')}>
         {t.rich('invalidText', {
           command: (chunks) => <code className="font-mono text-foreground">{chunks}</code>,
         })}
@@ -81,8 +85,14 @@ export function SetupWizard() {
     <AdministratorForm
       token={token}
       setup={verification.data}
-      onCreated={() => setIsCreated(true)}
-      onTokenRejected={() => void queryClient.invalidateQueries({ queryKey: ['setup'] })}
+      onCreated={() => {
+        setIsCreated(true);
+        focusOutcome();
+      }}
+      onTokenRejected={() => {
+        focusOutcome();
+        void queryClient.invalidateQueries({ queryKey: ['setup'] });
+      }}
     />
   );
 }

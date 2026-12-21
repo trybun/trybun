@@ -656,53 +656,47 @@ describe('TicketView', () => {
     expect(screen.getByText('Customer created the ticket')).toBeDefined();
   });
 
+  const waitingTicket = () =>
+    ticket({
+      publicStatus: 'awaiting_reply',
+      waitingReason: 'confirmation',
+      publicStatusDescription: 'confirmation_needed',
+      allowedActions: ['read', 'confirm_resolution'],
+    });
+
   it.each([
     ['solved', 'Yes, solved', 'Thank you. The ticket is resolved.'],
     ['not_solved', 'No, still a problem', 'Thank you. The team continues working on the ticket.'],
   ] as const)(
-    'thanks for the answer %s although the ticket read again no longer asks (§4.3)',
+    'thanks for the answer %s in place of the question, with the focus, although the ticket read again no longer asks (§4.3, §18 A7)',
     async (_answer, button, message) => {
       const events = userEvent.setup();
-      answerTicket(
-        ticket({
-          publicStatus: 'awaiting_reply',
-          waitingReason: 'confirmation',
-          publicStatusDescription: 'confirmation_needed',
-          allowedActions: ['read', 'confirm_resolution'],
-        }),
-      );
-      const get = fake.client.GET.getMockImplementation();
+      answerTicket(waitingTicket());
       fake.on('POST /api/v1/tickets/{ticketId}/resolution-confirmation', () => {
-        // The ticket read again after the answer no longer offers it, and the panel unmounts
-        // when the reading arrives; here it never arrives. The thanks must not wait for it, or
-        // TanStack Query skips the toast of the unmounted panel.
-        fake.client.GET.mockImplementation(() => new Promise(() => undefined));
+        // The ticket read again after the answer no longer offers it.
+        answerTicket(ticket({ publicStatus: 'resolved', publicStatusDescription: 'resolved' }));
         return { data: ticket() };
       });
       renderInApp(<TicketView attachmentMaxSizeMb={25} identifier="CP-7" />);
 
-      try {
-        await events.click(await screen.findByRole('button', { name: button }));
+      await events.click(await screen.findByRole('button', { name: button }));
 
-        await waitFor(() =>
-          expect(toastAdd).toHaveBeenCalledWith({ title: message, type: 'success' }),
-        );
-      } finally {
-        fake.client.GET.mockImplementation(get!);
-      }
+      const thanks = await screen.findByText(message);
+      await waitFor(() => expect(document.activeElement).toBe(thanks));
+      await waitFor(() =>
+        expect(fake.callsTo('GET /api/v1/tickets/{ticketId}').length).toBeGreaterThan(1),
+      );
+      // The thanks stays after the reading, the question has gone, and no toast says it again.
+      expect(screen.getByText(message)).toBeDefined();
+      expect(screen.queryByRole('heading', { name: 'Is your problem solved?' })).toBeNull();
+      expect(screen.queryByRole('button', { name: button })).toBeNull();
+      expect(toastAdd).not.toHaveBeenCalled();
     },
   );
 
-  it('answers the resolution question, and shows a late answer as such (§4.3)', async () => {
+  it('shows a late answer in place of the question, with the focus (§4.3, §18 A7)', async () => {
     const events = userEvent.setup();
-    answerTicket(
-      ticket({
-        publicStatus: 'awaiting_reply',
-        waitingReason: 'confirmation',
-        publicStatusDescription: 'confirmation_needed',
-        allowedActions: ['read', 'confirm_resolution'],
-      }),
-    );
+    answerTicket(waitingTicket());
     fake.on('POST /api/v1/tickets/{ticketId}/resolution-confirmation', () => {
       // The team answered first: the ticket read again no longer asks.
       answerTicket(ticket({ publicStatus: 'resolved', publicStatusDescription: 'resolved' }));
@@ -720,27 +714,41 @@ describe('TicketView', () => {
 
     await events.click(await screen.findByRole('button', { name: 'Yes, solved' }));
 
-    await waitFor(() =>
-      expect(toastAdd).toHaveBeenCalledWith({
-        title: 'This ticket no longer waits for your confirmation.',
-        type: 'error',
-      }),
-    );
+    const notice = await screen.findByText('This ticket no longer waits for your confirmation.');
+    await waitFor(() => expect(document.activeElement).toBe(notice));
+    expect(toastAdd).not.toHaveBeenCalled();
     expect(
       fake.callsTo('POST /api/v1/tickets/{ticketId}/resolution-confirmation')[0]?.init,
     ).toMatchObject({ body: { answer: 'solved' } });
   });
 
-  it('keeps the pressed answer pending with the focus, the other one disabled (§18.5)', async () => {
+  it('shows another failure under the answers, which stay with the focus (§18 A7)', async () => {
     const events = userEvent.setup();
-    answerTicket(
-      ticket({
-        publicStatus: 'awaiting_reply',
-        waitingReason: 'confirmation',
-        publicStatusDescription: 'confirmation_needed',
-        allowedActions: ['read', 'confirm_resolution'],
-      }),
-    );
+    answerTicket(waitingTicket());
+    fake.on('POST /api/v1/tickets/{ticketId}/resolution-confirmation', {
+      status: 500,
+      error: { type: 'about:blank', title: 'Internal Server Error', status: 500 },
+    });
+    renderInApp(<TicketView attachmentMaxSizeMb={25} identifier="CP-7" />);
+    renderAnnouncer();
+
+    const solved = await screen.findByRole('button', { name: 'Yes, solved' });
+    await events.click(solved);
+
+    await waitFor(() => expect(solved.getAttribute('aria-describedby')).not.toBeNull());
+    const error = document.getElementById(solved.getAttribute('aria-describedby')!)!;
+    expect(error.closest('[data-slot="control-error"]')).not.toBeNull();
+    expect(error.textContent).not.toBe('');
+    expect(announced()).toContain(error.textContent);
+    const other = screen.getByRole('button', { name: 'No, still a problem' });
+    expect(other.getAttribute('aria-describedby')).toBe(solved.getAttribute('aria-describedby'));
+    expect(document.activeElement).toBe(solved);
+    expect(toastAdd).not.toHaveBeenCalled();
+  });
+
+  it('keeps the pressed answer pending with the focus, the other one taking no press but focusable (§18.5)', async () => {
+    const events = userEvent.setup();
+    answerTicket(waitingTicket());
     const reply = fake.hold('POST /api/v1/tickets/{ticketId}/resolution-confirmation');
     renderInApp(<TicketView attachmentMaxSizeMb={25} identifier="CP-7" />);
     renderAnnouncer();
@@ -750,10 +758,13 @@ describe('TicketView', () => {
 
     await expectPending(solved, 'Yes, solved', 'Sending…');
     const other = screen.getByRole('button', { name: 'No, still a problem' });
-    expect(other.hasAttribute('disabled')).toBe(true);
+    expect(other.hasAttribute('disabled')).toBe(false);
+    expect(other.getAttribute('aria-disabled')).toBe('true');
     expect(other.hasAttribute('data-pending')).toBe(false);
+    await events.click(other);
+    expect(fake.callsTo('POST /api/v1/tickets/{ticketId}/resolution-confirmation')).toHaveLength(1);
     reply({ data: {} });
-    await waitFor(() => expect(toastAdd).toHaveBeenCalled());
+    expect(await screen.findByText('Thank you. The ticket is resolved.')).toBeDefined();
   });
 });
 
@@ -782,9 +793,10 @@ describe('ResolutionConfirmation', () => {
 
     await events.click(button);
 
-    expect(
-      await screen.findByText('Thank you. The team continues working on the ticket.'),
-    ).toBeDefined();
+    const thanks = await screen.findByText('Thank you. The team continues working on the ticket.');
+    // The outcome of the press takes the focus (§18 A7), and has no live region of its own.
+    await waitFor(() => expect(document.activeElement).toBe(thanks));
+    expect(thanks.closest('[role="status"]')).toBeNull();
     // The ticket read again no longer waits; the page still names the answer just given.
     expect(screen.queryByText('This ticket no longer waits for your confirmation.')).toBeNull();
     expect(fake.callsTo('POST /api/v1/tickets/{ticketId}/resolution-confirmation')).toHaveLength(1);
@@ -795,9 +807,61 @@ describe('ResolutionConfirmation', () => {
     fake.on('GET /api/v1/tickets/{ticketId}', { data: ticket() });
     renderInApp(<ResolutionConfirmation identifier="CP-7" answer="solved" />);
 
-    expect(
-      await screen.findByText('This ticket no longer waits for your confirmation.'),
-    ).toBeDefined();
+    const notice = await screen.findByText('This ticket no longer waits for your confirmation.');
     expect(screen.queryByRole('button')).toBeNull();
+    // Nothing was pressed: the focus stays where the page put it.
+    expect(document.activeElement).not.toBe(notice);
+    expect(notice.closest('[role="status"]')).toBeNull();
+  });
+
+  it('shows a late answer with the focus once pressed (§18 A7)', async () => {
+    const events = userEvent.setup();
+    const waiting = ticket({
+      publicStatus: 'awaiting_reply',
+      allowedActions: ['read', 'confirm_resolution'],
+    });
+    fake.on('GET /api/v1/tickets', { data: { items: [waiting], nextCursor: null } });
+    fake.on('GET /api/v1/tickets/{ticketId}', { data: waiting });
+    fake.on('POST /api/v1/tickets/{ticketId}/resolution-confirmation', {
+      status: 409,
+      error: {
+        type: 'about:blank',
+        title: 'Conflict',
+        status: 409,
+        code: 'ticket.resolution_confirmation_not_pending',
+      },
+    });
+    renderInApp(<ResolutionConfirmation identifier="CP-7" answer="solved" />);
+
+    await events.click(await screen.findByRole('button', { name: 'Yes, solved' }));
+
+    const notice = await screen.findByText('This ticket no longer waits for your confirmation.');
+    await waitFor(() => expect(document.activeElement).toBe(notice));
+  });
+
+  it('shows another failure under the answer, which stays for another press (§18 A7)', async () => {
+    const events = userEvent.setup();
+    const waiting = ticket({
+      publicStatus: 'awaiting_reply',
+      allowedActions: ['read', 'confirm_resolution'],
+    });
+    fake.on('GET /api/v1/tickets', { data: { items: [waiting], nextCursor: null } });
+    fake.on('GET /api/v1/tickets/{ticketId}', { data: waiting });
+    fake.on('POST /api/v1/tickets/{ticketId}/resolution-confirmation', {
+      status: 500,
+      error: { type: 'about:blank', title: 'Internal Server Error', status: 500 },
+    });
+    renderInApp(<ResolutionConfirmation identifier="CP-7" answer="solved" />);
+    renderAnnouncer();
+
+    const button = await screen.findByRole('button', { name: 'Yes, solved' });
+    await events.click(button);
+
+    await waitFor(() => expect(button.getAttribute('aria-describedby')).not.toBeNull());
+    const error = document.getElementById(button.getAttribute('aria-describedby')!)!;
+    expect(error.closest('[data-slot="control-error"]')).not.toBeNull();
+    expect(announced()).toContain(error.textContent);
+    expect(document.activeElement).toBe(button);
+    expect(screen.queryByRole('link', { name: 'Open ticket' })).toBeNull();
   });
 });
