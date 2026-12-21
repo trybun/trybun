@@ -384,6 +384,29 @@ describe('the duplicate dialog', () => {
     );
   });
 
+  it.each([
+    ['Write', false],
+    ['Preview', true],
+  ] as const)(
+    'focuses an empty reason sent from the %s tab in its field (§18.5, #790)',
+    async (_tab, isFromPreview) => {
+      answer(ticketResponse());
+      renderView();
+
+      const user = await chooseStatus('Rejected');
+      const dialog = within(await screen.findByRole('dialog', { name: 'Reject ERP-12' }));
+      const reason = await dialog.findByRole('textbox', { name: 'Reason' });
+      if (isFromPreview) {
+        await user.click(dialog.getByRole('tab', { name: 'Preview' }));
+      }
+      await user.click(dialog.getByRole('button', { name: 'Reject ticket' }));
+
+      await expectFocusedFieldError(reason, 'Enter the reason for the rejection');
+      expect(dialog.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
+      expect(statusCalls()).toHaveLength(0);
+    },
+  );
+
   it('rejects pending with the focus, never for a refused empty reason (§18.5)', async () => {
     answer(ticketResponse());
     const reply = fake.hold('PUT /api/v1/tickets/{ticketId}/status');

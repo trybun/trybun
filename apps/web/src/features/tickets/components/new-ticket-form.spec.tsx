@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachmentResponse } from '../../../../test/factories/attachment.factory.js';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
+import { expectFocusedFieldError } from '../../../../test/dom/form-error.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import {
   announced,
@@ -167,6 +168,31 @@ describe('NewTicketForm', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it('gives a field error of the description sent from Preview the focus in the field (#790)', async () => {
+    const events = userEvent.setup();
+    fake.on('POST /api/v1/tickets', {
+      status: 422,
+      error: {
+        type: 'about:blank',
+        title: 'Unprocessable Content',
+        status: 422,
+        code: 'request.validation_failed',
+        errors: [{ pointer: '/description', code: 'string.too_long', detail: 'Too long' }],
+      },
+    });
+    renderInApp(
+      <NewTicketForm projectId={PROJECT_ID} visibilityOptions={ONLY_ME} attachmentMaxSizeMb={25} />,
+    );
+
+    await events.type(screen.getByRole('textbox', { name: 'Title' }), 'A title');
+    await events.type(await screen.findByRole('textbox', { name: 'Description' }), 'Long text');
+    await events.click(screen.getByRole('tab', { name: 'Preview' }));
+    await events.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await expectFocusedFieldError(screen.getByRole('textbox', { name: 'Description' }), 'Too long');
+    expect(screen.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
+  });
+
   it('creates one ticket on a double press (Q20)', async () => {
     const events = userEvent.setup();
     let answer: () => void = () => undefined;
@@ -243,6 +269,35 @@ describe('NewTicketForm', () => {
         attachmentIds: [attachmentId],
       },
     });
+  });
+
+  it('gives the focus to the description on Write when the last file is removed from Preview (#790)', async () => {
+    const events = userEvent.setup();
+    const attachmentId = '0199a3f0-0000-7000-8000-0000000000a1';
+    fake.on('POST /api/v1/attachments', {
+      status: 201,
+      data: { items: [attachmentResponse({ id: attachmentId, fileName: 'log.txt' })] },
+    });
+    fake.on('GET /api/v1/attachments', {
+      data: { items: [attachmentResponse({ id: attachmentId })], nextCursor: null },
+    });
+    fake.on('DELETE /api/v1/attachments/{attachmentId}', { status: 204 });
+    renderInApp(
+      <NewTicketForm projectId={PROJECT_ID} visibilityOptions={ONLY_ME} attachmentMaxSizeMb={25} />,
+    );
+    const description = await screen.findByRole('textbox', { name: 'Description' });
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (input === null) {
+      throw new Error('The editor has no file input');
+    }
+    await events.upload(input, new File(['log'], 'log.txt', { type: 'text/plain' }));
+    const remove = await screen.findByRole('button', { name: 'Delete log.txt' });
+
+    await events.click(screen.getByRole('tab', { name: 'Preview' }));
+    await events.click(remove);
+
+    await waitFor(() => expect(document.activeElement).toBe(description));
+    expect(screen.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
   });
 
   // S1-11: the options the API allows, Only me by default, the warning of §5.1.

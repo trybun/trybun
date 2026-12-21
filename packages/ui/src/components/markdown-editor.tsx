@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
+  useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -163,6 +165,24 @@ function replaceRange(textarea: HTMLTextAreaElement, start: number, end: number,
   }
 }
 
+/**
+ * What the editor gives as its `ref`: a focus request for the text (§18.5). The textarea is hidden
+ * while Preview is shown, so a request selects the Write tab first and focuses the textarea once it
+ * is shown – the text and its error are then seen and read together (#790), as GitLab, Gitea and
+ * Mattermost do. A form passes the handle on as the field's `ref` (`ref={field.ref}`): React Hook
+ * Form calls `focus()` on any object that has it, for an invalid submit, `setError(…, {
+ * shouldFocus })` and `setFocus`, and `select()` for `setFocus(…, { shouldSelect })`.
+ */
+export interface MarkdownEditorHandle {
+  focus: (options?: FocusOptions) => void;
+  select: () => void;
+}
+
+interface FocusRequest {
+  options?: FocusOptions;
+  isSelect: boolean;
+}
+
 function linkMarkdown({ id, name, isImage }: AddedFile): string {
   return `${isImage ? '!' : ''}[${escapeLinkText(name)}](${attachmentContentPath(id)})`;
 }
@@ -176,7 +196,7 @@ interface MarkdownEditorProps extends Omit<
   onValueChange?: (value: string) => void;
   /** Marks the field invalid (`aria-invalid`), e.g. from the form's field state. */
   invalid?: boolean;
-  ref?: Ref<HTMLTextAreaElement>;
+  ref?: Ref<MarkdownEditorHandle>;
   /** IDs of the attachments the preview shows as images (§13.3). */
   attachmentImageIds?: readonly string[];
   /**
@@ -232,8 +252,56 @@ function MarkdownEditor({
   const isTabletOrWider = useMediaQuery(TABLET_MEDIA_QUERY);
   const [ownValue, setOwnValue] = useState(defaultValue);
   const [tab, setTab] = useState<'write' | 'preview'>('write');
+  // The tab as last chosen, read by a focus request between a choice and its render.
+  const tabRef = useRef<'write' | 'preview'>('write');
+  // A focus request made while Preview is shown, carried out once Write is shown.
+  const focusRequestRef = useRef<FocusRequest | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const showTab = (next: 'write' | 'preview') => {
+    tabRef.current = next;
+    setTab(next);
+  };
+
+  // One handle for the life of the editor; it reads the refs, never a render's state.
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: (options) => {
+        if (tabRef.current === 'write') {
+          textareaRef.current?.focus(options);
+          return;
+        }
+        // `tabRef` is Write from here on, so a second request before the render (React Hook Form
+        // asks twice for an invalid submit) focuses the textarea at once.
+        focusRequestRef.current = { options, isSelect: false };
+        showTab('write');
+      },
+      select: () => {
+        if (focusRequestRef.current !== null) {
+          focusRequestRef.current.isSelect = true;
+        } else if (tabRef.current === 'write') {
+          textareaRef.current?.select();
+        }
+      },
+    }),
+    [],
+  );
+
+  // The focus waits for the render that shows Write, so it also comes after the error the same
+  // update renders under the field (ADR 0016).
+  useLayoutEffect(() => {
+    const request = focusRequestRef.current;
+    if (tab !== 'write' || request === null) {
+      return;
+    }
+    focusRequestRef.current = null;
+    textareaRef.current?.focus(request.options);
+    if (request.isSelect) {
+      textareaRef.current?.select();
+    }
+  }, [tab]);
   const text = value ?? ownValue;
   const mention = useMentionSuggestions({
     textareaRef,
@@ -363,7 +431,7 @@ function MarkdownEditor({
 
   return (
     <div data-slot="markdown-editor" className={cn('flex w-full flex-col', className)}>
-      <Tabs value={tab} onValueChange={(next: 'write' | 'preview') => setTab(next)}>
+      <Tabs value={tab} onValueChange={(next: 'write' | 'preview') => showTab(next)}>
         <div className="flex flex-col-reverse gap-1 md:flex-row md:items-end md:justify-between">
           <TabsList className="md:w-auto">
             <TabsTrigger value="write">{t('write')}</TabsTrigger>
@@ -461,14 +529,7 @@ function MarkdownEditor({
         </div>
         <TabsContent value="write" keepMounted className="pt-1">
           <Textarea
-            ref={(element: HTMLTextAreaElement | null) => {
-              textareaRef.current = element;
-              if (typeof ref === 'function') {
-                ref(element);
-              } else if (ref) {
-                ref.current = element;
-              }
-            }}
+            ref={textareaRef}
             value={text}
             onChange={(event) => {
               change(event.currentTarget.value);

@@ -68,6 +68,7 @@ export function BulkRejectDialog({
               <Field invalid={fieldState.invalid}>
                 <FieldLabel>{t('status.reason')}</FieldLabel>
                 <LazyMarkdownEditor
+                  ref={field.ref}
                   name={field.name}
                   value={field.value}
                   onValueChange={field.onChange}

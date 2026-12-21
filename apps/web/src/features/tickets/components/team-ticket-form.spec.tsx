@@ -7,6 +7,7 @@ import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
+import { expectFocusedFieldError } from '../../../../test/dom/form-error.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
 import { expectNotPending, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
@@ -402,6 +403,29 @@ describe('TeamTicketForm', () => {
     expect(screen.getByRole('textbox', { name: 'Title' }).getAttribute('aria-invalid')).toBe(
       'true',
     );
+  });
+
+  it('focuses a refused description sent from Preview in the field, on the Write tab (#790)', async () => {
+    const events = userEvent.setup();
+    fake.on('POST /api/v1/tickets', {
+      status: 422,
+      error: {
+        type: 'about:blank',
+        title: 'Unprocessable Content',
+        status: 422,
+        code: 'request.validation_failed',
+        errors: [{ pointer: '/description', code: 'string.too_long', detail: 'Too long' }],
+      },
+    });
+    renderForm();
+
+    await events.type(screen.getByRole('textbox', { name: 'Title' }), 'Export the invoices');
+    const editor = await description();
+    await events.click(screen.getByRole('tab', { name: 'Preview' }));
+    await events.click(screen.getByRole('button', { name: 'Create ticket' }));
+
+    await expectFocusedFieldError(editor, 'Too long');
+    expect(screen.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('asks before a link leaves a typed title, and not while the form is untouched', async () => {

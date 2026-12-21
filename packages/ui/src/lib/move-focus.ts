@@ -16,7 +16,7 @@ let pendingRelease: (() => void) | null = null;
  * so the person who returns finds their place.
  */
 export function moveFocusTo(element: HTMLElement) {
-  pendingRelease?.();
+  releaseMovedFocus();
   if (element.tabIndex < 0 && !element.hasAttribute('tabindex')) {
     element.tabIndex = -1;
     const release = () => {
@@ -37,4 +37,12 @@ export function moveFocusTo(element: HTMLElement) {
     pendingRelease = release;
   }
   element.focus();
+}
+
+/**
+ * Runs the release of the element `moveFocusTo` focused last, if it has not run: for a focus moved
+ * by other means, e.g. the focus handle of the Markdown editor (`useFocusWhenShown`).
+ */
+export function releaseMovedFocus() {
+  pendingRelease?.();
 }

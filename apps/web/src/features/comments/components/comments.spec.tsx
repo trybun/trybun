@@ -6,6 +6,7 @@ import type { Ticket } from '@trybun/contracts/tickets';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { expectFocusedFieldError } from '../../../../test/dom/form-error.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { ticketResponse } from '../../../../test/factories/ticket.factory.js';
 import { newTicketHref } from '../../portal/hrefs.js';
@@ -373,6 +374,65 @@ describe('the comment field', () => {
     const link = screen.getByRole('link', { name: 'Create a new ticket' });
     expect(link.getAttribute('href')).toBe(newTicketHref(ticketResponse().projectId));
     expect(link.getAttribute('type')).toBeNull();
+  });
+});
+
+describe('a text sent from the Preview tab', () => {
+  // The error of the text takes the focus through the Write tab, which shows the field (#790).
+  function expectWriteSelected() {
+    expect(screen.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
+  }
+
+  it('gives an empty note its error with the focus in the field (§18.5)', async () => {
+    const user = userEvent.setup();
+    answer([]);
+    renderTimeline(
+      ticketResponse({ allowedActions: ['read', 'add_comment', 'add_internal_note'] }),
+    );
+
+    await user.click(await screen.findByRole('tab', { name: 'Preview' }));
+    await user.click(screen.getByRole('button', { name: 'Add internal note' }));
+
+    await expectFocusedFieldError(
+      screen.getByRole('textbox', { name: 'Internal note' }),
+      'Write the internal note',
+    );
+    expectWriteSelected();
+  });
+
+  it('gives a refusal of the server the focus in the field (§18.5)', async () => {
+    const user = userEvent.setup();
+    answer([]);
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', refusedBody('comment.mention_not_allowed'));
+    renderTimeline(
+      ticketResponse({ allowedActions: ['read', 'add_comment', 'add_internal_note'] }),
+    );
+
+    await user.type(await screen.findByRole('textbox'), 'Ask @someone');
+    await user.click(screen.getByRole('tab', { name: 'Preview' }));
+    await user.click(screen.getByRole('button', { name: 'Add internal note' }));
+
+    await expectFocusedFieldError(
+      screen.getByRole('textbox', { name: 'Internal note' }),
+      'You can mention only people who can see this ticket and this internal note.',
+    );
+    expectWriteSelected();
+  });
+
+  it('gives an emptied edit its error with the focus in the field (§18.5)', async () => {
+    const user = userEvent.setup();
+    answer([{ type: 'comment', comment: teamComment() }]);
+    renderTimeline(ticketResponse());
+
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const editor = await screen.findByRole('textbox', { name: 'Edit the internal note' });
+    await user.clear(editor);
+    await user.click(screen.getByRole('tab', { name: 'Preview' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await expectFocusedFieldError(editor, 'Write the internal note');
+    expectWriteSelected();
   });
 });
 

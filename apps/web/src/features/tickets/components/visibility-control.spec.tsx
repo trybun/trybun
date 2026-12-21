@@ -6,6 +6,7 @@ import type { Ticket } from '@trybun/contracts/tickets';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
+import { expectFocusedFieldError } from '../../../../test/dom/form-error.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { problem, ticketResponse } from '../../../../test/factories/ticket.factory.js';
 import {
@@ -137,6 +138,30 @@ describe('VisibilityControl', () => {
     });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
+
+  it.each([
+    ['Write', false],
+    ['Preview', true],
+  ] as const)(
+    'focuses an empty reason sent from the %s tab in its field (§18.5, #790)',
+    async (_tab, isFromPreview) => {
+      const user = userEvent.setup();
+      answer(PENDING);
+      renderView();
+
+      await user.click(await screen.findByRole('button', { name: 'Refuse' }));
+      const dialog = within(await screen.findByRole('dialog', { name: 'Refuse to share ERP-12?' }));
+      const reason = await dialog.findByRole('textbox', { name: 'Reason' });
+      if (isFromPreview) {
+        await user.click(dialog.getByRole('tab', { name: 'Preview' }));
+      }
+      await user.click(dialog.getByRole('button', { name: 'Refuse sharing' }));
+
+      await expectFocusedFieldError(reason, 'Enter a reason.');
+      expect(dialog.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
+      expect(fake.callsTo('POST /api/v1/tickets/{ticketId}/sharing/reject')).toHaveLength(0);
+    },
+  );
 
   it('refuses pending with the focus, never for a refused empty reason (§18.5)', async () => {
     const user = userEvent.setup();

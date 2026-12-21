@@ -99,6 +99,7 @@ export function RejectDialog({
               <Field invalid={fieldState.invalid}>
                 <FieldLabel>{t('reason')}</FieldLabel>
                 <LazyMarkdownEditor
+                  ref={field.ref}
                   name={field.name}
                   value={field.value}
                   onValueChange={field.onChange}

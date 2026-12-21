@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { Ticket } from '@trybun/contracts/tickets';
+import { TICKET_DESCRIPTION_MAX_LENGTH, type Ticket } from '@trybun/contracts/tickets';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
 import { clearShownUndoToast, setShownUndoToast } from '@trybun/ui/lib/undo-toast-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { problem, ticketResponse } from '../../../../test/factories/ticket.factory.js';
-import { findFocusedFormError } from '../../../../test/dom/form-error.js';
+import { expectFocusedFieldError, findFocusedFormError } from '../../../../test/dom/form-error.js';
 import type { PersonReference } from '@trybun/contracts/users';
 import { personReference } from '../../../../test/factories/person.factory.js';
 import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
@@ -508,6 +508,24 @@ describe('title and description', () => {
       'value',
       'The total shows 22%.',
     );
+  });
+
+  it('focuses a too long description saved from Preview in the field, on the Write tab (#790)', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse());
+    renderView();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit description' }));
+    const editor = await screen.findByRole('textbox', { name: 'Description' });
+    await user.clear(editor);
+    await user.click(editor);
+    await user.paste('x'.repeat(TICKET_DESCRIPTION_MAX_LENGTH + 1));
+    await user.click(screen.getByRole('tab', { name: 'Preview' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await expectFocusedFieldError(editor, 'Too long');
+    expect(screen.getByRole('tab', { name: 'Write' }).getAttribute('aria-selected')).toBe('true');
+    expect(fake.callsTo('PATCH /api/v1/tickets/{ticketId}')).toHaveLength(0);
   });
 
   it('asks before Cancel discards a typed description (Q10)', async () => {
