@@ -65,7 +65,9 @@ export function FieldPicker({
   const options = groups.flatMap((group) => group.options);
   const current = options.find((option) => option.value === value)?.label ?? placeholder;
   const choose = (next: string) => {
-    if (next !== value) {
+    // An unavailable picker takes no choice, also not the typeahead of its closed select, which
+    // Base UI commits without opening the list.
+    if (!unavailable && next !== value) {
       onValueChange(next);
     }
   };
@@ -124,8 +126,7 @@ export function FieldPicker({
         aria-describedby={describedBy}
         aria-disabled={unavailable || undefined}
         pending={pending}
-        // Dimmed as every control that takes no press (ADR 0018).
-        className="w-full aria-disabled:opacity-80"
+        className="w-full"
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

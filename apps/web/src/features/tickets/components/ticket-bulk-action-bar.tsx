@@ -150,6 +150,7 @@ export function TicketBulkActionBar({
   return (
     <div
       ref={bar}
+      data-slot="bulk-action-bar"
       role="region"
       aria-label={t('list.selection.bar')}
       className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 border-t border-border bg-background p-3 pb-above-bottom-nav-3 shadow-overlay md:static md:z-auto md:flex-row md:flex-wrap md:items-center md:rounded-container md:border md:p-2 md:shadow-none"

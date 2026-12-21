@@ -116,6 +116,9 @@
   /* The boundary of form fields (WCAG 1.4.11): 4.01:1 on White, 3.17 on --accent-active. */
   --input: var(--neutral-9);
   --input-hover: var(--neutral-10);
+  /* The border of a field that takes no choice while another action runs, dimmed to 80 % as
+     ADR 0018 dims a button; its text is not dimmed (amendment of ADR 0018). */
+  --input-unavailable: color-mix(in srgb, var(--input) 80%, var(--background));
   /* Teal, far from the danger red: 7.51:1 on --background, 6.72:1 on --muted. */
   --ring: var(--brand-9);
   /* Selected rows and items; only 1.15:1 on --background, so a second cue (a check) is needed. */
@@ -258,6 +261,9 @@
   /* 4.65:1 on --background, 3.25 on --accent-active. */
   --input: var(--neutral-9);
   --input-hover: var(--neutral-10);
+  /* The border of a field that takes no choice while another action runs, dimmed to 80 % as
+     ADR 0018 dims a button; its text is not dimmed (amendment of ADR 0018). */
+  --input-unavailable: color-mix(in srgb, var(--input) 80%, var(--background));
   /* Teal: 8.51:1 on --background, 5.94:1 on --accent-active. */
   --ring: var(--brand-9);
   --selected: var(--brand-3);
@@ -318,6 +324,7 @@
   --color-border-hover: var(--border-hover);
   --color-input: var(--input);
   --color-input-hover: var(--input-hover);
+  --color-input-unavailable: var(--input-unavailable);
   --color-ring: var(--ring);
   --color-selected: var(--selected);
   --color-overlay: var(--overlay);
@@ -582,6 +589,15 @@
     var(--spacing-bottom-nav) + 1px + var(--spacing) * --value(integer) +
       env(safe-area-inset-bottom, 0px)
   );
+}
+
+/*
+ * The end of a page under a bar fixed at the bottom of phones (the bar of a selection of tickets):
+ * room for the bar as tall as it is (`--bottom-bar-height` of `useBottomBarHeight`), also when an
+ * error makes it taller, and at least `--value` units while it is measured.
+ */
+@utility pb-below-bottom-bar-* {
+  padding-bottom: max(var(--spacing) * --value(integer), var(--bottom-bar-height, 0px));
 }
 
 /*

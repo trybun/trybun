@@ -1,7 +1,7 @@
 'use client';
 
 import { keepPreviousData, useInfiniteQuery, type QueryKey } from '@tanstack/react-query';
-import { useTable } from '@tanstack/react-table';
+import { type RowSelectionState, useTable } from '@tanstack/react-table';
 import {
   type BulkChangeResult,
   type BulkTicketChange,
@@ -234,7 +234,8 @@ export function TicketList({
   const sorting: TicketListSorting = { sort: state.sort, order: state.order };
 
   return (
-    <div className="flex flex-col gap-4 pb-40 md:pb-0">
+    // Room for the bar fixed at the bottom of phones, also when its error makes it taller.
+    <div className="flex flex-col gap-4 pb-below-bottom-bar-40 md:pb-0">
       <TicketViewPicker view={state.view} onViewChange={(view) => go(stateOfView(view))} />
       <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
         <TicketFilterBar
@@ -273,6 +274,27 @@ export function TicketList({
       />
     </div>
   );
+}
+
+/**
+ * The place in the list where the focus returns when the bulk bar has left: the checkbox of the
+ * selection used last, while it is on the page – of the layout shown, as the table and the cards
+ * are both rendered and switched by CSS –, else the heading of the list.
+ */
+function selectionPlace(checkbox: HTMLElement | null): HTMLElement | null {
+  if (checkbox?.isConnected === true) {
+    const name = checkbox.getAttribute('aria-label') ?? '';
+    const shown = [
+      checkbox,
+      ...document.querySelectorAll<HTMLElement>(
+        `[data-selection-checkbox][aria-label="${CSS.escape(name)}"]`,
+      ),
+    ].find((element) => typeof element.checkVisibility !== 'function' || element.checkVisibility());
+    if (shown !== undefined) {
+      return shown;
+    }
+  }
+  return document.getElementById(TICKET_LIST_HEADING_ID);
 }
 
 /**
@@ -322,18 +344,27 @@ function TicketResults({
   const bulkChange = useBulkChangeTickets();
   const [outcome, setOutcome] = useState<BulkOutcome | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
-  const [isRejecting, setIsRejecting] = useState(false);
+  // The selection whose rejection the reason dialog asks for: the dialog shows while that selection
+  // stands and has tickets left – a new selection, or a reading of the list that emptied it,
+  // closes it – and while its change is sent.
+  const [rejecting, setRejecting] = useState<RowSelectionState | null>(null);
   const [retryError, setRetryError] = useState<string | null>(null);
   // The checkbox of the selection the person used last, where the focus returns when the bar
   // leaves; and whether it should, once the bar has left.
   const lastCheckbox = useRef<HTMLElement | null>(null);
   const returnsFocus = useRef(false);
-  const isResultShown = useRef(false);
+  // Asks for the return once more: the reading of the list after a change may have taken the bar
+  // away – its rows left the view – before the change's result is in.
+  const [focusReturn, setFocusReturn] = useState(0);
+  // Where the reject dialog gives the focus when it closes, decided when its change is in (`run`):
+  // none while the result dialog takes it, the place in the list once the bar has left; else back
+  // to its opener, the status picker of the bar.
+  const rejectFocus = useRef<'opener' | 'result' | 'selection'>('opener');
+  // The result toast shown last: a new result replaces it, as no toast closes by itself.
+  const resultToast = useRef<string | null>(null);
 
   // A selected ticket that left the list (after a refetch) is no longer selected (Q17).
   const selected = items.filter((ticket) => table.state.rowSelection[ticket.id] === true);
-  // Read when the reject dialog has closed, after the render that closed it.
-  const selectedCount = useRef(0);
   const sorting: TicketListSorting = { sort: state.sort, order: state.order };
 
   /**
@@ -351,6 +382,8 @@ function TicketResults({
       tickets: targets,
       change,
     });
+    const unchangedCount = results.filter((result) => result.status !== 200).length;
+    rejectFocus.current = unchangedCount > 0 || left > 0 ? 'result' : 'selection';
     onSent?.();
     const byId = new Map(targets.map((ticket) => [ticket.id, ticket]));
     const unchanged = results.flatMap((result) => {
@@ -362,6 +395,7 @@ function TicketResults({
     table.setRowSelection(Object.fromEntries(unchanged.map(({ ticket }) => [ticket.id, true])));
     if (unchanged.length === 0 && left === 0) {
       returnsFocus.current = true;
+      setFocusReturn((count) => count + 1);
       setOutcome(null);
       const waiting = results.filter(
         (result) =>
@@ -371,7 +405,10 @@ function TicketResults({
           'status' in result.ticket &&
           result.ticket.status === 'waiting_for_requester',
       ).length;
-      toast.add({
+      if (resultToast.current !== null) {
+        toast.close(resultToast.current);
+      }
+      resultToast.current = toast.add({
         title: t('bulk.updated', { count: changed }),
         description: waiting > 0 ? t('bulk.waiting', { count: waiting }) : undefined,
         type: 'success',
@@ -419,31 +456,18 @@ function TicketResults({
     await run(outcome.change, targets, left);
   };
 
-  // The place in the list where the focus returns when the bar has left: the checkbox used last,
-  // while it is on the page, else the heading of the page.
-  const selectionPlace = (): HTMLElement | null => {
-    const checkbox = lastCheckbox.current;
-    return checkbox?.isConnected === true
-      ? checkbox
-      : document.querySelector<HTMLElement>('main h1, [data-page-heading]');
-  };
-  const returnFocusToSelection = () => {
-    const place = selectionPlace();
-    if (place !== null) {
-      moveFocusTo(place);
-    }
-  };
   useEffect(() => {
-    selectedCount.current = selected.length;
-    isResultShown.current = outcome !== null;
     if (selected.length === 0 && returnsFocus.current) {
       returnsFocus.current = false;
       // A dialog that held the focus gives it back itself (`finalFocus`).
       if (isFocusLost()) {
-        returnFocusToSelection();
+        const place = selectionPlace(lastCheckbox.current);
+        if (place !== null) {
+          moveFocusTo(place);
+        }
       }
     }
-  });
+  }, [selected.length, focusReturn]);
 
   const onSort = (columnId: string) => {
     const sort = SORT_OF_COLUMN[columnId];
@@ -470,28 +494,39 @@ function TicketResults({
           onChange={(change) => run(change, selected)}
           onClear={() => {
             returnsFocus.current = true;
+            setFocusReturn((count) => count + 1);
             table.resetRowSelection();
           }}
-          onReject={() => setIsRejecting(true)}
+          onReject={() => {
+            rejectFocus.current = 'opener';
+            setRejecting(table.state.rowSelection);
+          }}
         />
       )}
-      {isRejecting && (
-        <LazyBulkRejectDialog
-          count={selected.length}
-          isPending={bulkChange.isPending}
-          onReject={(rejectionReason) =>
-            run({ field: 'status', status: 'rejected', rejectionReason }, selected, 0, () =>
-              setIsRejecting(false),
-            )
-          }
-          onClose={() => setIsRejecting(false)}
-          // Back to the status picker of the bar while it is there; once the bar has left with the
-          // selection, to the place in the list; none while the result dialog takes it.
-          finalFocus={() =>
-            isResultShown.current ? false : selectedCount.current > 0 ? null : selectionPlace()
-          }
-        />
-      )}
+      {rejecting !== null &&
+        rejecting === table.state.rowSelection &&
+        (selected.length > 0 || bulkChange.isPending) && (
+          <LazyBulkRejectDialog
+            count={selected.length}
+            isPending={bulkChange.isPending}
+            onReject={(rejectionReason) =>
+              run({ field: 'status', status: 'rejected', rejectionReason }, selected, 0, () =>
+                setRejecting(null),
+              )
+            }
+            onClose={() => setRejecting(null)}
+            // Back to the status picker of the bar while it is there; once the bar has left with the
+            // selection, to the place in the list; none while the result dialog takes it.
+            finalFocus={() =>
+              rejectFocus.current === 'result'
+                ? false
+                : rejectFocus.current === 'selection' ||
+                    document.querySelector('[data-slot="bulk-action-bar"]') === null
+                  ? selectionPlace(lastCheckbox.current)
+                  : null
+            }
+          />
+        )}
       {/* A refusal shows the wait of `Retry-After` (#433), `h2` under the `h1` of the page; the
           filters above stay usable. **Show more** tries a refused page again and keeps the loaded
           pages (#434). */}

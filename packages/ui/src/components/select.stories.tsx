@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps } from 'react';
+import { tokenColor } from '../../.storybook/colours.js';
 import { checkForcedColoursNow } from '../../.storybook/forced-colours.js';
 import { expect, screen, waitFor } from 'storybook/test';
 import { desktopSize, expectItemSize } from '../../.storybook/touch.js';
@@ -97,6 +98,37 @@ export const Pending: Story = {
 };
 
 export const Disabled: Story = { args: { disabled: true, defaultValue: 'normal' } };
+
+// A trigger that takes no choice while another action runs but keeps the focus (§18.5; the bulk
+// bar of the tickets): its border and chevron are dimmed to 80 %, its text is not, so the muted
+// placeholder keeps 4.5:1 (amendment of ADR 0018).
+export const Unavailable: Story = {
+  render: (args: ComponentProps<typeof Select>) => (
+    <Select {...args}>
+      <SelectTrigger aria-label="Priority" aria-disabled className="w-48">
+        <SelectValue placeholder="Priority" />
+      </SelectTrigger>
+      <SelectContent>
+        {PRIORITIES.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const trigger = canvas.getByRole('combobox', { name: 'Priority' });
+    await expect(trigger).toHaveAttribute('tabindex', '0');
+    await expect(getComputedStyle(trigger).opacity).toBe('1');
+    const chevron = canvasElement.querySelector<SVGElement>('[data-slot="select-trigger"] > svg')!;
+    await expect(getComputedStyle(chevron).opacity).toBe('0.8');
+    // Its placeholder keeps the muted text colour, whose 4.5:1 the token tests check.
+    const placeholder = canvasElement.querySelector<HTMLElement>('[data-slot="select-value"]')!;
+    await expect(getComputedStyle(placeholder).color).toBe(tokenColor('--muted-foreground'));
+    await expect(getComputedStyle(trigger).borderColor).toBe(tokenColor('--input-unavailable'));
+  },
+};
 
 export const Open: Story = { args: { defaultOpen: true, defaultValue: 'normal' } };
 
