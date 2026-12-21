@@ -8,9 +8,13 @@ import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
+import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
+
+/** The live region of `renderAnnouncer()`, which repeats the text it says. */
+const ANNOUNCER = '[data-slot="announcer"]';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -364,12 +368,39 @@ describe('TeamTicketView', () => {
     answer(ticket());
     renderInApp(<TeamTicketView identifier="ERP-12" attachmentMaxSizeMb={25} />);
 
-    await user.click(await screen.findByRole('button', { name: 'Copy identifier ERP-12' }));
+    renderAnnouncer();
+    const copy = await screen.findByRole('button', { name: 'Copy identifier ERP-12' });
+
+    await user.click(copy);
 
     expect(writeText).toHaveBeenCalledWith('ERP-12');
-    await waitFor(() =>
-      expect(toastAdd).toHaveBeenCalledWith({ title: 'Identifier ERP-12 copied', type: 'success' }),
+    // "Copied" at the button, said once; it stays, and the focus stays on the button (A3).
+    expect(
+      await screen.findByText('Identifier ERP-12 copied', { ignore: ANNOUNCER }),
+    ).toBeDefined();
+    expect(announced()).toContain('Identifier ERP-12 copied');
+    expect(document.activeElement).toBe(copy);
+    expect(toastAdd).not.toHaveBeenCalled();
+  });
+
+  it('shows a refused copy under the button, with the way to copy by hand', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+    answer(ticket());
+    renderInApp(<TeamTicketView identifier="ERP-12" attachmentMaxSizeMb={25} />);
+    renderAnnouncer();
+    const copy = await screen.findByRole('button', { name: 'Copy identifier ERP-12' });
+
+    await user.click(copy);
+
+    await waitFor(() => expect(copy.getAttribute('aria-describedby')).not.toBeNull());
+    const error = document.getElementById(copy.getAttribute('aria-describedby')!)!;
+    expect(error.textContent).toBe(
+      'The identifier could not be copied. Select it and copy it yourself.',
     );
+    expect(announced()).toContain(error.textContent);
+    expect(screen.queryByText('Identifier ERP-12 copied', { ignore: ANNOUNCER })).toBeNull();
+    expect(toastAdd).not.toHaveBeenCalled();
   });
 
   it('shows the opening item first, then the events oldest first, and pages with Show more (Q13)', async () => {
