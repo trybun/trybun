@@ -8,7 +8,7 @@ import { RadioGroup, RadioGroupItem } from '@trybun/ui/components/radio-group';
 import { TriangleAlertIcon } from 'lucide-react';
 import { announce } from '@trybun/ui/lib/announce';
 import { useTranslations } from 'next-intl';
-import type { Ref } from 'react';
+import { type Ref, useRef } from 'react';
 
 /**
  * The visibility of an end user's ticket (§5.1, S1-11 Q14): a radio group of the options the API
@@ -36,7 +36,7 @@ export function VisibilityChoice({
   inputRef?: Ref<HTMLInputElement>;
   /**
    * Whether the choice of All customers says the warning; a choice that is saved at once says it
-   * with its outcome instead, which would replace it in the live region (`PortalVisibility`).
+   * with its outcome instead, in one message (`PortalVisibility`).
    */
   isWarningSaid?: boolean;
   /**
@@ -47,6 +47,8 @@ export function VisibilityChoice({
   describedBy?: string;
 }) {
   const t = useTranslations('tickets');
+  // Another choice withdraws a warning not said yet, e.g. when the arrow keys pass All customers.
+  const withdrawWarning = useRef<() => void>(undefined);
   return (
     <FieldSet data-tour="ticket-form-visibility">
       <FieldLegend variant="label">{t('visibility.label')}</FieldLegend>
@@ -58,9 +60,11 @@ export function VisibilityChoice({
         aria-describedby={describedBy}
         onValueChange={(next) => {
           const visibility = ticketVisibilitySchema.parse(next);
-          if (visibility === 'all_customers' && isWarningSaid) {
-            announce(t('visibility.warning'));
-          }
+          withdrawWarning.current?.();
+          withdrawWarning.current =
+            visibility === 'all_customers' && isWarningSaid
+              ? announce(t('visibility.warning'))
+              : undefined;
           onValueChange(visibility);
         }}
       >

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor } from 'storybook/test';
+import { announcementsWritten } from '../../.storybook/announcements.js';
 import { tokenColor, tokenContrast } from '../../.storybook/colours.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Announcer } from './announcer.js';
@@ -95,6 +96,27 @@ export const NextAttempt: Story = {
       await expect(announcer()?.textContent?.trim()).toBe(args.message);
     }
     await expect(canvas.getAllByText(args.message, ERROR)).toHaveLength(1);
+  },
+};
+
+// An error cleared before it is said is withdrawn: only the outcome of the next attempt is said.
+export const ClearedAtOnce: Story = {
+  render: function ClearedAtOnceDemo({ message }) {
+    const error = useControlError();
+    return (
+      <>
+        <Announcer />
+        <Button onClick={() => error.show(message)}>Fail</Button>
+        <Button onClick={error.clear}>Clear</Button>
+        <ControlError {...error.props} />
+      </>
+    );
+  },
+  play: async ({ canvas }) => {
+    canvas.getByRole('button', { name: 'Fail' }).click();
+    canvas.getByRole('button', { name: 'Clear' }).click();
+    await announcementsWritten();
+    await expect(announcer()).toBeEmptyDOMElement();
   },
 };
 

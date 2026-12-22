@@ -9,6 +9,7 @@ import { expectFocusedFieldError } from '../../../../test/dom/form-error.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import {
   announced,
+  announcedInTheEnd,
   expectBusyForm,
   expectNotPending,
   expectPending,
@@ -332,6 +333,23 @@ describe('NewTicketForm', () => {
     );
 
     expect(screen.queryByRole('radiogroup')).toBeNull();
+  });
+
+  it('says no warning of All customers when the choice moves on at once', async () => {
+    const events = userEvent.setup();
+    renderAnnouncer();
+    renderInApp(
+      <NewTicketForm
+        projectId={PROJECT_ID}
+        visibilityOptions={ALL_OPTIONS}
+        attachmentMaxSizeMb={25}
+      />,
+    );
+
+    await events.click(screen.getByRole('radio', { name: 'All customers' }));
+    await events.click(screen.getByRole('radio', { name: 'Only me' }));
+
+    expect(await announcedInTheEnd()).toBe('');
   });
 
   it('creates a ticket for all customers after the warning', async () => {

@@ -94,8 +94,8 @@ describe('OrganizationGeneralForm', () => {
 
     await waitFor(() => expect(fake.calls).toHaveLength(1));
     expect(await findSavedMessage(saved)).toBeDefined();
-    // Said again after the pending Save's "Saving…".
-    await waitFor(() => expect(announced()).toBe(saved));
+    // Said again: the same text differs by a no-break space from the one the region holds.
+    await waitFor(() => expect(announced()).toBe(`${saved}\u00A0`));
     expect(document.activeElement).toBe(save);
   });
 });

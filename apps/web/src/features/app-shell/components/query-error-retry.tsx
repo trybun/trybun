@@ -106,24 +106,21 @@ export function QueryErrorRetry({
       setIsPressed(false);
     }
     // The line of stale data is no live region: a changed text is said as well.
-    if (hasFailedAgain && isStale) {
-      announce(text);
-    } else if (hasFailedAgain) {
-      sayAgainIfUnchanged(text, lastText.current);
+    let withdraw: (() => void) | undefined;
+    if (hasFailedAgain) {
+      withdraw = isStale ? announce(text) : sayAgainIfUnchanged(text, lastText.current);
     }
     if (!isReading) {
       lastText.current = text;
     }
     wasReading.current = isReading;
     lastError.current = error;
+    // A new read, or its success, ends the failure: a text not said yet is withdrawn.
+    return withdraw;
   }, [isReading, error, message, isStale]);
 
   // The line of stale data is no live region: it is said once, when it appears.
-  useEffect(() => {
-    if (isStale) {
-      announce(alertText(alert.current, ''));
-    }
-  }, [isStale]);
+  useEffect(() => (isStale ? announce(alertText(alert.current, '')) : undefined), [isStale]);
 
   // The place goes when its read succeeds. The cleanup of a layout effect runs before React
   // removes the button, so it still tells whether the button has the focus; the target is

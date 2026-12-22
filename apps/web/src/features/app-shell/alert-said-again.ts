@@ -24,9 +24,13 @@ export function alertText(alert: HTMLElement | null, fallback: string): string {
   return blocks.length === 0 ? (alert.textContent ?? fallback) : blocks.map(asSentence).join(' ');
 }
 
-/** Says `text` again when a read that failed again left it as it was before the read (`before`). */
-export function sayAgainIfUnchanged(text: string, before: string | null | undefined): void {
-  if (text === before) {
-    announce(text);
-  }
+/**
+ * Says `text` again when a read that failed again left it as it was before the read (`before`).
+ * Returns the function that withdraws it while it waits (`announce()`).
+ */
+export function sayAgainIfUnchanged(
+  text: string,
+  before: string | null | undefined,
+): (() => void) | undefined {
+  return text === before ? announce(text) : undefined;
 }

@@ -9,6 +9,12 @@ export const ANNOUNCER_SLOT = 'announcer';
  */
 const QUIET_MS = 150;
 
+/**
+ * A popup of Base UI while it closes. Its animation outlasts the wait on a slow device, and only
+ * after it does the focus return to the control that opened the popup.
+ */
+const CLOSING_POPUP = '[data-ending-style]';
+
 const NO_BREAK_SPACE = '\u00A0';
 
 interface WaitingMessage {
@@ -22,8 +28,8 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 /**
  * Says `message` to a screen reader through the polite live region of the page (`Announcer`), once
  * 150 ms have passed without another message and without a move of the focus, whose reading would
- * drop it. The messages of that time – the end of a file's check and "Comment added" – are joined
- * into one, in their order, as Fluent UI's announcer does: the region holds one message, and a
+ * drop it, and no dialog or menu is closing, which gives the focus back at its end. The messages
+ * of that time are joined into one, in their order, as Fluent UI's announcer does: the region holds one message, and a
  * second one written after it would drop the first (#809). The returned function withdraws the
  * message while it still waits, e.g. the "Saving…" of an action that has ended; later it does
  * nothing.
@@ -55,6 +61,10 @@ function waitForQuiet() {
 }
 
 function sayWaiting() {
+  if (document.querySelector(CLOSING_POPUP) !== null) {
+    waitForQuiet();
+    return;
+  }
   document.removeEventListener('focusin', waitForQuiet);
   // A region that has left takes its messages with it.
   const messages = waiting.filter(({ region }) => region.isConnected);
@@ -74,8 +84,8 @@ export function asSentence(text: string): string {
   return /[.!?…]$/.test(text) ? text : `${text}.`;
 }
 
-/** The texts as one message; a text announced twice is said once. */
+/** The texts as one message; a text announced twice is said once, where it came last. */
 function joined(texts: string[]): string {
-  const different = [...new Set(texts)];
+  const different = texts.filter((text, index) => texts.lastIndexOf(text) === index);
   return [...different.slice(0, -1).map(asSentence), ...different.slice(-1)].join(' ');
 }

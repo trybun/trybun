@@ -77,6 +77,29 @@ describe('announce (#809)', () => {
     expect(region.textContent).toBe('No tickets match');
   });
 
+  it('ends with the latest of texts that return', () => {
+    announce('3 selected');
+    announce('2 selected');
+    announce('3 selected');
+    vi.advanceTimersByTime(150);
+    expect(region.textContent).toBe('2 selected. 3 selected');
+  });
+
+  it('waits for a popup that closes, and for the focus it gives back', () => {
+    const popup = document.createElement('div');
+    popup.setAttribute('data-ending-style', '');
+    document.body.append(popup);
+    announce('Member added');
+    vi.advanceTimersByTime(400);
+    expect(region.textContent).toBe('');
+    popup.remove();
+    field.focus();
+    vi.advanceTimersByTime(149);
+    expect(region.textContent).toBe('');
+    vi.advanceTimersByTime(1);
+    expect(region.textContent).toBe('Member added');
+  });
+
   it('says a repeated message again with a no-break space', () => {
     announce('3 selected');
     vi.advanceTimersByTime(150);

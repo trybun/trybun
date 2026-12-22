@@ -34,7 +34,13 @@ const setRead = (read: Read) => place.setRead(read);
  * A place of a read that has failed: the error with **Try again** while it fails, the records
  * once the read succeeds, and a field outside it to move the focus to.
  */
-function Place({ onRetry = () => {} }: { onRetry?: () => void }) {
+function Place({
+  onRetry = () => {},
+  isStale = false,
+}: {
+  onRetry?: () => void;
+  isStale?: boolean;
+}) {
   const [read, setReadState] = useState<Read>({ state: 'failed', error: FAILURE });
   useEffect(() => {
     place.setRead = setReadState;
@@ -56,6 +62,7 @@ function Place({ onRetry = () => {} }: { onRetry?: () => void }) {
           successFocus={() => records.current}
           message={MESSAGE}
           headingLevel={3}
+          isStale={isStale}
         />
       )}
     </>
@@ -169,6 +176,19 @@ describe('QueryErrorRetry', () => {
 
     expect(screen.getByRole('alert').textContent).toContain('Too many requests');
     // Neither the changed alert a second time, nor the pending button, whose read has ended.
+    expect(await announcedInTheEnd()).toBe('');
+  });
+
+  it.each([
+    ['the line of stale data', true],
+    ['an error that is said again', false],
+  ])('withdraws %s when a read succeeds before it is said', async (_, isStale) => {
+    renderAnnouncer();
+    renderInApp(<Place isStale={isStale} />);
+    act(() => setRead({ state: 'reading', error: FAILURE }));
+    act(() => setRead({ state: 'failed', error: FAILURE }));
+    act(() => setRead({ state: 'done', error: FAILURE }));
+
     expect(await announcedInTheEnd()).toBe('');
   });
 
