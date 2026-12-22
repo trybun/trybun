@@ -108,12 +108,12 @@ Option 1, chosen by the maintainer. The map of user situations in the [change sp
 - Date: 2026-12-22
 - Deciders: the maintainer, who tested eleven variants with a screen reader and accepted the rule on 2026-12-22 ([the tests and the proposal](https://github.com/trybun/trybun/issues/809#issuecomment-7956397786))
 
-**Problem.** `announce()` wrote each message at once. A message written just before the focus moved was not heard, and a second message dropped the first, also 150 ms later. The focus moves after most changes, and a file's check can end while its comment is sent.
+**Problem.** `announce()` wrote each message at once. A message written just before the focus moved was not heard, and a second message dropped the first, also 150 ms later. The focus moves after most changes. With #801 the end of a file's check goes through `announce()` too, and it can come while the comment of the file is sent.
 
 **Decision.**
 
-- `announce()` writes once 150 ms have passed without another message and without a move of the focus. The messages of that time are joined into one, in their order, and a text announced twice is said once.
-- `announce()` returns a function that withdraws a message still waiting. The message of a pending action that has ended is withdrawn, so only its outcome is said; so is the empty text of a list that has changed again.
+- `announce()` writes once 150 ms have passed without another message and without a move of the focus, and no popup of Base UI is closing (`data-ending-style`): a dialog gives the focus back only after its animation, at about 155 ms in Chromium (review of #810). The messages of that time are joined into one, in their order, and a text announced twice is said once, where it came last.
+- `announce()` returns a function that withdraws a message still waiting. A message whose state ends first is withdrawn: that of a pending action, so only its outcome is said; the empty text of a list that has changed again; an error that was cleared; the warning of a choice left again. The outcome of a change is never withdrawn.
 - The rule is in `announce()` alone. No caller waits by itself.
 
 **Basis.** Fluent UI joins the messages of one moment; Angular CDK waits 100 ms before it writes; MDN advises joining messages for `ariaNotify()`. WebKit bug 222190 and WordPress/gutenberg#80036 describe the loss during a focus change. Joining and waiting for the focus together is our own rule, from the test: only one joined message after the focus move was heard whole.
@@ -125,4 +125,4 @@ Option 1, chosen by the maintainer. The map of user situations in the [change sp
 - An assertive message: it interrupts and may clear others, against the one polite region above.
 - A delay in single places: the same situation occurs wherever a change moves the focus.
 
-**Limits.** One screen reader was tested. A message that comes later than 150 ms, while the earlier one is still being read, may still cut it off. The toast viewport and Next.js's route announcer are regions of their own and do not follow the rule.
+**Limits.** One screen reader was tested. A message that comes later than 150 ms, while the earlier one is still being read, may still cut it off. Regions of their own do not follow the rule: the toast viewport and Next.js's route announcer, the statuses left to round 2 of the map (`LoadMore`, `StatusText`), and the states of `AttachmentList` until #801.
