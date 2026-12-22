@@ -264,6 +264,80 @@ describe('the comment field', () => {
     );
   });
 
+  it.each([
+    ['team view', true],
+    ['portal', false],
+  ])('starts again without the files of the sent comment in the %s', async (_, isTeam) => {
+    const user = userEvent.setup();
+    const file = attachmentResponse({ fileName: 'setup.log', status: 'available' });
+    answer([]);
+    fake.on('POST /api/v1/attachments', { status: 201, data: { items: [file] } });
+    fake.on('GET /api/v1/attachments', { data: { items: [file], nextCursor: null } });
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', {
+      data: isTeam ? teamComment() : portalComment(),
+    });
+    renderTimeline(
+      ticketResponse({
+        allowedActions: isTeam
+          ? ['read', 'add_comment', 'add_internal_note', 'add_attachment']
+          : ['read', 'add_comment'],
+      }),
+      isTeam,
+    );
+    const label = isTeam ? 'Internal note' : 'Comment';
+    const submit = isTeam ? 'Add internal note' : 'Comment';
+    await user.type(await screen.findByRole('textbox', { name: label }), 'See the log');
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(['x'], 'setup.log', { type: 'text/plain' }),
+    );
+    expect(await screen.findByRole('button', { name: 'Delete setup.log' })).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: submit }));
+
+    // The file belongs to the comment now: a Delete in the form would take it from there.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Delete setup.log' })).toBeNull(),
+    );
+    const field = screen.getByRole('textbox', { name: label });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+
+    // The next comment is sent without it.
+    await user.type(field, 'And one more thing');
+    await user.click(screen.getByRole('button', { name: submit }));
+    await waitFor(() =>
+      expect(
+        fake.callsTo('POST /api/v1/tickets/{ticketId}/comments').map(({ init }) => init),
+      ).toMatchObject([
+        { body: { attachmentIds: [file.id] } },
+        { body: { body: 'And one more thing', attachmentIds: [] } },
+      ]),
+    );
+  });
+
+  it('keeps the files and the text of a comment that was refused', async () => {
+    const user = userEvent.setup();
+    const file = attachmentResponse({ fileName: 'setup.log', status: 'available' });
+    answer([]);
+    fake.on('POST /api/v1/attachments', { status: 201, data: { items: [file] } });
+    fake.on('GET /api/v1/attachments', { data: { items: [file], nextCursor: null } });
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', { status: 500, error: {} });
+    renderTimeline(ticketResponse({ allowedActions: ['read', 'add_comment'] }), false);
+    const field = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Comment' });
+    await user.type(field, 'See the log');
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(['x'], 'setup.log', { type: 'text/plain' }),
+    );
+    await screen.findByRole('button', { name: 'Delete setup.log' });
+
+    await user.click(screen.getByRole('button', { name: 'Comment' }));
+
+    expect(await screen.findByText('Something went wrong. Try again later.')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Delete setup.log' })).toBeDefined();
+    expect(field.value).toContain('See the log');
+  });
+
   it('gives a new editor on its Write tab after a comment sent from the Preview tab', async () => {
     const user = userEvent.setup();
     answer([]);

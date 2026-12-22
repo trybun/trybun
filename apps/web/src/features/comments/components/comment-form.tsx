@@ -98,16 +98,48 @@ export function CommentForm({
   );
 }
 
-function NewCommentForm({
-  ticket,
-  isTeam,
-  imageIds,
-  attachmentMaxSizeMb,
-}: {
+interface NewCommentFormProps {
   ticket: TicketResponse;
   isTeam: boolean;
   imageIds: readonly string[];
   attachmentMaxSizeMb: number;
+}
+
+/**
+ * The form of one comment after another: a sent comment gives a new form, by its `key`, so nothing
+ * of the sent one stays – its files, which belong to the comment now, its text and its kind (the
+ * internal note is preselected again, §6.1) – and its editor starts on the Write tab, as GitHub's:
+ * a comment sent from the Preview tab would leave the field hidden.
+ */
+function NewCommentForm(props: NewCommentFormProps) {
+  const [sentCount, setSentCount] = useState(0);
+  const { request: focusField, target: field } = useFocusWhenShown<MarkdownEditorHandle>();
+  return (
+    <SingleCommentForm
+      key={sentCount}
+      {...props}
+      fieldRef={field}
+      onSent={() => {
+        setSentCount((count) => count + 1);
+        // The focus waits in the field to write the next one, as after any inline add (open question
+        // 3 of the situation map) – the field of the new form, so its label says the kind the form
+        // starts with.
+        focusField();
+      }}
+    />
+  );
+}
+
+function SingleCommentForm({
+  ticket,
+  isTeam,
+  imageIds,
+  attachmentMaxSizeMb,
+  fieldRef,
+  onSent,
+}: NewCommentFormProps & {
+  fieldRef: (field: MarkdownEditorHandle | null) => void;
+  onSent: () => void;
 }) {
   const t = useTranslations('comments');
   const errorMessage = useErrorMessage();
@@ -132,23 +164,13 @@ function NewCommentForm({
   const isNote = kind === 'internal';
   const textKind = draftTextKind(kind, isTeam);
   const bodyErrorMessage = useCommentBodyError(textKind);
-  const [editorRound, setEditorRound] = useState(0);
-  const { request: focusFieldAfterAdd, target: fieldAfterAdd } =
-    useFocusWhenShown<MarkdownEditorHandle>();
 
   const submit = form.handleSubmit(async (values) => {
     try {
       await addComment.mutateAsync({ ticketId: ticket.id, input: values });
       // Shown at the end of the timeline, away from the form (A2); named by its kind (§6.1).
       announceChange(t(`added.${draftTextKind(values.kind, isTeam)}`));
-      // A new form preselects the internal note again (§6.1), in a new editor on its Write tab, as
-      // GitHub's: a comment sent from the Preview tab would leave the field hidden.
-      form.reset({ kind: initialKind, body: '', attachmentIds: [] });
-      setEditorRound((round) => round + 1);
-      // The focus waits in the field to write the next one, as after any inline add (open question 3
-      // of the situation map) – once the reset form is shown, so the field's label says the kind it
-      // was reset to.
-      focusFieldAfterAdd();
+      onSent();
     } catch (error) {
       // A refused mention points at the text (§17.2): shown under the field.
       const bodyError = (error instanceof ApiError ? fieldErrorsOf(error) : []).find(
@@ -216,10 +238,9 @@ function NewCommentForm({
               {isTeam ? t(`kinds.${kind}`) : t('commentLabel')}
             </FieldLabel>
             <LazyMarkdownEditor
-              key={editorRound}
               ref={(element: MarkdownEditorHandle | null) => {
                 field.ref(element);
-                fieldAfterAdd(element);
+                fieldRef(element);
               }}
               name={field.name}
               value={field.value}
