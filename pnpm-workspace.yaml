@@ -40,6 +40,15 @@ overrides:
   # @prisma/config 7.10.1 (prisma, @prisma/client) pins 3.20.0 exactly and uses only Schema and
   # Either, which are unchanged within 3.x; the next Prisma release, 8, is not allowed (§2.10).
   effect@3.20.0: 3.22.4
+  # GHSA-f763-mv98-7rv9, mysql2 <=3.24.6: SQL injection under the server's NO_BACKSLASH_ESCAPES SQL
+  # mode (high), and the advisories of mysql2's repository that the database had not yet published:
+  # GHSA-jxvc-9hcf-fw42 (critical, SQL injection on non-UTF-8 charsets, <3.26.0), GHSA-mxg9-wm8p-75g7,
+  # GHSA-g674-6p6p-289q, GHSA-v93x-5vhm-8mm2, GHSA-c9xp-j7v3-465c (high, up to 3.26.3) and four
+  # moderate ones (the last fixed in 3.26.5). prisma 7.10.1 pins 3.24.4 exactly and calls only
+  # createPool of mysql2/promise, for the MySQL executor of Prisma Studio, which Trybun does not
+  # reach (PostgreSQL); 3.26.7 is the newest release past the cooldown that fixes them all; the next
+  # Prisma release, 8, is not allowed (§2.10).
+  mysql2@3.24.4: 3.26.7
 
 # Dependencies allowed to run install scripts; every other one is refused.
 allowBuilds:
