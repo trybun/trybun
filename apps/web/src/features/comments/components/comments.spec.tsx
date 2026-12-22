@@ -819,6 +819,78 @@ describe('the files of the comments while they are checked (§18.5, Q7)', () => 
     expect(fake.callsTo('GET /api/v1/tickets/{ticketId}/timeline')).toHaveLength(1);
   });
 
+  it('follow their check after a failed first read, which nothing on the page shows', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    answer([{ type: 'comment', comment: teamComment({ attachments: [log] }) }]);
+    fake.refuse('GET /api/v1/attachments');
+    renderTimeline(ticketResponse());
+    await waitFor(() => expect(requestedIds()).toHaveLength(1));
+
+    fake.answer('GET /api/v1/attachments');
+    answerFiles([{ ...log, status: 'available' }]);
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    await waitFor(() => expect(screen.queryByText('Checking…')).toBeNull());
+    expect(requestedIds()).toHaveLength(2);
+  });
+
+  it('never go back to Checking… when the read of a further file fails', async () => {
+    answer([{ type: 'comment', comment: teamComment({ attachments: [log] }) }]);
+    answerFiles([{ ...log, status: 'available' }]);
+    const { client } = renderTimeline(ticketResponse());
+    await waitFor(() => expect(screen.queryByText('Checking…')).toBeNull());
+
+    // Another comment with a file being checked joins; the read of both files is refused.
+    answer([
+      { type: 'comment', comment: teamComment({ attachments: [log] }) },
+      { type: 'comment', comment: teamComment({ id: SECOND_COMMENT_ID, attachments: [image] }) },
+    ]);
+    fake.refuse('GET /api/v1/attachments');
+    await client.refetchQueries({ queryKey: ['comments'] });
+    await screen.findByText('screenshot.png');
+    await waitFor(() => expect(requestedIds()).toHaveLength(2));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+
+    // Only the new file is being checked.
+    expect(screen.getAllByText('Checking…')).toHaveLength(1);
+  });
+
+  it('keep the end of a check the timeline holds over an older answer by their IDs', async () => {
+    // The text links the file, so it is asked for by its ID too, and that answer is behind.
+    answer([
+      {
+        type: 'comment',
+        comment: teamComment({
+          body: `[setup.log](/api/v1/attachments/${LOG_ID}/content)`,
+          attachments: [{ ...log, status: 'available' }],
+        }),
+      },
+    ]);
+    answerFiles([log]);
+    const { client } = renderTimeline(ticketResponse());
+    await waitFor(() => expect(requestedIds()).toHaveLength(1));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+
+    expect(screen.queryByText('Checking…')).toBeNull();
+  });
+
+  it("show the ticket's own image a comment references in its text (§13.3)", async () => {
+    answer([
+      {
+        type: 'comment',
+        comment: teamComment({ body: `![The error](/api/v1/attachments/${IMAGE_ID}/content)` }),
+      },
+    ]);
+    answerFiles([
+      { ...image, status: 'available', commentId: null, ticketId: ticketResponse().id },
+    ]);
+    renderTimeline(ticketResponse());
+
+    expect(await screen.findByRole('img', { name: 'The error' })).toBeDefined();
+    expect(requestedIds()).toEqual([[IMAGE_ID]]);
+  });
+
   it('are not read by their IDs once the timeline holds the ends of their checks', async () => {
     answer([
       { type: 'comment', comment: teamComment({ attachments: [{ ...log, status: 'available' }] }) },

@@ -1,6 +1,6 @@
 'use client';
 
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ActivityEventResponse } from '@trybun/contracts/activity-events';
 import type { CommentResponse } from '@trybun/contracts/comments';
 import type { TicketResponse } from '@trybun/contracts/tickets';
@@ -15,7 +15,7 @@ import {
   referencedAttachmentIds,
   ticketImageIdsOf,
 } from '../../attachments/markdown-references.js';
-import { attachmentsQueryOptions } from '../../attachments/queries.js';
+import { useAttachments } from '../../attachments/use-attachments.js';
 import { timelineQueryOptions } from '../queries.js';
 import { CommentForm } from './comment-form.js';
 import { CommentItem } from './comment-item.js';
@@ -25,9 +25,9 @@ import { CommentItem } from './comment-item.js';
  * first, 50 per page with **Show more**, and the comment field at its end. The shells render the
  * opening item and the events their way; the comments look the same in both. An image shows
  * inline when its attachment belongs to the ticket or to one of the comments the reader sees
- * (§13.3), and a file being checked follows its check (Q7). The list is prefetched on the server; when the browser reads it, its loading status or
- * its error with **Try again** stands below the opening item, and the comment field stays usable
- * (#620, #719 step 3b).
+ * (§13.3), and a file being checked follows its check (Q7). The list is prefetched on the server;
+ * when the browser reads it, its loading status or its error with **Try again** stands below the
+ * opening item, and the comment field stays usable (#620, #719 step 3b).
  */
 export function TimelineList({
   ticket,
@@ -115,10 +115,8 @@ function useTimelineFiles(ticket: TicketResponse, comments: readonly CommentResp
       .filter((attachment) => attachment.status === 'quarantine')
       .map((attachment) => attachment.id),
   );
-  const files = useQuery(
-    attachmentsQueryOptions(browserApiClient, [...new Set([...referencedIds, ...checkedIds])]),
-  );
-  const byId = new Map((files.data ?? []).map((attachment) => [attachment.id, attachment]));
+  const { attachments: files } = useAttachments([...new Set([...referencedIds, ...checkedIds])]);
+  const byId = new Map(files.map((attachment) => [attachment.id, attachment]));
   // The end of a check is final: only a file the timeline holds in `quarantine` can be out of date.
   const withCurrentFiles = (comment: CommentResponse): CommentResponse => ({
     ...comment,
@@ -131,9 +129,7 @@ function useTimelineFiles(ticket: TicketResponse, comments: readonly CommentResp
       .attachments.filter((attachment) => attachment.isImage && attachment.status === 'available')
       .map((attachment) => attachment.id),
   );
-  const imageIds = [
-    ...new Set([...ticketImageIdsOf(files.data ?? [], ticket.id), ...commentImages]),
-  ];
+  const imageIds = [...new Set([...ticketImageIdsOf(files, ticket.id), ...commentImages])];
   return { imageIds, withCurrentFiles };
 }
 
