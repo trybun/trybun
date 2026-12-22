@@ -12,6 +12,7 @@ import {
   ticketTypeSchema,
 } from '@trybun/contracts/tickets';
 import { Button, buttonVariants } from '@trybun/ui/components/button';
+import { Form } from '@trybun/ui/components/form';
 import { Checkbox } from '@trybun/ui/components/checkbox';
 import {
   Field,
@@ -109,6 +110,8 @@ export function TeamTicketForm({
   const errorMessage = useErrorMessage();
   const typeErrorId = useId();
   const createTicket = useCreateTicket();
+  // The ticket page opens after the creation: the form is sent until it has (§18.5).
+  const isSending = createTicket.isPending || createTicket.isSuccess;
   // A language switch renders the page again with the other language's templates; the form keeps
   // comparing with the ones it inserted (Q4).
   const [templates] = useState(insertedTemplates);
@@ -178,8 +181,8 @@ export function TeamTicketForm({
   const rootError = form.formState.errors.root;
 
   return (
-    <form
-      noValidate
+    <Form
+      isBusy={isSending}
       aria-label={t('form.heading')}
       onSubmit={(event) => void submit(event)}
       className="flex flex-col gap-6"
@@ -343,8 +346,7 @@ export function TeamTicketForm({
           type="submit"
           className="w-full md:w-fit"
           disabled={attachments.isUploading}
-          // The ticket page opens after the creation: pending until it has (§18.5).
-          pending={createTicket.isPending || createTicket.isSuccess}
+          pending={isSending}
           pendingMessage={t('form.submitting')}
         >
           {t('form.submit')}
@@ -361,7 +363,7 @@ export function TeamTicketForm({
           onClose={leaving.stay}
         />
       )}
-    </form>
+    </Form>
   );
 }
 

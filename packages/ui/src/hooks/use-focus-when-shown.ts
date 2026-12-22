@@ -7,8 +7,8 @@ import { useState } from 'react';
  * Moves the focus to an element once it is on the page after an action asked for it – the picker
  * of an inline add form that goes on, the text that stands in for the form at its limit, a notice
  * that replaces the control that sent it (A7: the resolution answer, the setup form), or the
- * field of a form shown again after its reset, so that the field is read with what the reset
- * changed (§18 situation map, the focus table): `request()` after the action, `target` as the `ref`
+ * field of the new form that follows a sent one, so that the field is read with what the new form
+ * starts with (§18 situation map, the focus table): `request()` after the action, `target` as the `ref`
  * of the element. The element may appear only after the page has read its data again; the focus
  * goes to it then, once, through `moveFocusTo`, which makes a text focusable for the moment
  * (ADR 0024). A component that gives a focus handle as its `ref` instead of an element (the

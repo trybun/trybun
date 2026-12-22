@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Comment, EndUserComment } from '@trybun/contracts/comments';
 import type { Ticket } from '@trybun/contracts/tickets';
@@ -14,6 +14,8 @@ import { newTicketHref } from '../../portal/hrefs.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
 import {
   announced,
+  expectBusyForm,
+  expectEditableForm,
   expectNotPending,
   expectPending,
   renderAnnouncer,
@@ -264,6 +266,142 @@ describe('the comment field', () => {
     );
   });
 
+  it.each([
+    ['team view', true],
+    ['portal', false],
+  ])('starts again without the files of the sent comment in the %s', async (_, isTeam) => {
+    const user = userEvent.setup();
+    const file = attachmentResponse({ fileName: 'setup.log', status: 'available' });
+    answer([]);
+    fake.on('POST /api/v1/attachments', { status: 201, data: { items: [file] } });
+    fake.on('GET /api/v1/attachments', { data: { items: [file], nextCursor: null } });
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', {
+      data: isTeam ? teamComment() : portalComment(),
+    });
+    renderTimeline(
+      ticketResponse({
+        allowedActions: isTeam
+          ? ['read', 'add_comment', 'add_internal_note', 'add_attachment']
+          : ['read', 'add_comment'],
+      }),
+      isTeam,
+    );
+    const label = isTeam ? 'Internal note' : 'Comment';
+    const submit = isTeam ? 'Add internal note' : 'Comment';
+    await user.type(await screen.findByRole('textbox', { name: label }), 'See the log');
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(['x'], 'setup.log', { type: 'text/plain' }),
+    );
+    expect(await screen.findByRole('button', { name: 'Delete setup.log' })).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: submit }));
+
+    // The file belongs to the comment now: a Delete in the form would take it from there.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Delete setup.log' })).toBeNull(),
+    );
+    const field = screen.getByRole('textbox', { name: label });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+
+    // The next comment is sent without it.
+    await user.type(field, 'And one more thing');
+    await user.click(screen.getByRole('button', { name: submit }));
+    await waitFor(() =>
+      expect(
+        fake.callsTo('POST /api/v1/tickets/{ticketId}/comments').map(({ init }) => init),
+      ).toMatchObject([
+        { body: { attachmentIds: [file.id] } },
+        { body: { body: 'And one more thing', attachmentIds: [] } },
+      ]),
+    );
+  });
+
+  it('takes no change from the press until its new form, also while the comment is read (§18.5)', async () => {
+    const user = userEvent.setup();
+    const file = attachmentResponse({ fileName: 'setup.log', status: 'available' });
+    answer([]);
+    fake.on('POST /api/v1/attachments', { status: 201, data: { items: [file] } });
+    fake.on('GET /api/v1/attachments', { data: { items: [file], nextCursor: null } });
+    const reply = fake.hold('POST /api/v1/tickets/{ticketId}/comments');
+    renderTimeline(
+      ticketResponse({
+        allowedActions: ['read', 'add_comment', 'add_internal_note', 'add_attachment'],
+      }),
+    );
+    const field = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Internal note',
+    });
+    await user.type(field, 'See the log');
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(['x'], 'setup.log', { type: 'text/plain' }),
+    );
+    const remove = await screen.findByRole('button', { name: 'Delete setup.log' });
+    expectEditableForm(field);
+    const sent = field.value;
+
+    await user.click(screen.getByRole('button', { name: 'Add internal note' }));
+    await waitFor(() => expectBusyForm(field));
+    // The comment is saved, but the timeline that shows it is not read yet: the file is still in
+    // the form and belongs to the comment.
+    const timeline = fake.hold('GET /api/v1/tickets/{ticketId}/timeline');
+    const reads = fake.callsTo('GET /api/v1/tickets/{ticketId}/timeline').length;
+    reply({ data: teamComment() });
+    await waitFor(() =>
+      expect(fake.callsTo('GET /api/v1/tickets/{ticketId}/timeline').length).toBeGreaterThan(reads),
+    );
+
+    expectBusyForm(field);
+    await user.click(remove);
+    await user.type(field, ' and more');
+    await user.click(field);
+    fireEvent.paste(field, {
+      clipboardData: {
+        files: [new File(['y'], 'late.log', { type: 'text/plain' })],
+        types: ['Files'],
+        getData: () => '',
+      },
+    });
+    await user.click(screen.getByRole('radio', { name: 'Public comment' }));
+    expect(field.value).toBe(sent);
+    expect(screen.getByRole('radio', { name: 'Internal note' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    expect(fake.callsTo('DELETE /api/v1/attachments/{attachmentId}')).toHaveLength(0);
+    expect(fake.callsTo('POST /api/v1/attachments')).toHaveLength(1);
+
+    timeline({ data: { items: [], nextCursor: null } });
+    await waitFor(() => expectEditableForm(screen.getByRole('textbox', { name: 'Internal note' })));
+  });
+
+  it('keeps the files and the text of a comment that was refused', async () => {
+    const user = userEvent.setup();
+    const file = attachmentResponse({ fileName: 'setup.log', status: 'available' });
+    answer([]);
+    fake.on('POST /api/v1/attachments', { status: 201, data: { items: [file] } });
+    fake.on('GET /api/v1/attachments', { data: { items: [file], nextCursor: null } });
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', { status: 500, error: {} });
+    renderTimeline(ticketResponse({ allowedActions: ['read', 'add_comment'] }), false);
+    const field = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Comment' });
+    await user.type(field, 'See the log');
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(['x'], 'setup.log', { type: 'text/plain' }),
+    );
+    await screen.findByRole('button', { name: 'Delete setup.log' });
+
+    await user.click(screen.getByRole('button', { name: 'Comment' }));
+
+    expect(await screen.findByText('Something went wrong. Try again later.')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Delete setup.log' })).toBeDefined();
+    expect(field.value).toContain('See the log');
+    // It takes changes again.
+    expectEditableForm(field);
+    await user.type(field, ' again');
+    expect(field.value).toContain(' again');
+  });
+
   it('gives a new editor on its Write tab after a comment sent from the Preview tab', async () => {
     const user = userEvent.setup();
     answer([]);
@@ -363,7 +501,12 @@ describe('the comment field', () => {
 
     await expectPending(send, 'Add internal note', 'Sending…');
     reply({ data: teamComment() });
-    await waitFor(() => expect(send.hasAttribute('data-pending')).toBe(false));
+    // The form of the next comment.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Add internal note' }).hasAttribute('data-pending'),
+      ).toBe(false),
+    );
   });
 
   it('offers Create a new ticket in the portal on a ticket closed for comments (§4.3)', async () => {
@@ -626,6 +769,33 @@ describe('a comment', () => {
     expect(document.activeElement).toBe(
       screen.getByRole('button', { name: 'Actions of the internal note' }),
     );
+  });
+
+  it('takes no change of an edited comment while it is saved, and gives it back refused (§18.5)', async () => {
+    const user = userEvent.setup();
+    answer([{ type: 'comment', comment: teamComment() }]);
+    const reply = fake.hold('PATCH /api/v1/comments/{commentId}');
+    renderTimeline(ticketResponse());
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const editor = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Edit the internal note',
+    });
+    await user.type(editor, ' again');
+    const sent = editor.value;
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expectBusyForm(editor));
+    await user.type(editor, ' lost');
+    // Cancel would close an editor whose change is on its way.
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(editor.value).toBe(sent);
+
+    reply({ status: 500, error: {} });
+    expect(await screen.findByText('Something went wrong. Try again later.')).toBeDefined();
+    expectEditableForm(editor);
+    expect(editor.value).toBe(sent);
   });
 
   it('refuses an emptied comment with the error that names its kind (§6.1)', async () => {

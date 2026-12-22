@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type TicketResponse, ticketDescriptionSchema } from '@trybun/contracts/tickets';
 import { Button } from '@trybun/ui/components/button';
+import { Form } from '@trybun/ui/components/form';
 import { EmptyText } from '@trybun/ui/components/empty-text';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Heading } from '@trybun/ui/components/heading';
@@ -194,7 +195,11 @@ function DescriptionForm({
   const rootError = form.formState.errors.root;
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
+    <Form
+      isBusy={isSaving}
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-col gap-3"
+    >
       <Controller
         control={form.control}
         name="description"
@@ -229,6 +234,10 @@ function DescriptionForm({
           type="button"
           variant="outline"
           className="w-full md:w-fit"
+          // As Cancel of a dialog: no way back once the change is on its way (question 22 of the
+          // situation map).
+          disabled={isSaving}
+          focusableWhenDisabled
           onClick={() => (isDirty ? setIsDiscarding(true) : onClose())}
         >
           {t('view.cancel')}
@@ -264,6 +273,6 @@ function DescriptionForm({
           }}
         />
       )}
-    </form>
+    </Form>
   );
 }

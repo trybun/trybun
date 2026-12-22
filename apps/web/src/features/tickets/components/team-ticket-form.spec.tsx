@@ -5,12 +5,18 @@ import { userEvent } from '@testing-library/user-event';
 import type { ProjectAction } from '@trybun/contracts/projects';
 import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { expectFocusedFieldError } from '../../../../test/dom/form-error.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
-import { expectNotPending, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import {
+  expectBusyForm,
+  expectEditableForm,
+  expectNotPending,
+  expectPending,
+  renderAnnouncer,
+} from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -22,9 +28,10 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation.js', () => ({ useRouter: () => ({ push }) }));
 const toastAdd = vi.hoisted(() => vi.fn());
 vi.mock('@trybun/ui/components/toast', () => ({ toast: { add: toastAdd } }));
-// The pickers adapt to the width (jsdom has no `matchMedia`): a tablet.
+// The pickers adapt to the width (jsdom has no `matchMedia`): a tablet, unless a test says a phone.
+let isTablet = true;
 vi.stubGlobal('matchMedia', (query: string) => ({
-  matches: query === TABLET_MEDIA_QUERY,
+  matches: isTablet && query === TABLET_MEDIA_QUERY,
   media: query,
   addEventListener: () => undefined,
   removeEventListener: () => undefined,
@@ -135,10 +142,37 @@ describe('TeamTicketForm', () => {
     await events.click(create);
 
     await expectPending(create, 'Create ticket', 'Creating…');
+    // A change made now would be lost with the form (§18.5).
+    const title = screen.getByRole<HTMLInputElement>('textbox', { name: 'Title' });
+    expectBusyForm(title);
+    await events.type(title, ' lost');
+    await events.click(screen.getByRole('radio', { name: 'Question' }));
+    await events.click(screen.getByRole('combobox', { name: 'Priority' }));
+    await events.keyboard('High');
+    expect(title.value).toBe('Export the invoices');
+    expect(screen.getByRole('radio', { name: 'Task' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(selected('Priority')).toBe('Normal');
     reply({ status: 201, data: { identifier: 'ERP-12' } });
     await waitFor(() => expect(push).toHaveBeenCalledOnce());
     // Until the ticket page is shown, the form cannot create it again.
     expect(create.getAttribute('aria-disabled')).toBe('true');
+    expectBusyForm(title);
+  });
+
+  it('takes changes again after a refusal, with everything it held (§18.5)', async () => {
+    const events = userEvent.setup();
+    fake.on('POST /api/v1/tickets', { status: 500, error: {} });
+    renderForm();
+    const title = screen.getByRole<HTMLInputElement>('textbox', { name: 'Title' });
+    await events.type(title, 'Export the invoices');
+    await events.click(screen.getByRole('button', { name: 'Create ticket' }));
+
+    expect(await screen.findByText('Something went wrong. Try again later.')).toBeDefined();
+    expectEditableForm(title);
+    expect(title.value).toBe('Export the invoices');
+    await events.click(screen.getByRole('radio', { name: 'Question' }));
+    expect(selected('Priority')).toBe('Low');
   });
 
   it('replaces an unchanged template and the default priority when the type changes (§3.4)', async () => {
@@ -286,6 +320,28 @@ describe('TeamTicketForm', () => {
         }),
       );
       expect(screen.queryByRole('combobox', { name: 'Assignee' })).toBeNull();
+    });
+
+    it('takes no press on the assignee of a phone while the ticket is created (§18.5)', async () => {
+      const events = userEvent.setup();
+      isTablet = false;
+      onTestFinished(() => {
+        isTablet = true;
+      });
+      const reply = fake.hold('POST /api/v1/tickets');
+      renderForm({
+        projects: [{ ...ERP, allowedActions: [...CREATE, 'assign_tickets'] }],
+      });
+      const title = screen.getByRole('textbox', { name: 'Title' });
+      const assignee = await screen.findByRole('button', { name: /^Assignee: / });
+      await events.type(title, 'Export the invoices');
+      await events.click(screen.getByRole('button', { name: 'Create ticket' }));
+
+      await waitFor(() => expectBusyForm(title));
+      await events.click(assignee);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      reply({ status: 201, data: { identifier: 'ERP-12' } });
+      await waitFor(() => expect(push).toHaveBeenCalledOnce());
     });
 
     it('offers no assignee control without either action', async () => {

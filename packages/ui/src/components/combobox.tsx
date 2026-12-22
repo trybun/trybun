@@ -1,7 +1,9 @@
 'use client';
 
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
+import { useFormBusy } from '@trybun/ui/components/form';
 import { PendingSpinner } from '@trybun/ui/components/pending-spinner';
+import { opensUnlessBusy } from '@trybun/ui/lib/opens-unless-busy';
 import { cn } from '@trybun/ui/lib/utils';
 import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -14,8 +16,23 @@ import { useTranslations } from 'next-intl';
  * Two layouts: `ComboboxInput` in the page with `ComboboxItem` (a single choice), or a button
  * (`ComboboxTrigger`) that opens `ComboboxContent` with `ComboboxPopupInput` on top and
  * `ComboboxCheckboxItem` rows – the picker of several values (`multiple`).
+ *
+ * In a form that is being sent its list does not open and its input is read-only (`Form`).
  */
-const Combobox = ComboboxPrimitive.Root;
+function Combobox<Value, Multiple extends boolean | undefined = false>({
+  readOnly,
+  onOpenChange,
+  ...props
+}: ComboboxPrimitive.Root.Props<Value, Multiple>) {
+  const isBusy = useFormBusy();
+  return (
+    <ComboboxPrimitive.Root
+      readOnly={isBusy || readOnly}
+      onOpenChange={opensUnlessBusy(isBusy, onOpenChange)}
+      {...props}
+    />
+  );
+}
 
 /**
  * The input with a button that opens the list. Base UI keeps the button out of the tab order: the
@@ -33,12 +50,14 @@ function ComboboxInput({
   pending?: boolean;
 }) {
   const t = useTranslations('ui');
+  const isBusy = useFormBusy();
   return (
     <div data-slot="combobox-input-group" className={cn('relative w-full', className)}>
       <ComboboxPrimitive.Input
         data-slot="combobox-input"
+        data-busy={isBusy ? '' : undefined}
         data-pending={pending ? '' : undefined}
-        className="h-control w-full min-w-0 rounded-control border border-input bg-transparent py-1 pr-control pl-3 text-base transition-colors placeholder:text-muted-foreground hover:border-input-hover focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive data-pending:pr-control-pending xl:pointer-fine:pl-2.5 xl:pointer-fine:text-sm"
+        className="h-control w-full min-w-0 rounded-control border border-input bg-transparent py-1 pr-control pl-3 text-base transition-colors placeholder:text-muted-foreground hover:border-input-hover focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive not-focus-visible:data-busy:border-input-unavailable data-pending:pr-control-pending xl:pointer-fine:pl-2.5 xl:pointer-fine:text-sm"
         {...props}
       />
       {pending && (
