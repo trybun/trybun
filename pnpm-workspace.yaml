@@ -40,6 +40,11 @@ overrides:
   # @prisma/config 7.10.1 (prisma, @prisma/client) pins 3.20.0 exactly and uses only Schema and
   # Either, which are unchanged within 3.x; the next Prisma release, 8, is not allowed (§2.10).
   effect@3.20.0: 3.22.4
+  # GHSA-f763-mv98-7rv9, mysql2 <=3.24.6: SQL injection under the server's NO_BACKSLASH_ESCAPES SQL
+  # mode (high). prisma 7.10.1 pins 3.24.4 exactly for its MySQL support, which Trybun does not use
+  # (PostgreSQL); 3.25.0 is the first fixed version and keeps the API of 3.24 (a minor release);
+  # the next Prisma release, 8, is not allowed (§2.10).
+  mysql2@3.24.4: 3.25.0
 
 # Dependencies allowed to run install scripts; every other one is refused.
 allowBuilds:
