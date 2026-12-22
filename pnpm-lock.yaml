@@ -168,7 +168,7 @@ overrides:
   glob@10.5.0: 14.0.6
   glob@13.0.6: 14.0.6
   effect@3.20.0: 3.22.4
-  mysql2@3.24.4: 3.25.0
+  mysql2@3.24.4: 3.26.7
 
 importers:
 
@@ -6517,8 +6517,8 @@ packages:
     resolution: {integrity: sha512-gSrprq0fJ3EiOErzjdIZrjysVVmJ4uu1QWfCDss5LypA5OXvrMje5Ym5z6V6RLyJ2eF87lasX7t6a0AnFvZblg==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
-  mysql2@3.25.0:
-    resolution: {integrity: sha512-uImBgrg4QjhwsTPT345hT0hBV55/QVX14AaO9J2H9qpVck6OCJ6w/j4tARZLdR0O0K91qtoE1C8YfTqg/I3j+A==}
+  mysql2@3.26.7:
+    resolution: {integrity: sha512-zFbpbu0XKD7c4ayptRGAgz++ne7DoviZKnXebK5knmFEJejlBKSf8DZmJ/Kp+00oIqtMUOn3sHoCgSyTMthjsQ==}
     engines: {node: '>= 8.0'}
     peerDependencies:
       '@types/node': '>= 8'
@@ -13982,7 +13982,7 @@ snapshots:
 
   mute-stream@4.0.0: {}
 
-  mysql2@3.25.0(@types/node@24.19.2):
+  mysql2@3.26.7(@types/node@24.19.2):
     dependencies:
       '@types/node': 24.19.2
       aws-ssl-profiles: 1.1.2
@@ -14538,7 +14538,7 @@ snapshots:
       '@prisma/dev': 0.24.17(typescript@6.0.3)
       '@prisma/engines': 7.10.1
       '@prisma/studio-core': 0.33.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      mysql2: 3.25.0(@types/node@24.19.2)
+      mysql2: 3.26.7(@types/node@24.19.2)
       postgres: 3.4.7
     optionalDependencies:
       typescript: 6.0.3
