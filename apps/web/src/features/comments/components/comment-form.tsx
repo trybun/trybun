@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { type CommentKind, commentBodySchema, commentKindSchema } from '@trybun/contracts/comments';
 import type { TicketResponse } from '@trybun/contracts/tickets';
 import { Button, buttonVariants } from '@trybun/ui/components/button';
+import { Form } from '@trybun/ui/components/form';
 import type { MarkdownEditorHandle } from '@trybun/ui/components/markdown-editor';
 import {
   Field,
@@ -144,6 +145,8 @@ function SingleCommentForm({
   const t = useTranslations('comments');
   const errorMessage = useErrorMessage();
   const addComment = useAddComment();
+  // A new form takes the place of this one after the success: this one is sent until it has.
+  const isSending = addComment.isPending || addComment.isSuccess;
   const canAddNote = isTeam && ticket.allowedActions.includes('add_internal_note');
   const initialKind: CommentKind = canAddNote ? 'internal' : 'public';
   const form = useForm<CommentValues>({
@@ -186,8 +189,8 @@ function SingleCommentForm({
   const rootError = form.formState.errors.root;
 
   return (
-    <form
-      noValidate
+    <Form
+      isBusy={isSending}
       onSubmit={(event) => void submit(event)}
       className={cn(
         'flex flex-col gap-3 rounded-container border p-3',
@@ -275,7 +278,7 @@ function SingleCommentForm({
           type="submit"
           className="w-full md:w-fit"
           disabled={attachments.isUploading}
-          pending={addComment.isPending}
+          pending={isSending}
           pendingMessage={t('sending')}
         >
           {!isTeam ? t('submit') : isNote ? t('submitInternal') : t('submitPublic')}
@@ -292,7 +295,7 @@ function SingleCommentForm({
           onClose={leaving.stay}
         />
       )}
-    </form>
+    </Form>
   );
 }
 

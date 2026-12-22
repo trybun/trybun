@@ -25,6 +25,39 @@ export async function expectPending(button: HTMLElement, label: string, message:
   expect(announced()).toBe(message);
 }
 
+/**
+ * Expects the form around `control` to take no change while it is sent (`Form`, §18.5): its texts are
+ * read-only, and its choices, its files and its buttons `aria-disabled`, never `disabled`. It looks
+ * at every control of the form, so a new one that does not follow fails here. The tabs of an editor
+ * stay: they only show the text. A link stays too: it leaves the page.
+ */
+export function expectBusyForm(control: HTMLElement) {
+  expect(changeableControls(control)).toEqual([]);
+  expect(formOf(control).querySelectorAll('[disabled]:not([type="file"])')).toHaveLength(0);
+}
+
+/** Expects the form around `control` to take changes again. */
+export function expectEditableForm(control: HTMLElement) {
+  expect(changeableControls(control)).toContain(control);
+}
+
+function formOf(control: HTMLElement) {
+  return control.closest('form')!;
+}
+
+function changeableControls(control: HTMLElement) {
+  const texts = formOf(control).querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+    'textarea, input:not([aria-hidden="true"], [type="file"])',
+  );
+  const others = formOf(control).querySelectorAll<HTMLElement>(
+    'button:not([role="tab"]), [role="radio"], [role="checkbox"], [role="combobox"]:not(input)',
+  );
+  return [
+    ...[...texts].filter((text) => !text.readOnly),
+    ...[...others].filter((other) => other.getAttribute('aria-disabled') !== 'true'),
+  ];
+}
+
 /** Expects `button` not to be pending, and nothing to be announced (a refused form). */
 export function expectNotPending(button: HTMLElement) {
   expect(button.hasAttribute('data-pending')).toBe(false);

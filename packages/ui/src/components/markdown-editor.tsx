@@ -32,6 +32,7 @@ import {
 } from 'react';
 import { TABLET_MEDIA_QUERY, useMediaQuery } from '../hooks/use-media-query.js';
 import { Button } from './button.js';
+import { useFormBusy } from './form.js';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -224,7 +225,8 @@ interface MarkdownEditorProps extends Omit<
 
 /**
  * The GFM editor of descriptions, comments and notes (§6.2): a textarea with a toolbar, keyboard
- * shortcuts and Write/Preview tabs, as on GitHub. Presentational (§18.6): uploading is the form's.
+ * shortcuts and Write/Preview tabs, as on GitHub. Read-only – also in a form that is being sent
+ * (`Form`) – it takes neither text nor files. Presentational (§18.6): uploading is the form's.
  */
 function MarkdownEditor({
   value,
@@ -239,7 +241,7 @@ function MarkdownEditor({
   previewSize,
   className,
   disabled,
-  readOnly,
+  readOnly = false,
   onKeyDown,
   onPaste,
   onDrop,
@@ -248,6 +250,8 @@ function MarkdownEditor({
   ...props
 }: MarkdownEditorProps) {
   const t = useTranslations('ui.markdownEditor');
+  const isBusy = useFormBusy();
+  const isLocked = isBusy || readOnly;
   const isApple = useIsApplePlatform();
   const isTabletOrWider = useMediaQuery(TABLET_MEDIA_QUERY);
   const [ownValue, setOwnValue] = useState(defaultValue);
@@ -305,7 +309,7 @@ function MarkdownEditor({
   const text = value ?? ownValue;
   const mention = useMentionSuggestions({
     textareaRef,
-    onMentionSearch: disabled === true || readOnly === true ? undefined : onMentionSearch,
+    onMentionSearch: disabled === true || isLocked ? undefined : onMentionSearch,
     onChoose: (start, end, insert) => {
       const textarea = textareaRef.current;
       if (textarea !== null) {
@@ -321,7 +325,7 @@ function MarkdownEditor({
 
   function format(action: FormatAction) {
     const textarea = textareaRef.current;
-    if (textarea === null || disabled === true || readOnly === true) {
+    if (textarea === null || disabled === true || isLocked) {
       return;
     }
     const before = textarea.value;
@@ -354,7 +358,13 @@ function MarkdownEditor({
 
   function addFiles(files: File[]) {
     const textarea = textareaRef.current;
-    if (onFilesAdd === undefined || textarea === null || files.length === 0) {
+    if (
+      onFilesAdd === undefined ||
+      textarea === null ||
+      files.length === 0 ||
+      disabled === true ||
+      isLocked
+    ) {
       return;
     }
     const placeholders = files.map(
@@ -440,7 +450,7 @@ function MarkdownEditor({
           {tab === 'write' && (
             <ToolbarPrimitive.Root
               aria-label={t('toolbar')}
-              disabled={disabled === true || readOnly === true}
+              disabled={disabled === true || isLocked}
               className="-mx-1 flex flex-wrap items-center gap-0.5 md:mx-0"
             >
               {visibleButtons.map((button) => {
@@ -547,7 +557,7 @@ function MarkdownEditor({
             onPaste={handlePaste}
             onDrop={handleDrop}
             disabled={disabled}
-            readOnly={readOnly}
+            readOnly={isLocked}
             aria-invalid={invalid === true ? true : undefined}
             {...mention.textareaProps}
             {...props}

@@ -32,6 +32,7 @@ import {
   type ComponentProps,
 } from 'react';
 import { Button } from '@trybun/ui/components/button';
+import { useFormBusy } from '@trybun/ui/components/form';
 
 /**
  * The states of an attachment in a list (§13.3): being uploaded, being checked for malware,
@@ -187,7 +188,10 @@ interface AttachmentItemProps extends Omit<ComponentProps<'li'>, 'children'> {
   state: AttachmentState;
   /** A thumbnail of an available image (the content path, given by the caller). */
   thumbnailUrl?: string;
-  /** Shown only when given – the caller passes it when `allowedActions` contains `delete`. */
+  /**
+   * Shown only when given – the caller passes it when `allowedActions` contains `delete`. In a form
+   * that is being sent it takes no press: the file goes with the form (`Form`).
+   */
   onDelete?: () => void;
   /** The ID of the file in a list read page by page: its name takes the focus (`LoadMore`). */
   loadMoreId?: string;
@@ -212,6 +216,7 @@ function AttachmentItem({
   const t = useTranslations('ui.attachmentList');
   const format = useFormatter();
   const { announce } = use(AttachmentListContext);
+  const isBusy = useFormBusy();
   const previousState = useRef(state);
   const status = t(state);
 
@@ -324,6 +329,8 @@ function AttachmentItem({
           size="icon"
           className="relative"
           aria-label={t('delete', { name: fileName })}
+          disabled={isBusy}
+          focusableWhenDisabled
           onClick={onDelete}
         >
           <TrashIcon />

@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type CommentResponse, commentBodySchema } from '@trybun/contracts/comments';
 import { Button } from '@trybun/ui/components/button';
+import { Form } from '@trybun/ui/components/form';
 import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/field';
 import type { MarkdownProps } from '@trybun/ui/components/markdown';
 import { announceChange } from '@trybun/ui/components/toast';
@@ -50,6 +51,8 @@ export function CommentEditForm({
   const t = useTranslations('comments');
   const errorMessage = useErrorMessage();
   const updateComment = useUpdateComment();
+  // The editor closes after the success: the form is sent until it has.
+  const isSending = updateComment.isPending || updateComment.isSuccess;
   const mentions = useMentionedPeople(comment.mentions);
   const kind = 'kind' in comment ? comment.kind : 'public';
   const textKind = commentTextKind(comment);
@@ -93,7 +96,11 @@ export function CommentEditForm({
   });
   const rootError = form.formState.errors.root;
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
+    <Form
+      isBusy={isSending}
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-col gap-3"
+    >
       <Controller
         control={form.control}
         name="body"
@@ -133,6 +140,10 @@ export function CommentEditForm({
           type="button"
           variant="outline"
           className="w-full md:w-fit"
+          // As Cancel of a dialog: no way back once the change is on its way (question 22 of the
+          // situation map).
+          disabled={isSending}
+          focusableWhenDisabled
           onClick={() => (isDirty ? setIsDiscarding(true) : onClose())}
         >
           {t('cancel')}
@@ -141,7 +152,7 @@ export function CommentEditForm({
           type="submit"
           className="w-full md:w-fit"
           disabled={attachments.isUploading}
-          pending={updateComment.isPending}
+          pending={isSending}
           pendingMessage={t('saving')}
         >
           {t('save')}
@@ -168,6 +179,6 @@ export function CommentEditForm({
           }}
         />
       )}
-    </form>
+    </Form>
   );
 }
