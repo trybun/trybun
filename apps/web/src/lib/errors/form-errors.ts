@@ -29,11 +29,12 @@ export function fieldErrorsOf(
  * Trybun has one too, so the form asks to check the connection, as every other place does (#806);
  * `undefined` is an unexpected error.
  */
-export function refusalCodeOf(error: unknown): string | undefined {
+export function refusalCodeOf(error: unknown): ErrorCode | typeof NETWORK_ERROR_CODE | undefined {
   if (error instanceof NetworkError) {
     return NETWORK_ERROR_CODE;
   }
-  // The one place that takes the code of an `ApiError` itself.
-  // eslint-disable-next-line no-restricted-syntax
-  return error instanceof ApiError ? error.code : undefined;
+  if (error instanceof ApiError) {
+    return error.code;
+  }
+  return undefined;
 }

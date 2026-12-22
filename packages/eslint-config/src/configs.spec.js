@@ -929,6 +929,14 @@ describe('lint rules', () => {
       'no-restricted-syntax',
     ],
     [
+      'the code of an error that forgets a failed connection, with another fallback (#806)',
+      web,
+      'web',
+      'src/features/projects/error-code.ts',
+      "import { ApiError } from '../../lib/errors/api-error.js';\nexport const codeOf = (error: unknown) =>\n  error instanceof ApiError ? error.code : null;\n",
+      'no-restricted-syntax',
+    ],
+    [
       'a string literal in JSX next to the navigation rule of the web app (#730)',
       web,
       'web',

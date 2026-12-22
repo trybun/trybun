@@ -81,10 +81,12 @@ const MUTATION_WITHOUT_META = [
 /**
  * The code of an error taken only from an `ApiError` (§18.5): a request that never reached Trybun has
  * none, so its message would be that of an unexpected error instead of the connection (#806).
+ * It holds the ternary that the forms repeated, whatever it gives for another error; other ways to
+ * write it are left to the review.
  */
 const CODE_WITHOUT_NETWORK_ERROR = {
   selector:
-    "ConditionalExpression[test.operator='instanceof'][test.right.name='ApiError'][consequent.property.name='code'][alternate.name='undefined']",
+    "ConditionalExpression[test.operator='instanceof'][test.right.name='ApiError'][consequent.property.name='code']:not([alternate.type='Identifier'][alternate.name!='undefined'])",
   message:
     'Use refusalCodeOf() of lib/errors/form-errors: it also gives the code of a request that never reached Trybun (§18.5).',
 };
