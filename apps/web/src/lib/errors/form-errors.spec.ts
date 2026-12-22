@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { ApiError } from './api-error.js';
-import { FORM_ERROR_MAP, fieldErrorsOf } from './form-errors.js';
+import { FORM_ERROR_MAP, fieldErrorsOf, refusalCodeOf } from './form-errors.js';
+import { NetworkError } from './network-error.js';
 
 describe('fieldErrorsOf', () => {
   it('gives the field error codes of a validation error', () => {
@@ -22,6 +23,16 @@ describe('fieldErrorsOf', () => {
     ]);
 
     expect(fieldErrorsOf(error)).toEqual([{ field: 'email', code: 'setup.email_taken' }]);
+  });
+});
+
+describe('refusalCodeOf', () => {
+  it.each([
+    ['a refusal of the API', new ApiError(409, 'project.key_taken'), 'project.key_taken'],
+    ['a request that never reached Trybun', new NetworkError(), 'client.network'],
+    ['an unexpected error', new TypeError('x is not a function'), undefined],
+  ])('gives the code of %s', (_case, error, code) => {
+    expect(refusalCodeOf(error)).toBe(code);
   });
 });
 

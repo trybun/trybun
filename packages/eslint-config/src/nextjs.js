@@ -79,6 +79,19 @@ const MUTATION_WITHOUT_META = [
 ];
 
 /**
+ * The code of an error taken only from an `ApiError` (§18.5): a request that never reached Trybun has
+ * none, so its message would be that of an unexpected error instead of the connection (#806).
+ * It holds the ternary that the forms repeated, whatever it gives for another error; other ways to
+ * write it are left to the review.
+ */
+const CODE_WITHOUT_NETWORK_ERROR = {
+  selector:
+    "ConditionalExpression[test.operator='instanceof'][test.right.name='ApiError'][consequent.property.name='code']:not([alternate.type='Identifier'][alternate.name!='undefined'])",
+  message:
+    'Use refusalCodeOf() of lib/errors/form-errors: it also gives the code of a request that never reached Trybun (§18.5).',
+};
+
+/**
  * @param {{ allowedPackages: string[], root: string }} options `root` is the application folder
  */
 export function nextjs({ allowedPackages, root }) {
@@ -189,7 +202,7 @@ export function nextjs({ allowedPackages, root }) {
     {
       name: 'trybun/next-page-navigation',
       // The rule replaces the one of `trybun/react`, so it keeps its selectors; it also holds the
-      // mark of every mutation (ADR 0030).
+      // mark of every mutation (ADR 0030) and the code of a failed change (#806).
       files: ['src/**/*.{ts,tsx}'],
       ignores: [PAGE_NAVIGATION_MODULE, '**/*.spec.{ts,tsx}', '**/*.stories.tsx'],
       rules: {
@@ -199,6 +212,7 @@ export function nextjs({ allowedPackages, root }) {
           NO_AS_CHILD,
           ...PAGE_NAVIGATIONS,
           ...MUTATION_WITHOUT_META,
+          CODE_WITHOUT_NETWORK_ERROR,
         ],
       },
     },

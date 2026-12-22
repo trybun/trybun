@@ -29,7 +29,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { FORM_ERROR_MAP, fieldErrorsOf, refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { setArrival } from '../../app-shell/arrival.js';
 import { normalizeKeyInput, suggestKey } from '../key-suggestion.js';
 import { useCreateProject } from '../mutations.js';
@@ -72,7 +72,7 @@ export function NewProjectDialog() {
           );
         }
         if (fieldErrors.length === 0) {
-          form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
+          form.setError('root', { message: refusalCodeOf(error) });
         }
       }),
   );

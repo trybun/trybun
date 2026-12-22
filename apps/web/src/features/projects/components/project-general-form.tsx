@@ -25,7 +25,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { FORM_ERROR_MAP, fieldErrorsOf, refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { useSavedMessage } from '../../../lib/forms/use-saved-message.js';
 import { normalizeKeyInput } from '../key-suggestion.js';
 import { useUpdateProject } from '../mutations.js';
@@ -88,7 +88,7 @@ export function ProjectGeneralForm({ project }: { project: Project }) {
         );
       }
       if (fieldErrors.length === 0) {
-        form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
+        form.setError('root', { message: refusalCodeOf(error) });
       }
     }
   });

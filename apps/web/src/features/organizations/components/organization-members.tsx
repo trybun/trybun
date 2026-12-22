@@ -24,7 +24,7 @@ import { z } from 'zod';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { FORM_ERROR_MAP, fieldErrorsOf, refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useAddOrganizationMember, useRemoveOrganizationMember } from '../mutations.js';
@@ -102,7 +102,7 @@ export function OrganizationMembers({ organization }: { organization: Organizati
         form.setError('email', { message: code }, { shouldFocus: true });
       }
       if (fieldErrors.length === 0) {
-        form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
+        form.setError('root', { message: refusalCodeOf(error) });
       }
     }
   });

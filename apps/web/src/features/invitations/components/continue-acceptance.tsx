@@ -10,6 +10,7 @@ import { browserApiClient } from '../../../lib/api-client/browser-api-client.js'
 import { pageNavigation } from '../../../lib/browser/page-navigation.js';
 import { ApiError, isRateLimited } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
+import { refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { RateLimitedAlert } from '../../app-shell/components/rate-limited-alert.js';
 import { signOutInPlace } from '../../sessions/keycloak-sign-in.js';
 import { currentUserQueryOptions } from '../../users/queries.js';
@@ -98,7 +99,7 @@ function AcceptWithSession({
           pageNavigation.reload();
         },
         onError: (error) => {
-          const code = error instanceof ApiError ? error.code : undefined;
+          const code = refusalCodeOf(error);
           if (code === 'authentication.second_factor_required') {
             signInForSecondFactor(pending, language);
           } else if (!keepsPendingAcceptance(code)) {
