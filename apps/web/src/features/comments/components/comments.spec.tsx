@@ -400,7 +400,18 @@ describe('the comment field', () => {
       status: 'quarantine',
       uploadedBy: personReference({ id: OWN_ID }),
     });
-    answer([]);
+    // Another person's file being checked: the timeline reads two files, the form one, so each
+    // place learns the end of the check from a read of its own.
+    const others = attachmentResponse({
+      id: '0199a3f0-0000-7000-8000-0000000000ba',
+      fileName: 'others.log',
+      status: 'quarantine',
+    });
+    const earlier = {
+      type: 'comment',
+      comment: portalComment({ id: '0199a3f0-0000-7000-8000-0000000000bb', attachments: [others] }),
+    };
+    answer([earlier]);
     fake.on('GET /api/v1/users/me', { data: { id: OWN_ID } });
     fake.on('POST /api/v1/attachments', { status: 201, data: { items: [file] } });
     fake.on('GET /api/v1/attachments', { data: { items: [file], nextCursor: null } });
@@ -413,20 +424,29 @@ describe('the comment field', () => {
       document.querySelector<HTMLInputElement>('input[type="file"]')!,
       new File(['x'], 'setup.log', { type: 'text/plain' }),
     );
-    expect(await screen.findAllByText('Checking…')).toHaveLength(1);
+    // The comment's file and the form's.
+    await waitFor(() => expect(screen.getAllByText('Checking…')).toHaveLength(2));
     await user.click(screen.getByRole('button', { name: 'Comment' }));
 
-    // The comment is read with its file; the form waits for the read of the files.
-    answer([{ type: 'comment', comment: portalComment({ attachments: [file] }) }]);
-    const release = fake.hold('GET /api/v1/attachments');
+    // The comment is read with its file, and the check has ended: the form reads it first.
+    answer([earlier, { type: 'comment', comment: portalComment({ attachments: [file] }) }]);
+    const readByForm = Promise.withResolvers<object>();
+    const readByTimeline = Promise.withResolvers<object>();
+    fake.on('GET /api/v1/attachments', (init) => {
+      const { id } = (init as { params: { query: { id: string[] } } }).params.query;
+      return id.length === 1 ? readByForm.promise : readByTimeline.promise;
+    });
+    const available = { ...file, status: 'available' };
     reply({ data: portalComment({ attachments: [file] }) });
-    await waitFor(() => expect(screen.getAllByText('Checking…')).toHaveLength(2));
-    release({ data: { items: [{ ...file, status: 'available' }], nextCursor: null } });
-
+    await waitFor(() => expect(screen.getAllByText('Checking…')).toHaveLength(3));
+    readByForm.resolve({ data: { items: [available], nextCursor: null } });
     // One message, which nothing replaces (#809).
-    await waitFor(() => expect(messages()).toHaveLength(1));
+    await waitFor(() => expect(messages()).toEqual(['setup.log: Available. Comment added']));
+
+    readByTimeline.resolve({ data: { items: [others, available], nextCursor: null } });
+    expect(await screen.findByRole('link', { name: 'setup.log' })).toBeDefined();
     await announcedInTheEnd();
-    expect(messages()).toEqual(['setup.log: Available. Comment added']);
+    expect(messages()).toHaveLength(1);
   });
 
   it('keeps the files and the text of a comment that was refused', async () => {

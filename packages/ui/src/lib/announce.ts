@@ -18,7 +18,7 @@ const CLOSING_POPUP = '[data-ending-style]';
 const NO_BREAK_SPACE = '\u00A0';
 
 interface WaitingMessage {
-  text: string;
+  message: string | (() => string);
   region: HTMLElement;
 }
 
@@ -32,7 +32,8 @@ let timer: ReturnType<typeof setTimeout> | undefined;
  * of that time are joined into one, in their order, as Fluent UI's announcer does: the region
  * holds one message, and a second one written after it would drop the first (#809). The returned
  * function withdraws the message while it still waits, e.g. the "Saving…" of an action that has
- * ended; later it does nothing.
+ * ended; later it does nothing. A message given as a function is read when it is written, and
+ * says nothing when it is empty by then (`announceFromElement`).
  *
  * The region is emptied and the message written into the DOM at once, as `speak()` of
  * `@wordpress/a11y` does, and a message equal to the one the region holds gets a no-break space,
@@ -41,12 +42,12 @@ let timer: ReturnType<typeof setTimeout> | undefined;
  * status of `LoadMore`, §18.5). Without the region – a test that renders no root layout – nothing
  * is said.
  */
-export function announce(message: string): () => void {
+export function announce(message: string | (() => string)): () => void {
   const region = document.querySelector<HTMLElement>(`[data-slot="${ANNOUNCER_SLOT}"]`);
   if (region === null) {
     return () => {};
   }
-  const entry = { text: message, region };
+  const entry = { message, region };
   waiting.push(entry);
   document.addEventListener('focusin', waitForQuiet);
   waitForQuiet();
@@ -70,10 +71,14 @@ function sayWaiting() {
   const messages = waiting.filter(({ region }) => region.isConnected);
   waiting = [];
   const region = messages.at(-1)?.region;
-  if (region === undefined) {
+  const message = joined(
+    messages
+      .map((entry) => (typeof entry.message === 'function' ? entry.message() : entry.message))
+      .filter((text) => text !== ''),
+  );
+  if (region === undefined || message === '') {
     return;
   }
-  const message = joined(messages.map(({ text }) => text));
   const text = region.textContent === message ? `${message}${NO_BREAK_SPACE}` : message;
   region.textContent = '';
   region.textContent = text;

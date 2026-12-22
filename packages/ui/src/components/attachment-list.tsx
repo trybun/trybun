@@ -111,15 +111,10 @@ const STAGES: Record<AttachmentState, number> = {
 const shownStates = new Map<string, { state: AttachmentState; withdraw?: () => void }>();
 
 /**
- * A list of attachments: one column on phones, two from the tablet breakpoint on. The state
- * changes of its items that say them (`saysState`: the files of the person's own upload, whose
- * check is a later result of their action, also after the form was sent) are said through the
- * one live region of the page (`announce()`) in the words the items show ("screenshot.png:
- * Available"), each state of a file once, by the place that shows it
- * first; the files of others, read again in the background, say nothing (§18 situation map, item
- * 47; questions 12 and 14). A file removed while it holds the focus gives the focus to the same control of the next file, else of
- * the one before, else to the heading of the list's section – or, for the files of a form, to its
- * field (`onEmpty`) – (`keepFocusInList`, §18 situation map, the focus table).
+ * A list of attachments: one column on phones, two from the tablet breakpoint on. A file removed
+ * while it holds the focus gives the focus to the same control of the next file, else of the one
+ * before, else to the heading of the list's section – or, for the files of a form, to its field
+ * (`onEmpty`) – (`keepFocusInList`, §18 situation map, the focus table).
  */
 function AttachmentList({
   className,
@@ -187,6 +182,12 @@ interface AttachmentItemProps extends Omit<ComponentProps<'li'>, 'children'> {
 /**
  * An attachment: type icon or thumbnail, name, size and state as text and icon (§13.4). An
  * available file is a link whose hit area is the whole item; a removed file is no link.
+ *
+ * With `saysState` – a file of the person's own upload, whose check is a later result of their
+ * action, also after the form was sent – its state changes are said through the one live region of
+ * the page (`announce()`) in the words the item shows ("screenshot.png: Available"), each state of
+ * a file once, by the place that shows it first (`shownStates`). The files of others, read again in
+ * the background, say nothing (§18 situation map, item 47; questions 12 and 14).
  */
 function AttachmentItem({
   fileName,

@@ -501,6 +501,8 @@ describe('TicketList', () => {
     const table = screen.getByRole('table');
     await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-1' }));
     await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-2' }));
+    // The count is said before the next step, whose message it would join.
+    await waitFor(() => expect(announced()).toBe('2 selected'));
     const bar = screen.getByRole('region', { name: 'Bulk actions' });
     await events.click(within(bar).getByRole('combobox', { name: 'Priority' }));
     await events.click(await screen.findByRole('option', { name: 'Low' }));
@@ -931,6 +933,18 @@ describe('TicketList', () => {
       await act(() => client.refetchQueries({ queryKey: ['tickets'] }));
       await waitFor(() => expect(within(bar).getByText('1 selected')).toBeDefined());
       expect(await announcedInTheEnd()).not.toContain('1 selected');
+    });
+
+    it('says the current count for a press whose count a reading changes before it is said', async () => {
+      const events = userEvent.setup();
+      const [first, second, third] = [ticket(1), ticket(2), ticket(3)];
+      const { table, client } = await selectAll(events, [first, second, third]);
+
+      await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-3' }));
+      answerList([second, third]);
+      await act(() => client.refetchQueries({ queryKey: ['tickets'] }));
+
+      expect(await announcedInTheEnd()).toBe('1 selected');
     });
 
     it('says only the last count of quick presses', async () => {
