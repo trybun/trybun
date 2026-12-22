@@ -98,17 +98,7 @@ function fileSize(bytes: number): { value: number; unit: (typeof SIZE_UNITS)[num
 // done: the region of the page holds one message, which a second one would replace.
 let pendingStates: string[] = [];
 
-// The states already said, by the path of their file. Two places show one file for a moment – a
-// form being sent and the comment it became – and each reads it on its own; a file never returns
-// to an earlier state, so each state of it is said once, by the place that shows it first.
-const saidStates = new Set<string>();
-
-function announceState(href: string, state: AttachmentState, text: string) {
-  const key = `${state} ${href}`;
-  if (saidStates.has(key)) {
-    return;
-  }
-  saidStates.add(key);
+function announceState(text: string) {
   pendingStates.push(text);
   if (pendingStates.length === 1) {
     queueMicrotask(() => {
@@ -119,8 +109,23 @@ function announceState(href: string, state: AttachmentState, text: string) {
   }
 }
 
+/** How far a file is: it never returns to an earlier stage. */
+const STAGES: Record<AttachmentState, number> = {
+  uploading: 0,
+  checking: 1,
+  available: 2,
+  infected: 2,
+  rejected: 2,
+};
+
+// The last state shown of each file that says its states, by its path. One file moves between
+// places – a form, then the comment or the ticket it became – and two of them may show it for a
+// moment: whichever shows a later state first says it, also a place that opens with it, and the
+// others, or a place still behind, say nothing.
+const shownStates = new Map<string, AttachmentState>();
+
 interface AttachmentListContextProps {
-  announce: typeof announceState;
+  announce: (message: string) => void;
 }
 
 const AttachmentListContext = createContext<AttachmentListContextProps>({ announce: () => {} });
@@ -130,9 +135,9 @@ const AttachmentListContext = createContext<AttachmentListContextProps>({ announ
  * changes of its items that say them (`saysState`: the files of the person's own upload, whose
  * check is a later result of their action, also after the form was sent) are said through the
  * one live region of the page (`announce()`) in the words the items show ("screenshot.png:
- * Available"), those of one update together, each state of a file once however many places show it;
- * the files of others, read again in the background, say nothing (§18 situation map, item 47;
- * questions 12 and 14). A file removed while it holds the focus gives the focus to the same control of the next file, else of
+ * Available"), those of one update together, each state of a file once, by the place that shows it
+ * first; the files of others, read again in the background, say nothing (§18 situation map, item
+ * 47; questions 12 and 14). A file removed while it holds the focus gives the focus to the same control of the next file, else of
  * the one before, else to the heading of the list's section – or, for the files of a form, to its
  * field (`onEmpty`) – (`keepFocusInList`, §18 situation map, the focus table).
  */
@@ -224,15 +229,21 @@ function AttachmentItem({
   const format = useFormatter();
   const { announce } = use(AttachmentListContext);
   const isBusy = useFormBusy();
+  // The state this item showed before, for a file without a path yet (being uploaded).
   const previousState = useRef(state);
   const status = t(state);
 
   useEffect(() => {
-    if (previousState.current !== state) {
-      previousState.current = state;
-      if (saysState) {
-        announce(href, state, t('announcement', { name: fileName, status }));
-      }
+    const shown = shownStates.get(href) ?? previousState.current;
+    previousState.current = state;
+    if (!saysState || STAGES[state] < STAGES[shown]) {
+      return;
+    }
+    if (href !== '') {
+      shownStates.set(href, state);
+    }
+    if (STAGES[state] > STAGES[shown]) {
+      announce(t('announcement', { name: fileName, status }));
     }
   }, [announce, fileName, href, saysState, state, status, t]);
 

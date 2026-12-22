@@ -356,6 +356,44 @@ export const StateOfAFileInTwoPlaces: Story = {
   },
 };
 
+/** A file whose form leaves while it is being checked, and whose next place opens after the check. */
+function FileMovedDemo() {
+  const [href] = useState(() => `#log-${crypto.randomUUID()}`);
+  const [place, setPlace] = useState<'form' | 'none' | 'ticket'>('form');
+  return (
+    <>
+      <Announcer />
+      {place !== 'none' && (
+        <AttachmentList key={place} aria-label={place}>
+          <AttachmentItem
+            saysState
+            fileName="setup.log"
+            size={24_576}
+            href={href}
+            state={place === 'form' ? 'checking' : 'available'}
+          />
+        </AttachmentList>
+      )}
+      <button type="button" onClick={() => setPlace(place === 'form' ? 'none' : 'ticket')}>
+        Next
+      </button>
+    </>
+  );
+}
+
+// A new ticket's file whose check ends while the ticket is created: its page opens with the file
+// available, and says so.
+export const StateReachedBetweenTwoPlaces: Story = {
+  render: () => <FileMovedDemo />,
+  play: async ({ canvas, userEvent }) => {
+    const next = canvas.getByRole('button', { name: 'Next' });
+    await userEvent.click(next);
+    await expect(announcer()).toBeEmptyDOMElement();
+    await userEvent.click(next);
+    await waitFor(() => expect(announcer()).toHaveTextContent('setup.log: Available'));
+  },
+};
+
 // Only the person's own file says its state; another person's file, read again in the background,
 // says nothing.
 export const StateChangesOfOwnFileOnly: Story = {
