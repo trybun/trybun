@@ -102,3 +102,27 @@ Option 1, chosen by the maintainer. The map of user situations in the [change sp
   - TanStack Query's default would pause the change until the network returns, and nothing on the page could stop it then.
   - SWR, RTK Query and Apollo fail at once by default.
 
+## Amendment 2 – one message once the focus has settled (#809)
+
+- Status: accepted
+- Date: 2026-12-22
+- Deciders: the maintainer, who tested eleven variants with a screen reader and accepted the rule on 2026-12-22 ([the tests and the proposal](https://github.com/trybun/trybun/issues/809#issuecomment-7956397786))
+
+**Problem.** `announce()` wrote each message at once. A message written just before the focus moved was not heard, and a second message dropped the first, also 150 ms later. The focus moves after most changes, and a file's check can end while its comment is sent.
+
+**Decision.**
+
+- `announce()` writes once 150 ms have passed without another message and without a move of the focus. The messages of that time are joined into one, in their order, and a text announced twice is said once.
+- `announce()` returns a function that withdraws a message still waiting. The message of a pending action that has ended is withdrawn, so only its outcome is said; so is the empty text of a list that has changed again.
+- The rule is in `announce()` alone. No caller waits by itself.
+
+**Basis.** Fluent UI joins the messages of one moment; Angular CDK waits 100 ms before it writes; MDN advises joining messages for `ariaNotify()`. WebKit bug 222190 and WordPress/gutenberg#80036 describe the loss during a focus change. Joining and waiting for the focus together is our own rule, from the test: only one joined message after the focus move was heard whole.
+
+**Rejected.**
+
+- A gap between the messages (Primer, 150 ms): the first was still lost.
+- A log that keeps every message (React Aria, CKEditor): it leaves the order and the loss to the queue of the screen reader, which WAI-ARIA does not specify; it was tested only with the focus moving after it.
+- An assertive message: it interrupts and may clear others, against the one polite region above.
+- A delay in single places: the same situation occurs wherever a change moves the focus.
+
+**Limits.** One screen reader was tested. A message that comes later than 150 ms, while the earlier one is still being read, may still cut it off. The toast viewport and Next.js's route announcer are regions of their own and do not follow the rule.
