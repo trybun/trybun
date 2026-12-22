@@ -24,8 +24,8 @@ import { useTranslations } from 'next-intl';
 import { useDeferredValue, useRef, useState, type RefObject } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useFinalRefusal } from '../../../lib/confirmation/use-held-refresh.js';
-import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
+import { refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
 import { useQueryRetry } from '../../app-shell/use-query-retry.js';
 import { DroppedTicketChange, useChangeTicketStatus } from '../mutations.js';
@@ -108,7 +108,7 @@ export function DuplicateDialog({
         return;
       }
       refusal.refused(caught);
-      const code = caught instanceof ApiError ? caught.code : undefined;
+      const code = refusalCodeOf(caught);
       const isField = code !== undefined && ORIGINAL_ERRORS.has(code);
       setError({ code, isField });
       if (isField) {

@@ -15,7 +15,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { FORM_ERROR_MAP, fieldErrorsOf, refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { DroppedTicketChange, useUpdateTicket } from '../mutations.js';
 
 const titleFormSchema = z.object({ title: ticketTitleSchema });
@@ -105,7 +105,7 @@ function TitleForm({ ticket, onClose }: { ticket: TicketResponse; onClose: () =>
       const fieldErrors = error instanceof ApiError ? fieldErrorsOf(error) : [];
       const titleError = fieldErrors.find(({ field }) => field === 'title');
       if (titleError === undefined) {
-        form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
+        form.setError('root', { message: refusalCodeOf(error) });
       } else {
         form.setError('title', { message: titleError.code }, { shouldFocus: true });
       }

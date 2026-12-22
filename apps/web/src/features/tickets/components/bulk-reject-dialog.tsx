@@ -16,9 +16,8 @@ import { Field, FieldError, FieldLabel, FormError } from '@trybun/ui/components/
 import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { FORM_ERROR_MAP } from '../../../lib/errors/form-errors.js';
+import { FORM_ERROR_MAP, refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { LazyMarkdownEditor } from './lazy-markdown-editor.js';
 
 const rejectSchema = z.object({ rejectionReason: ticketRejectionReasonSchema });
@@ -58,7 +57,7 @@ export function BulkRejectDialog({
     try {
       await onReject(rejectionReason);
     } catch (refusal) {
-      form.setError('root', { message: refusal instanceof ApiError ? refusal.code : undefined });
+      form.setError('root', { message: refusalCodeOf(refusal) });
     }
   });
   const rootError = form.formState.errors.root;

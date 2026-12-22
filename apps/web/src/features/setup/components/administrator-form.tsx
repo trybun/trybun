@@ -30,7 +30,7 @@ import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { FORM_ERROR_MAP, fieldErrorsOf, refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { useCreateAdministrator } from '../mutations.js';
 import { timeZones } from '../setup-link.js';
 
@@ -95,7 +95,7 @@ export function AdministratorForm({
         );
       }
       if (fieldErrors.length === 0) {
-        form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
+        form.setError('root', { message: refusalCodeOf(error) });
       }
     }),
   );

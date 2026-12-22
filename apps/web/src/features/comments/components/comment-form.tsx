@@ -29,7 +29,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { FORM_ERROR_MAP, fieldErrorsOf, refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { useUnsavedChanges } from '../../../lib/forms/use-unsaved-changes.js';
 import { LazyAttachmentDrafts } from '../../attachments/components/lazy-attachment-drafts.js';
 import { useAttachmentDrafts } from '../../attachments/use-attachment-drafts.js';
@@ -180,7 +180,7 @@ function SingleCommentForm({
         ({ field }) => field === 'body',
       );
       if (bodyError === undefined) {
-        form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
+        form.setError('root', { message: refusalCodeOf(error) });
       } else {
         form.setError('body', { message: bodyError.code }, { shouldFocus: true });
       }

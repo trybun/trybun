@@ -22,7 +22,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { FORM_ERROR_MAP, fieldErrorsOf, refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { useUpdateOrganization } from '../mutations.js';
 import { ListRow, RowList } from '../../app-shell/components/list-row.js';
 
@@ -81,7 +81,7 @@ export function OrganizationDomains({ organization }: { organization: Organizati
         form.setError('domain', { message: code }, { shouldFocus: true });
       }
       if (fieldErrors.length === 0) {
-        form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
+        form.setError('root', { message: refusalCodeOf(error) });
       }
     }
   });
