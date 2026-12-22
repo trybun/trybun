@@ -12,7 +12,15 @@ import {
   ComboboxItem,
   ComboboxList,
 } from './combobox.js';
-import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from './field.js';
+import {
+  Field,
+  FieldContent,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from './field.js';
 import { Form } from './form.js';
 import { Input } from './input.js';
 import { MarkdownEditor } from './markdown-editor.js';
@@ -67,6 +75,14 @@ function EveryControl({ isBusy: isBusyAtFirst }: { isBusy: boolean }) {
                   <FieldLabel>{label}</FieldLabel>
                 </Field>
               ))}
+              <FieldLabel>
+                <Field orientation="horizontal">
+                  <FieldContent>
+                    <FieldTitle>Question</FieldTitle>
+                  </FieldContent>
+                  <RadioGroupItem value="Question" aria-label="Question" />
+                </Field>
+              </FieldLabel>
             </RadioGroup>
           </FieldSet>
           <Field orientation="horizontal">
@@ -141,9 +157,9 @@ export const Busy: Story = {
     await expect(description).toHaveValue('Steps');
     // Its text keeps its colour; only its border says that it takes no change, as a select's.
     await expect(getComputedStyle(title).opacity).toBe('1');
-    await waitFor(() =>
-      expect(getComputedStyle(title).borderColor).toBe(tokenColor('--input-unavailable')),
-    );
+    // Read before the wait: `tokenColor` adds an element, which would wake `waitFor` again and again.
+    const unavailable = tokenColor('--input-unavailable');
+    await waitFor(() => expect(getComputedStyle(title).borderColor).toBe(unavailable));
 
     const remove = canvas.getByRole('button', { name: 'Delete setup.log' });
     await expect(remove).toHaveAttribute('aria-disabled', 'true');

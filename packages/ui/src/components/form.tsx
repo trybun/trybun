@@ -7,8 +7,8 @@ const FormBusyContext = createContext(false);
 
 /**
  * Whether the form around a control is being sent: the control then takes no change and keeps the
- * focus. Every control of `@trybun/ui` that holds a value of a form reads it; a control of a
- * feature that is made of buttons reads it itself.
+ * focus. The controls of `@trybun/ui` that the forms use read it (§18.5 names them); a control
+ * of a feature that is made of buttons, and a control new to such a form, reads it itself.
  */
 function useFormBusy(): boolean {
   return use(FormBusyContext);

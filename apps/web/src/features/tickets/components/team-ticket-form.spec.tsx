@@ -5,7 +5,7 @@ import { userEvent } from '@testing-library/user-event';
 import type { ProjectAction } from '@trybun/contracts/projects';
 import { CATALOGUES } from '@trybun/i18n/catalogues';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { expectFocusedFieldError } from '../../../../test/dom/form-error.js';
 import { renderInApp } from '../../../../test/dom/render.js';
@@ -28,9 +28,10 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation.js', () => ({ useRouter: () => ({ push }) }));
 const toastAdd = vi.hoisted(() => vi.fn());
 vi.mock('@trybun/ui/components/toast', () => ({ toast: { add: toastAdd } }));
-// The pickers adapt to the width (jsdom has no `matchMedia`): a tablet.
+// The pickers adapt to the width (jsdom has no `matchMedia`): a tablet, unless a test says a phone.
+let isTablet = true;
 vi.stubGlobal('matchMedia', (query: string) => ({
-  matches: query === TABLET_MEDIA_QUERY,
+  matches: isTablet && query === TABLET_MEDIA_QUERY,
   media: query,
   addEventListener: () => undefined,
   removeEventListener: () => undefined,
@@ -319,6 +320,28 @@ describe('TeamTicketForm', () => {
         }),
       );
       expect(screen.queryByRole('combobox', { name: 'Assignee' })).toBeNull();
+    });
+
+    it('takes no press on the assignee of a phone while the ticket is created (§18.5)', async () => {
+      const events = userEvent.setup();
+      isTablet = false;
+      onTestFinished(() => {
+        isTablet = true;
+      });
+      const reply = fake.hold('POST /api/v1/tickets');
+      renderForm({
+        projects: [{ ...ERP, allowedActions: [...CREATE, 'assign_tickets'] }],
+      });
+      const title = screen.getByRole('textbox', { name: 'Title' });
+      const assignee = await screen.findByRole('button', { name: /^Assignee: / });
+      await events.type(title, 'Export the invoices');
+      await events.click(screen.getByRole('button', { name: 'Create ticket' }));
+
+      await waitFor(() => expectBusyForm(title));
+      await events.click(assignee);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      reply({ status: 201, data: { identifier: 'ERP-12' } });
+      await waitFor(() => expect(push).toHaveBeenCalledOnce());
     });
 
     it('offers no assignee control without either action', async () => {
