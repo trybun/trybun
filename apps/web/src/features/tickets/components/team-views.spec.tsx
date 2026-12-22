@@ -376,7 +376,7 @@ describe('TeamTicketView', () => {
     expect(writeText).toHaveBeenCalledWith('ERP-12');
     // "Copied" at the button, said once; it stays, and the focus stays on the button (A3).
     expect(await screen.findByText('Copied', { ignore: ANNOUNCER })).toBeDefined();
-    expect(announced()).toContain('Copied');
+    await waitFor(() => expect(announced()).toContain('Copied'));
     expect(document.activeElement).toBe(copy);
     expect(toastAdd).not.toHaveBeenCalled();
   });
@@ -396,7 +396,7 @@ describe('TeamTicketView', () => {
     expect(error.textContent).toBe(
       'The identifier could not be copied. Select it and copy it yourself.',
     );
-    expect(announced()).toContain(error.textContent);
+    await waitFor(() => expect(announced()).toContain(error.textContent));
     expect(screen.queryByText('Copied', { ignore: ANNOUNCER })).toBeNull();
     expect(toastAdd).not.toHaveBeenCalled();
   });

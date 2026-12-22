@@ -28,8 +28,9 @@ export function HelpSearch({ index, children }: { index: AsPlainObject; children
   const search = MiniSearch.loadJS<HelpSearchDocument>(index, HELP_SEARCH_OPTIONS);
   const [query, setQuery] = useState('');
   const count = useRef<HTMLParagraphElement>(null);
-  const pause = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(pause.current), []);
+  // Ends the pause before the count is said, or withdraws the count while it waits.
+  const cancelCount = useRef<() => void>(undefined);
+  useEffect(() => () => cancelCount.current?.(), []);
   const isSearching = query.trim() !== '';
   // The stored fields of a result are its title and description (`storeFields`).
   const results = isSearching
@@ -50,11 +51,11 @@ export function HelpSearch({ index, children }: { index: AsPlainObject; children
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
-              window.clearTimeout(pause.current);
-              pause.current = window.setTimeout(
-                () => announceFromElement(count.current),
-                COUNT_PAUSE_MS,
-              );
+              cancelCount.current?.();
+              const pause = window.setTimeout(() => {
+                cancelCount.current = announceFromElement(count.current);
+              }, COUNT_PAUSE_MS);
+              cancelCount.current = () => window.clearTimeout(pause);
             }}
           />
         </Field>

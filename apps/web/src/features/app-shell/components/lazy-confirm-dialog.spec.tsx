@@ -71,7 +71,7 @@ describe('LazyConfirmDialog', () => {
     const confirm = within(dialog).getByRole('button', { name: 'Remove member' });
     await waitFor(() => expect(confirm.getAttribute('aria-disabled')).toBe('true'));
     // (The same message as in an earlier test of this file differs by a no-break space.)
-    expect(announced()?.trim()).toBe('Removing…');
+    await waitFor(() => expect(announced()?.trim()).toBe('Removing…'));
     const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
     expect(cancel.getAttribute('aria-disabled')).toBe('true');
     // A keyboard user reaches it and presses it: nothing happens, the focus stays.

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import MiniSearch from 'minisearch';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { HELP_SEARCH_OPTIONS, type HelpSearchDocument } from '../search-options.js';
@@ -87,5 +87,33 @@ describe('HelpSearch', () => {
       timeout: COUNT_PAUSE_MS * 2,
     });
     expect(announced()).not.toContain('1 help page found');
+  });
+
+  it('withdraws a count not said yet when the person types on', () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    renderInApp(
+      <HelpSearch index={index()}>
+        <p>All topics</p>
+      </HelpSearch>,
+    );
+    renderAnnouncer();
+    const search = screen.getByRole('searchbox', { name: 'Search the help' });
+    const wait = (time: number) => {
+      act(() => {
+        vi.advanceTimersByTime(time);
+      });
+    };
+
+    fireEvent.change(search, { target: { value: 'browser' } });
+    wait(COUNT_PAUSE_MS + 50);
+    fireEvent.change(search, { target: { value: 'nothing-matches' } });
+    wait(COUNT_PAUSE_MS - 50);
+    expect(announced()).toBe('');
+
+    wait(500);
+    expect(announced()).toBe('No help page matches your search.');
   });
 });

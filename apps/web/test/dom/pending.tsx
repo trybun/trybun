@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { Announcer } from '@trybun/ui/components/announcer';
 import { expect } from 'vitest';
 
@@ -7,9 +7,18 @@ export function renderAnnouncer() {
   render(<Announcer />);
 }
 
-/** The text of the live region of the page. */
+/**
+ * The text of the live region of the page now. A message is written a moment after `announce()`
+ * (#809): wait for it with `waitFor`, and expect silence with `announcedInTheEnd()`.
+ */
 export function announced() {
   return document.querySelector('[data-slot="announcer"]')?.textContent;
+}
+
+/** The text of the live region once every message announced so far has been written. */
+export async function announcedInTheEnd() {
+  await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+  return announced();
 }
 
 /**
@@ -22,7 +31,7 @@ export async function expectPending(button: HTMLElement, label: string, message:
   expect(button.hasAttribute('disabled')).toBe(false);
   expect(document.activeElement).toBe(button);
   expect(button.textContent).toBe(label);
-  expect(announced()).toBe(message);
+  await waitFor(() => expect(announced()).toBe(message));
 }
 
 /**
@@ -59,10 +68,10 @@ function changeableControls(control: HTMLElement) {
 }
 
 /** Expects `button` not to be pending, and nothing to be announced (a refused form). */
-export function expectNotPending(button: HTMLElement) {
+export async function expectNotPending(button: HTMLElement) {
   expect(button.hasAttribute('data-pending')).toBe(false);
   expect(button.hasAttribute('aria-disabled')).toBe(false);
-  expect(announced()).toBe('');
+  expect(await announcedInTheEnd()).toBe('');
 }
 
 /**

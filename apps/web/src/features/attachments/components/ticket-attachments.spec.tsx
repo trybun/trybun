@@ -9,7 +9,7 @@ import { personReference } from '../../../../test/factories/person.factory.js';
 import { createFakeApiClient, laterPagesFail } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
-import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { announced, announcedInTheEnd, renderAnnouncer } from '../../../../test/dom/pending.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
 
@@ -163,7 +163,7 @@ describe('TicketAttachments', () => {
     await client.refetchQueries({ queryKey: ['attachments'] });
 
     await waitFor(() => expect(announced()).toContain('own.log: Available'));
-    expect(announced()).not.toContain('others.log');
+    expect(await announcedInTheEnd()).not.toContain('others.log');
   });
 
   it('keeps the loaded files when Show more fails and shows the error above it (#434)', async () => {

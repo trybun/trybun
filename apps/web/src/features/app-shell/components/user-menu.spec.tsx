@@ -60,7 +60,7 @@ describe('UserMenu', () => {
     // The label stays; the menu stays open, so the person sees that it works.
     expect(item.textContent).toBe('Sign out');
     expect(screen.getByRole('menu')).toBeTruthy();
-    expect(announced()).toBe('Signing out…');
+    await waitFor(() => expect(announced()).toBe('Signing out…'));
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
     expect(signOut).toHaveBeenCalledWith({ callbackUrl: '/' });
   });

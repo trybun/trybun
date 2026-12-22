@@ -23,7 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { createContext, use, useCallback, useEffect, useRef, type ComponentProps } from 'react';
+import { useCallback, useEffect, useRef, type ComponentProps } from 'react';
 import { Button } from '@trybun/ui/components/button';
 import { useFormBusy } from '@trybun/ui/components/form';
 
@@ -94,21 +94,6 @@ function fileSize(bytes: number): { value: number; unit: (typeof SIZE_UNITS)[num
   return { value, unit: SIZE_UNITS[index] ?? 'byte' };
 }
 
-// The state changes of one update, of every list on the page, said together once the update is
-// done: the region of the page holds one message, which a second one would replace.
-let pendingStates: string[] = [];
-
-function announceState(text: string) {
-  pendingStates.push(text);
-  if (pendingStates.length === 1) {
-    queueMicrotask(() => {
-      const texts = pendingStates;
-      pendingStates = [];
-      announce(texts.join(' '));
-    });
-  }
-}
-
 /** How far a file is: it never returns to an earlier stage. */
 const STAGES: Record<AttachmentState, number> = {
   uploading: 0,
@@ -121,21 +106,16 @@ const STAGES: Record<AttachmentState, number> = {
 // The last state shown of each file that says its states, by its path. One file moves between
 // places – a form, then the comment or the ticket it became – and two of them may show it for a
 // moment: whichever shows a later state first says it, also a place that opens with it, and the
-// others, or a place still behind, say nothing.
-const shownStates = new Map<string, AttachmentState>();
-
-interface AttachmentListContextProps {
-  announce: (message: string) => void;
-}
-
-const AttachmentListContext = createContext<AttachmentListContextProps>({ announce: () => {} });
+// others, or a place still behind, say nothing. A later state withdraws the message of the one
+// before while it waits; a place that leaves withdraws nothing, as the next place stays silent.
+const shownStates = new Map<string, { state: AttachmentState; withdraw?: () => void }>();
 
 /**
  * A list of attachments: one column on phones, two from the tablet breakpoint on. The state
  * changes of its items that say them (`saysState`: the files of the person's own upload, whose
  * check is a later result of their action, also after the form was sent) are said through the
  * one live region of the page (`announce()`) in the words the items show ("screenshot.png:
- * Available"), those of one update together, each state of a file once, by the place that shows it
+ * Available"), each state of a file once, by the place that shows it
  * first; the files of others, read again in the background, say nothing (§18 situation map, item
  * 47; questions 12 and 14). A file removed while it holds the focus gives the focus to the same control of the next file, else of
  * the one before, else to the heading of the list's section – or, for the files of a form, to its
@@ -154,7 +134,7 @@ function AttachmentList({
   const list = useRef<HTMLUListElement>(null);
   useKeepFocusInList(list, onEmpty);
 
-  const listElement = useRender({
+  return useRender({
     defaultTagName: 'ul',
     ref: ref === undefined ? list : [ref, list],
     props: {
@@ -164,10 +144,6 @@ function AttachmentList({
       ...props,
     },
   });
-
-  return (
-    <AttachmentListContext value={{ announce: announceState }}>{listElement}</AttachmentListContext>
-  );
 }
 
 const attachmentStateVariants = cva('flex min-w-0 items-center gap-1', {
@@ -227,25 +203,27 @@ function AttachmentItem({
 }: AttachmentItemProps) {
   const t = useTranslations('ui.attachmentList');
   const format = useFormatter();
-  const { announce } = use(AttachmentListContext);
   const isBusy = useFormBusy();
   // The state this item showed before, for a file without a path yet (being uploaded).
   const previousState = useRef(state);
   const status = t(state);
 
   useEffect(() => {
-    const shown = shownStates.get(href) ?? previousState.current;
+    const last = shownStates.get(href);
+    const shown = last?.state ?? previousState.current;
     previousState.current = state;
     if (!saysState || STAGES[state] < STAGES[shown]) {
       return;
     }
-    if (href !== '') {
-      shownStates.set(href, state);
-    }
+    let withdraw = last?.withdraw;
     if (STAGES[state] > STAGES[shown]) {
-      announce(t('announcement', { name: fileName, status }));
+      withdraw?.();
+      withdraw = announce(t('announcement', { name: fileName, status }));
     }
-  }, [announce, fileName, href, saysState, state, status, t]);
+    if (href !== '') {
+      shownStates.set(href, { state, withdraw });
+    }
+  }, [fileName, href, saysState, state, status, t]);
 
   const paging = loadMoreId === undefined ? {} : loadMoreItem(loadMoreId);
   // The name is a text until the check ends, and a link after it – another element. A name that

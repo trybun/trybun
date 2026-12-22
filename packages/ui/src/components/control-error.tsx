@@ -64,9 +64,8 @@ function ControlErrorLine({
 }: { id: string; message: string } & Omit<ComponentProps<'div'>, 'children' | 'id'>) {
   // The message of the moment it appeared: it is said once, as the failure happened once.
   const [announcedMessage] = useState(message);
-  useEffect(() => {
-    announce(announcedMessage);
-  }, [announcedMessage]);
+  // An error cleared before it is said is withdrawn: the next attempt has its own outcome.
+  useEffect(() => announce(announcedMessage), [announcedMessage]);
 
   return (
     // A `div`, as the line of `FieldError`, whose text may be a list of errors.

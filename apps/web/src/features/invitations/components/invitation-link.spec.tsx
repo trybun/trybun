@@ -33,7 +33,7 @@ describe('InvitationLink', () => {
     expect(writeText).toHaveBeenCalledWith(LINK);
     const copied = await screen.findByText('Link copied', { ignore: ANNOUNCER });
     expect(copied.closest('[data-slot="saved-message"]')).not.toBeNull();
-    expect(announced()).toContain('Link copied');
+    await waitFor(() => expect(announced()).toContain('Link copied'));
     expect(document.activeElement).toBe(copy);
 
     // A copy again shows its message anew, which is said again.
@@ -41,7 +41,7 @@ describe('InvitationLink', () => {
     await user.click(copy);
 
     await waitFor(() => expect(announced()).not.toBe(before));
-    expect(announced()).toContain('Link copied');
+    await waitFor(() => expect(announced()).toContain('Link copied'));
     expect(screen.getAllByText('Link copied', { ignore: ANNOUNCER })).toHaveLength(1);
   });
 
@@ -78,7 +78,7 @@ describe('InvitationLink', () => {
     await waitFor(() => expect(copy.getAttribute('aria-describedby')).not.toBeNull());
     const error = document.getElementById(copy.getAttribute('aria-describedby')!)!;
     expect(error.textContent).toBe('The link could not be copied. Select it and copy it yourself.');
-    expect(announced()).toContain(error.textContent);
+    await waitFor(() => expect(announced()).toContain(error.textContent));
     expect(screen.queryByText('Link copied', { ignore: ANNOUNCER })).toBeNull();
   });
 

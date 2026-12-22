@@ -14,6 +14,7 @@ import { newTicketHref } from '../../portal/hrefs.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
 import {
   announced,
+  announcedInTheEnd,
   expectBusyForm,
   expectEditableForm,
   expectNotPending,
@@ -422,8 +423,10 @@ describe('the comment field', () => {
     await waitFor(() => expect(screen.getAllByText('Checking…')).toHaveLength(2));
     release({ data: { items: [{ ...file, status: 'available' }], nextCursor: null } });
 
-    await waitFor(() => expect(messages()).toContain('Comment added'));
-    expect(messages().join(' ').split('setup.log: Available')).toHaveLength(2);
+    // One message, which nothing replaces (#809).
+    await waitFor(() => expect(messages()).toHaveLength(1));
+    await announcedInTheEnd();
+    expect(messages()).toEqual(['setup.log: Available. Comment added']);
   });
 
   it('keeps the files and the text of a comment that was refused', async () => {
@@ -545,7 +548,7 @@ describe('the comment field', () => {
     const send = await screen.findByRole('button', { name: 'Add internal note' });
 
     await user.click(send);
-    expectNotPending(send);
+    await expectNotPending(send);
 
     await user.type(await screen.findByRole('textbox'), 'Root cause found');
     await user.click(send);
@@ -882,7 +885,7 @@ describe('a comment', () => {
       ),
     );
     expect(fake.callsTo('PATCH /api/v1/comments/{commentId}')).toHaveLength(0);
-    expect(announced()).not.toBe('Internal note saved');
+    expect(await announcedInTheEnd()).not.toBe('Internal note saved');
   });
 
   it('gives the focus back to the menu of a comment when its editor is cancelled', async () => {

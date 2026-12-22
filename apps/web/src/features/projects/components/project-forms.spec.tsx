@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
-import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { announcedInTheEnd, announced, renderAnnouncer } from '../../../../test/dom/pending.js';
 import { findSavedMessage, querySavedMessage } from '../../../../test/dom/saved-message.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
@@ -76,7 +76,7 @@ describe('ProjectGeneralForm', () => {
     await events.clear(name);
     await events.click(save);
     expect(await screen.findByText('Enter the name of the project')).toBeDefined();
-    expect(announcer()).toBe('');
+    expect(await announcedInTheEnd()).toBe('');
     expect(save.hasAttribute('aria-disabled')).toBe(false);
 
     const answer = Promise.withResolvers<unknown>();
@@ -84,7 +84,7 @@ describe('ProjectGeneralForm', () => {
     await events.type(name, 'Portal');
     await events.click(save);
     await waitFor(() => expect(save.getAttribute('aria-disabled')).toBe('true'));
-    expect(announcer()).toBe('Saving…');
+    await waitFor(() => expect(announcer()).toBe('Saving…'));
     answer.resolve({
       data: { ...project, name: 'Portal', version: 4 },
       response: new Response(null, { status: 200 }),
@@ -111,7 +111,7 @@ describe('ProjectGeneralForm', () => {
     expect(message.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(message.hasAttribute('role')).toBe(false);
     expect(message.hasAttribute('aria-live')).toBe(false);
-    expect(announced()).toBe('Saved');
+    await waitFor(() => expect(announced()).toBe('Saved'));
     expect(document.activeElement).toBe(save);
     expect(toasts).not.toHaveBeenCalled();
 
@@ -132,7 +132,7 @@ describe('ProjectGeneralForm', () => {
     await events.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(await findSavedMessage()).toBeDefined();
-    expect(announced()).toBe('Saved');
+    await waitFor(() => expect(announced()).toBe('Saved'));
     expect(fake.calls).toHaveLength(0);
     // Saved again, it is said again.
     await events.click(screen.getByRole('button', { name: 'Save changes' }));

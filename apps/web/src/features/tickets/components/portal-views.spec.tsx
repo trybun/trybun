@@ -515,8 +515,8 @@ describe('TicketView', () => {
 
     await events.click(await screen.findByRole('radio', { name: 'All customers' }));
 
+    // The warning of the choice and the outcome, in one message (§18 situation map, question 16).
     await waitFor(() =>
-      // The warning of the choice and the outcome, in one message (§18 situation map, question 16).
       expect(announced()).toBe(
         'Make sure the description and attachments contain no confidential data. Waiting for the team to share this ticket with all customers.',
       ),
@@ -552,7 +552,7 @@ describe('TicketView', () => {
     await waitFor(() => expect(group.getAttribute('aria-describedby')).not.toBeNull());
     const error = document.getElementById(group.getAttribute('aria-describedby')!)!;
     expect(error.closest('[data-slot="control-error"]')).not.toBeNull();
-    expect(announced()).toBe(error.textContent);
+    await waitFor(() => expect(announced()).toBe(error.textContent));
     await waitFor(() =>
       expect(
         screen.getByRole('radio', { name: 'My organization' }).getAttribute('aria-checked'),
@@ -740,7 +740,7 @@ describe('TicketView', () => {
     const error = document.getElementById(solved.getAttribute('aria-describedby')!)!;
     expect(error.closest('[data-slot="control-error"]')).not.toBeNull();
     expect(error.textContent).not.toBe('');
-    expect(announced()).toContain(error.textContent);
+    await waitFor(() => expect(announced()).toContain(error.textContent));
     const other = screen.getByRole('button', { name: 'No, still a problem' });
     expect(other.getAttribute('aria-describedby')).toBe(solved.getAttribute('aria-describedby'));
     expect(document.activeElement).toBe(solved);
@@ -936,7 +936,7 @@ describe('ResolutionConfirmation', () => {
     await waitFor(() => expect(button.getAttribute('aria-describedby')).not.toBeNull());
     const error = document.getElementById(button.getAttribute('aria-describedby')!)!;
     expect(error.closest('[data-slot="control-error"]')).not.toBeNull();
-    expect(announced()).toContain(error.textContent);
+    await waitFor(() => expect(announced()).toContain(error.textContent));
     expect(document.activeElement).toBe(button);
     expect(screen.queryByRole('link', { name: 'Open ticket' })).toBeNull();
   });

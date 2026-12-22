@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
-import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { announced, announcedInTheEnd, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -119,7 +119,7 @@ describe('OrganizationDomains', () => {
     expect(title).toBe('acme.com removed');
     expect(patch(0)).toEqual({ domains: ['acme.org'], ifMatch: 'W/"1"' });
     // The removal is said by the toast's title, not by the announcer (§18 situation map, A).
-    expect(announced()).not.toContain('removed');
+    expect(await announcedInTheEnd()).not.toContain('removed');
 
     onUndo();
     await waitFor(() => expect(announced()).toBe('acme.com restored'));
@@ -141,7 +141,7 @@ describe('OrganizationDomains', () => {
     const error = document.getElementById(remove.getAttribute('aria-describedby')!)!;
     expect(error.textContent).not.toBe('');
     expect(error.closest('li')).toBe(remove.closest('li'));
-    expect(announced()).toBe(error.textContent);
+    await waitFor(() => expect(announced()).toBe(error.textContent));
     expect(document.activeElement).toBe(remove);
     expect(toasts.add).not.toHaveBeenCalled();
     expect(toasts.undo).not.toHaveBeenCalled();
@@ -170,7 +170,7 @@ describe('OrganizationDomains', () => {
     answer.resolve(answered({ ...ORGANIZATION, domains: [...ORGANIZATION.domains, 'acme.net'] }));
     await waitFor(() => expect(add.hasAttribute('data-pending')).toBe(false));
     // The new row shows in the list, so the addition is said, not a toast.
-    expect(announced()).toBe('acme.net added');
+    await waitFor(() => expect(announced()).toBe('acme.net added'));
   });
 
   // Open question 3 of the situation map: the person goes on adding.

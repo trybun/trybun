@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { expect, fn, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
+import { announcementsWritten } from '../../.storybook/announcements.js';
 import { Announcer } from './announcer.js';
 import { AttachmentItem, AttachmentList, type AttachmentState } from './attachment-list.js';
 
@@ -218,9 +219,12 @@ export const DeleteByKeyboard: Story = {
 function StateChangeDemo({
   says,
   isSplit = false,
+  stepMs = 200,
 }: {
   says: { screenshot: boolean; setup: boolean };
   isSplit?: boolean;
+  /** How long each state lasts. */
+  stepMs?: number;
 }) {
   const [state, setState] = useState<AttachmentState>('uploading');
   // Files of this story only: a state of a file is said once per page, which the stories share.
@@ -234,9 +238,9 @@ function StateChangeDemo({
     if (following === undefined) {
       return undefined;
     }
-    const timer = setTimeout(() => setState(following), 200);
+    const timer = setTimeout(() => setState(following), stepMs);
     return () => clearTimeout(timer);
-  }, [state]);
+  }, [state, stepMs]);
   const screenshot = (
     <AttachmentItem
       saysState={says.screenshot}
@@ -292,12 +296,21 @@ export const StateChanges: Story = {
     await waitFor(() => expect(announcer()).toHaveTextContent('screenshot.png: Checking…'));
     await waitFor(() =>
       expect(announcer()).toHaveTextContent(
-        'screenshot.png: Available setup.zip: File removed: malware detected',
+        'screenshot.png: Available. setup.zip: File removed: malware detected',
       ),
     );
     await expect(
       canvas.getByRole('link', { name: 'screenshot.png (opens in a new tab)' }),
     ).toBeVisible();
+  },
+};
+
+// A check that ends before "Checking…" is said withdraws it: only the outcome is said.
+export const StateThatEndsAtOnce: Story = {
+  render: () => <StateChangeDemo says={{ screenshot: true, setup: false }} stepMs={20} />,
+  play: async () => {
+    await waitFor(() => expect(announcer()).toHaveTextContent('screenshot.png: Available'));
+    await expect(announcer()).not.toHaveTextContent('Checking…');
   },
 };
 
@@ -308,7 +321,7 @@ export const StateChangesOfTwoLists: Story = {
   play: async () => {
     await waitFor(() =>
       expect(announcer()).toHaveTextContent(
-        'screenshot.png: Available setup.zip: File removed: malware detected',
+        'screenshot.png: Available. setup.zip: File removed: malware detected',
       ),
     );
   },
@@ -352,6 +365,7 @@ export const StateOfAFileInTwoPlaces: Story = {
     announcer().textContent = '';
     await userEvent.click(next);
     await waitFor(() => expect(canvas.getAllByRole('link')).toHaveLength(2));
+    await announcementsWritten();
     await expect(announcer()).toBeEmptyDOMElement();
   },
 };
@@ -388,6 +402,7 @@ export const StateReachedBetweenTwoPlaces: Story = {
   play: async ({ canvas, userEvent }) => {
     const next = canvas.getByRole('button', { name: 'Next' });
     await userEvent.click(next);
+    await announcementsWritten();
     await expect(announcer()).toBeEmptyDOMElement();
     await userEvent.click(next);
     await waitFor(() => expect(announcer()).toHaveTextContent('setup.log: Available'));
@@ -400,6 +415,7 @@ export const StateChangesOfOwnFileOnly: Story = {
   render: () => <StateChangeDemo says={{ screenshot: true, setup: false }} />,
   play: async () => {
     await waitFor(() => expect(announcer()).toHaveTextContent('screenshot.png: Available'));
+    await announcementsWritten();
     await expect(announcer()).not.toHaveTextContent('setup.zip');
   },
 };
@@ -413,6 +429,7 @@ export const StateChangesUnsaid: Story = {
         canvas.getByRole('link', { name: 'screenshot.png (opens in a new tab)' }),
       ).toBeVisible(),
     );
+    await announcementsWritten();
     await expect(announcer()).toBeEmptyDOMElement();
   },
 };

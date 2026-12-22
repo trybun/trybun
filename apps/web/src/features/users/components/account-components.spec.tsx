@@ -20,6 +20,7 @@ import { findFocusedFormError } from '../../../../test/dom/form-error.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
 import {
   announced,
+  announcedInTheEnd,
   findPendingShowMore,
   findShowMoreAtRest,
   renderAnnouncer,
@@ -182,7 +183,9 @@ describe('AccountActions', () => {
       await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'));
       expect(document.activeElement).toBe(button);
       expect(button).toHaveProperty('textContent', confirm);
-      expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe(message);
+      await waitFor(() =>
+        expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe(message),
+      );
       answer.resolve({ data: {}, response: new Response(null, { status: 200 }) });
       await waitFor(() => expect(announced()).toBe(done));
       expect(toasts).not.toHaveBeenCalled();
@@ -223,7 +226,9 @@ describe('AccountActions', () => {
       await waitFor(() => expect(document.activeElement).toBe(trigger));
       expect(trigger.hasAttribute('disabled')).toBe(false);
       expect(trigger.querySelector('[data-slot="button-spinner"]')).not.toBeNull();
-      expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe(message);
+      await waitFor(() =>
+        expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe(message),
+      );
       // The menu does not open again while the change is sent.
       await events.click(trigger);
       await events.keyboard('{Enter}');
@@ -311,7 +316,7 @@ describe('AccountActions', () => {
     await waitFor(() => expect(trigger.getAttribute('aria-describedby')).not.toBeNull());
     const error = document.getElementById(trigger.getAttribute('aria-describedby')!)!;
     expect(error.textContent).not.toBe('');
-    expect(announced()).toBe(error.textContent);
+    await waitFor(() => expect(announced()).toBe(error.textContent));
     await waitFor(() => expect(document.activeElement).toBe(trigger));
     expect(toasts).not.toHaveBeenCalled();
   });
@@ -647,7 +652,7 @@ describe('AccountList', () => {
       await events.click(screen.getByRole('button', { name: 'Show more' }));
       await findPendingShowMore();
       expect(screen.getByRole('alert')).toBe(alert);
-      expect(announced()).toBe('');
+      expect(await announcedInTheEnd()).toBe('');
 
       fail({ error: {}, response: new Response(null, { status: 500 }) });
       await waitFor(() => expect(announced()).toBe('Something went wrong. Try again later.'));
@@ -727,7 +732,7 @@ describe('AccountSettingsForm', () => {
     expect(changeTimeZone).toHaveBeenCalled();
     // "Saved" at Save, said once, with the focus left on Save (ADR 0027) – no toast.
     expect(await findSavedMessage()).toBeDefined();
-    expect(announced()).toBe('Saved');
+    await waitFor(() => expect(announced()).toBe('Saved'));
     expect(document.activeElement).toBe(save);
     expect(toasts).not.toHaveBeenCalled();
     // The page switches to the new language: the message follows it, and is not said again.
@@ -740,7 +745,7 @@ describe('AccountSettingsForm', () => {
       </TestIntlProvider>,
     );
     expect(querySavedMessage()?.textContent).toBe('Zapisano');
-    expect(announced()).toBe('Saved');
+    await waitFor(() => expect(announced()).toBe('Saved'));
   });
 
   // Unchanged settings are saved already: Save confirms them without a request. A change takes
@@ -759,7 +764,7 @@ describe('AccountSettingsForm', () => {
     const save = screen.getByRole('button', { name: 'Save' });
     await events.click(save);
     expect(await findSavedMessage()).toBeDefined();
-    expect(announced()).toBe('Saved');
+    await waitFor(() => expect(announced()).toBe('Saved'));
     expect(fake.callsTo('PATCH /api/v1/users/me')).toHaveLength(0);
 
     await events.click(screen.getByRole('button', { name: /Use this device/ }));
@@ -769,10 +774,10 @@ describe('AccountSettingsForm', () => {
     await events.click(save);
     await waitFor(() => expect(save.getAttribute('aria-disabled')).toBe('true'));
     expect(querySavedMessage()).toBeNull();
-    expect(announced()).toBe('Saving…');
+    await waitFor(() => expect(announced()).toBe('Saving…'));
     answer.resolve({ data: me(), response: new Response(null, { status: 200 }) });
     expect(await findSavedMessage()).toBeDefined();
-    expect(announced()).toBe('Saved');
+    await waitFor(() => expect(announced()).toBe('Saved'));
   });
 
   // What is typed while a save is sent is not saved: no "Saved" beside it.

@@ -9,6 +9,7 @@ import { expectFocusedFieldError } from '../../../../test/dom/form-error.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import {
   announced,
+  announcedInTheEnd,
   expectBusyForm,
   expectNotPending,
   expectPending,
@@ -130,7 +131,7 @@ describe('NewTicketForm', () => {
 
     await events.click(submit);
     expect(await screen.findByText('Enter a title.')).toBeDefined();
-    expectNotPending(submit);
+    await expectNotPending(submit);
     await events.type(screen.getByRole('textbox', { name: 'Title' }), 'Invoice PDF is empty');
     await events.click(submit);
 
@@ -334,6 +335,23 @@ describe('NewTicketForm', () => {
     expect(screen.queryByRole('radiogroup')).toBeNull();
   });
 
+  it('says no warning of All customers when the choice moves on at once', async () => {
+    const events = userEvent.setup();
+    renderAnnouncer();
+    renderInApp(
+      <NewTicketForm
+        projectId={PROJECT_ID}
+        visibilityOptions={ALL_OPTIONS}
+        attachmentMaxSizeMb={25}
+      />,
+    );
+
+    await events.click(screen.getByRole('radio', { name: 'All customers' }));
+    await events.click(screen.getByRole('radio', { name: 'Only me' }));
+
+    expect(await announcedInTheEnd()).toBe('');
+  });
+
   it('creates a ticket for all customers after the warning', async () => {
     const events = userEvent.setup();
     fake.on('POST /api/v1/tickets', { status: 201, data: { identifier: 'CP-8' } });
@@ -361,8 +379,10 @@ describe('NewTicketForm', () => {
     ).toBeDefined();
     // The warning appears after the person's choice, away from the focus: its text is said once,
     // as the banner is no live region (§18 situation map, question 16).
-    expect(announced()).toBe(
-      'Make sure the description and attachments contain no confidential data.',
+    await waitFor(() =>
+      expect(announced()).toBe(
+        'Make sure the description and attachments contain no confidential data.',
+      ),
     );
     await events.click(screen.getByRole('button', { name: 'Submit' }));
 

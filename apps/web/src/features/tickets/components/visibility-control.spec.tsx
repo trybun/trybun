@@ -11,6 +11,7 @@ import { renderInApp } from '../../../../test/dom/render.js';
 import { problem, ticketResponse } from '../../../../test/factories/ticket.factory.js';
 import {
   announced,
+  announcedInTheEnd,
   expectNotPending,
   expectPending,
   renderAnnouncer,
@@ -67,6 +68,7 @@ function answer(ticket: Ticket) {
     data: { ...ticket.project, state: 'active', allowedActions: ['read', 'create_ticket'] },
   });
   fake.on('GET /api/v1/tickets/{ticketId}/attachments', { data: { items: [], nextCursor: null } });
+  fake.on('GET /api/v1/tickets/{ticketId}/timeline', { data: { items: [], nextCursor: null } });
 }
 
 function renderView() {
@@ -175,7 +177,7 @@ describe('VisibilityControl', () => {
     const refuse = within(dialog).getByRole('button', { name: 'Refuse sharing' });
     await user.click(refuse);
     expect(await within(dialog).findByText('Enter a reason.')).toBeDefined();
-    expectNotPending(refuse);
+    await expectNotPending(refuse);
     await user.type(
       await within(dialog).findByRole('textbox', { name: 'Reason' }),
       'Names a customer.',
@@ -252,7 +254,7 @@ describe('VisibilityControl', () => {
 
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       await waitFor(() => expect(document.activeElement).toBe(share));
-      expect(announced()).toBe('');
+      expect(await announcedInTheEnd()).toBe('');
     },
   );
 

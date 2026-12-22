@@ -466,7 +466,8 @@ function TicketResults({
   useEffect(() => {
     if (isSelectionChanged.current) {
       isSelectionChanged.current = false;
-      announceFromElement(selectionCount.current);
+      // The next change withdraws a count not said yet, so only the last one is said.
+      return announceFromElement(selectionCount.current);
     }
   }, [selected.length]);
   useEffect(() => {

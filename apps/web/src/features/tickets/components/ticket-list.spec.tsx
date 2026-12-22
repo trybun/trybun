@@ -19,7 +19,12 @@ import {
 import { loadMoreItems } from '../../../../test/query-state.js';
 import { ticketListInfiniteQueryOptions } from '../queries.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
-import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import {
+  announced,
+  announcedInTheEnd,
+  expectPending,
+  renderAnnouncer,
+} from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -295,7 +300,7 @@ describe('TicketList', () => {
     renderInApp(<Switching from={LOW} to={HIGH} />, { client: withEmptyLists(LOW, HIGH) });
     await screen.findByRole('heading', { name: 'No tickets match the filters' });
     // The list as the page loads it: nothing changed.
-    expect(announced()).toBe('');
+    expect(await announcedInTheEnd()).toBe('');
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Change the filters' }));
 
@@ -311,7 +316,7 @@ describe('TicketList', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Change the filters' }));
     // The empty list of the last filters stands in while the next one loads (`keepPreviousData`).
-    expect(announced()).toBe('');
+    expect(await announcedInTheEnd()).toBe('');
 
     answer({ data: { items: [], nextCursor: null } });
     await waitFor(() => expect(announced()).toBe('No tickets match the filters'));
@@ -575,6 +580,8 @@ describe('TicketList', () => {
           within(table).getByRole('checkbox', { name: `Select ${item.identifier}` }),
         );
       }
+      // The count is said before the next step, whose message it would join.
+      await announcedInTheEnd();
       return { table, client, bar: screen.getByRole('region', { name: 'Bulk actions' }) };
     }
 
@@ -666,7 +673,7 @@ describe('TicketList', () => {
       await waitFor(() => expect(priority.getAttribute('aria-describedby')).not.toBeNull());
       const error = document.getElementById(priority.getAttribute('aria-describedby')!)!;
       expect(bar.contains(error)).toBe(true);
-      expect(announced()).toContain(error.textContent);
+      await waitFor(() => expect(announced()).toContain(error.textContent));
       expect(
         within(bar).getByRole('combobox', { name: 'Status' }).getAttribute('aria-describedby'),
       ).toBeNull();
@@ -915,7 +922,7 @@ describe('TicketList', () => {
 
       // No live region of its own: the one of the page says its text (item 47).
       expect(within(bar).getByText('3 selected').hasAttribute('aria-live')).toBe(false);
-      expect(announced()).toContain('3 selected');
+      await waitFor(() => expect(announced()).toContain('3 selected'));
       await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-3' }));
       await waitFor(() => expect(announced()).toContain('2 selected'));
 
@@ -923,7 +930,17 @@ describe('TicketList', () => {
       answerList([second, third]);
       await act(() => client.refetchQueries({ queryKey: ['tickets'] }));
       await waitFor(() => expect(within(bar).getByText('1 selected')).toBeDefined());
-      expect(announced()).not.toContain('1 selected');
+      expect(await announcedInTheEnd()).not.toContain('1 selected');
+    });
+
+    it('says only the last count of quick presses', async () => {
+      const events = userEvent.setup();
+      const { table } = await selectAll(events, [ticket(1), ticket(2), ticket(3)]);
+
+      await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-3' }));
+      await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-2' }));
+
+      expect(await announcedInTheEnd()).toBe('1 selected');
     });
 
     it(
@@ -955,7 +972,7 @@ describe('TicketList', () => {
         await act(() => client.refetchQueries({ queryKey: ['tickets'] }));
         const bar = screen.getByRole('region', { name: 'Bulk actions' });
         await waitFor(() => expect(within(bar).getByText('99 selected')).toBeDefined());
-        expect(announced()).not.toContain('99 selected');
+        expect(await announcedInTheEnd()).not.toContain('99 selected');
       },
     );
 
