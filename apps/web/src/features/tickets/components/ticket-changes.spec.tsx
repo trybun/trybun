@@ -11,7 +11,13 @@ import { problem, ticketResponse } from '../../../../test/factories/ticket.facto
 import { expectFocusedFieldError, findFocusedFormError } from '../../../../test/dom/form-error.js';
 import type { PersonReference } from '@trybun/contracts/users';
 import { personReference } from '../../../../test/factories/person.factory.js';
-import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import {
+  announced,
+  expectBusyForm,
+  expectEditableForm,
+  expectPending,
+  renderAnnouncer,
+} from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -480,6 +486,29 @@ describe('title and description', () => {
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit description' })),
     );
+  });
+
+  it('takes no change of the description while it is saved, and gives it back refused (§18.5)', async () => {
+    const user = userEvent.setup();
+    answer(ticketResponse());
+    const reply = fake.hold('PATCH /api/v1/tickets/{ticketId}');
+    renderView();
+    await user.click(await screen.findByRole('button', { name: 'Edit description' }));
+    const editor = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Description' });
+    await user.type(editor, ' More.');
+    const sent = editor.value;
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expectBusyForm(editor));
+    await user.type(editor, ' Lost.');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(editor.value).toBe(sent);
+
+    reply({ status: 500, error: {} });
+    await findFocusedFormError();
+    expectEditableForm(editor);
+    expect(editor.value).toBe(sent);
   });
 
   it('keeps the typed description and shows the conflict message after a 412 (§17.2)', async () => {

@@ -7,6 +7,7 @@ import {
   type TicketVisibility,
 } from '@trybun/contracts/tickets';
 import { Button, buttonVariants } from '@trybun/ui/components/button';
+import { Form } from '@trybun/ui/components/form';
 import { Field, FieldError, FieldGroup, FieldLabel, FormError } from '@trybun/ui/components/field';
 import { Input } from '@trybun/ui/components/input';
 import { cn } from '@trybun/ui/lib/utils';
@@ -50,6 +51,8 @@ export function NewTicketForm({
   const errorMessage = useErrorMessage();
   const router = useRouter();
   const createTicket = useCreateTicket();
+  // The ticket page opens after the creation: the form is sent until it has (§18.5).
+  const isSending = createTicket.isPending || createTicket.isSuccess;
   const form = useForm<CreateTicketDto>({
     resolver: zodResolver(createTicketSchema, FORM_ERROR_MAP),
     defaultValues: { projectId, title: '', description: '', visibility: 'only_me' },
@@ -87,7 +90,11 @@ export function NewTicketForm({
   const rootError = form.formState.errors.root;
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
+    <Form
+      isBusy={isSending}
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-col gap-6"
+    >
       <FieldGroup>
         <Controller
           control={form.control}
@@ -163,13 +170,12 @@ export function NewTicketForm({
           type="submit"
           className="w-full md:w-fit"
           disabled={attachments.isUploading}
-          // The ticket page opens after the creation: pending until it has (§18.5).
-          pending={createTicket.isPending || createTicket.isSuccess}
+          pending={isSending}
           pendingMessage={t('submitting')}
         >
           {t('submit')}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

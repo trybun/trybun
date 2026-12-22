@@ -1,12 +1,31 @@
 'use client';
 
 import { Select as SelectPrimitive } from '@base-ui/react/select';
+import { useFormBusy } from '@trybun/ui/components/form';
 import { PendingSpinner } from '@trybun/ui/components/pending-spinner';
+import { opensUnlessBusy } from '@trybun/ui/lib/opens-unless-busy';
 import { cn } from '@trybun/ui/lib/utils';
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 
-const Select = SelectPrimitive.Root;
+/**
+ * A choice from a list. In a form that is being sent its list does not open and its trigger takes no
+ * choice by typing either, but keeps the focus (`Form`).
+ */
+function Select<Value, Multiple extends boolean | undefined = false>({
+  readOnly,
+  onOpenChange,
+  ...props
+}: SelectPrimitive.Root.Props<Value, Multiple>) {
+  const isBusy = useFormBusy();
+  return (
+    <SelectPrimitive.Root
+      readOnly={isBusy || readOnly}
+      onOpenChange={opensUnlessBusy(isBusy, onOpenChange)}
+      {...props}
+    />
+  );
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (
@@ -43,6 +62,7 @@ function SelectTrigger({
    */
   pending?: boolean;
 }) {
+  const isBusy = useFormBusy();
   // `aria-disabled` – a trigger that takes no choice while another action runs, but keeps the
   // focus (§18.5) – dims its border and chevron to 80 % with no hover; its text keeps its colour,
   // as a muted placeholder dimmed to 80 % falls to 4.04:1 on the light theme (amendment of ADR
@@ -56,6 +76,7 @@ function SelectTrigger({
         className,
       )}
       {...props}
+      {...(isBusy && { 'aria-disabled': true })}
     >
       {children}
       {pending && <PendingSpinner slot="select-pending" delayed />}

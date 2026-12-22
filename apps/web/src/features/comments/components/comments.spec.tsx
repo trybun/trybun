@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Comment, EndUserComment } from '@trybun/contracts/comments';
 import type { Ticket } from '@trybun/contracts/tickets';
@@ -9,10 +9,13 @@ import { renderInApp } from '../../../../test/dom/render.js';
 import { expectFocusedFieldError } from '../../../../test/dom/form-error.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { ticketResponse } from '../../../../test/factories/ticket.factory.js';
+import { attachmentResponse } from '../../../../test/factories/attachment.factory.js';
 import { newTicketHref } from '../../portal/hrefs.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
 import {
   announced,
+  expectBusyForm,
+  expectEditableForm,
   expectNotPending,
   expectPending,
   renderAnnouncer,
@@ -263,6 +266,142 @@ describe('the comment field', () => {
     );
   });
 
+  it.each([
+    ['team view', true],
+    ['portal', false],
+  ])('starts again without the files of the sent comment in the %s', async (_, isTeam) => {
+    const user = userEvent.setup();
+    const file = attachmentResponse({ fileName: 'setup.log', status: 'available' });
+    answer([]);
+    fake.on('POST /api/v1/attachments', { status: 201, data: { items: [file] } });
+    fake.on('GET /api/v1/attachments', { data: { items: [file], nextCursor: null } });
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', {
+      data: isTeam ? teamComment() : portalComment(),
+    });
+    renderTimeline(
+      ticketResponse({
+        allowedActions: isTeam
+          ? ['read', 'add_comment', 'add_internal_note', 'add_attachment']
+          : ['read', 'add_comment'],
+      }),
+      isTeam,
+    );
+    const label = isTeam ? 'Internal note' : 'Comment';
+    const submit = isTeam ? 'Add internal note' : 'Comment';
+    await user.type(await screen.findByRole('textbox', { name: label }), 'See the log');
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(['x'], 'setup.log', { type: 'text/plain' }),
+    );
+    expect(await screen.findByRole('button', { name: 'Delete setup.log' })).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: submit }));
+
+    // The file belongs to the comment now: a Delete in the form would take it from there.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Delete setup.log' })).toBeNull(),
+    );
+    const field = screen.getByRole('textbox', { name: label });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+
+    // The next comment is sent without it.
+    await user.type(field, 'And one more thing');
+    await user.click(screen.getByRole('button', { name: submit }));
+    await waitFor(() =>
+      expect(
+        fake.callsTo('POST /api/v1/tickets/{ticketId}/comments').map(({ init }) => init),
+      ).toMatchObject([
+        { body: { attachmentIds: [file.id] } },
+        { body: { body: 'And one more thing', attachmentIds: [] } },
+      ]),
+    );
+  });
+
+  it('takes no change from the press until its new form, also while the comment is read (§18.5)', async () => {
+    const user = userEvent.setup();
+    const file = attachmentResponse({ fileName: 'setup.log', status: 'available' });
+    answer([]);
+    fake.on('POST /api/v1/attachments', { status: 201, data: { items: [file] } });
+    fake.on('GET /api/v1/attachments', { data: { items: [file], nextCursor: null } });
+    const reply = fake.hold('POST /api/v1/tickets/{ticketId}/comments');
+    renderTimeline(
+      ticketResponse({
+        allowedActions: ['read', 'add_comment', 'add_internal_note', 'add_attachment'],
+      }),
+    );
+    const field = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Internal note',
+    });
+    await user.type(field, 'See the log');
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(['x'], 'setup.log', { type: 'text/plain' }),
+    );
+    const remove = await screen.findByRole('button', { name: 'Delete setup.log' });
+    expectEditableForm(field);
+    const sent = field.value;
+
+    await user.click(screen.getByRole('button', { name: 'Add internal note' }));
+    await waitFor(() => expectBusyForm(field));
+    // The comment is saved, but the timeline that shows it is not read yet: the file is still in
+    // the form and belongs to the comment.
+    const timeline = fake.hold('GET /api/v1/tickets/{ticketId}/timeline');
+    const reads = fake.callsTo('GET /api/v1/tickets/{ticketId}/timeline').length;
+    reply({ data: teamComment() });
+    await waitFor(() =>
+      expect(fake.callsTo('GET /api/v1/tickets/{ticketId}/timeline').length).toBeGreaterThan(reads),
+    );
+
+    expectBusyForm(field);
+    await user.click(remove);
+    await user.type(field, ' and more');
+    await user.click(field);
+    fireEvent.paste(field, {
+      clipboardData: {
+        files: [new File(['y'], 'late.log', { type: 'text/plain' })],
+        types: ['Files'],
+        getData: () => '',
+      },
+    });
+    await user.click(screen.getByRole('radio', { name: 'Public comment' }));
+    expect(field.value).toBe(sent);
+    expect(screen.getByRole('radio', { name: 'Internal note' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    expect(fake.callsTo('DELETE /api/v1/attachments/{attachmentId}')).toHaveLength(0);
+    expect(fake.callsTo('POST /api/v1/attachments')).toHaveLength(1);
+
+    timeline({ data: { items: [], nextCursor: null } });
+    await waitFor(() => expectEditableForm(screen.getByRole('textbox', { name: 'Internal note' })));
+  });
+
+  it('keeps the files and the text of a comment that was refused', async () => {
+    const user = userEvent.setup();
+    const file = attachmentResponse({ fileName: 'setup.log', status: 'available' });
+    answer([]);
+    fake.on('POST /api/v1/attachments', { status: 201, data: { items: [file] } });
+    fake.on('GET /api/v1/attachments', { data: { items: [file], nextCursor: null } });
+    fake.on('POST /api/v1/tickets/{ticketId}/comments', { status: 500, error: {} });
+    renderTimeline(ticketResponse({ allowedActions: ['read', 'add_comment'] }), false);
+    const field = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Comment' });
+    await user.type(field, 'See the log');
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(['x'], 'setup.log', { type: 'text/plain' }),
+    );
+    await screen.findByRole('button', { name: 'Delete setup.log' });
+
+    await user.click(screen.getByRole('button', { name: 'Comment' }));
+
+    expect(await screen.findByText('Something went wrong. Try again later.')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Delete setup.log' })).toBeDefined();
+    expect(field.value).toContain('See the log');
+    // It takes changes again.
+    expectEditableForm(field);
+    await user.type(field, ' again');
+    expect(field.value).toContain(' again');
+  });
+
   it('gives a new editor on its Write tab after a comment sent from the Preview tab', async () => {
     const user = userEvent.setup();
     answer([]);
@@ -362,7 +501,12 @@ describe('the comment field', () => {
 
     await expectPending(send, 'Add internal note', 'Sending…');
     reply({ data: teamComment() });
-    await waitFor(() => expect(send.hasAttribute('data-pending')).toBe(false));
+    // The form of the next comment.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Add internal note' }).hasAttribute('data-pending'),
+      ).toBe(false),
+    );
   });
 
   it('offers Create a new ticket in the portal on a ticket closed for comments (§4.3)', async () => {
@@ -627,6 +771,33 @@ describe('a comment', () => {
     );
   });
 
+  it('takes no change of an edited comment while it is saved, and gives it back refused (§18.5)', async () => {
+    const user = userEvent.setup();
+    answer([{ type: 'comment', comment: teamComment() }]);
+    const reply = fake.hold('PATCH /api/v1/comments/{commentId}');
+    renderTimeline(ticketResponse());
+    await user.click(await screen.findByRole('button', { name: 'Actions of the internal note' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const editor = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Edit the internal note',
+    });
+    await user.type(editor, ' again');
+    const sent = editor.value;
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expectBusyForm(editor));
+    await user.type(editor, ' lost');
+    // Cancel would close an editor whose change is on its way.
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(editor.value).toBe(sent);
+
+    reply({ status: 500, error: {} });
+    expect(await screen.findByText('Something went wrong. Try again later.')).toBeDefined();
+    expectEditableForm(editor);
+    expect(editor.value).toBe(sent);
+  });
+
   it('refuses an emptied comment with the error that names its kind (§6.1)', async () => {
     const user = userEvent.setup();
     answer([
@@ -753,6 +924,151 @@ describe('a comment', () => {
         body: { purgeRevisionIds: [revision(1).id, revision(2).id] },
       }),
     );
+  });
+});
+
+describe('the files of the comments while they are checked (§18.5, Q7)', () => {
+  const LOG_ID = '0199a3f0-0000-7000-8000-0000000000b1';
+  const IMAGE_ID = '0199a3f0-0000-7000-8000-0000000000b2';
+  const SECOND_COMMENT_ID = '0199a3f0-0000-7000-8000-000000000052';
+  const log = attachmentResponse({ id: LOG_ID, fileName: 'setup.log', commentId: COMMENT_ID });
+  const image = attachmentResponse({
+    id: IMAGE_ID,
+    fileName: 'screenshot.png',
+    contentType: 'image/png',
+    isImage: true,
+    commentId: SECOND_COMMENT_ID,
+  });
+  const requestedIds = () =>
+    fake
+      .callsTo('GET /api/v1/attachments')
+      .map(({ init }) => (init as { params: { query: { id: string[] } } }).params.query.id);
+  const answerFiles = (items: object[]) =>
+    fake.on('GET /api/v1/attachments', { data: { items, nextCursor: null } });
+
+  it.each([
+    ['team view', true],
+    ['portal', false],
+  ])('follow their checks in the %s with one request, until none is left', async (_, isTeam) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    const comment = isTeam ? teamComment : portalComment;
+    // The first file is only attached; the second is an image its comment also shows in the text.
+    answer([
+      { type: 'comment', comment: comment({ attachments: [log] }) },
+      {
+        type: 'comment',
+        comment: comment({
+          id: SECOND_COMMENT_ID,
+          body: `![The error](/api/v1/attachments/${IMAGE_ID}/content)`,
+          attachments: [image],
+        }),
+      },
+    ]);
+    answerFiles([log, image]);
+    renderTimeline(ticketResponse(), isTeam);
+
+    expect(await screen.findAllByText('Checking…')).toHaveLength(2);
+    await waitFor(() => expect(requestedIds()).toHaveLength(1));
+    expect(requestedIds()[0]?.toSorted()).toEqual([LOG_ID, IMAGE_ID]);
+    expect(screen.queryByRole('img', { name: 'The error' })).toBeNull();
+
+    answerFiles([
+      { ...log, status: 'infected' },
+      { ...image, status: 'available' },
+    ]);
+    await vi.advanceTimersByTimeAsync(3_000);
+
+    await waitFor(() => expect(screen.queryByText('Checking…')).toBeNull());
+    expect(screen.getByText('File removed: malware detected')).toBeDefined();
+    // The released image is shown in the text of its comment too.
+    expect(screen.getByRole('img', { name: 'The error' })).toBeDefined();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(requestedIds()).toHaveLength(2);
+    // The timeline itself, page by page, is never polled.
+    expect(fake.callsTo('GET /api/v1/tickets/{ticketId}/timeline')).toHaveLength(1);
+  });
+
+  it('follow their check after a failed first read, which nothing on the page shows', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    answer([{ type: 'comment', comment: teamComment({ attachments: [log] }) }]);
+    fake.refuse('GET /api/v1/attachments');
+    renderTimeline(ticketResponse());
+    await waitFor(() => expect(requestedIds()).toHaveLength(1));
+
+    fake.answer('GET /api/v1/attachments');
+    answerFiles([{ ...log, status: 'available' }]);
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    await waitFor(() => expect(screen.queryByText('Checking…')).toBeNull());
+    expect(requestedIds()).toHaveLength(2);
+  });
+
+  it('never go back to Checking… when the read of a further file fails', async () => {
+    answer([{ type: 'comment', comment: teamComment({ attachments: [log] }) }]);
+    answerFiles([{ ...log, status: 'available' }]);
+    const { client } = renderTimeline(ticketResponse());
+    await waitFor(() => expect(screen.queryByText('Checking…')).toBeNull());
+
+    // Another comment with a file being checked joins; the read of both files is refused.
+    answer([
+      { type: 'comment', comment: teamComment({ attachments: [log] }) },
+      { type: 'comment', comment: teamComment({ id: SECOND_COMMENT_ID, attachments: [image] }) },
+    ]);
+    fake.refuse('GET /api/v1/attachments');
+    await client.refetchQueries({ queryKey: ['comments'] });
+    await screen.findByText('screenshot.png');
+    await waitFor(() => expect(requestedIds()).toHaveLength(2));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+
+    // Only the new file is being checked.
+    expect(screen.getAllByText('Checking…')).toHaveLength(1);
+  });
+
+  it('keep the end of a check the timeline holds over an older answer by their IDs', async () => {
+    // The text links the file, so it is asked for by its ID too, and that answer is behind.
+    answer([
+      {
+        type: 'comment',
+        comment: teamComment({
+          body: `[setup.log](/api/v1/attachments/${LOG_ID}/content)`,
+          attachments: [{ ...log, status: 'available' }],
+        }),
+      },
+    ]);
+    answerFiles([log]);
+    const { client } = renderTimeline(ticketResponse());
+    await waitFor(() => expect(requestedIds()).toHaveLength(1));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+
+    expect(screen.queryByText('Checking…')).toBeNull();
+  });
+
+  it("show the ticket's own image a comment references in its text (§13.3)", async () => {
+    answer([
+      {
+        type: 'comment',
+        comment: teamComment({ body: `![The error](/api/v1/attachments/${IMAGE_ID}/content)` }),
+      },
+    ]);
+    answerFiles([
+      { ...image, status: 'available', commentId: null, ticketId: ticketResponse().id },
+    ]);
+    renderTimeline(ticketResponse());
+
+    expect(await screen.findByRole('img', { name: 'The error' })).toBeDefined();
+    expect(requestedIds()).toEqual([[IMAGE_ID]]);
+  });
+
+  it('are not read by their IDs once the timeline holds the ends of their checks', async () => {
+    answer([
+      { type: 'comment', comment: teamComment({ attachments: [{ ...log, status: 'available' }] }) },
+    ]);
+    renderTimeline(ticketResponse());
+
+    await screen.findByText('setup.log');
+    expect(requestedIds()).toHaveLength(0);
   });
 });
 

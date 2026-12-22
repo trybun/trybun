@@ -1,6 +1,5 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { type Attachment, MAX_FILES_PER_UPLOAD } from '@trybun/contracts/attachments';
 import type { AttachmentState } from '@trybun/ui/components/attachment-list';
 import type { AddedFile } from '@trybun/ui/components/markdown-editor';
@@ -8,13 +7,12 @@ import { toast } from '@trybun/ui/components/toast';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { FieldValues, Path, PathValue, UseFormReturn } from 'react-hook-form';
-import { browserApiClient } from '../../lib/api-client/browser-api-client.js';
 import { ApiError } from '../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../lib/errors/error-message.js';
 import { attachmentStateOf } from './attachment-state.js';
 import { withoutAttachmentReferences } from './markdown-references.js';
 import { useDeleteAttachment, useUploadAttachment } from './mutations.js';
-import { attachmentsQueryOptions } from './queries.js';
+import { useAttachments } from './use-attachments.js';
 
 const BYTES_PER_MB = 1024 * 1024;
 
@@ -72,16 +70,15 @@ export function useAttachmentDrafts<Values extends FieldValues & { attachmentIds
   const deleteAttachment = useDeleteAttachment({ draft: true });
   const [added, setAdded] = useState<AddedDraft[]>([]);
   const ids = added.flatMap((draft) => (draft.id === undefined ? [] : [draft.id]));
-  const attachments = useQuery(attachmentsQueryOptions(browserApiClient, ids));
+  const { attachments, answer } = useAttachments(ids);
   const byId = new Map<string, Attachment>(
-    (attachments.data ?? []).map((attachment) => [attachment.id, attachment]),
+    attachments.map((attachment) => [attachment.id, attachment]),
   );
 
   // An answer for the current IDs (not the previous one kept while it loads) leaves out the drafts
   // that are gone: they leave the list while rendering, and the form in the effect below.
-  const [answered, setAnswered] = useState<Attachment[]>();
+  const [answered, setAnswered] = useState<readonly Attachment[]>();
   const [unavailable, setUnavailable] = useState<{ id: string; fileName: string }[]>([]);
-  const answer = attachments.isPlaceholderData ? undefined : attachments.data;
   if (answer !== undefined && answer !== answered) {
     setAnswered(answer);
     const gone = added.flatMap(({ id, file }) =>

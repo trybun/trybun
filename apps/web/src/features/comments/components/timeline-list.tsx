@@ -11,7 +11,11 @@ import { type ReactNode, type RefObject, useRef } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
-import { useTicketImageIds } from '../../attachments/use-ticket-image-ids.js';
+import {
+  referencedAttachmentIds,
+  ticketImageIdsOf,
+} from '../../attachments/markdown-references.js';
+import { useAttachments } from '../../attachments/use-attachments.js';
 import { timelineQueryOptions } from '../queries.js';
 import { CommentForm } from './comment-form.js';
 import { CommentItem } from './comment-item.js';
@@ -21,9 +25,9 @@ import { CommentItem } from './comment-item.js';
  * first, 50 per page with **Show more**, and the comment field at its end. The shells render the
  * opening item and the events their way; the comments look the same in both. An image shows
  * inline when its attachment belongs to the ticket or to one of the comments the reader sees
- * (§13.3). The list is prefetched on the server; when the browser reads it, its loading status or
- * its error with **Try again** stands below the opening item, and the comment field stays usable
- * (#620, #719 step 3b).
+ * (§13.3), and a file being checked follows its check (Q7). The list is prefetched on the server;
+ * when the browser reads it, its loading status or its error with **Try again** stands below the
+ * opening item, and the comment field stays usable (#620, #719 step 3b).
  */
 export function TimelineList({
   ticket,
@@ -49,7 +53,7 @@ export function TimelineList({
   const timeline = useInfiniteQuery(options);
   const items = timeline.data?.pages.flatMap((page) => page.items) ?? [];
   const comments = items.flatMap((item) => (item.type === 'comment' ? [item.comment] : []));
-  const imageIds = useTimelineImageIds(ticket, comments);
+  const { imageIds, withCurrentFiles } = useTimelineFiles(ticket, comments);
   return (
     <>
       {/* The opening item comes from the ticket: it stands above the state of the list, which is
@@ -71,7 +75,7 @@ export function TimelineList({
               item.type === 'comment' ? (
                 <CommentItem
                   key={item.comment.id}
-                  comment={item.comment}
+                  comment={withCurrentFiles(item.comment)}
                   isTeam={isTeam}
                   imageIds={imageIds}
                   attachmentMaxSizeMb={attachmentMaxSizeMb}
@@ -97,20 +101,36 @@ export function TimelineList({
 const TIMELINE_CLASSES = cn('flex flex-col gap-3 border-l border-border pl-4');
 
 /**
- * The images the comments of a ticket show inline (§13.3): the available images of the loaded
- * comments, and the ticket's own images the comments reference.
+ * The files of the loaded comments, read by their IDs in one request: the attachments the comments
+ * reference and those the timeline read while they were being checked. The timeline is not polled –
+ * every page of it would be read again – so this read follows the checks (§18.5, Q7) and
+ * `withCurrentFiles` puts its answer in the place of a file the timeline holds in `quarantine`.
+ * `imageIds` are the images shown inline (§13.3): the available images of the comments, and the
+ * ticket's own images the comments reference.
  */
-function useTimelineImageIds(ticket: TicketResponse, comments: readonly CommentResponse[]) {
-  const ticketImages = useTicketImageIds(
-    ticket.id,
-    comments.map((comment) => comment.body).join('\n'),
-  );
-  const commentImages = comments.flatMap((comment) =>
+function useTimelineFiles(ticket: TicketResponse, comments: readonly CommentResponse[]) {
+  const referencedIds = referencedAttachmentIds(comments.map((comment) => comment.body).join('\n'));
+  const checkedIds = comments.flatMap((comment) =>
     comment.attachments
-      .filter((attachment) => attachment.isImage && attachment.status === 'available')
+      .filter((attachment) => attachment.status === 'quarantine')
       .map((attachment) => attachment.id),
   );
-  return [...new Set([...ticketImages, ...commentImages])];
+  const { attachments: files } = useAttachments([...new Set([...referencedIds, ...checkedIds])]);
+  const byId = new Map(files.map((attachment) => [attachment.id, attachment]));
+  // The end of a check is final: only a file the timeline holds in `quarantine` can be out of date.
+  const withCurrentFiles = (comment: CommentResponse): CommentResponse => ({
+    ...comment,
+    attachments: comment.attachments.map((attachment) =>
+      attachment.status === 'quarantine' ? (byId.get(attachment.id) ?? attachment) : attachment,
+    ),
+  });
+  const commentImages = comments.flatMap((comment) =>
+    withCurrentFiles(comment)
+      .attachments.filter((attachment) => attachment.isImage && attachment.status === 'available')
+      .map((attachment) => attachment.id),
+  );
+  const imageIds = [...new Set([...ticketImageIdsOf(files, ticket.id), ...commentImages])];
+  return { imageIds, withCurrentFiles };
 }
 
 /**

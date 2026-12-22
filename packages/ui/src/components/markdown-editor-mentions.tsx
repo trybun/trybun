@@ -103,12 +103,16 @@ export function useMentionSuggestions({
   onChoose,
 }: {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
+  /** `undefined` while the editor takes no text: then nothing is suggested. */
   onMentionSearch: MentionSearch | undefined;
   /** Replaces the range of the `@query` with the token, like typing. */
   onChoose: (start: number, end: number, insert: string) => void;
 }) {
   const listId = useId();
-  const [suggestions, setSuggestions] = useState<Suggestions | null>(null);
+  const [found, setSuggestions] = useState<Suggestions | null>(null);
+  // An editor that takes no text – read-only, or in a form that is being sent – has no list, also
+  // not one that was open before: a choice from it would change the text.
+  const suggestions = onMentionSearch === undefined ? null : found;
   // The `@` whose list Escape closed: it stays closed until the writer types another one. A ref,
   // as a `select` event of the same key press must already see it.
   const dismissedStartRef = useRef<number | null>(null);

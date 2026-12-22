@@ -4,8 +4,9 @@ import { desktopSize, expectItemSize } from '../../.storybook/touch.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Field, FieldDescription, FieldError, FieldLabel } from './field.js';
 import { Input } from './input.js';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from './button.js';
+import { Form } from './form.js';
 import {
   type AddedFile,
   MarkdownEditor,
@@ -661,6 +662,44 @@ export const MentionStaleResponse: Story = {
     await waitFor(() => expect(optionNames()).toEqual(['Adam Kowalski']));
     await delay(700);
     await expect(optionNames()).toEqual(['Adam Kowalski']);
+  },
+};
+
+function SentWithOpenList(props: Story['args']) {
+  const [isBusy, setIsBusy] = useState(false);
+  return (
+    <Form isBusy={isBusy} className="max-w-2xl">
+      <Field>
+        <FieldLabel>Description</FieldLabel>
+        <MarkdownEditor {...props} />
+      </Field>
+      <Button type="button" onClick={() => setIsBusy(true)}>
+        Send
+      </Button>
+    </Form>
+  );
+}
+
+/**
+ * A form sent while the list is open – a press that leaves the focus in the text, as an assistive
+ * technology makes – closes the list: a choice from it would change the text that is sent (§18.5).
+ */
+export const MentionInSentForm: Story = {
+  args: { onMentionSearch: searchPeople },
+  render: (args) => <SentWithOpenList {...args} />,
+  play: async ({ canvas, userEvent }) => {
+    const textarea = canvas.getByRole<HTMLTextAreaElement>('textbox', { name: 'Description' });
+    await userEvent.type(textarea, 'Hi @an');
+    const option = await within(await findSuggestions()).findByRole('option', { name: /Anna/ });
+
+    canvas.getByRole('button', { name: 'Send' }).click();
+    await waitFor(() => expect(textarea).toHaveAttribute('readonly'));
+    await expect(textarea).toHaveFocus();
+    option.click();
+    await userEvent.keyboard('{Enter}');
+
+    await expect(textarea).toHaveValue('Hi @an');
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
   },
 };
 

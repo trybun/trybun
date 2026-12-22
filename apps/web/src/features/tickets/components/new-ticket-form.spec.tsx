@@ -8,6 +8,7 @@ import { expectFocusedFieldError } from '../../../../test/dom/form-error.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import {
   announced,
+  expectBusyForm,
   expectNotPending,
   expectPending,
   renderAnnouncer,
@@ -133,10 +134,16 @@ describe('NewTicketForm', () => {
     await events.click(submit);
 
     await expectPending(submit, 'Submit', 'Sending…');
+    // A change made now would be lost with the form (§18.5).
+    const title = screen.getByRole<HTMLInputElement>('textbox', { name: 'Title' });
+    expectBusyForm(title);
+    await events.type(title, ' lost');
+    expect(title.value).toBe('Invoice PDF is empty');
     reply({ status: 201, data: { identifier: 'CP-7' } });
     await waitFor(() => expect(push).toHaveBeenCalledOnce());
     // Until the ticket page is shown, the form cannot send it again.
     expect(submit.getAttribute('aria-disabled')).toBe('true');
+    expectBusyForm(title);
   });
 
   it('shows a field error of the API at its field', async () => {

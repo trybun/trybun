@@ -28,8 +28,10 @@ export function attachmentPollInterval(
 
 /**
  * The attachments with these IDs the person may read, in chunks of 50 (`GET /api/v1/attachments`,
- * §18.4): the drafts of a form and the images a description references. Unknown and invisible IDs
- * are left out. A changed set of IDs keeps showing the previous answer until the new one arrives.
+ * §18.4): the drafts of a form, the images a description references and the files of the comments
+ * (`useAttachments`). Unknown and invisible IDs are left out. A changed set of IDs keeps showing the previous answer until the new one arrives.
+ * A failed first read is tried again at the longest interval: nothing on the page shows its error,
+ * and a file being checked would keep that state.
  */
 export function attachmentsQueryOptions(client: ApiClient, ids: readonly string[]) {
   return queryOptions({
@@ -48,8 +50,10 @@ export function attachmentsQueryOptions(client: ApiClient, ids: readonly string[
     },
     enabled: ids.length > 0,
     placeholderData: keepPreviousData,
-    refetchInterval: (query) =>
-      attachmentPollInterval(query.state.data ?? [], query.state.dataUpdateCount),
+    refetchInterval: ({ state }) =>
+      state.data === undefined && state.status === 'error'
+        ? LONGEST_POLL_INTERVAL_MS
+        : attachmentPollInterval(state.data ?? [], state.dataUpdateCount),
   });
 }
 

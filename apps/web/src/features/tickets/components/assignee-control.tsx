@@ -15,6 +15,7 @@ import {
   ComboboxList,
   ComboboxStatus,
 } from '@trybun/ui/components/combobox';
+import { useFormBusy } from '@trybun/ui/components/form';
 import { Text } from '@trybun/ui/components/text';
 import { TABLET_MEDIA_QUERY, useMediaQuery } from '@trybun/ui/hooks/use-media-query';
 import { cn } from '@trybun/ui/lib/utils';
@@ -169,6 +170,8 @@ export function AssigneePicker({
   const personName = usePersonName();
   const errorMessage = useErrorMessage();
   const isSheet = !useMediaQuery(TABLET_MEDIA_QUERY);
+  // The button of the bottom sheet, in a form that is being sent (`Form`).
+  const isBusy = useFormBusy();
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search.trim());
@@ -241,6 +244,8 @@ export function AssigneePicker({
           aria-haspopup="dialog"
           aria-describedby={describedBy}
           aria-label={`${label}: ${currentName}`}
+          disabled={isBusy}
+          focusableWhenDisabled
           className="w-full justify-between"
           onClick={() => {
             setSearch('');
