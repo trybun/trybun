@@ -25,8 +25,8 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { useFinalRefusal } from '../../../lib/confirmation/use-held-refresh.js';
-import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
+import { refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { InfiniteListState } from '../../app-shell/components/infinite-list-state.js';
 import { LazyMarkdownEditor } from '../../tickets/components/lazy-markdown-editor.js';
 import { useRedactComment, useRedactDescription } from '../mutations.js';
@@ -101,7 +101,7 @@ export function RedactionDialog({
       onClose();
     } catch (cause) {
       refusal.refused(cause);
-      setError({ code: cause instanceof ApiError ? cause.code : undefined });
+      setError({ code: refusalCodeOf(cause) });
     }
   };
 

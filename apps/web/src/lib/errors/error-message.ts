@@ -2,7 +2,7 @@ import { errorCodeSchema } from '@trybun/contracts/errors';
 import { type FieldErrorCode, fieldErrorCodeSchema } from '@trybun/contracts/problem-details';
 import { useTranslations } from 'next-intl';
 import { ApiError } from './api-error.js';
-import { NetworkError } from './network-error.js';
+import { NETWORK_ERROR_CODE, NetworkError } from './network-error.js';
 
 const codeSchema = errorCodeSchema.or(fieldErrorCodeSchema);
 
@@ -20,8 +20,8 @@ export type FieldMessages = Partial<Record<FieldErrorCode, string>>;
 export function useErrorMessage(): (error: unknown, fieldMessages?: FieldMessages) => string {
   const t = useTranslations('errors');
   return (error, fieldMessages) => {
-    if (error instanceof NetworkError) {
-      return t('client.network');
+    if (error instanceof NetworkError || error === NETWORK_ERROR_CODE) {
+      return t(NETWORK_ERROR_CODE);
     }
     const code = codeSchema.safeParse(error instanceof ApiError ? error.code : error);
     if (!code.success) {

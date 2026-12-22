@@ -12,6 +12,9 @@ export class NetworkError extends Error {
   }
 }
 
+/** The code of a `NetworkError` where only a code is kept, as in the error of a form. */
+export const NETWORK_ERROR_CODE = 'client.network';
+
 /**
  * `fetch` that tells a failed connection – the only rejection of `fetch` other than an abort – as
  * a `NetworkError`, so its message is never mistaken for a fault of the program.

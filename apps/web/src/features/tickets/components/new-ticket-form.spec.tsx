@@ -2,6 +2,7 @@
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NetworkError } from '../../../lib/errors/network-error.js';
 import { attachmentResponse } from '../../../../test/factories/attachment.factory.js';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { expectFocusedFieldError } from '../../../../test/dom/form-error.js';
@@ -144,6 +145,23 @@ describe('NewTicketForm', () => {
     // Until the ticket page is shown, the form cannot send it again.
     expect(submit.getAttribute('aria-disabled')).toBe('true');
     expectBusyForm(title);
+  });
+
+  it('asks to check the connection when the ticket never reached Trybun (#806)', async () => {
+    const events = userEvent.setup();
+    fake.on('POST /api/v1/tickets', () => {
+      throw new NetworkError();
+    });
+    renderInApp(
+      <NewTicketForm projectId={PROJECT_ID} visibilityOptions={ONLY_ME} attachmentMaxSizeMb={25} />,
+    );
+
+    await events.type(screen.getByRole('textbox', { name: 'Title' }), 'A title');
+    await events.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(
+      await screen.findByText('Trybun could not be reached. Check your connection and try again.'),
+    ).toBeDefined();
   });
 
   it('shows a field error of the API at its field', async () => {

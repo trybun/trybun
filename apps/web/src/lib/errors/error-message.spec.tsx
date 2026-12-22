@@ -4,6 +4,7 @@ import { fieldErrorCodeSchema } from '@trybun/contracts/problem-details';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './api-error.js';
+import { refusalCodeOf } from './form-errors.js';
 import { NetworkError } from './network-error.js';
 import { type FieldMessages, useErrorMessage } from './error-message.js';
 import { TestIntlProvider } from '../../../test/dom/intl.js';
@@ -36,6 +37,10 @@ describe('useErrorMessage', () => {
     );
     expect(messageOf(new NetworkError(), 'pl')).toBe(
       'Nie udało się połączyć z Trybunem. Sprawdź połączenie i spróbuj ponownie.',
+    );
+    // A form keeps the code only (#806).
+    expect(messageOf(refusalCodeOf(new NetworkError()), 'en')).toBe(
+      messageOf(new NetworkError(), 'en'),
     );
     expect(messageOf(new TypeError('x is not a function'), 'en')).toBe(
       messageOf(new ApiError(500, 'server.internal_error'), 'en'),

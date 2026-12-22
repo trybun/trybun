@@ -45,7 +45,7 @@ import { z } from 'zod';
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { FORM_ERROR_MAP, fieldErrorsOf, refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { QueryErrorRetry } from '../../app-shell/components/query-error-retry.js';
 import { useQueryRetry } from '../../app-shell/use-query-retry.js';
 import {
@@ -82,7 +82,7 @@ function showRequestError<Values extends FieldValues>(
     );
   }
   if (fieldErrors.length === 0) {
-    form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
+    form.setError('root', { message: refusalCodeOf(error) });
   }
 }
 

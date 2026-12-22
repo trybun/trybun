@@ -19,9 +19,8 @@ import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useFinalRefusal } from '../../../lib/confirmation/use-held-refresh.js';
-import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { FORM_ERROR_MAP } from '../../../lib/errors/form-errors.js';
+import { FORM_ERROR_MAP, refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { DroppedTicketChange, useChangeTicketStatus } from '../mutations.js';
 import { LazyMarkdownEditor } from './lazy-markdown-editor.js';
 
@@ -70,7 +69,7 @@ export function RejectDialog({
         return;
       }
       refusal.refused(error);
-      form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
+      form.setError('root', { message: refusalCodeOf(error) });
     }
   });
   const rootError = form.formState.errors.root;

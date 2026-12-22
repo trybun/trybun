@@ -41,7 +41,7 @@ import { Controller, type UseFormReturn, useForm, useWatch } from 'react-hook-fo
 import { browserApiClient } from '../../../lib/api-client/browser-api-client.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { useErrorMessage } from '../../../lib/errors/error-message.js';
-import { FORM_ERROR_MAP, fieldErrorsOf } from '../../../lib/errors/form-errors.js';
+import { FORM_ERROR_MAP, fieldErrorsOf, refusalCodeOf } from '../../../lib/errors/form-errors.js';
 import { setArrival } from '../../app-shell/arrival.js';
 import { LazyAttachmentDrafts } from '../../attachments/components/lazy-attachment-drafts.js';
 import { useAttachmentDrafts } from '../../attachments/use-attachment-drafts.js';
@@ -174,7 +174,7 @@ export function TeamTicketForm({
           );
         }
         if (fieldErrors.length === 0) {
-          form.setError('root', { message: error instanceof ApiError ? error.code : undefined });
+          form.setError('root', { message: refusalCodeOf(error) });
         }
       }),
   );

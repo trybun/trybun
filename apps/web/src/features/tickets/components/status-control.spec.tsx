@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import type { Ticket, TicketStatus } from '@trybun/contracts/tickets';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NetworkError } from '../../../lib/errors/network-error.js';
 import { createFakeApiClient } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { problem, ticketResponse } from '../../../../test/factories/ticket.factory.js';
@@ -460,6 +461,26 @@ describe('the duplicate dialog', () => {
     await expectPending(reject, 'Reject ticket', 'Rejecting…');
     reply({ data: ticketResponse({ status: 'rejected' }) });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('asks to check the connection when the change never reached Trybun (#806)', async () => {
+    answer(ticketResponse());
+    fake.on('PUT /api/v1/tickets/{ticketId}/status', () => {
+      throw new NetworkError();
+    });
+    renderView();
+
+    const user = await chooseStatus('Duplicate');
+    const dialog = await screen.findByRole('dialog', { name: 'Mark ERP-12 as a duplicate' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Original ticket' }), 'ERP-7');
+    await within(dialog).findByText('ERP-7 · Totals are rounded twice');
+    await user.click(within(dialog).getByRole('button', { name: 'Mark as duplicate' }));
+
+    expect(
+      await within(dialog).findByText(
+        'Trybun could not be reached. Check your connection and try again.',
+      ),
+    ).toBeDefined();
   });
 
   it('marks a duplicate pending with the focus (§18.5)', async () => {

@@ -1,6 +1,7 @@
 import type { ErrorCode } from '@trybun/contracts/errors';
 import { type FieldErrorCode, toFieldErrorCode } from '@trybun/contracts/problem-details';
-import type { ApiError } from './api-error.js';
+import { ApiError } from './api-error.js';
+import { NETWORK_ERROR_CODE, NetworkError } from './network-error.js';
 
 /**
  * The error map of the Zod resolver of a form (§18.5): a field error code instead of Zod's English
@@ -20,4 +21,20 @@ export function fieldErrorsOf(
     field: fieldError.pointer.replace(/^\//, '').replaceAll('/', '.'),
     code: error.code === 'request.validation_failed' ? fieldError.code : error.code,
   }));
+}
+
+/**
+ * The code of a failed change for a form that keeps codes and translates them where they are shown
+ * (§18.5): `form.setError('root', { message: refusalCodeOf(error) })`. A request that never reached
+ * Trybun has one too, so the form asks to check the connection, as every other place does (#806);
+ * `undefined` is an unexpected error.
+ */
+export function refusalCodeOf(error: unknown): ErrorCode | typeof NETWORK_ERROR_CODE | undefined {
+  if (error instanceof NetworkError) {
+    return NETWORK_ERROR_CODE;
+  }
+  if (error instanceof ApiError) {
+    return error.code;
+  }
+  return undefined;
 }
