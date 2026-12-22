@@ -137,7 +137,7 @@ describe('TeamTicketForm', () => {
 
     await events.click(create);
     expect(await screen.findByText('Enter a title.')).toBeDefined();
-    expectNotPending(create);
+    await expectNotPending(create);
     await events.type(screen.getByRole('textbox', { name: 'Title' }), 'Export the invoices');
     await events.click(create);
 

@@ -7,6 +7,7 @@ import { useRef, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   announced,
+  announcedInTheEnd,
   expectNotPending,
   expectPending,
   renderAnnouncer,
@@ -250,7 +251,7 @@ describe('InfiniteListState', () => {
 
     await answers.fail();
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(announced()).toBe('The items could not be loaded.');
+    await waitFor(() => expect(announced()).toBe('The items could not be loaded.'));
     expect(document.activeElement).toBe(button);
     expect(button.hasAttribute('aria-disabled')).toBe(false);
   });
@@ -298,7 +299,7 @@ describe('InfiniteListState', () => {
       expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
       expect(screen.queryByRole('alert')).toBeNull();
       expect(line.closest('[role="status"], [aria-live]')).toBeNull();
-      expect(announced()).toBe(STALE);
+      await waitFor(() => expect(announced()).toBe(STALE));
       // Above the records.
       expect(
         line.compareDocumentPosition(screen.getByRole('list')) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -309,23 +310,25 @@ describe('InfiniteListState', () => {
       renderAnnouncer();
       const { answers, client } = await failRefetch();
       await screen.findByText(STALE, ON_PAGE);
+      await waitFor(() => expect(announced()).toBe(STALE));
       const region = document.querySelector<HTMLElement>('[data-slot="announcer"]')!;
       region.textContent = '';
 
       void client.refetchQueries({ queryKey: ['items'] });
       // Nobody pressed: the read in the background shows no pending button.
       await waitFor(() => expect(answers.count).toBe(3));
-      expectNotPending(screen.getByRole('button', { name: 'Try again' }));
+      await expectNotPending(screen.getByRole('button', { name: 'Try again' }));
       await answers.fail();
 
       expect(screen.getByText(STALE, ON_PAGE)).toBeTruthy();
-      expect(announced()).toBe('');
+      expect(await announcedInTheEnd()).toBe('');
     });
 
     it('says the line again when a press of Try again fails again', async () => {
       renderAnnouncer();
       const { answers } = await failRefetch();
       const button = await screen.findByRole('button', { name: 'Try again' });
+      await waitFor(() => expect(announced()).toBe(STALE));
       const region = document.querySelector<HTMLElement>('[data-slot="announcer"]')!;
 
       await userEvent.click(button);

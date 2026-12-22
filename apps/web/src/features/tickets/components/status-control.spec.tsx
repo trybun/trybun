@@ -11,6 +11,7 @@ import { problem, ticketResponse } from '../../../../test/factories/ticket.facto
 import { expectFocusedFieldError, findFocusedFormError } from '../../../../test/dom/form-error.js';
 import {
   announced,
+  announcedInTheEnd,
   expectNotPending,
   expectPending,
   renderAnnouncer,
@@ -230,7 +231,7 @@ describe('StatusControl', () => {
       const sentence =
         'The requester is asked to confirm that the problem is solved. Without an answer, the ticket closes automatically 7 days after the request.';
       expect(await screen.findByText(sentence, { ignore: ANNOUNCER })).toBeDefined();
-      expect(announced() ?? '').not.toContain(sentence);
+      expect((await announcedInTheEnd()) ?? '').not.toContain(sentence);
     },
   );
 
@@ -451,7 +452,7 @@ describe('the duplicate dialog', () => {
     const reject = within(dialog).getByRole('button', { name: 'Reject ticket' });
     await user.click(reject);
     expect(await within(dialog).findByText('Enter the reason for the rejection')).toBeDefined();
-    expectNotPending(reject);
+    await expectNotPending(reject);
     await user.type(
       await within(dialog).findByRole('textbox', { name: 'Reason' }),
       'Works as designed.',

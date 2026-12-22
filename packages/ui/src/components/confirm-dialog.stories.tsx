@@ -145,7 +145,7 @@ export const Pending: Story = {
     await expect(confirm).toHaveFocus();
     await expect(confirm).toHaveAccessibleName('Remove');
     await expect(confirm.querySelector('[data-slot="button-spinner"]')).not.toBeNull();
-    await expect(announcer()).toHaveTextContent('Removing…');
+    await waitFor(() => expect(announcer()).toHaveTextContent('Removing…'));
     await expect(announcer()).not.toHaveAttribute('aria-hidden');
     // Neither a click nor a key confirms again.
     await userEvent.click(confirm);

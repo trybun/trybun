@@ -143,7 +143,7 @@ describe('OrganizationProjects', () => {
     await waitFor(() => expect(add.getAttribute('aria-describedby')).not.toBeNull());
     const error = document.getElementById(add.getAttribute('aria-describedby')!)!;
     expect(error.textContent).not.toBe('');
-    expect(announced()).toBe(error.textContent);
+    await waitFor(() => expect(announced()).toBe(error.textContent));
     expect(document.activeElement).toBe(add);
   });
 

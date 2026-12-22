@@ -71,7 +71,9 @@ describe('ProjectDangerZone', () => {
     await waitFor(() => expect(confirm.getAttribute('aria-disabled')).toBe('true'));
     expect(document.activeElement).toBe(confirm);
     expect(confirm).toHaveProperty('textContent', 'Delete project');
-    expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe('Deleting…');
+    await waitFor(() =>
+      expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe('Deleting…'),
+    );
     answer.resolve({ data: undefined, response: new Response(null, { status: 204 }) });
     await waitFor(() => expect(push).toHaveBeenCalledWith('/projects'));
     // The list says the deletion in a banner that takes the focus, not a toast (A6).

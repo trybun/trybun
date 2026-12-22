@@ -150,7 +150,7 @@ describe('type and priority', () => {
 
       const picker = screen.getByRole('combobox', { name: 'Type' });
       await waitFor(() => expect(errorOf(picker)).toBe(message));
-      expect(announced()).toBe(message);
+      await waitFor(() => expect(announced()).toBe(message));
       expect(toastAdd).not.toHaveBeenCalled();
       await waitFor(() =>
         expect(fake.callsTo('GET /api/v1/tickets').length).toBeGreaterThan(reads),
@@ -898,7 +898,7 @@ describe('assignee', () => {
     const picker = screen.getByRole<HTMLInputElement>('combobox', { name: 'Assignee' });
     const message = 'Only active team members of the project can be assigned.';
     await waitFor(() => expect(errorOf(picker)).toBe(message));
-    expect(announced()).toBe(message);
+    await waitFor(() => expect(announced()).toBe(message));
     expect(toastAdd).not.toHaveBeenCalled();
     await waitFor(() => expect(fake.callsTo('GET /api/v1/tickets').length).toBeGreaterThan(reads));
     await waitFor(() => expect(picker.value).toBe('Jan'));

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
+import { announcementsWritten } from '../../.storybook/announcements.js';
 import { tokenColor, tokenContrast } from '../../.storybook/colours.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Announcer } from './announcer.js';
@@ -75,7 +76,7 @@ export const Default: Story = {
     for (const surface of ['--background', '--card', '--muted']) {
       await expect(tokenContrast('--success-text', surface)).toBeGreaterThanOrEqual(4.5);
     }
-    await expect(announcer()).toHaveTextContent('Saved');
+    await waitFor(() => expect(announcer()).toHaveTextContent('Saved'));
   },
 };
 
@@ -89,7 +90,7 @@ export const AtSave: Story = {
     await userEvent.click(save);
     const message = await canvas.findByText('Saved', SAVED);
     await expect(save).toHaveFocus();
-    await expect(announcer()).toHaveTextContent('Saved');
+    await waitFor(() => expect(announcer()).toHaveTextContent('Saved'));
     // In one row with Save, after it, centred on it.
     const button = save.getBoundingClientRect();
     const box = message.getBoundingClientRect();
@@ -107,7 +108,7 @@ export const AtSave: Story = {
       const before = announcer()?.textContent;
       await userEvent.click(save);
       await canvas.findByText('Saved', SAVED);
-      await expect(announcer()?.textContent).not.toBe(before);
+      await waitFor(() => expect(announcer()?.textContent).not.toBe(before));
       await expect(announcer()?.textContent?.trim()).toBe('Saved');
     }
   },
@@ -148,9 +149,10 @@ export const NewLanguage: Story = {
     return <Switching />;
   },
   play: async ({ canvas, userEvent }) => {
-    await expect(announcer()).toHaveTextContent('Saved');
+    await waitFor(() => expect(announcer()).toHaveTextContent('Saved'));
     await userEvent.click(canvas.getByRole('button', { name: 'Polski' }));
     await expect(canvas.getByText('Zapisano', SAVED)).toBeInTheDocument();
+    await announcementsWritten();
     await expect(announcer()?.textContent).toBe('Saved');
   },
 };

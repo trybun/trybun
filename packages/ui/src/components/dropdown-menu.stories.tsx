@@ -158,8 +158,8 @@ export const PendingItem: Story = {
     await expect(getComputedStyle(item).pointerEvents).not.toBe('none');
     // The menu fades in: its visibility is read once the animation has ended.
     await waitFor(() => expect(screen.getByRole('menu')).toBeVisible());
-    await expect(document.querySelector('[data-slot="announcer"]')).toHaveTextContent(
-      'Signing out…',
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot="announcer"]')).toHaveTextContent('Signing out…'),
     );
     // A second press changes nothing, and the keyboard still moves through the menu.
     await userEvent.keyboard('{Enter}');

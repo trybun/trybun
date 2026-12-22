@@ -403,8 +403,10 @@ export const UndoEndedByALaterChange: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Unarchive project' }));
     await waitFor(() => expect(screen.queryByText('Project archived')).not.toBeInTheDocument());
     await expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
-    await expect(document.querySelector('[data-slot="announcer"]')).toHaveTextContent(
-      'Project unarchived',
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot="announcer"]')).toHaveTextContent(
+        'Project unarchived',
+      ),
     );
     await expect(
       screen.queryByText('Project unarchived', { selector: '[data-slot="toast"] *' }),
