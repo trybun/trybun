@@ -223,6 +223,8 @@ function StateChangeDemo({
   isSplit?: boolean;
 }) {
   const [state, setState] = useState<AttachmentState>('uploading');
+  // Files of this story only: a state of a file is said once per page, which the stories share.
+  const [id] = useState(() => crypto.randomUUID());
   useEffect(() => {
     const next: Partial<Record<AttachmentState, AttachmentState>> = {
       uploading: 'checking',
@@ -241,7 +243,7 @@ function StateChangeDemo({
       fileName="screenshot.png"
       size={482_133}
       contentType="image/png"
-      href="#screenshot"
+      href={`#screenshot-${id}`}
       state={state}
       thumbnailUrl={THUMBNAIL}
     />
@@ -252,7 +254,7 @@ function StateChangeDemo({
       fileName="setup.zip"
       size={3_145_728}
       contentType="application/zip"
-      href="#setup"
+      href={`#setup-${id}`}
       state={state === 'available' ? 'infected' : 'checking'}
     />
   );
@@ -309,6 +311,48 @@ export const StateChangesOfTwoLists: Story = {
         'screenshot.png: Available setup.zip: File removed: malware detected',
       ),
     );
+  },
+};
+
+/** One file in two places at once, whose check ends in the first before the second. */
+function FileInTwoPlacesDemo() {
+  const [href] = useState(() => `#log-${crypto.randomUUID()}`);
+  const [ended, setEnded] = useState(0);
+  const place = (order: number) => (
+    <AttachmentList aria-label={`Place ${order}`}>
+      <AttachmentItem
+        saysState
+        fileName="setup.log"
+        size={24_576}
+        href={href}
+        state={ended >= order ? 'available' : 'checking'}
+      />
+    </AttachmentList>
+  );
+  return (
+    <>
+      <Announcer />
+      {place(1)}
+      {place(2)}
+      <button type="button" onClick={() => setEnded((count) => count + 1)}>
+        The check ends in the next place
+      </button>
+    </>
+  );
+}
+
+// A form being sent and the comment it became show the same file, each with its own read: the end
+// of its check is said once, by the first.
+export const StateOfAFileInTwoPlaces: Story = {
+  render: () => <FileInTwoPlacesDemo />,
+  play: async ({ canvas, userEvent }) => {
+    const next = canvas.getByRole('button', { name: 'The check ends in the next place' });
+    await userEvent.click(next);
+    await waitFor(() => expect(announcer()).toHaveTextContent('setup.log: Available'));
+    announcer().textContent = '';
+    await userEvent.click(next);
+    await waitFor(() => expect(canvas.getAllByRole('link')).toHaveLength(2));
+    await expect(announcer()).toBeEmptyDOMElement();
   },
 };
 

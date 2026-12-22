@@ -98,6 +98,7 @@ function expectRetriedAlert(alert: HTMLElement, level: number) {
 
 const COMMENT_ID = '0199a3f0-0000-7000-8000-000000000051';
 const AUTHOR = personReference();
+const OWN_ID = '0199a3f0-0000-7000-8000-0000000000a1';
 
 function teamComment(overrides: Partial<Comment> = {}): Comment {
   return {
@@ -141,6 +142,20 @@ function refusedBody(code: 'comment.mention_not_allowed' | 'comment.too_many_men
       errors: [{ pointer: '/body', code: 'field.invalid', detail: code }],
     },
   };
+}
+
+/** Records every message of the live region of the page, also one that the next replaced. */
+function recordAnnouncements(): () => string[] {
+  const region = document.querySelector('[data-slot="announcer"]')!;
+  const messages: string[] = [];
+  const observer = new MutationObserver((records) => {
+    for (const { addedNodes } of records) {
+      messages.push(...[...addedNodes].map((node) => node.textContent ?? ''));
+    }
+  });
+  observer.observe(region, { childList: true });
+  onTestFinished(() => observer.disconnect());
+  return () => messages;
 }
 
 function answer(items: object[]) {
@@ -373,6 +388,42 @@ describe('the comment field', () => {
 
     timeline({ data: { items: [], nextCursor: null } });
     await waitFor(() => expectEditableForm(screen.getByRole('textbox', { name: 'Internal note' })));
+  });
+
+  it('says the end of a check once while the sent form and its comment both show the file (item 47)', async () => {
+    const user = userEvent.setup();
+    const file = attachmentResponse({
+      // Its own file: a state of a file is said once per page, which the tests share.
+      id: '0199a3f0-0000-7000-8000-0000000000b9',
+      fileName: 'setup.log',
+      status: 'quarantine',
+      uploadedBy: personReference({ id: OWN_ID }),
+    });
+    answer([]);
+    fake.on('GET /api/v1/users/me', { data: { id: OWN_ID } });
+    fake.on('POST /api/v1/attachments', { status: 201, data: { items: [file] } });
+    fake.on('GET /api/v1/attachments', { data: { items: [file], nextCursor: null } });
+    const reply = fake.hold('POST /api/v1/tickets/{ticketId}/comments');
+    renderTimeline(ticketResponse({ allowedActions: ['read', 'add_comment'] }), false);
+    renderAnnouncer();
+    const messages = recordAnnouncements();
+    await user.type(await screen.findByRole('textbox', { name: 'Comment' }), 'See the log');
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(['x'], 'setup.log', { type: 'text/plain' }),
+    );
+    expect(await screen.findAllByText('Checking…')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Comment' }));
+
+    // The comment is read with its file; the form waits for the read of the files.
+    answer([{ type: 'comment', comment: portalComment({ attachments: [file] }) }]);
+    const release = fake.hold('GET /api/v1/attachments');
+    reply({ data: portalComment({ attachments: [file] }) });
+    await waitFor(() => expect(screen.getAllByText('Checking…')).toHaveLength(2));
+    release({ data: { items: [{ ...file, status: 'available' }], nextCursor: null } });
+
+    await waitFor(() => expect(messages()).toContain('Comment added'));
+    expect(messages().join(' ').split('setup.log: Available')).toHaveLength(2);
   });
 
   it('keeps the files and the text of a comment that was refused', async () => {

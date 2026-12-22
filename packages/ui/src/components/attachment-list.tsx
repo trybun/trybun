@@ -98,7 +98,17 @@ function fileSize(bytes: number): { value: number; unit: (typeof SIZE_UNITS)[num
 // done: the region of the page holds one message, which a second one would replace.
 let pendingStates: string[] = [];
 
-function announceState(text: string) {
+// The states already said, by the path of their file. Two places show one file for a moment – a
+// form being sent and the comment it became – and each reads it on its own; a file never returns
+// to an earlier state, so each state of it is said once, by the place that shows it first.
+const saidStates = new Set<string>();
+
+function announceState(href: string, state: AttachmentState, text: string) {
+  const key = `${state} ${href}`;
+  if (saidStates.has(key)) {
+    return;
+  }
+  saidStates.add(key);
   pendingStates.push(text);
   if (pendingStates.length === 1) {
     queueMicrotask(() => {
@@ -110,7 +120,7 @@ function announceState(text: string) {
 }
 
 interface AttachmentListContextProps {
-  announce: (message: string) => void;
+  announce: typeof announceState;
 }
 
 const AttachmentListContext = createContext<AttachmentListContextProps>({ announce: () => {} });
@@ -120,9 +130,9 @@ const AttachmentListContext = createContext<AttachmentListContextProps>({ announ
  * changes of its items that say them (`saysState`: the files of the person's own upload, whose
  * check is a later result of their action, also after the form was sent) are said through the
  * one live region of the page (`announce()`) in the words the items show ("screenshot.png:
- * Available"), those of one update together; the files of others, read again in the background,
- * say nothing (§18 situation map, item 47; questions 12 and 14). A file
- * removed while it holds the focus gives the focus to the same control of the next file, else of
+ * Available"), those of one update together, each state of a file once however many places show it;
+ * the files of others, read again in the background, say nothing (§18 situation map, item 47;
+ * questions 12 and 14). A file removed while it holds the focus gives the focus to the same control of the next file, else of
  * the one before, else to the heading of the list's section – or, for the files of a form, to its
  * field (`onEmpty`) – (`keepFocusInList`, §18 situation map, the focus table).
  */
@@ -221,10 +231,10 @@ function AttachmentItem({
     if (previousState.current !== state) {
       previousState.current = state;
       if (saysState) {
-        announce(t('announcement', { name: fileName, status }));
+        announce(href, state, t('announcement', { name: fileName, status }));
       }
     }
-  }, [announce, fileName, saysState, state, status, t]);
+  }, [announce, fileName, href, saysState, state, status, t]);
 
   const paging = loadMoreId === undefined ? {} : loadMoreItem(loadMoreId);
   // The name is a text until the check ends, and a link after it – another element. A name that
