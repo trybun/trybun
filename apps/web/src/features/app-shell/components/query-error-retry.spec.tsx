@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useEffect, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import {
+  announced,
+  announcedInTheEnd,
+  expectPending,
+  renderAnnouncer,
+} from '../../../../test/dom/pending.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { ApiError } from '../../../lib/errors/api-error.js';
 
@@ -129,20 +134,20 @@ describe('QueryErrorRetry', () => {
     await userEvent.click(button);
 
     act(() => setRead({ state: 'reading', error: FAILURE }));
-    expect(announced()).toBe('Trying again…');
+    await waitFor(() => expect(announced()).toBe('Trying again…'));
     act(() => setRead({ state: 'failed', error: FAILURE }));
     expect(screen.getByRole('alert')).toBe(alert);
-    expect(announced()).toBe(MESSAGE);
+    await waitFor(() => expect(announced()).toBe(MESSAGE));
     expect(document.activeElement).toBe(button);
     expect(button.hasAttribute('aria-disabled')).toBe(false);
 
-    // A third failure with the same text is said again too.
+    // A third failure with the same text is said again too, so soon that only it is said.
     act(() => setRead({ state: 'reading', error: FAILURE }));
     act(() => setRead({ state: 'failed', error: FAILURE }));
-    expect(announced()).toBe(MESSAGE);
+    await waitFor(() => expect(announced()).toBe(`${MESSAGE}\u00A0`));
   });
 
-  it('says a repeated refusal with its heading and its wait as sentences', () => {
+  it('says a repeated refusal with its heading and its wait as sentences', async () => {
     renderAnnouncer();
     renderInApp(<Place />);
     act(() => setRead({ state: 'failed', error: REFUSAL }));
@@ -152,27 +157,27 @@ describe('QueryErrorRetry', () => {
     );
 
     // Never "Too many requestsYou have sent…".
-    expect(announced()).toMatch(/^Too many requests\. \S/);
-    expect(announced()).toContain('Try again in 45 seconds.');
+    await waitFor(() => expect(announced()).toMatch(/^Too many requests\. \S/));
+    await waitFor(() => expect(announced()).toContain('Try again in 45 seconds.'));
   });
 
-  it('says nothing more when the read fails with another text, which the alert announces itself', () => {
+  it('says nothing more when the read fails with another text, which the alert announces itself', async () => {
     renderAnnouncer();
     renderInApp(<Place />);
     act(() => setRead({ state: 'reading', error: FAILURE }));
     act(() => setRead({ state: 'failed', error: REFUSAL }));
 
     expect(screen.getByRole('alert').textContent).toContain('Too many requests');
-    // Only the message of the pending button, never the changed alert a second time.
-    expect(announced()).toBe('Trying again…');
+    // Neither the changed alert a second time, nor the pending button, whose read has ended.
+    expect(await announcedInTheEnd()).toBe('');
   });
 
-  it('says nothing for the first failure, which its alert announces as it appears', () => {
+  it('says nothing for the first failure, which its alert announces as it appears', async () => {
     renderAnnouncer();
     renderInApp(<Place />);
 
     expect(screen.getByRole('alert').textContent).toBe(MESSAGE);
-    expect(announced()).toBe('');
+    expect(await announcedInTheEnd()).toBe('');
   });
 
   it('moves the focus to what its place names when the read succeeds and the button goes', async () => {
@@ -207,7 +212,7 @@ describe('QueryErrorRetry', () => {
 
     // Another failure, the only sign of a read that has ended.
     act(() => setRead({ state: 'failed', error: new ApiError(500, 'server.internal_error') }));
-    expect(announced()).toBe(MESSAGE);
+    await waitFor(() => expect(announced()).toBe(MESSAGE));
   });
 
   it('leaves the focus of the person who moved on during the read', async () => {

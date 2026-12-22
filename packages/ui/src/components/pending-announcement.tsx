@@ -9,9 +9,8 @@ import { useEffect } from 'react';
  * so `Button` itself stays a component that Server Components can render.
  */
 function PendingAnnouncement({ message }: { message: string }) {
-  useEffect(() => {
-    announce(message);
-  }, [message]);
+  // An action that ends before its message is said withdraws it: only the outcome is said.
+  useEffect(() => announce(message), [message]);
   return null;
 }
 

@@ -260,7 +260,7 @@ export const Pending: Story = {
     await expect(save).not.toBeDisabled();
     await expect(save).toHaveFocus();
     await expect(save).toHaveAccessibleName('Save');
-    await expect(announcer()).toHaveTextContent('Saving…');
+    await waitFor(() => expect(announcer()).toHaveTextContent('Saving…'));
     // Dimmed to 80 %, where every variant keeps a contrast of 4.5:1 (ADR 0018) – after the
     // transition of the button.
     await waitFor(() => expect(getComputedStyle(save).opacity).toBe('0.8'));
@@ -286,7 +286,7 @@ export const Pending: Story = {
     await expect(save.querySelector('[data-slot="button-spinner"]')).toBeNull();
     await userEvent.click(save);
     await expect(args.onClick).toHaveBeenCalledTimes(2);
-    await expect(announcer()?.textContent).toBe('Saving…\u00A0');
+    await waitFor(() => expect(announcer()?.textContent).toBe('Saving…\u00A0'));
   },
 };
 

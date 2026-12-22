@@ -130,7 +130,7 @@ describe('NewTicketForm', () => {
 
     await events.click(submit);
     expect(await screen.findByText('Enter a title.')).toBeDefined();
-    expectNotPending(submit);
+    await expectNotPending(submit);
     await events.type(screen.getByRole('textbox', { name: 'Title' }), 'Invoice PDF is empty');
     await events.click(submit);
 
@@ -361,8 +361,10 @@ describe('NewTicketForm', () => {
     ).toBeDefined();
     // The warning appears after the person's choice, away from the focus: its text is said once,
     // as the banner is no live region (§18 situation map, question 16).
-    expect(announced()).toBe(
-      'Make sure the description and attachments contain no confidential data.',
+    await waitFor(() =>
+      expect(announced()).toBe(
+        'Make sure the description and attachments contain no confidential data.',
+      ),
     );
     await events.click(screen.getByRole('button', { name: 'Submit' }));
 

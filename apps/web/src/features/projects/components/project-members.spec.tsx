@@ -190,7 +190,7 @@ describe('ProjectMembers', () => {
 
       const trigger = screen.getByRole('combobox', { name: 'Role of Dev Eloper' });
       await waitFor(() => expect(errorOf(trigger)).toBe('You are not allowed to do this.'));
-      expect(announced()).toBe('You are not allowed to do this.');
+      await waitFor(() => expect(announced()).toBe('You are not allowed to do this.'));
       expect(trigger.textContent).toContain('Developer');
       expect(toasts).not.toHaveBeenCalled();
       toasts.mockRestore();

@@ -128,7 +128,9 @@ describe('InviteDialog', () => {
     await waitFor(() => expect(invite.getAttribute('aria-disabled')).toBe('true'));
     expect(invite.hasAttribute('disabled')).toBe(false);
     expect(document.activeElement).toBe(invite);
-    expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe('Inviting…');
+    await waitFor(() =>
+      expect(container.querySelector('[data-slot="announcer"]')?.textContent).toBe('Inviting…'),
+    );
     // The dialog cannot be closed while it sends (§18 situation map, question 22).
     const dialog = screen.getByRole('dialog');
     const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
@@ -851,7 +853,7 @@ describe('PendingInvitationList', () => {
       await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'));
       expect(document.activeElement).toBe(button);
       expect(button).toHaveProperty('textContent', confirm);
-      expect(announced()).toBe(pendingMessage);
+      await waitFor(() => expect(announced()).toBe(pendingMessage));
       // Cancel takes no press but keeps the focus; Escape is ignored.
       const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
       expect(cancel.getAttribute('aria-disabled')).toBe('true');
@@ -1035,8 +1037,10 @@ describe('InvitationOffer, the sign-in it opens (#764)', () => {
     expect(microsoft.textContent).toBe('Continue with Microsoft');
     expect(microsoft.getAttribute('aria-disabled')).toBe('true');
     expect(google.hasAttribute('disabled')).toBe(true);
-    expect(document.querySelector('[data-slot="announcer"]')?.textContent).toBe(
-      'Redirecting to the sign-in…',
+    await waitFor(() =>
+      expect(document.querySelector('[data-slot="announcer"]')?.textContent).toBe(
+        'Redirecting to the sign-in…',
+      ),
     );
     expect(signInToContinue).toHaveBeenCalledTimes(1);
     expect(signInToContinue.mock.calls[0]?.[0]).toMatchObject({ provider: 'microsoft' });

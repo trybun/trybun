@@ -113,12 +113,12 @@ describe('SignOutButton', () => {
     const button = screen.getByRole('button', { name: 'Sign out' });
     await userEvent.click(button);
     await waitFor(() => expect(button.hasAttribute('data-pending')).toBe(true));
+    await waitFor(() => expect(announced()).toBe('Signing out…'));
 
     act(() => {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
     });
 
     expect(button.hasAttribute('data-pending')).toBe(false);
-    expect(announced()).toBe('Signing out…');
   });
 });

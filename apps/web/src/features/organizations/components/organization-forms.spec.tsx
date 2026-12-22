@@ -85,7 +85,7 @@ describe('OrganizationGeneralForm', () => {
 
     await events.click(save);
     expect(await findSavedMessage(saved)).toBeDefined();
-    expect(announced()).toBe(saved);
+    await waitFor(() => expect(announced()).toBe(saved));
     expect(fake.calls).toHaveLength(0);
 
     await events.type(screen.getByRole('textbox', { name: label }), ' Ltd');
@@ -95,7 +95,7 @@ describe('OrganizationGeneralForm', () => {
     await waitFor(() => expect(fake.calls).toHaveLength(1));
     expect(await findSavedMessage(saved)).toBeDefined();
     // Said again after the pending Save's "Saving…".
-    expect(announced()).toBe(saved);
+    await waitFor(() => expect(announced()).toBe(saved));
     expect(document.activeElement).toBe(save);
   });
 });

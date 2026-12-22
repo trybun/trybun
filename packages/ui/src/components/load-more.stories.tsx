@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { expect, screen, spyOn, waitFor } from 'storybook/test';
+import { announcementsWritten } from '../../.storybook/announcements.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Announcer } from './announcer.js';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog.js';
@@ -426,6 +427,7 @@ export const Loading: Story = {
     // The status says what is read: the changed name of a focused button is not announced
     // reliably, so the label stays, and the status is the only live region that speaks.
     await expect(status()).toHaveTextContent('Loading…');
+    await announcementsWritten();
     await expect(document.querySelector('[data-slot="announcer"]')).toBeEmptyDOMElement();
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).not.toHaveAttribute('disabled');

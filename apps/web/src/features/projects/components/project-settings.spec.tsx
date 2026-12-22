@@ -94,7 +94,7 @@ describe('ProjectSettings, the General tab saved', () => {
 
     await waitFor(() => expect(PATCH).toHaveBeenCalledOnce());
     expect(await findSavedMessage()).toBeDefined();
-    expect(announced()).toBe('Saved');
+    await waitFor(() => expect(announced()).toBe('Saved'));
     expect(document.activeElement).toBe(save);
     expect(screen.getByRole('switch')).toBe(resolution);
     expect(resolution.getAttribute('aria-checked')).toBe('true');

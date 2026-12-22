@@ -13,7 +13,7 @@ import {
 } from '@tanstack/react-query';
 import { ApiError } from '../../../lib/errors/api-error.js';
 import { TestIntlProvider } from '../../../../test/dom/intl.js';
-import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { announced, announcedInTheEnd, renderAnnouncer } from '../../../../test/dom/pending.js';
 
 vi.mock('next/navigation.js', () => ({
   usePathname: () => '/tickets',
@@ -72,7 +72,7 @@ describe('QueryLoadMore', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('keeps the error while the page is read again, beside a pending button that keeps its label', () => {
+  it('keeps the error while the page is read again, beside a pending button that keeps its label', async () => {
     renderAnnouncer();
     renderInApp(<QueryLoadMore {...PAGE} error={FAILURE} isFetching isFetchingNextPage />);
 
@@ -85,7 +85,7 @@ describe('QueryLoadMore', () => {
     expect(button.hasAttribute('disabled')).toBe(false);
     // Its own status says what is read; the announcer of the page says nothing (ADR 0023).
     expect(document.querySelector('[data-slot="load-more-status"]')?.textContent).toBe('Loading…');
-    expect(announced()).toBe('');
+    expect(await announcedInTheEnd()).toBe('');
   });
 
   describe('when a press of the button fails again', () => {
@@ -132,7 +132,7 @@ describe('QueryLoadMore', () => {
 
       await press();
       show({ error: FAILURE, isFetching: true, isFetchingNextPage: true });
-      expect(announced()).toBe('');
+      expect(await announcedInTheEnd()).toBe('');
       show({ error: new ApiError(500, 'server.internal_error') });
       await end();
       expect(screen.getByRole('alert')).toBe(alert);
@@ -149,7 +149,7 @@ describe('QueryLoadMore', () => {
       await end();
       // Never "Too many requestsYou have sent…".
       await waitFor(() => expect(announced()).toMatch(/^Too many requests\. \S/));
-      expect(announced()).toContain('Try again in 45 seconds.');
+      await waitFor(() => expect(announced()).toContain('Try again in 45 seconds.'));
     });
 
     it('says nothing more when the read fails with another text, which the alert announces itself', async () => {
@@ -161,7 +161,7 @@ describe('QueryLoadMore', () => {
       show({ error: REFUSAL });
       await end();
       expect(screen.getByRole('alert').textContent).toContain('Too many requests');
-      expect(announced()).toBe('');
+      expect(await announcedInTheEnd()).toBe('');
     });
 
     it('says nothing for the first failure, which its alert announces as it appears', async () => {
@@ -173,7 +173,7 @@ describe('QueryLoadMore', () => {
       show({ error: FAILURE });
       await end();
       expect(screen.getByRole('alert').textContent).toBe('The tickets could not be loaded.');
-      expect(announced()).toBe('');
+      expect(await announcedInTheEnd()).toBe('');
     });
 
     it('says nothing for a read that ended with the error it started with: nothing failed again', async () => {
@@ -185,16 +185,16 @@ describe('QueryLoadMore', () => {
       // A read of the list cancelled it: TanStack Query puts the same error back.
       show({ error: FAILURE, isFetching: true });
       await end();
-      expect(announced()).toBe('');
+      expect(await announcedInTheEnd()).toBe('');
     });
 
-    it('says nothing when a read in the background fails again: nobody pressed', () => {
+    it('says nothing when a read in the background fails again: nobody pressed', async () => {
       renderAnnouncer();
       const { show } = place({ error: FAILURE });
 
       show({ error: FAILURE, isFetching: true });
       show({ error: new ApiError(500, 'server.internal_error') });
-      expect(announced()).toBe('');
+      expect(await announcedInTheEnd()).toBe('');
     });
   });
 
@@ -498,11 +498,11 @@ describe('QueryLoadMore', () => {
 
       act(() => void client.invalidateQueries({ queryKey: ['numbers'] }));
       await waitFor(() => expect(firstPageReads).toBe(2));
-      expect(announced()).toBe('');
+      expect(await announcedInTheEnd()).toBe('');
       answerAgain({ ...FIRST_PAGE });
 
       await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
-      expect(announced()).toBe('');
+      expect(await announcedInTheEnd()).toBe('');
     });
 
     it('keeps the error of the earlier failure while the retry waits for the connection, and says a second failure again', async () => {
@@ -537,7 +537,7 @@ describe('QueryLoadMore', () => {
         expect(button.hasAttribute('data-pending')).toBe(true);
         // Nothing failed again yet: the alert of the earlier failure stays, and nothing is said.
         expect(screen.getByRole('alert')).toBe(first);
-        expect(announced()).toBe('');
+        expect(await announcedInTheEnd()).toBe('');
       } finally {
         act(() => onlineManager.setOnline(true));
       }
@@ -650,7 +650,7 @@ describe('QueryLoadMore', () => {
         button.click();
         await screen.findByRole('alert');
         await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
-        expect(announced()).toBe('');
+        expect(await announcedInTheEnd()).toBe('');
         renders.length = 0;
 
         button.click();

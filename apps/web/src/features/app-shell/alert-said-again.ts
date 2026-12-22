@@ -1,4 +1,4 @@
-import { announce } from '@trybun/ui/lib/announce';
+import { announce, asSentence } from '@trybun/ui/lib/announce';
 
 /**
  * An alert that stays while its read runs again and then fails again with the same text is left as
@@ -21,9 +21,7 @@ export function alertText(alert: HTMLElement | null, fallback: string): string {
   const blocks = [...alert.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6, p')]
     .map((block) => block.textContent?.trim() ?? '')
     .filter((text) => text !== '');
-  return blocks.length === 0
-    ? (alert.textContent ?? fallback)
-    : blocks.map((text) => (/[.!?…]$/.test(text) ? text : `${text}.`)).join(' ');
+  return blocks.length === 0 ? (alert.textContent ?? fallback) : blocks.map(asSentence).join(' ');
 }
 
 /** Says `text` again when a read that failed again left it as it was before the read (`before`). */

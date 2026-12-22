@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import { tokenColor, tokenContrast } from '../../.storybook/colours.js';
 import { viewport } from '../../.storybook/viewports.js';
 import { Announcer } from './announcer.js';
@@ -66,7 +66,7 @@ export const AfterAFailure: Story = {
     await expect(line).not.toHaveAttribute('role');
     await expect(line).not.toHaveAttribute('aria-live');
     await expect(line.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-    await expect(announcer()).toHaveTextContent(args.message);
+    await waitFor(() => expect(announcer()).toHaveTextContent(args.message));
     // Under the row, the full width of it.
     await expect(line.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       remove.getBoundingClientRect().bottom,
@@ -85,12 +85,13 @@ export const NextAttempt: Story = {
     const remove = canvas.getByRole('button', { name: 'Remove' });
     await userEvent.click(remove);
     await canvas.findByText(args.message, ERROR);
+    await waitFor(() => expect(announcer()).toHaveTextContent(args.message));
 
     for (let time = 0; time < 2; time += 1) {
       const before = announcer()?.textContent;
       await userEvent.click(remove);
       await canvas.findByText(args.message, ERROR);
-      await expect(announcer()?.textContent).not.toBe(before);
+      await waitFor(() => expect(announcer()?.textContent).not.toBe(before));
       await expect(announcer()?.textContent?.trim()).toBe(args.message);
     }
     await expect(canvas.getAllByText(args.message, ERROR)).toHaveLength(1);

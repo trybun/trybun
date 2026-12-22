@@ -19,7 +19,12 @@ import {
 import { loadMoreItems } from '../../../../test/query-state.js';
 import { ticketListInfiniteQueryOptions } from '../queries.js';
 import { personReference } from '../../../../test/factories/person.factory.js';
-import { announced, expectPending, renderAnnouncer } from '../../../../test/dom/pending.js';
+import {
+  announced,
+  announcedInTheEnd,
+  expectPending,
+  renderAnnouncer,
+} from '../../../../test/dom/pending.js';
 
 const api = vi.hoisted((): { current: unknown } => ({ current: undefined }));
 vi.mock('../../../lib/api-client/browser-api-client.js', () => ({
@@ -295,7 +300,7 @@ describe('TicketList', () => {
     renderInApp(<Switching from={LOW} to={HIGH} />, { client: withEmptyLists(LOW, HIGH) });
     await screen.findByRole('heading', { name: 'No tickets match the filters' });
     // The list as the page loads it: nothing changed.
-    expect(announced()).toBe('');
+    expect(await announcedInTheEnd()).toBe('');
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Change the filters' }));
 
@@ -311,7 +316,7 @@ describe('TicketList', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Change the filters' }));
     // The empty list of the last filters stands in while the next one loads (`keepPreviousData`).
-    expect(announced()).toBe('');
+    expect(await announcedInTheEnd()).toBe('');
 
     answer({ data: { items: [], nextCursor: null } });
     await waitFor(() => expect(announced()).toBe('No tickets match the filters'));
@@ -666,7 +671,7 @@ describe('TicketList', () => {
       await waitFor(() => expect(priority.getAttribute('aria-describedby')).not.toBeNull());
       const error = document.getElementById(priority.getAttribute('aria-describedby')!)!;
       expect(bar.contains(error)).toBe(true);
-      expect(announced()).toContain(error.textContent);
+      await waitFor(() => expect(announced()).toContain(error.textContent));
       expect(
         within(bar).getByRole('combobox', { name: 'Status' }).getAttribute('aria-describedby'),
       ).toBeNull();

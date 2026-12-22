@@ -104,7 +104,7 @@ describe('OrganizationDetail of an archived organization', () => {
       expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Acme' })),
     );
     // The page shows the organization active, so the change is said, not a toast (§18.5).
-    expect(announced()).toBe('Organization unarchived');
+    await waitFor(() => expect(announced()).toBe('Organization unarchived'));
   });
 });
 
@@ -221,7 +221,7 @@ describe('OrganizationDetail, its name saved', () => {
       expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Acme Ltd'),
     );
     expect(await findSavedMessage()).toBeDefined();
-    expect(announced()).toBe('Saved');
+    await waitFor(() => expect(announced()).toBe('Saved'));
     expect(document.activeElement).toBe(save);
     expect(screen.getByRole('textbox', { name: 'Name' })).toBe(name);
   });
