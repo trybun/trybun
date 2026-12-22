@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { expect, fn, waitFor } from 'storybook/test';
 import { viewport } from '../../.storybook/viewports.js';
+import { announcementsWritten } from '../../.storybook/announcements.js';
+import { Announcer } from './announcer.js';
 import { AttachmentItem, AttachmentList, type AttachmentState } from './attachment-list.js';
 
 // A thumbnail without a network request.
@@ -209,9 +211,24 @@ export const DeleteByKeyboard: Story = {
   },
 };
 
-/** An upload checked and released, as the polling of the feature delivers it. */
-function StateChangeDemo() {
+/**
+ * An upload checked and released, as the polling of the feature delivers it: `says` names the
+ * files of the person's own upload, which say their states; the others are read again in the
+ * background. `isSplit` puts the second file in a list of its own, as a comment's under a ticket's.
+ */
+function StateChangeDemo({
+  says,
+  isSplit = false,
+  stepMs = 200,
+}: {
+  says: { screenshot: boolean; setup: boolean };
+  isSplit?: boolean;
+  /** How long each state lasts. */
+  stepMs?: number;
+}) {
   const [state, setState] = useState<AttachmentState>('uploading');
+  // Files of this story only: a state of a file is said once per page, which the stories share.
+  const [id] = useState(() => crypto.randomUUID());
   useEffect(() => {
     const next: Partial<Record<AttachmentState, AttachmentState>> = {
       uploading: 'checking',
@@ -221,44 +238,199 @@ function StateChangeDemo() {
     if (following === undefined) {
       return undefined;
     }
-    const timer = setTimeout(() => setState(following), 200);
+    const timer = setTimeout(() => setState(following), stepMs);
     return () => clearTimeout(timer);
-  }, [state]);
+  }, [state, stepMs]);
+  const screenshot = (
+    <AttachmentItem
+      saysState={says.screenshot}
+      fileName="screenshot.png"
+      size={482_133}
+      contentType="image/png"
+      href={`#screenshot-${id}`}
+      state={state}
+      thumbnailUrl={THUMBNAIL}
+    />
+  );
+  const setup = (
+    <AttachmentItem
+      saysState={says.setup}
+      fileName="setup.zip"
+      size={3_145_728}
+      contentType="application/zip"
+      href={`#setup-${id}`}
+      state={state === 'available' ? 'infected' : 'checking'}
+    />
+  );
   return (
-    <AttachmentList aria-label="Attachments">
-      <AttachmentItem
-        fileName="screenshot.png"
-        size={482_133}
-        contentType="image/png"
-        href="#screenshot"
-        state={state}
-        thumbnailUrl={THUMBNAIL}
-      />
-      <AttachmentItem
-        fileName="setup.zip"
-        size={3_145_728}
-        contentType="application/zip"
-        href="#setup"
-        state={state === 'available' ? 'infected' : 'checking'}
-      />
-    </AttachmentList>
+    <>
+      <Announcer />
+      {isSplit ? (
+        <>
+          <AttachmentList aria-label="Attachments">{screenshot}</AttachmentList>
+          <AttachmentList aria-label="Attachments of the comment">{setup}</AttachmentList>
+        </>
+      ) : (
+        <AttachmentList aria-label="Attachments">
+          {screenshot}
+          {setup}
+        </AttachmentList>
+      )}
+    </>
   );
 }
 
-// The polite live region announces each change, also of two items in one update; the first
-// render is not announced.
+/** The live region of the page (`Announcer`). */
+function announcer() {
+  return document.querySelector<HTMLElement>('[data-slot="announcer"]')!;
+}
+
+// The files of the person's own upload say each change through the live region of the page, two
+// items of one update together; the first render is not said, and the list has no region of its
+// own (§18 situation map, item 47).
 export const StateChanges: Story = {
-  render: () => <StateChangeDemo />,
+  render: () => <StateChangeDemo says={{ screenshot: true, setup: true }} />,
   play: async ({ canvas }) => {
-    const region = canvas.getByRole('status');
-    await expect(region).toHaveAttribute('aria-live', 'polite');
-    await expect(region).toBeEmptyDOMElement();
-    await waitFor(() => expect(region).toHaveTextContent('screenshot.png: Checking…'));
-    await waitFor(() => expect(region).toHaveTextContent('screenshot.png: Available'));
-    await expect(region).toHaveTextContent('setup.zip: File removed: malware detected');
+    await expect(canvas.queryByRole('status')).not.toBeInTheDocument();
+    await expect(announcer()).toBeEmptyDOMElement();
+    await waitFor(() => expect(announcer()).toHaveTextContent('screenshot.png: Checking…'));
+    await waitFor(() =>
+      expect(announcer()).toHaveTextContent(
+        'screenshot.png: Available. setup.zip: File removed: malware detected',
+      ),
+    );
     await expect(
       canvas.getByRole('link', { name: 'screenshot.png (opens in a new tab)' }),
     ).toBeVisible();
+  },
+};
+
+// A check that ends before "Checking…" is said withdraws it: only the outcome is said.
+export const StateThatEndsAtOnce: Story = {
+  render: () => <StateChangeDemo says={{ screenshot: true, setup: false }} stepMs={20} />,
+  play: async () => {
+    await waitFor(() => expect(announcer()).toHaveTextContent('screenshot.png: Available'));
+    await expect(announcer()).not.toHaveTextContent('Checking…');
+  },
+};
+
+// Two lists of one page – a ticket's and a comment's – whose own files change in one update say
+// them in one message, which neither replaces.
+export const StateChangesOfTwoLists: Story = {
+  render: () => <StateChangeDemo says={{ screenshot: true, setup: true }} isSplit />,
+  play: async () => {
+    await waitFor(() =>
+      expect(announcer()).toHaveTextContent(
+        'screenshot.png: Available. setup.zip: File removed: malware detected',
+      ),
+    );
+  },
+};
+
+/** One file in two places at once, whose check ends in the first before the second. */
+function FileInTwoPlacesDemo() {
+  const [href] = useState(() => `#log-${crypto.randomUUID()}`);
+  const [ended, setEnded] = useState(0);
+  const place = (order: number) => (
+    <AttachmentList aria-label={`Place ${order}`}>
+      <AttachmentItem
+        saysState
+        fileName="setup.log"
+        size={24_576}
+        href={href}
+        state={ended >= order ? 'available' : 'checking'}
+      />
+    </AttachmentList>
+  );
+  return (
+    <>
+      <Announcer />
+      {place(1)}
+      {place(2)}
+      <button type="button" onClick={() => setEnded((count) => count + 1)}>
+        The check ends in the next place
+      </button>
+    </>
+  );
+}
+
+// A form being sent and the comment it became show the same file, each with its own read: the end
+// of its check is said once, by the first.
+export const StateOfAFileInTwoPlaces: Story = {
+  render: () => <FileInTwoPlacesDemo />,
+  play: async ({ canvas, userEvent }) => {
+    const next = canvas.getByRole('button', { name: 'The check ends in the next place' });
+    await userEvent.click(next);
+    await waitFor(() => expect(announcer()).toHaveTextContent('setup.log: Available'));
+    announcer().textContent = '';
+    await userEvent.click(next);
+    await waitFor(() => expect(canvas.getAllByRole('link')).toHaveLength(2));
+    await announcementsWritten();
+    await expect(announcer()).toBeEmptyDOMElement();
+  },
+};
+
+/** A file whose form leaves while it is being checked, and whose next place opens after the check. */
+function FileMovedDemo() {
+  const [href] = useState(() => `#log-${crypto.randomUUID()}`);
+  const [place, setPlace] = useState<'form' | 'none' | 'ticket'>('form');
+  return (
+    <>
+      <Announcer />
+      {place !== 'none' && (
+        <AttachmentList key={place} aria-label={place}>
+          <AttachmentItem
+            saysState
+            fileName="setup.log"
+            size={24_576}
+            href={href}
+            state={place === 'form' ? 'checking' : 'available'}
+          />
+        </AttachmentList>
+      )}
+      <button type="button" onClick={() => setPlace(place === 'form' ? 'none' : 'ticket')}>
+        Next
+      </button>
+    </>
+  );
+}
+
+// A new ticket's file whose check ends while the ticket is created: its page opens with the file
+// available, and says so.
+export const StateReachedBetweenTwoPlaces: Story = {
+  render: () => <FileMovedDemo />,
+  play: async ({ canvas, userEvent }) => {
+    const next = canvas.getByRole('button', { name: 'Next' });
+    await userEvent.click(next);
+    await announcementsWritten();
+    await expect(announcer()).toBeEmptyDOMElement();
+    await userEvent.click(next);
+    await waitFor(() => expect(announcer()).toHaveTextContent('setup.log: Available'));
+  },
+};
+
+// Only the person's own file says its state; another person's file, read again in the background,
+// says nothing.
+export const StateChangesOfOwnFileOnly: Story = {
+  render: () => <StateChangeDemo says={{ screenshot: true, setup: false }} />,
+  play: async () => {
+    await waitFor(() => expect(announcer()).toHaveTextContent('screenshot.png: Available'));
+    await announcementsWritten();
+    await expect(announcer()).not.toHaveTextContent('setup.zip');
+  },
+};
+
+// Files of others only: nothing is said.
+export const StateChangesUnsaid: Story = {
+  render: () => <StateChangeDemo says={{ screenshot: false, setup: false }} />,
+  play: async ({ canvas }) => {
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('link', { name: 'screenshot.png (opens in a new tab)' }),
+      ).toBeVisible(),
+    );
+    await announcementsWritten();
+    await expect(announcer()).toBeEmptyDOMElement();
   },
 };
 

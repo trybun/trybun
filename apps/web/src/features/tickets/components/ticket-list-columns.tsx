@@ -17,7 +17,7 @@ import { cn } from '@trybun/ui/lib/utils';
 import { loadMoreItem } from '@trybun/ui/lib/load-more-item';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useMemo } from 'react';
+import { createContext, use, useMemo } from 'react';
 import { MAX_BULK_CHANGE_TICKETS } from '../ticket-list.js';
 import { PriorityBadge } from './priority-badge.js';
 import { StatusBadge } from './status-badge.js';
@@ -69,6 +69,13 @@ export function canSelectMore(selection: RowSelectionState): boolean {
   return Object.keys(selection).length < MAX_BULK_CHANGE_TICKETS;
 }
 
+/**
+ * Tells the list that the person changed the selection with a checkbox – its count is then said
+ * (§18 situation map, item 47). Called from `onCheckedChange`, which a disabled checkbox at the
+ * limit never calls, so a press that changes nothing never marks a later reading as the person's.
+ */
+export const SelectionChangedByPerson = createContext<() => void>(() => {});
+
 /** The checkbox of a ticket, disabled once 100 others are selected. */
 export function TicketCheckbox({
   table,
@@ -81,6 +88,7 @@ export function TicketCheckbox({
 }) {
   const t = useTranslations('tickets.list.selection');
   const isDisabled = !isSelected && !canSelectMore(table.state.rowSelection);
+  const changedByPerson = use(SelectionChangedByPerson);
   return (
     <Checkbox
       checked={isSelected}
@@ -89,7 +97,10 @@ export function TicketCheckbox({
       // Where the focus returns when the bulk bar leaves (`TicketResults`).
       data-selection-checkbox=""
       title={isDisabled ? t('limit') : undefined}
-      onCheckedChange={(checked) => table.getRow(ticket.id).toggleSelected(checked)}
+      onCheckedChange={(checked) => {
+        changedByPerson();
+        table.getRow(ticket.id).toggleSelected(checked);
+      }}
     />
   );
 }

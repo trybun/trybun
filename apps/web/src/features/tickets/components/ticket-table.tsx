@@ -18,10 +18,12 @@ import {
 } from '@trybun/ui/components/table';
 import { cn } from '@trybun/ui/lib/utils';
 import { useTranslations } from 'next-intl';
+import { use } from 'react';
 import type { TicketListSorting } from '../ticket-list.js';
 import { MAX_BULK_CHANGE_TICKETS } from '../ticket-list.js';
 import {
   COLUMN_CLASS,
+  SelectionChangedByPerson,
   SORT_OF_COLUMN,
   TicketCheckbox,
   type TicketTable as TicketTableInstance,
@@ -46,6 +48,7 @@ function SelectAllCheckbox({ table }: { table: TicketTableInstance }) {
   const t = useTranslations('tickets.list.selection');
   const rows = table.getRowModel().rows;
   const count = Object.keys(table.state.rowSelection).length;
+  const changedByPerson = use(SelectionChangedByPerson);
   const isAll = count > 0 && count === Math.min(rows.length, MAX_BULK_CHANGE_TICKETS);
   return (
     <Checkbox
@@ -54,15 +57,16 @@ function SelectAllCheckbox({ table }: { table: TicketTableInstance }) {
       aria-label={t('selectAll')}
       data-selection-checkbox=""
       disabled={rows.length === 0}
-      onCheckedChange={() =>
+      onCheckedChange={() => {
+        changedByPerson();
         table.setRowSelection(
           count > 0
             ? {}
             : Object.fromEntries(
                 rows.slice(0, MAX_BULK_CHANGE_TICKETS).map((row) => [row.id, true]),
               ),
-        )
-      }
+        );
+      }}
     />
   );
 }

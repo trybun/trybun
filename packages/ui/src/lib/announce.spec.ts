@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ANNOUNCER_SLOT, announce } from './announce.js';
+import { announceFromElement } from './announce-from-element.js';
 
 let region: HTMLElement;
 let field: HTMLInputElement;
@@ -75,6 +76,22 @@ describe('announce (#809)', () => {
     announce('No tickets match');
     vi.advanceTimersByTime(150);
     expect(region.textContent).toBe('No tickets match');
+  });
+
+  it('reads the text of an element when it is said', () => {
+    const count = document.createElement('p');
+    count.textContent = '3 selected';
+    document.body.append(count);
+    announceFromElement(count);
+    count.textContent = '2 selected';
+    announceFromElement(count);
+    vi.advanceTimersByTime(150);
+    expect(region.textContent).toBe('2 selected');
+
+    announceFromElement(count);
+    count.remove();
+    vi.advanceTimersByTime(150);
+    expect(region.textContent).toBe('2 selected');
   });
 
   it('ends with the latest of texts that return', () => {

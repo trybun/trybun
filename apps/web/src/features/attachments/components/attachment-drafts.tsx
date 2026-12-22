@@ -36,6 +36,8 @@ export function AttachmentDrafts({
             contentType={draft.contentType}
             href={href}
             state={draft.state}
+            // The person's own upload: its states are said, also after the focus left (item 47).
+            saysState
             {...(draft.isImage ? { thumbnailUrl: href } : {})}
             {...(draft.id === undefined ? {} : { onDelete: () => onRemove(draft) })}
           />

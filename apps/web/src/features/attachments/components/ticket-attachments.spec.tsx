@@ -5,10 +5,11 @@ import { QueryClient } from '@tanstack/react-query';
 import type { Attachment } from '@trybun/contracts/attachments';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachmentResponse } from '../../../../test/factories/attachment.factory.js';
+import { personReference } from '../../../../test/factories/person.factory.js';
 import { createFakeApiClient, laterPagesFail } from '../../../../test/dom/fake-api-client.js';
 import { renderInApp } from '../../../../test/dom/render.js';
 import { findFocusedFormError } from '../../../../test/dom/form-error.js';
-import { announced, renderAnnouncer } from '../../../../test/dom/pending.js';
+import { announced, announcedInTheEnd, renderAnnouncer } from '../../../../test/dom/pending.js';
 import { rateLimitedResult } from '../../../../test/factories/rate-limited.factory.js';
 import { loadMoreItems } from '../../../../test/query-state.js';
 
@@ -132,6 +133,37 @@ describe('TicketAttachments', () => {
     expect(fake.callsTo('GET /api/v1/tickets/{ticketId}/attachments')[0]?.init).toMatchObject({
       params: { path: { ticketId: TICKET_ID } },
     });
+  });
+
+  it("says the end of the check of the person's own file, never of another person's file (item 47)", async () => {
+    const me = '0199a3f0-0000-7000-8000-0000000000f1';
+    fake.on('GET /api/v1/users/me', { data: { id: me } });
+    const own = attachmentResponse({
+      id: '0199a3f0-0000-7000-8000-0000000000b1',
+      fileName: 'own.log',
+      ticketId: TICKET_ID,
+      uploadedBy: personReference({ id: me }),
+    });
+    const others = attachmentResponse({
+      id: '0199a3f0-0000-7000-8000-0000000000b2',
+      fileName: 'others.log',
+      ticketId: TICKET_ID,
+    });
+    answerAttachments([own, others]);
+    const { client } = renderInApp(<TicketAttachments ticketId={TICKET_ID} />);
+    renderAnnouncer();
+    await screen.findByText('own.log');
+    await waitFor(() => expect(fake.callsTo('GET /api/v1/users/me')).toHaveLength(1));
+
+    // The list is read again after both checks ended.
+    answerAttachments([
+      { ...own, status: 'available' },
+      { ...others, status: 'available' },
+    ]);
+    await client.refetchQueries({ queryKey: ['attachments'] });
+
+    await waitFor(() => expect(announced()).toContain('own.log: Available'));
+    expect(await announcedInTheEnd()).not.toContain('others.log');
   });
 
   it('keeps the loaded files when Show more fails and shows the error above it (#434)', async () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient } from '@tanstack/react-query';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { TicketListItem } from '@trybun/contracts/tickets';
 import { TABLET_MEDIA_QUERY } from '@trybun/ui/hooks/use-media-query';
@@ -501,6 +501,8 @@ describe('TicketList', () => {
     const table = screen.getByRole('table');
     await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-1' }));
     await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-2' }));
+    // The count is said before the next step, whose message it would join.
+    await waitFor(() => expect(announced()).toBe('2 selected'));
     const bar = screen.getByRole('region', { name: 'Bulk actions' });
     await events.click(within(bar).getByRole('combobox', { name: 'Priority' }));
     await events.click(await screen.findByRole('option', { name: 'Low' }));
@@ -565,7 +567,7 @@ describe('TicketList', () => {
     /** Renders the list of `items` and selects them in the table; gives the bar. */
     async function selectAll(events: ReturnType<typeof userEvent.setup>, items: TicketListItem[]) {
       answerList(items);
-      renderInApp(
+      const { client } = renderInApp(
         <TicketList
           state={stateOfView('my_open_tickets')}
           currentUserId={ME}
@@ -580,7 +582,9 @@ describe('TicketList', () => {
           within(table).getByRole('checkbox', { name: `Select ${item.identifier}` }),
         );
       }
-      return { table, bar: screen.getByRole('region', { name: 'Bulk actions' }) };
+      // The count is said before the next step, whose message it would join.
+      await announcedInTheEnd();
+      return { table, client, bar: screen.getByRole('region', { name: 'Bulk actions' }) };
     }
 
     it('keeps the sending picker pending and the others focusable without taking a press', async () => {
@@ -912,6 +916,79 @@ describe('TicketList', () => {
         expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Tickets' })),
       );
     });
+
+    it('says the count of the selection when the person changes it, never when a reading drops a ticket', async () => {
+      const events = userEvent.setup();
+      const [first, second, third] = [ticket(1), ticket(2), ticket(3)];
+      const { table, client, bar } = await selectAll(events, [first, second, third]);
+
+      // No live region of its own: the one of the page says its text (item 47).
+      expect(within(bar).getByText('3 selected').hasAttribute('aria-live')).toBe(false);
+      await waitFor(() => expect(announced()).toContain('3 selected'));
+      await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-3' }));
+      await waitFor(() => expect(announced()).toContain('2 selected'));
+
+      // Someone else's change takes ERP-1 out of the list: its reading says nothing.
+      answerList([second, third]);
+      await act(() => client.refetchQueries({ queryKey: ['tickets'] }));
+      await waitFor(() => expect(within(bar).getByText('1 selected')).toBeDefined());
+      expect(await announcedInTheEnd()).not.toContain('1 selected');
+    });
+
+    it('says the current count for a press whose count a reading changes before it is said', async () => {
+      const events = userEvent.setup();
+      const [first, second, third] = [ticket(1), ticket(2), ticket(3)];
+      const { table, client } = await selectAll(events, [first, second, third]);
+
+      await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-3' }));
+      answerList([second, third]);
+      await act(() => client.refetchQueries({ queryKey: ['tickets'] }));
+
+      expect(await announcedInTheEnd()).toBe('1 selected');
+    });
+
+    it('says only the last count of quick presses', async () => {
+      const events = userEvent.setup();
+      const { table } = await selectAll(events, [ticket(1), ticket(2), ticket(3)]);
+
+      await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-3' }));
+      await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-2' }));
+
+      expect(await announcedInTheEnd()).toBe('1 selected');
+    });
+
+    it(
+      'marks no later reading as made by the person after a press of a checkbox disabled at the limit',
+      { timeout: 30_000 },
+      async () => {
+        const events = userEvent.setup();
+        const items = Array.from({ length: 101 }, (_, index) => ticket(index + 1));
+        answerList(items);
+        const { client } = renderInApp(
+          <TicketList
+            state={stateOfView('my_open_tickets')}
+            currentUserId={ME}
+            organizationsExist={false}
+          />,
+        );
+        renderAnnouncer();
+        await screen.findAllByRole('link', { name: 'Ticket 1' });
+        const table = screen.getByRole('table');
+        await events.click(
+          within(table).getByRole('checkbox', { name: 'Select the loaded tickets' }),
+        );
+        await waitFor(() => expect(announced()).toContain('100 selected'));
+
+        // The 101st ticket's checkbox takes no press at the limit.
+        await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-101' }));
+        // Someone else's change takes ERP-1 out of the list: its reading says nothing.
+        answerList(items.slice(1));
+        await act(() => client.refetchQueries({ queryKey: ['tickets'] }));
+        const bar = screen.getByRole('region', { name: 'Bulk actions' });
+        await waitFor(() => expect(within(bar).getByText('99 selected')).toBeDefined());
+        expect(await announcedInTheEnd()).not.toContain('99 selected');
+      },
+    );
 
     it('says how many tickets now wait for the confirmation of their requesters', async () => {
       const events = userEvent.setup();

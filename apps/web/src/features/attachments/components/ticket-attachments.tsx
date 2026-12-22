@@ -16,6 +16,7 @@ import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialo
 import { useSectionShown } from '../../app-shell/use-section-shown.js';
 import { attachmentStateOf } from '../attachment-state.js';
 import { useDeleteAttachment } from '../mutations.js';
+import { useIsOwnUpload } from '../use-own-upload.js';
 import { ticketAttachmentsQueryOptions } from '../queries.js';
 
 /**
@@ -28,6 +29,7 @@ import { ticketAttachmentsQueryOptions } from '../queries.js';
  */
 export function TicketAttachments({ ticketId }: { ticketId: string }) {
   const t = useTranslations('attachments');
+  const isOwnUpload = useIsOwnUpload();
   const list = useRef<HTMLUListElement>(null);
   const errorMessage = useErrorMessage();
   const options = ticketAttachmentsQueryOptions(browserApiClient, ticketId);
@@ -78,6 +80,7 @@ export function TicketAttachments({ ticketId }: { ticketId: string }) {
                   href={href}
                   state={attachmentStateOf(attachment.status)}
                   loadMoreId={attachment.id}
+                  saysState={isOwnUpload(attachment)}
                   {...(attachment.isImage ? { thumbnailUrl: href } : {})}
                   {...(attachment.allowedActions.includes('delete')
                     ? { onDelete: () => setPending(attachment) }
