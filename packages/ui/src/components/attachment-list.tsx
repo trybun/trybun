@@ -93,6 +93,21 @@ function fileSize(bytes: number): { value: number; unit: (typeof SIZE_UNITS)[num
   return { value, unit: SIZE_UNITS[index] ?? 'byte' };
 }
 
+// The state changes of one update, of every list on the page, said together once the update is
+// done: the region of the page holds one message, which a second one would replace.
+let pendingStates: string[] = [];
+
+function announceState(text: string) {
+  pendingStates.push(text);
+  if (pendingStates.length === 1) {
+    queueMicrotask(() => {
+      const texts = pendingStates;
+      pendingStates = [];
+      announce(texts.join(' '));
+    });
+  }
+}
+
 interface AttachmentListContextProps {
   announce: (message: string) => void;
 }
@@ -100,12 +115,12 @@ interface AttachmentListContextProps {
 const AttachmentListContext = createContext<AttachmentListContextProps>({ announce: () => {} });
 
 /**
- * A list of attachments: one column on phones, two from the tablet breakpoint on. With
- * `saysStates` – the files the person adds to a form, whose upload and check are the later
- * results of their own action – the state changes of its items ("screenshot.png: Available",
- * the words the items show) are said through the one live region of the page (`announce()`),
- * those of one update together; a list read again in the background – the files of a ticket or a
- * comment, also others' – says nothing (§18 situation map, item 47; questions 12 and 14). A file
+ * A list of attachments: one column on phones, two from the tablet breakpoint on. The state
+ * changes of its items that say them (`saysState`: the files of the person's own upload, whose
+ * check is a later result of their action, also after the form was sent) are said through the
+ * one live region of the page (`announce()`) in the words the items show ("screenshot.png:
+ * Available"), those of one update together; the files of others, read again in the background,
+ * say nothing (§18 situation map, item 47; questions 12 and 14). A file
  * removed while it holds the focus gives the focus to the same control of the next file, else of
  * the one before, else to the heading of the list's section – or, for the files of a form, to its
  * field (`onEmpty`) – (`keepFocusInList`, §18 situation map, the focus table).
@@ -115,34 +130,13 @@ function AttachmentList({
   children,
   ref,
   onEmpty,
-  saysStates = false,
   ...props
 }: ComponentProps<'ul'> & {
   /** Moves the focus when the last file leaves while it holds it: the field of a form's files. */
   onEmpty?: () => void;
-  /** Says the state changes of its items: the files of the person's own upload. */
-  saysStates?: boolean;
 }) {
   const list = useRef<HTMLUListElement>(null);
   useKeepFocusInList(list, onEmpty);
-  // The changes of one update, said together once the update is done: the region of the page
-  // holds one message, which a second one would replace.
-  const pending = useRef<string[]>([]);
-  const announceState = useCallback(
-    (text: string) => {
-      if (!saysStates) {
-        return;
-      }
-      pending.current.push(text);
-      if (pending.current.length === 1) {
-        queueMicrotask(() => {
-          announce(pending.current.join(' '));
-          pending.current = [];
-        });
-      }
-    },
-    [saysStates],
-  );
 
   const listElement = useRender({
     defaultTagName: 'ul',
@@ -188,6 +182,11 @@ interface AttachmentItemProps extends Omit<ComponentProps<'li'>, 'children'> {
   onDelete?: () => void;
   /** The ID of the file in a list read page by page: its name takes the focus (`LoadMore`). */
   loadMoreId?: string;
+  /**
+   * Says its state changes: a file of the person's own upload (§18 situation map, item 47). The
+   * files of others, read again in the background, say nothing.
+   */
+  saysState?: boolean;
 }
 
 /**
@@ -203,6 +202,7 @@ function AttachmentItem({
   thumbnailUrl,
   onDelete,
   loadMoreId,
+  saysState = false,
   className,
   ...props
 }: AttachmentItemProps) {
@@ -215,9 +215,11 @@ function AttachmentItem({
   useEffect(() => {
     if (previousState.current !== state) {
       previousState.current = state;
-      announce(t('announcement', { name: fileName, status }));
+      if (saysState) {
+        announce(t('announcement', { name: fileName, status }));
+      }
     }
-  }, [announce, fileName, state, status, t]);
+  }, [announce, fileName, saysState, state, status, t]);
 
   const paging = loadMoreId === undefined ? {} : loadMoreItem(loadMoreId);
   // The name is a text until the check ends, and a link after it – another element. A name that

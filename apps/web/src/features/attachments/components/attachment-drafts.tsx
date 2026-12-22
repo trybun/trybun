@@ -25,8 +25,7 @@ export function AttachmentDrafts({
     return null;
   }
   return (
-    // The person's own upload: its states are said, also after the focus has left (item 47).
-    <AttachmentList aria-label={t('drafts')} onEmpty={onEmpty} saysStates>
+    <AttachmentList aria-label={t('drafts')} onEmpty={onEmpty}>
       {drafts.map((draft) => {
         const href = draft.id === undefined ? '' : attachmentContentPath(draft.id);
         return (
@@ -37,6 +36,8 @@ export function AttachmentDrafts({
             contentType={draft.contentType}
             href={href}
             state={draft.state}
+            // The person's own upload: its states are said, also after the focus left (item 47).
+            saysState
             {...(draft.isImage ? { thumbnailUrl: href } : {})}
             {...(draft.id === undefined ? {} : { onDelete: () => onRemove(draft) })}
           />

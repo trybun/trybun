@@ -23,7 +23,9 @@ const LINK_PARTS_FROM_WRAPPERS = {
 
 /**
  * The places that say a text through the raw `announce()` of `@trybun/ui` (§18 situation map): a
- * warning that appears after a choice (item 51), and the regions left to round 2 of the map. Every
+ * warning that appears after a choice (item 51), the status of a place said with its visible
+ * words after the person's own action (`announceFromElement()`, item 47), and the regions left to
+ * round 2 of the map. Every
  * other result of a change shown in place is said through `announceChange()` (A2), one API.
  */
 export const RAW_ANNOUNCE_MODULES = [
@@ -31,11 +33,14 @@ export const RAW_ANNOUNCE_MODULES = [
   'src/features/app-shell/components/query-error-retry.tsx',
   'src/features/app-shell/use-empty-announcement.ts',
   'src/features/app-shell/alert-said-again.ts',
+  // The status of a place said with its visible words after the person's own action (item 47).
+  'src/features/tickets/components/ticket-list.tsx',
+  'src/features/help/components/help-search.tsx',
 ];
 
 /** The raw `announce()` outside the places that keep it (§18 situation map, A2). */
 const RAW_ANNOUNCE = {
-  group: ['@trybun/ui/lib/announce'],
+  group: ['@trybun/ui/lib/announce', '@trybun/ui/lib/announce-from-element'],
   message:
     'Say the result of a change with announceChange() of @trybun/ui/components/toast (§18 situation map, A2); the raw announce() stays in RAW_ANNOUNCE_MODULES only.',
 };

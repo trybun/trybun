@@ -211,10 +211,17 @@ export const DeleteByKeyboard: Story = {
 };
 
 /**
- * An upload checked and released, as the polling of the feature delivers it; `saysStates` for the
- * files of the person's own upload, else a list read again in the background.
+ * An upload checked and released, as the polling of the feature delivers it: `says` names the
+ * files of the person's own upload, which say their states; the others are read again in the
+ * background. `isSplit` puts the second file in a list of its own, as a comment's under a ticket's.
  */
-function StateChangeDemo({ saysStates }: { saysStates: boolean }) {
+function StateChangeDemo({
+  says,
+  isSplit = false,
+}: {
+  says: { screenshot: boolean; setup: boolean };
+  isSplit?: boolean;
+}) {
   const [state, setState] = useState<AttachmentState>('uploading');
   useEffect(() => {
     const next: Partial<Record<AttachmentState, AttachmentState>> = {
@@ -228,26 +235,41 @@ function StateChangeDemo({ saysStates }: { saysStates: boolean }) {
     const timer = setTimeout(() => setState(following), 200);
     return () => clearTimeout(timer);
   }, [state]);
+  const screenshot = (
+    <AttachmentItem
+      saysState={says.screenshot}
+      fileName="screenshot.png"
+      size={482_133}
+      contentType="image/png"
+      href="#screenshot"
+      state={state}
+      thumbnailUrl={THUMBNAIL}
+    />
+  );
+  const setup = (
+    <AttachmentItem
+      saysState={says.setup}
+      fileName="setup.zip"
+      size={3_145_728}
+      contentType="application/zip"
+      href="#setup"
+      state={state === 'available' ? 'infected' : 'checking'}
+    />
+  );
   return (
     <>
       <Announcer />
-      <AttachmentList aria-label="Attachments" saysStates={saysStates}>
-        <AttachmentItem
-          fileName="screenshot.png"
-          size={482_133}
-          contentType="image/png"
-          href="#screenshot"
-          state={state}
-          thumbnailUrl={THUMBNAIL}
-        />
-        <AttachmentItem
-          fileName="setup.zip"
-          size={3_145_728}
-          contentType="application/zip"
-          href="#setup"
-          state={state === 'available' ? 'infected' : 'checking'}
-        />
-      </AttachmentList>
+      {isSplit ? (
+        <>
+          <AttachmentList aria-label="Attachments">{screenshot}</AttachmentList>
+          <AttachmentList aria-label="Attachments of the comment">{setup}</AttachmentList>
+        </>
+      ) : (
+        <AttachmentList aria-label="Attachments">
+          {screenshot}
+          {setup}
+        </AttachmentList>
+      )}
     </>
   );
 }
@@ -261,7 +283,7 @@ function announcer() {
 // items of one update together; the first render is not said, and the list has no region of its
 // own (§18 situation map, item 47).
 export const StateChanges: Story = {
-  render: () => <StateChangeDemo saysStates />,
+  render: () => <StateChangeDemo says={{ screenshot: true, setup: true }} />,
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('status')).not.toBeInTheDocument();
     await expect(announcer()).toBeEmptyDOMElement();
@@ -277,9 +299,32 @@ export const StateChanges: Story = {
   },
 };
 
-// A list read again in the background – the files of a ticket, also others' – says nothing.
+// Two lists of one page – a ticket's and a comment's – whose own files change in one update say
+// them in one message, which neither replaces.
+export const StateChangesOfTwoLists: Story = {
+  render: () => <StateChangeDemo says={{ screenshot: true, setup: true }} isSplit />,
+  play: async () => {
+    await waitFor(() =>
+      expect(announcer()).toHaveTextContent(
+        'screenshot.png: Available setup.zip: File removed: malware detected',
+      ),
+    );
+  },
+};
+
+// Only the person's own file says its state; another person's file, read again in the background,
+// says nothing.
+export const StateChangesOfOwnFileOnly: Story = {
+  render: () => <StateChangeDemo says={{ screenshot: true, setup: false }} />,
+  play: async () => {
+    await waitFor(() => expect(announcer()).toHaveTextContent('screenshot.png: Available'));
+    await expect(announcer()).not.toHaveTextContent('setup.zip');
+  },
+};
+
+// Files of others only: nothing is said.
 export const StateChangesUnsaid: Story = {
-  render: () => <StateChangeDemo saysStates={false} />,
+  render: () => <StateChangeDemo says={{ screenshot: false, setup: false }} />,
   play: async ({ canvas }) => {
     await waitFor(() =>
       expect(

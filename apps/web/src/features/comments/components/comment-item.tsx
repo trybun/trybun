@@ -22,6 +22,7 @@ import { EllipsisIcon, LockIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { attachmentStateOf } from '../../attachments/attachment-state.js';
+import { useIsOwnUpload } from '../../attachments/use-own-upload.js';
 import { LazyConfirmDialog } from '../../app-shell/components/lazy-confirm-dialog.js';
 import { useDeleteComment } from '../mutations.js';
 import { useMentionedPeople } from '../use-mentioned-people.js';
@@ -60,6 +61,7 @@ export function CommentItem({
   attachmentMaxSizeMb: number;
 }) {
   const t = useTranslations('comments');
+  const isOwnUpload = useIsOwnUpload();
   const personName = usePersonName();
   const mentions = useMentionedPeople(comment.mentions);
   const deleteComment = useDeleteComment();
@@ -160,6 +162,7 @@ export function CommentItem({
                 contentType={attachment.contentType}
                 href={href}
                 state={attachmentStateOf(attachment.status)}
+                saysState={isOwnUpload(attachment)}
                 {...(attachment.isImage ? { thumbnailUrl: href } : {})}
               />
             );

@@ -56,6 +56,7 @@ import { TicketBulkActionBar } from './ticket-bulk-action-bar.js';
 import { TicketCardList } from './ticket-card-list.js';
 import { TicketFilterBar, TicketSortSelect } from './ticket-filter-bar.js';
 import {
+  SelectionChangedByPerson,
   SORT_OF_COLUMN,
   TICKET_TABLE_FEATURES,
   ticketHref,
@@ -356,6 +357,7 @@ function TicketResults({
   const returnsFocus = useRef(false);
   // The person changed the selection with a checkbox: the bar says its new count once rendered.
   const isSelectionChanged = useRef(false);
+  const selectionCount = useRef<HTMLParagraphElement>(null);
   // Asks for the return once more: the reading of the list after a change may have taken the bar
   // away – its rows left the view – before the change's result is in.
   const [focusReturn, setFocusReturn] = useState(0);
@@ -464,7 +466,7 @@ function TicketResults({
   useEffect(() => {
     if (isSelectionChanged.current) {
       isSelectionChanged.current = false;
-      announceFromElement(document.querySelector('[data-slot="bulk-selection-count"]'));
+      announceFromElement(selectionCount.current);
     }
   }, [selected.length]);
   useEffect(() => {
@@ -496,109 +498,110 @@ function TicketResults({
       : undefined;
 
   return (
-    <div className="flex flex-col gap-4" aria-busy={tickets.isPlaceholderData}>
-      {selected.length > 0 && (
-        <TicketBulkActionBar
-          selected={selected}
-          currentUserId={currentUserId}
-          pendingField={bulkChange.isPending ? bulkChange.variables.change.field : null}
-          onChange={(change) => run(change, selected)}
-          onClear={() => {
-            returnsFocus.current = true;
-            setFocusReturn((count) => count + 1);
-            table.resetRowSelection();
-          }}
-          onReject={() => {
-            rejectFocus.current = 'opener';
-            setRejecting(table.state.rowSelection);
-          }}
-        />
-      )}
-      {rejecting !== null &&
-        rejecting === table.state.rowSelection &&
-        (selected.length > 0 || bulkChange.isPending) && (
-          <LazyBulkRejectDialog
-            count={selected.length}
-            isPending={bulkChange.isPending}
-            onReject={(rejectionReason) =>
-              run({ field: 'status', status: 'rejected', rejectionReason }, selected, 0, () =>
-                setRejecting(null),
-              )
-            }
-            onClose={() => setRejecting(null)}
-            // Back to the status picker of the bar while it is there; once the bar has left with the
-            // selection, to the place in the list; none while the result dialog takes it.
-            finalFocus={() =>
-              rejectFocus.current === 'result'
-                ? false
-                : rejectFocus.current === 'selection' ||
-                    document.querySelector('[data-slot="bulk-action-bar"]') === null
-                  ? selectionPlace(lastCheckbox.current)
-                  : null
-            }
+    <SelectionChangedByPerson
+      value={() => {
+        isSelectionChanged.current = true;
+      }}
+    >
+      <div className="flex flex-col gap-4" aria-busy={tickets.isPlaceholderData}>
+        {selected.length > 0 && (
+          <TicketBulkActionBar
+            selected={selected}
+            currentUserId={currentUserId}
+            countRef={selectionCount}
+            pendingField={bulkChange.isPending ? bulkChange.variables.change.field : null}
+            onChange={(change) => run(change, selected)}
+            onClear={() => {
+              returnsFocus.current = true;
+              setFocusReturn((count) => count + 1);
+              table.resetRowSelection();
+            }}
+            onReject={() => {
+              rejectFocus.current = 'opener';
+              setRejecting(table.state.rowSelection);
+            }}
           />
         )}
-      {/* A refusal shows the wait of `Retry-After` (#433), `h2` under the `h1` of the page; the
+        {rejecting !== null &&
+          rejecting === table.state.rowSelection &&
+          (selected.length > 0 || bulkChange.isPending) && (
+            <LazyBulkRejectDialog
+              count={selected.length}
+              isPending={bulkChange.isPending}
+              onReject={(rejectionReason) =>
+                run({ field: 'status', status: 'rejected', rejectionReason }, selected, 0, () =>
+                  setRejecting(null),
+                )
+              }
+              onClose={() => setRejecting(null)}
+              // Back to the status picker of the bar while it is there; once the bar has left with the
+              // selection, to the place in the list; none while the result dialog takes it.
+              finalFocus={() =>
+                rejectFocus.current === 'result'
+                  ? false
+                  : rejectFocus.current === 'selection' ||
+                      document.querySelector('[data-slot="bulk-action-bar"]') === null
+                    ? selectionPlace(lastCheckbox.current)
+                    : null
+              }
+            />
+          )}
+        {/* A refusal shows the wait of `Retry-After` (#433), `h2` under the `h1` of the page; the
           filters above stay usable. **Show more** tries a refused page again and keeps the loaded
           pages (#434). */}
-      <InfiniteListState
-        query={tickets}
-        queryKey={queryKey}
-        loadingText={t('loading')}
-        errorMessage={() => t('loadFailed')}
-        shows={isTeamItem}
-        headingLevel={2}
-        empty={<TicketListEmpty state={state} onClearFilters={onClearFilters} />}
-        list={list}
-      >
-        {() => (
-          // One element around the cards and the table, where **Show more** finds the new tickets.
-          <div
-            ref={list}
-            className="contents"
-            onFocus={(event) => {
-              if (event.target.closest('[data-selection-checkbox]') !== null) {
-                lastCheckbox.current = event.target;
-              }
-            }}
-            // A press of a checkbox, by the pointer or the keyboard, is a click.
-            onClick={(event) => {
-              if ((event.target as Element).closest('[data-selection-checkbox]') !== null) {
-                isSelectionChanged.current = true;
-              }
-            }}
-          >
-            <div className="md:hidden">
-              <TicketCardList table={table} rowActions={rowActions} />
+        <InfiniteListState
+          query={tickets}
+          queryKey={queryKey}
+          loadingText={t('loading')}
+          errorMessage={() => t('loadFailed')}
+          shows={isTeamItem}
+          headingLevel={2}
+          empty={<TicketListEmpty state={state} onClearFilters={onClearFilters} />}
+          list={list}
+        >
+          {() => (
+            // One element around the cards and the table, where **Show more** finds the new tickets.
+            <div
+              ref={list}
+              className="contents"
+              onFocus={(event) => {
+                if (event.target.closest('[data-selection-checkbox]') !== null) {
+                  lastCheckbox.current = event.target;
+                }
+              }}
+            >
+              <div className="md:hidden">
+                <TicketCardList table={table} rowActions={rowActions} />
+              </div>
+              <div className="hidden md:block">
+                <TicketTable
+                  table={table}
+                  sorting={sorting}
+                  onSort={onSort}
+                  rowActions={rowActions}
+                />
+              </div>
             </div>
-            <div className="hidden md:block">
-              <TicketTable
-                table={table}
-                sorting={sorting}
-                onSort={onSort}
-                rowActions={rowActions}
-              />
-            </div>
-          </div>
+          )}
+        </InfiniteListState>
+        {outcome !== null && (
+          <LazyBulkChangeResultDialog
+            changed={outcome.changed}
+            total={outcome.total}
+            unchanged={outcome.unchanged}
+            left={outcome.left}
+            isRetrying={isRetrying}
+            isBusy={bulkChange.isPending || tickets.isRefetching}
+            error={retryError}
+            onRetry={() => void retry()}
+            onClose={() => {
+              setRetryError(null);
+              setOutcome(null);
+            }}
+          />
         )}
-      </InfiniteListState>
-      {outcome !== null && (
-        <LazyBulkChangeResultDialog
-          changed={outcome.changed}
-          total={outcome.total}
-          unchanged={outcome.unchanged}
-          left={outcome.left}
-          isRetrying={isRetrying}
-          isBusy={bulkChange.isPending || tickets.isRefetching}
-          error={retryError}
-          onRetry={() => void retry()}
-          onClose={() => {
-            setRetryError(null);
-            setOutcome(null);
-          }}
-        />
-      )}
-    </div>
+      </div>
+    </SelectionChangedByPerson>
   );
 }
 

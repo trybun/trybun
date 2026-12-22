@@ -926,6 +926,39 @@ describe('TicketList', () => {
       expect(announced()).not.toContain('1 selected');
     });
 
+    it(
+      'marks no later reading as made by the person after a press of a checkbox disabled at the limit',
+      { timeout: 30_000 },
+      async () => {
+        const events = userEvent.setup();
+        const items = Array.from({ length: 101 }, (_, index) => ticket(index + 1));
+        answerList(items);
+        const { client } = renderInApp(
+          <TicketList
+            state={stateOfView('my_open_tickets')}
+            currentUserId={ME}
+            organizationsExist={false}
+          />,
+        );
+        renderAnnouncer();
+        await screen.findAllByRole('link', { name: 'Ticket 1' });
+        const table = screen.getByRole('table');
+        await events.click(
+          within(table).getByRole('checkbox', { name: 'Select the loaded tickets' }),
+        );
+        await waitFor(() => expect(announced()).toContain('100 selected'));
+
+        // The 101st ticket's checkbox takes no press at the limit.
+        await events.click(within(table).getByRole('checkbox', { name: 'Select ERP-101' }));
+        // Someone else's change takes ERP-1 out of the list: its reading says nothing.
+        answerList(items.slice(1));
+        await act(() => client.refetchQueries({ queryKey: ['tickets'] }));
+        const bar = screen.getByRole('region', { name: 'Bulk actions' });
+        await waitFor(() => expect(within(bar).getByText('99 selected')).toBeDefined());
+        expect(announced()).not.toContain('99 selected');
+      },
+    );
+
     it('says how many tickets now wait for the confirmation of their requesters', async () => {
       const events = userEvent.setup();
       const only = ticket(1);
